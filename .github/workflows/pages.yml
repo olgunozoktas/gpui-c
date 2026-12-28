@@ -1,0 +1,46 @@
+name: Deploy GPUI-C Docs & Live WASM to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-pages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang + LLD (Zero Node.js)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+      - name: Build Standalone WebAssembly (Scalar + SIMD128)
+        run: |
+          ./scripts/build_wasm.sh
+          mkdir -p docs/site/wasm docs/site/golden
+          cp wasm/dist/* docs/site/wasm/
+          cp reports/golden/*.png docs/site/golden/
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/site
+
+  deploy-pages:
+    needs: build-pages
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

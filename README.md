@@ -35,6 +35,16 @@ ctest --test-dir build/release --output-on-failure
 ./build/release/bench_text
 ./build/release/bench_renderer
 ./build/release/bench_virtual_list
+
+# Run Head-to-Head GPUI-C (ISO C23) vs. Zed GPUI / Rust (rustc) Benchmarks
+./benchmarks/compare_gpui_rust/run_compare.sh
+
+# Build Standalone WebAssembly (ZERO Node.js, ZERO npm, ZERO Emscripten — clang + lld only)
+./scripts/build_wasm.sh
+# Outputs: wasm/dist/gpui-c-scalar.wasm (111 KB), wasm/dist/gpui-c-simd128.wasm (119 KB), wasm/dist/gpui-c.js
+
+# Build Single-File Offline Documentation + Live Embedded WASM Playground
+python3 scripts/bundle_docs_standalone.py docs/site/gpui-c-docs-standalone.html
 ```
 
 ## Documentation Index

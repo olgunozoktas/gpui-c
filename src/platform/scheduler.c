@@ -2,10 +2,135 @@
 
 #include "gpui/scheduler.h"
 
+#include <string.h>
+
+#if defined(__wasm__)
+
+extern double gpui_wasm_host_now_ms(void) __attribute__((import_module("env"), import_name("now_ms")));
+
+typedef struct wasm_sched_task {
+    uint64_t id;
+    gpui_task_fn fn;
+    void *arg;
+    bool cancelled;
+} wasm_sched_task_t;
+
+struct gpui_scheduler {
+    wasm_sched_task_t *ring;
+    size_t capacity;
+    size_t head;
+    size_t tail;
+    size_t pending;
+    uint64_t next_id;
+    bool shutting_down;
+    gpui_scheduler_stats_t stats;
+    gpui_allocator_t backing;
+};
+
+uint64_t gpui_time_now_ns(void) {
+    double ms = gpui_wasm_host_now_ms();
+    return ms > 0.0 ? (uint64_t)(ms * 1000000.0) : 0ULL;
+}
+
+uint64_t gpui_frame_budget_ns(uint32_t refresh_hz) {
+    if (refresh_hz == 0U) { refresh_hz = 60U; }
+    return 1000000000ULL / (uint64_t)refresh_hz;
+}
+
+gpui_scheduler_t *gpui_scheduler_create(uint32_t worker_threads, size_t queue_capacity_pow2, gpui_allocator_t backing) {
+    (void)worker_threads;
+    if (!gpui_is_power_of_two(queue_capacity_pow2) || queue_capacity_pow2 < 2U ||
+        backing.alloc == nullptr || backing.free == nullptr) {
+        return nullptr;
+    }
+    size_t rbytes = 0U;
+    if (gpui_ckd_mul_size(&rbytes, queue_capacity_pow2, sizeof(wasm_sched_task_t))) {
+        return nullptr;
+    }
+    gpui_scheduler_t *s = (gpui_scheduler_t *)backing.alloc(backing.ctx, sizeof(gpui_scheduler_t), alignof(gpui_scheduler_t));
+    if (s == nullptr) { return nullptr; }
+    memset(s, 0, sizeof(*s));
+    s->backing = backing;
+    s->capacity = queue_capacity_pow2;
+    s->next_id = 1U;
+    s->ring = (wasm_sched_task_t *)backing.alloc(backing.ctx, rbytes, alignof(wasm_sched_task_t));
+    if (s->ring == nullptr) {
+        backing.free(backing.ctx, s, sizeof(gpui_scheduler_t));
+        return nullptr;
+    }
+    s->stats.worker_count = 1U;
+    return s;
+}
+
+void gpui_scheduler_shutdown(gpui_scheduler_t *sched) {
+    if (sched == nullptr) { return; }
+    sched->shutting_down = true;
+    sched->stats.tasks_cancelled += sched->pending;
+    sched->pending = 0U;
+    sched->head = sched->tail;
+}
+
+void gpui_scheduler_destroy(gpui_scheduler_t *sched) {
+    if (sched == nullptr) { return; }
+    gpui_scheduler_shutdown(sched);
+    gpui_allocator_t b = sched->backing;
+    b.free(b.ctx, sched->ring, sched->capacity * sizeof(wasm_sched_task_t));
+    b.free(b.ctx, sched, sizeof(gpui_scheduler_t));
+}
+
+gpui_status_t gpui_scheduler_submit(gpui_scheduler_t *sched, gpui_task_fn fn, void *arg, gpui_task_handle_t *out_handle) {
+    if (sched == nullptr || fn == nullptr) { return GPUI_ERR_INVALID_ARG; }
+    if (sched->shutting_down) { return GPUI_ERR_CANCELLED; }
+    if (sched->pending >= sched->capacity) { return GPUI_ERR_CAPACITY_EXCEEDED; }
+    uint64_t id = sched->next_id++;
+    sched->ring[sched->tail & (sched->capacity - 1U)] = (wasm_sched_task_t){id, fn, arg, false};
+    sched->tail += 1U;
+    sched->pending += 1U;
+    sched->stats.tasks_submitted += 1U;
+    if (out_handle != nullptr) { out_handle->id = id; }
+    return GPUI_OK;
+}
+
+bool gpui_scheduler_cancel(gpui_scheduler_t *sched, gpui_task_handle_t handle) {
+    if (sched == nullptr || handle.id == 0U) { return false; }
+    for (size_t i = 0U; i < sched->pending; ++i) {
+        wasm_sched_task_t *t = &sched->ring[(sched->head + i) & (sched->capacity - 1U)];
+        if (t->id == handle.id && !t->cancelled) {
+            t->cancelled = true;
+            return true;
+        }
+    }
+    return false;
+}
+
+gpui_status_t gpui_scheduler_wait_idle(gpui_scheduler_t *sched, uint32_t timeout_ms) {
+    (void)timeout_ms;
+    if (sched == nullptr) { return GPUI_ERR_INVALID_ARG; }
+    if (sched->shutting_down) { return GPUI_ERR_CANCELLED; }
+    while (sched->pending > 0U && !sched->shutting_down) {
+        wasm_sched_task_t t = sched->ring[sched->head & (sched->capacity - 1U)];
+        sched->head += 1U;
+        sched->pending -= 1U;
+        if (t.cancelled) {
+            sched->stats.tasks_cancelled += 1U;
+        } else if (t.fn != nullptr) {
+            t.fn(t.arg);
+            sched->stats.tasks_executed += 1U;
+        }
+    }
+    return sched->shutting_down ? GPUI_ERR_CANCELLED : GPUI_OK;
+}
+
+gpui_scheduler_stats_t gpui_scheduler_stats(const gpui_scheduler_t *sched) {
+    gpui_scheduler_stats_t empty = {0};
+    return sched != nullptr ? sched->stats : empty;
+}
+
+#else /* Native POSIX scheduler */
+
 #include <errno.h>
 #include <pthread.h>
 #include <stdatomic.h>
-#include <string.h>
 #include <time.h>
 
 typedef struct sched_task {
@@ -297,3 +422,4 @@ gpui_scheduler_stats_t gpui_scheduler_stats(const gpui_scheduler_t *sched) {
     pthread_mutex_unlock(&mut->mu);
     return out;
 }
+#endif /* __wasm__ */

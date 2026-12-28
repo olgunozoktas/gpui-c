@@ -31,8 +31,9 @@ Status legend:
 | Native Linux Platform (X11) | `gpui_platform_linux` | `src/platform/platform_x11.c` | [~] | Real libX11 bridge compiled & linked; interactive display presentation not executed in headless VM |
 | Native Linux Wayland Platform | `gpui_platform_linux` | `include/gpui/platform.h` | [ ] | Platform vtable contract defined; Wayland client bridge planned |
 | GPU Renderer (Vulkan 1.3) | `gpui_renderer_wgpu` | `src/renderer/vk_renderer.c` | [~] | Dynamic `libvulkan.so.1` runtime ICD/device probe implemented; GPU draw pipeline planned (reports SW fallback honestly) |
-| Software SIMD Tile Renderer | N/A (GPUI-C addition) | `src/renderer/sw_renderer.c` | [x] | 2-pass CSR tile binner + AVX-512/AVX2/SSE4.2/Scalar alpha blend, SDF rounded rect/shadow, dirty rects, PNG |
-| macOS Metal / Win32 D3D12 / WASM | `gpui_platform_{macos,windows,web}` | `include/gpui/platform.h` | [ ] | Platform vtable & portable C23 core ready; non-Linux native bridges require target host SDKs |
+| Software SIMD Tile Renderer | N/A (GPUI-C addition) | `src/renderer/sw_renderer.c` | [x] | 2-pass CSR tile binner + AVX-512/AVX2/SSE4.2/WASM128 alpha blend, SDF rounded rect/shadow, dirty rects, PNG |
+| WebAssembly (Zero-Node.js + SIMD128) | `gpui_platform_web` | `src/simd/simd_wasm.c`, `wasm/`, `scripts/build_wasm.sh` | [x] | Standalone `clang --target=wasm32 + wasm-ld` (111 KB Scalar, 119 KB SIMD128, 1 import `env.now_ms`); browser-verified 7.05× blend speedup & 0 steady-state allocs |
+| macOS Metal / Win32 D3D12 | `gpui_platform_{macos,windows}` | `include/gpui/platform.h` | [ ] | Platform vtable & portable C23 core ready; non-Linux native bridges require target host SDKs |
 
 ## 2. GPUI-Kit Component Parity
 

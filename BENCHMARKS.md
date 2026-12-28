@@ -69,3 +69,20 @@ PGO (`release-pgo-use`) was trained on realistic app workloads (`dashboard_app` 
 - **`release-pgo-use` (PGO + LTO)** achieves the fastest 100K layout (`1613.83 µs`) and cuts dirty-rect render time by **13.3%** vs. `-O3` (`71.22 µs` vs `82.11 µs`) on independent test workloads.
 - **`release-native`** reduces dirty-rect render latency to **63.85 µs** by enabling native AVX-512/BMI2 codegen across non-SIMD translation units too.
 - **`release-os`** shrinks `libgpui_c.a` by **23.3%** (`240 KB` vs `313 KB`) while staying under 2.06 ms on 1080p full redraw.
+
+## 4. Head-to-Head Comparison: GPUI-C (ISO C23) vs. Zed GPUI / Rust (`rustc 1.100.0`)
+
+Measured on the exact same CPU (`Intel Xeon @ 2.00GHz`, AVX-512) using `benchmarks/compare_gpui_rust/run_compare.sh` (raw output in `reports/benchmarks/gpui_c_vs_gpui_rust.txt`). Rust benchmarks were compiled with `rustc --edition=2021 -C opt-level=3 -C lto=fat` and include **Zed GPUI's verbatim `Arena` implementation** (`crates/gpui/src/arena.rs`) plus faithful `std` Rust equivalents of GPUI's AoS `EntityMap`, `Vec<Hitbox>`, AoS layout tree, and prefix-sum virtual list.
+
+| Workload (Same Machine & Samples) | Zed GPUI / Rust (`rustc 1.100 -O3`) | GPUI-C (`GCC 13 -O3`) | Ratio & Honest Engineering Analysis |
+|---|---:|---:|---|
+| **1080p RGBA8 Alpha Blend (2.07M px)** | 3,478.93 µs (scalar slice) | **575.77 µs** (AVX-512) / **656.30 µs** (AVX2) | **GPUI-C 6.04× faster** (explicit AVX-512 SIMD kernel) |
+| **100K HitTest (AoS `Vec<Hitbox>` vs SoA SIMD)** | 170.05 µs | **62.56 µs** (AVX-512) / **65.72 µs** (AVX2) | **GPUI-C 2.72× faster** (SoA + in-register mask pack) |
+| **1 MB UTF-8 Validation** | 46.78 µs (`std::str::from_utf8`) | **22.26 µs** (AVX-512) / **28.01 µs** (AVX2) | **GPUI-C 2.10× faster** (AVX-512 64B vectorized scan) |
+| **1M VirtualList Scroll Query** | 1.03 µs (`partition_point`) | **0.82 µs** (Fenwick binary lift) | **GPUI-C 1.26× faster** |
+| **1M VirtualList Dynamic Height Update** | 420.45 µs (`O(N)` prefix rebuild) | **0.18 µs** (`O(log N)` Fenwick) | **GPUI-C 2,336× faster** |
+| **100K-Node 1-Node Incremental Layout** | 719.83 µs (no subtree dirty cache) | **10.52 µs** (SoA dirty subtree prune) | **GPUI-C 68.4× faster** on single-widget edit |
+| **100K-Node FULL Layout** | **719.83 µs** (minimal AoS without flex-grow/margin/pad) | 1,685.30 µs (full Flex/Grid box model + cache write) | Rust minimal AoS skips flex-grow/margin/pad/clamp/memoization |
+| **10K × 64B Arena Alloc + Reset** | **34.87 µs** (verbatim `gpui::Arena`, inlined) | 48.22 µs (ABI-exported C function call) | Rust monomorphizes/inlines `Arena::alloc::<[u64;8]>`; C crosses DSO/TU boundary |
+| **10K × 64B Entity Create + Destroy** | **701.42 µs** (`Box<dyn Any>` + `RwLock`) | 730.65 µs (`gpui_entity_store_t` via `sys_alloc`) | Nearly tied (~4%): both call `malloc` per entity; GPUI-C Slab (`107.7 µs`) is **6.5× faster** |
+

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GPUI-C — High-Performance ISO C23 Native &amp; WebAssembly GUI Framework</title>
+  <meta name="description" content="Complete technical documentation, live zero-dependency WebAssembly SIMD128 playground, API reference, formal verification reports, and head-to-head Zed GPUI benchmarks for GPUI-C.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f766e'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-size='16' font-weight='bold' fill='%23fff'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button id="mobile-menu-btn" class="btn mobile-menu-btn" type="button" aria-label="Toggle Navigation">Menu</button>
+      <span class="brand-mark">GPUI-C</span>
+      <span class="brand-ver">v0.1.0 • ISO C23</span>
+    </div>
+    <div class="topbar-controls">
+      <div class="search-wrap">
+        <input id="doc-search" class="search-input" type="text" autocomplete="off" placeholder="Search docs, APIs, specs..." aria-label="Search documentation">
+        <span class="search-kbd">Ctrl+K</span>
+      </div>
+      <button id="theme-toggle" class="btn" type="button">Dark Mode</button>
+      <a class="btn btn-primary" href="https://github.com/olgunozoktas/gpui-c" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </header>
+
+  <div id="search-results" class="search-results" role="region" aria-label="Search results"></div>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Documentation Navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Start</div>
+        <a class="nav-link active" href="#overview">Overview &amp; Quick Start</a>
+        <a class="nav-link" href="#wasm-playground">Live WebAssembly Demo <span class="nav-tag">WASM</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Architecture</div>
+        <a class="nav-link" href="#architecture">System Architecture</a>
+        <a class="nav-link" href="#memory-ownership">Memory &amp; Ownership</a>
+        <a class="nav-link" href="#simd-rendering">SIMD, Layout &amp; Rendering</a>
+        <a class="nav-link" href="#concurrency">Threading &amp; Queues</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Performance</div>
+        <a class="nav-link" href="#gpui-comparison">GPUI-C vs. Zed GPUI <span class="nav-tag">NEW</span></a>
+        <a class="nav-link" href="#benchmarks">Benchmarks &amp; A/B Log</a>
+        <a class="nav-link" href="#compiler-matrix">Compiler &amp; PGO Matrix</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Reference &amp; Proof</div>
+        <a class="nav-link" href="#api-reference">API Reference <span class="nav-tag">17 .h</span></a>
+        <a class="nav-link" href="#formal-verification">TLA+/TLC &amp; CBMC</a>
+        <a class="nav-link" href="#security-qa">Security, Sanitizers &amp; QA</a>
+        <a class="nav-link" href="#parity-roadmap">Parity, Limits &amp; Roadmap</a>
+      </div>
+    </nav>
+
+    <main class="content">
+      <!-- 1. OVERVIEW -->
+      <section id="overview" class="doc-section">
+        <span class="eyebrow">ISO C23 • Zero-Runtime WebAssembly • Formally Modeled</span>
+        <h1>GPUI-C Technical Documentation</h1>
+        <p class="lead">
+          <strong>GPUI-C</strong> is a clean-room, production-grade native and WebAssembly GUI framework written in strict <strong>ISO C23</strong>, modeled after the hybrid immediate/retained architecture of <strong>Zed GPUI</strong> and the layered component design of <strong>GPUI-Kit</strong>. Zero Node.js, zero npm, zero Emscripten, and zero steady-state frame heap allocations.
+        </p>
+
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-val">2.00 ms</div>
+            <div class="metric-label">1080p 1K Quads FULL (P99 2.38 ms &lt; 360 Hz)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">0 allocs</div>
+            <div class="metric-label">Steady-State Frame Heap Allocations</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">119 KB</div>
+            <div class="metric-label">Standalone WASM SIMD128 (1 host import)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">6/6 • 63/63</div>
+            <div class="metric-label">TLA+/TLC Specs &amp; CBMC Properties Verified</div>
+          </div>
+        </div>
+
+        <h3>Build Native (GCC 13 / Clang 18 + CMake + Ninja)</h3>
+<pre><code>git clone https://github.com/olgunozoktas/gpui-c.git
+cd gpui-c
+cmake --preset release
+cmake --build build/release -j$(nproc)
+ctest --test-dir build/release --output-on-failure</code></pre>
+
+        <h3>Build Standalone WebAssembly (Zero Node.js, Zero npm, Zero Emscripten)</h3>
+<pre><code># Requires ONLY clang + lld (wasm-ld). Produces 111 KB Scalar &amp; 119 KB SIMD128 binaries.
+./scripts/build_wasm.sh
+ls -lh wasm/dist/
+# gpui-c-scalar.wasm   (111 KB)  | imports: [env.now_ms]
+# gpui-c-simd128.wasm  (119 KB)  | imports: [env.now_ms]
+# gpui-c.js            (3.3 KB)  | zero-dependency ES module loader</code></pre>
+      </section>
+
+      <!-- 2. LIVE WASM PLAYGROUND -->
+      <section id="wasm-playground" class="doc-section">
+        <span class="eyebrow">Live Execution • Compiled Directly from ISO C23</span>
+        <h2>Interactive WebAssembly SIMD128 Playground</h2>
+        <p>
+          The canvas below is rendered live by the compiled <strong>GPUI-C C23 engine</strong> (<code>gpui_app_t</code>, <code>gpui_window_t</code>, <code>gpui_dock_tree_t</code>, <code>gpui_kit_*</code> widgets, 100K-row virtual table, Piece-Table code editor, and the <strong>2-Pass CSR 64×64 Tile SIMD128 Software Renderer</strong>) blitting directly from WebAssembly linear memory with zero copies. Click buttons, toggle switches, drag the slider, or switch tabs directly on the canvas.
+        </p>
+
+        <div class="wasm-stage">
+          <div class="wasm-toolbar">
+            <span id="wasm-status" class="wasm-status">Initializing GPUI-C WebAssembly module...</span>
+            <div style="display:flex; gap:8px;">
+              <button id="wasm-toggle-theme" class="btn" type="button">Toggle Canvas Theme</button>
+              <button id="wasm-run-bench" class="btn btn-primary" type="button">Run Live WASM Benchmark</button>
+            </div>
+          </div>
+          <div class="wasm-canvas-wrap">
+            <canvas id="gpui-canvas" width="800" height="500" aria-label="Interactive GPUI-C WebAssembly Canvas"></canvas>
+          </div>
+          <div class="wasm-telemetry">
+            <div class="tel-cell"><div class="tel-k">Active ISA</div><div id="tel-simd" class="tel-v">—</div></div>
+            <div class="tel-cell"><div class="tel-k">Last Frame</div><div id="tel-frame" class="tel-v">—</div></div>
+            <div class="tel-cell"><div class="tel-k">Heap Allocs/Frame</div><div id="tel-allocs" class="tel-v">—</div></div>
+            <div class="tel-cell"><div class="tel-k">Tiles / Cmds</div><div id="tel-tiles" class="tel-v">—</div></div>
+            <div class="tel-cell"><div class="tel-k">In-WASM Self-Test</div><div id="tel-selftest" class="tel-v">—</div></div>
+          </div>
+        </div>
+        <div id="wasm-bench-output" class="callout" style="font-family:var(--font-mono); font-size:0.82rem;">
+          Click <strong>Run Live WASM Benchmark</strong> to measure Scalar vs. WASM SIMD128 alpha blending, 10K-node SoA layout, and 200K-item Fenwick VirtualList scroll live on your CPU.
+        </div>
+
+        <h3>Supply-Chain &amp; Zero-Node.js Architecture</h3>
+        <p>
+          To eliminate npm/JavaScript supply-chain attack surface, GPUI-C compiles straight from C23 sources using <code>clang --target=wasm32-unknown-unknown -nostdlib</code> and <code>wasm-ld</code> with an explicit single-symbol import allowlist (<code>wasm/imports.syms</code>: only <code>env.now_ms</code>). No third-party JS packages, no bundler, no Emscripten runtime glue, and no external CDN assets are required at build time or runtime.
+        </p>
+      </section>
+
+      <!-- 3. ARCHITECTURE -->
+      <section id="architecture" class="doc-section">
+        <span class="eyebrow">Data-Oriented Design • Modular C ABI</span>
+        <h2>System Architecture</h2>
+        <p>
+          GPUI-C decouples retained application state (generational entities &amp; reactive DAG) from transient per-frame UI construction (double-buffered arena scenes), mirroring Zed GPUI's 3-phase element lifecycle (<code>request_layout → prepaint → paint</code>) while removing dynamic trait-object overhead.
+        </p>
+<pre><code>+-----------------------------------------------------------------------+
+|  Applications &amp; Examples (dashboard_app, code_editor_demo, stress)    |
++-----------------------------------------------------------------------+
+|  GPUI-Kit C (Theme, Widgets, VirtualList, DataTable, Editor, Dock)    |
++-----------------------------------------------------------------------+
+|  GPUI App / Window / 3-Phase Pipeline / Animations / Coalescing Queue |
++--------------------+---------------------+----------------------------+
+| Reactive DAG &amp;     | SoA Layout Engine   | Text Engine (Piece Table,  |
+| Generational Ents  | (Flex/Grid/Dirty)   | HarfBuzz/FreeType/FriBidi) |
++--------------------+---------------------+----------------------------+
+|  Scene / Scissor Stack / Dirty Rects / 8x8 CSR Spatial Hitbox Index   |
++------------------------------------+----------------------------------+
+|  Renderer: 2-Pass CSR Tile SIMD SW |  Vulkan Runtime ICD Probe        |
++------------------------------------+----------------------------------+
+|  Platform Bridge (Headless / X11 / WASM) &amp; Bounded Thread-Pool Sched  |
++-----------------------------------------------------------------------+
+|  Core: C23 Allocators, SlotMap, SwissMap, Fenwick, SPSC/MPSC, SIMD    |
++-----------------------------------------------------------------------+</code></pre>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ADR</th><th>Decision</th><th>Key Trade-off</th></tr></thead>
+            <tbody>
+              <tr><td><code>ADR-001</code></td><td>Pure ISO C23 core, <code>-fvisibility=hidden</code>, fixed-width enums</td><td>Explicit ownership macros vs. Rust borrow checker; C++20 header-compatible ABI</td></tr>
+              <tr><td><code>ADR-002</code></td><td>Double-buffered POSIX <code>mmap</code>/<code>mprotect</code> Frame Arena</td><td>Zero steady-state heap allocs; callers never retain pointers across frame flips</td></tr>
+              <tr><td><code>ADR-003</code></td><td>64-bit Generational Handles (32-bit idx, 24-bit gen, 8-bit tag)</td><td>Permanent retirement at <code>MAX_GEN=0xFFFFFF</code> eliminates ABA wrap-around</td></tr>
+              <tr><td><code>ADR-004</code></td><td>SoA Layout + Dirty Subtree Bitflags + Constraint Memoization</td><td>149× faster incremental edits (10.6 µs on 100K nodes) vs. slightly higher write complexity</td></tr>
+              <tr><td><code>ADR-005</code></td><td>Isolated per-ISA SIMD TUs (Scalar/SSE4.2/AVX2/AVX-512/WASM128)</td><td>Zero illegal instructions in portable binaries; safe runtime CPUID/XGETBV dispatch</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. MEMORY & OWNERSHIP -->
+      <section id="memory-ownership" class="doc-section">
+        <span class="eyebrow">Deterministic Lifetimes • Zero Leaks</span>
+        <h2>Memory Model &amp; Ownership</h2>
+        <p>
+          Allocations are partitioned strictly by lifetime tier. Every byte-size calculation uses checked ISO C23 arithmetic (<code>gpui_ckd_mul_size</code>, <code>gpui_ckd_add_size</code>, <code>gpui_align_up_checked</code>), verified by CBMC.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tier</th><th>Mechanism</th><th>Median Cost (10K×64B)</th><th>Safety Guarantee</th></tr></thead>
+            <tbody>
+              <tr><td>Per-Frame Transient</td><td><code>gpui_frame_arena_t</code> (2× virtual-memory arenas)</td><td class="num">48.20 µs</td><td>O(1) flip reset; absolute pointer alignment &gt;64B</td></tr>
+              <tr><td>Fixed-Size Pools</td><td><code>gpui_slab_t</code> (power-of-two <code>stride_shift</code>)</td><td class="num">107.82 µs</td><td>Eliminates 64-bit <code>divq</code>; deterministic double-free rejection</td></tr>
+              <tr><td>Long-Lived Entities</td><td><code>gpui_slot_map_t</code> + <code>gpui_entity_store_t</code></td><td class="num">O(1) slot pop</td><td>Type-ID check + generational stale-handle rejection</td></tr>
+              <tr><td>Audit &amp; Fault Injection</td><td><code>gpui_debug_allocator_t</code></td><td class="num">Atomic counters</td><td>Hard byte cap + asserts <code>frame_allocs == 0</code> &amp; <code>live_allocs == 0</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. SIMD, LAYOUT & RENDERING -->
+      <section id="simd-rendering" class="doc-section">
+        <span class="eyebrow">Vectorized Kernels • 2-Pass CSR Tile Binner</span>
+        <h2>SIMD, Layout, Text &amp; Rendering</h2>
+        <p>
+          The software renderer divides the 64-byte-aligned RGBA8 framebuffer into <strong>64×64 pixel tiles</strong> and runs a <strong>2-pass Compressed Sparse Row (CSR) command binner</strong> over dirty tiles only. Combined with AVX-512/AVX2/SSE4.2/WASM128 alpha blending and analytic SDF rounded rectangles, full 1080p 1K-quad redraws finish in <strong>2.00 ms median</strong> (P99 2.38 ms — below 360 Hz budget).
+        </p>
+        <p>
+          Text rendering pairs a <strong>borrow-free 8-byte SWAR Piece Table</strong> (1,000,000-line median edit: <strong>0.08 µs</strong>) with <strong>HarfBuzz + FreeType2 + FriBidi (ASCII fast path) + Fontconfig</strong> on native platforms and a crisp zero-dependency <strong>5×7 embedded bitmap font</strong> on WebAssembly.
+        </p>
+        <div class="golden-grid">
+          <div class="golden-card">
+            <img id="golden-img-1" src="./golden/dashboard_1280x720.png" alt="GPUI-C 1280x720 Golden Dashboard Output">
+            <div class="golden-cap"><strong>dashboard_app (1280×720)</strong> — Rendered via 2-Pass CSR Tile AVX-512 SW + HarfBuzz/FreeType in <strong>2.756 ms</strong> (240 tiles, 34 batches).</div>
+          </div>
+          <div class="golden-card">
+            <img id="golden-img-2" src="./golden/e2e_dashboard.png" alt="GPUI-C E2E Widget Suite Golden Output">
+            <div class="golden-cap"><strong>test_widgets_e2e (800×600)</strong> — Verified <strong>0 steady-state heap allocations</strong>, idle-frame skip, A11y tree, and pixel-exact output.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. CONCURRENCY -->
+      <section id="concurrency" class="doc-section">
+        <span class="eyebrow">C11/C23 Atomics • Zero Data Races (TSan)</span>
+        <h2>Threading &amp; Lock-Free Queues</h2>
+        <p>
+          UI state, layout, text, and rendering remain lock-free on the UI thread, while off-thread work runs on a bounded worker pool (<code>gpui_scheduler_t</code>) using <code>CLOCK_MONOTONIC</code> condition variables for zero-CPU idle sleep. Both <code>gpui_spsc_queue_t</code> (shadow cursors on separate 64B cache lines) and <code>gpui_mpsc_queue_t</code> (64B-padded Vyukov cells + <code>_mm_pause()</code>) pass ThreadSanitizer with 0 races under 500K-item multi-producer stress.
+        </p>
+      </section>
+
+      <!-- 7. GPUI-C vs ZED GPUI RUST COMPARISON -->
+      <section id="gpui-comparison" class="doc-section">
+        <span class="eyebrow">Head-to-Head Measured Comparison • Same Xeon CPU</span>
+        <h2>GPUI-C (ISO C23) vs. Zed GPUI / Rust (<code>rustc 1.100.0</code>)</h2>
+        <p>
+          Executed on the exact same machine (<code>Intel Xeon @ 2.00GHz</code>, AVX-512) using <code>benchmarks/compare_gpui_rust/run_compare.sh</code> (raw logs: <code>reports/benchmarks/gpui_c_vs_gpui_rust.txt</code>). The Rust suite runs <strong>Zed GPUI's verbatim <code>crates/gpui/src/arena.rs</code></strong> compiled with <code>rustc --edition=2021 -C opt-level=3 -C lto=fat</code> alongside faithful <code>std</code> Rust equivalents of GPUI's AoS <code>EntityMap</code>, <code>Vec&lt;Hitbox&gt;</code>, AoS layout, and prefix-sum virtual list. Both wins and honest trade-offs are reported.
+        </p>
+
+        <div class="panel">
+          <div class="bar-legend">
+            <span><span class="legend-dot" style="background:var(--accent)"></span>GPUI-C (GCC 13 -O3, lower is faster)</span>
+            <span><span class="legend-dot" style="background:var(--ink-faint); opacity:0.55"></span>Zed GPUI / Rust Reference (rustc 1.100 -O3 LTO)</span>
+          </div>
+          <div class="chart-group">
+            <div class="chart-row">
+              <div class="chart-head"><strong>1080p Alpha Blend (2.07M pixels)</strong><span>GPUI-C 6.04× faster (576 µs vs 3,479 µs)</span></div>
+              <div class="bar-track"><div class="bar-fill bar-c" style="width:16.5%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-ref" style="width:100%"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-head"><strong>100K Hitbox Test (SoA AVX-512 vs AoS Vec)</strong><span>GPUI-C 2.72× faster (62.6 µs vs 170.1 µs)</span></div>
+              <div class="bar-track"><div class="bar-fill bar-c" style="width:36.8%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-ref" style="width:100%"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-head"><strong>1 MB UTF-8 Validation (AVX-512 vs std::str::from_utf8)</strong><span>GPUI-C 2.10× faster (22.3 µs vs 46.8 µs)</span></div>
+              <div class="bar-track"><div class="bar-fill bar-c" style="width:47.6%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-ref" style="width:100%"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-head"><strong>100K-Node Single-Widget Layout Edit</strong><span>GPUI-C 68.4× faster (10.5 µs vs 719.8 µs)</span></div>
+              <div class="bar-track"><div class="bar-fill bar-c" style="width:2.5%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-ref" style="width:100%"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-head"><strong>1M VirtualList Height Update (Fenwick O(log N) vs Prefix O(N))</strong><span>GPUI-C 2,336× faster (0.18 µs vs 420.5 µs)</span></div>
+              <div class="bar-track"><div class="bar-fill bar-c" style="width:1.2%"></div></div>
+              <div class="bar-track"><div class="bar-fill bar-ref" style="width:100%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Workload</th><th class="num">Rust / GPUI Ref (med)</th><th class="num">GPUI-C (med)</th><th>Honest Engineering Analysis</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1080p Alpha Blend (2.07M px)</td><td class="num">3,478.93 µs</td><td class="num"><strong>575.77 µs</strong></td><td><span class="pill pill-ok">GPUI-C 6.04×</span> Explicit AVX-512 kernel (AVX2: 656.3 µs)</td></tr>
+              <tr><td>100K HitTest (AoS vs SoA)</td><td class="num">170.05 µs</td><td class="num"><strong>62.56 µs</strong></td><td><span class="pill pill-ok">GPUI-C 2.72×</span> SoA arrays + in-register SIMD mask pack</td></tr>
+              <tr><td>1 MB UTF-8 Validation</td><td class="num">46.78 µs</td><td class="num"><strong>22.26 µs</strong></td><td><span class="pill pill-ok">GPUI-C 2.10×</span> AVX-512 64B ASCII fast-path vs Rust stdlib</td></tr>
+              <tr><td>1M VirtualList Scroll</td><td class="num">1.03 µs</td><td class="num"><strong>0.82 µs</strong></td><td><span class="pill pill-ok">GPUI-C 1.26×</span> Fenwick binary lifting vs <code>partition_point</code></td></tr>
+              <tr><td>1M VirtualList Height Edit</td><td class="num">420.45 µs</td><td class="num"><strong>0.18 µs</strong></td><td><span class="pill pill-ok">GPUI-C 2,336×</span> <code>O(log N)</code> Fenwick vs <code>O(N)</code> prefix rebuild</td></tr>
+              <tr><td>100K Layout (1-node edit)</td><td class="num">719.83 µs</td><td class="num"><strong>10.52 µs</strong></td><td><span class="pill pill-ok">GPUI-C 68.4×</span> Dirty subtree pruning skips clean branches</td></tr>
+              <tr><td>100K Layout (FULL pass)</td><td class="num"><strong>719.83 µs</strong></td><td class="num">1,685.30 µs</td><td><span class="pill pill-neutral">Scope diff</span> Minimal Rust AoS had no flex-grow/margin/pad/cache</td></tr>
+              <tr><td>10K×64B Arena + Reset</td><td class="num"><strong>34.87 µs</strong></td><td class="num">48.22 µs</td><td><span class="pill pill-neutral">ABI boundary</span> Rust inlines generic <code>gpui::Arena::alloc</code> across TUs</td></tr>
+              <tr><td>10K×64B Entity Store</td><td class="num"><strong>701.42 µs</strong></td><td class="num">730.65 µs</td><td><span class="pill pill-neutral">Tied (~4%)</span> Both call <code>malloc</code>; GPUI-C Slab is <strong>107.7 µs (6.5×)</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. BEFORE / AFTER OPTIMIZATIONS -->
+      <section id="benchmarks" class="doc-section">
+        <span class="eyebrow">Measured A/B Optimization Loop • Full Percentiles</span>
+        <h2>Before vs. After Optimization Benchmarks</h2>
+        <p>
+          Every optimization was driven by profiling and validated against baseline recordings (<code>reports/benchmarks/baseline_before.txt</code> vs <code>after_optimization.txt</code>). Cachegrind on <code>dashboard_app</code> confirms <strong>0.02% I1 miss rate</strong>, <strong>0.9% D1 miss rate</strong>, <strong>0.1% LLd miss rate</strong>, and <strong>1.1% branch mispredict rate</strong>.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Optimization / Benchmark</th><th class="num">Before (med)</th><th class="num">After (med)</th><th class="num">After P99</th><th>Speedup &amp; Root Cause</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Render 1080p 1K quads (FULL)</td><td class="num">6,814.61 µs</td><td class="num"><strong>2,004.70 µs</strong></td><td class="num">2,379.29 µs</td><td><span class="pill pill-ok">3.40×</span> 2-Pass CSR tile binning eliminates O(T×C)</td></tr>
+              <tr><td>Render 1080p 10K quads (FULL)</td><td class="num">51,035.27 µs</td><td class="num"><strong>12,187.78 µs</strong></td><td class="num">13,969.32 µs</td><td><span class="pill pill-ok">4.19×</span> Now fits 60 Hz (16.67 ms) on CPU SW</td></tr>
+              <tr><td>Render 1080p 1K (DIRTY 128²)</td><td class="num">46.93 µs</td><td class="num">77.90 µs</td><td class="num">115.48 µs</td><td><span class="pill pill-warn">+31 µs trade-off</span> CSR setup cost; still 35× under 360 Hz</td></tr>
+              <tr><td>SIMD HitTest 100K [SSE4.2]</td><td class="num">116.96 µs</td><td class="num"><strong>72.85 µs</strong></td><td class="num">120.37 µs</td><td><span class="pill pill-ok">1.61×</span> Fixed scalar bit-unpack regression</td></tr>
+              <tr><td>SIMD HitTest 100K [AVX2]</td><td class="num">113.50 µs</td><td class="num"><strong>64.28 µs</strong></td><td class="num">137.41 µs</td><td><span class="pill pill-ok">1.77×</span> In-register <code>packs</code> + <code>permutevar8x32</code></td></tr>
+              <tr><td>GPUI Slab 10K×64B + free</td><td class="num">186.09 µs</td><td class="num"><strong>107.82 µs</strong></td><td class="num">184.73 µs</td><td><span class="pill pill-ok">1.73×</span> Power-of-two <code>stride_shift</code> removes 64-bit <code>divq</code></td></tr>
+              <tr><td>Layout FULL 100K nodes</td><td class="num">1,723.73 µs</td><td class="num"><strong>1,575.87 µs</strong></td><td class="num">1,815.21 µs</td><td><span class="pill pill-ok">1.09×</span> Removed redundant Pass 2 + hoisted <code>1/total_grow</code></td></tr>
+              <tr><td>Text HarfBuzz Shape (HIT)</td><td class="num">0.16 µs</td><td class="num"><strong>0.12 µs</strong></td><td class="num">0.25 µs</td><td><span class="pill pill-ok">1.33×</span> 8-byte word hash + ASCII BiDi bypass (50× vs MISS)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. COMPILER & PGO MATRIX -->
+      <section id="compiler-matrix" class="doc-section">
+        <span class="eyebrow">8 Build Presets • Independent PGO Validation</span>
+        <h2>Compiler, Linker &amp; PGO Optimization Matrix</h2>
+        <p>
+          PGO (<code>release-pgo-use</code>) was trained on realistic app binaries (<code>dashboard_app</code> + <code>stress_100k</code>) and evaluated on completely independent benchmark workloads (<code>bench_layout</code>, <code>bench_renderer</code>).
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Preset</th><th>Flags</th><th class="num"><code>libgpui_c.a</code></th><th class="num">100K Layout</th><th class="num">1080p 1K FULL</th><th class="num">1080p DIRTY</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>release-o2</code></td><td>GCC <code>-O2</code></td><td class="num">262 KB</td><td class="num">1,828 µs</td><td class="num">2,194 µs</td><td class="num">88.6 µs</td></tr>
+              <tr><td><code>release</code></td><td>GCC <code>-O3</code></td><td class="num">313 KB</td><td class="num">1,634 µs</td><td class="num"><strong>1,886 µs</strong></td><td class="num">82.1 µs</td></tr>
+              <tr><td><code>release-os</code></td><td>GCC <code>-Os</code></td><td class="num"><strong>240 KB</strong></td><td class="num">2,018 µs</td><td class="num">2,056 µs</td><td class="num">101.8 µs</td></tr>
+              <tr><td><code>release-lto</code></td><td>GCC <code>-O3 -flto</code></td><td class="num">858 KB*</td><td class="num">1,717 µs</td><td class="num">1,916 µs</td><td class="num">80.8 µs</td></tr>
+              <tr><td><code>release-native</code></td><td>GCC <code>-O3 -march=native</code></td><td class="num">299 KB</td><td class="num">1,738 µs</td><td class="num">1,996 µs</td><td class="num"><strong>63.9 µs</strong></td></tr>
+              <tr><td><code>release-hardened</code></td><td><code>-fstack-protector-strong -D_FORTIFY_SOURCE=3 -fcf-protection=full RELRO</code></td><td class="num">858 KB*</td><td class="num">1,624 µs</td><td class="num">2,360 µs</td><td class="num">80.8 µs</td></tr>
+              <tr><td><code>clang-release</code></td><td>Clang 18 <code>-O3 -flto=thin</code></td><td class="num">348 KB</td><td class="num">2,316 µs</td><td class="num">1,888 µs</td><td class="num">88.6 µs</td></tr>
+              <tr><td><code>release-pgo-use</code></td><td>GCC <code>-O3 -flto -fprofile-use</code></td><td class="num">831 KB*</td><td class="num"><strong>1,614 µs</strong></td><td class="num">2,110 µs</td><td class="num">71.2 µs</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.82rem; color:var(--ink-faint);">* Fat LTO archives embed GIMPLE IR alongside native code; final linked binaries strip IR via <code>-Wl,--gc-sections</code>.</p>
+      </section>
+
+      <!-- 10. API REFERENCE -->
+      <section id="api-reference" class="doc-section">
+        <span class="eyebrow">17 Public Headers • C23 &amp; C++20 Verified</span>
+        <h2>Public API Reference</h2>
+        <p>Filter headers by subsystem or use <code>Ctrl+K</code> to jump to any symbol.</p>
+        <div class="api-controls">
+          <button class="filter-btn active" data-cat="all" type="button">All (17)</button>
+          <button class="filter-btn" data-cat="core" type="button">Core &amp; Memory</button>
+          <button class="filter-btn" data-cat="engine" type="button">Engine &amp; Render</button>
+          <button class="filter-btn" data-cat="app" type="button">App &amp; Platform</button>
+          <button class="filter-btn" data-cat="kit" type="button">GPUI-Kit C</button>
+        </div>
+
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/config.h</span><span class="api-domain">ABI &amp; Checked Math</span></div><p><code>GPUI_API</code>, <code>GPUI_ABI_VERSION</code>, <code>GPUI_RESTRICT</code>, <code>gpui_ckd_add_size</code>, <code>gpui_ckd_sub_size</code>, <code>gpui_ckd_mul_size</code>, <code>gpui_align_up_checked</code>, <code>gpui_is_power_of_two</code>.</p></div>
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/error.h</span><span class="api-domain">Status Codes</span></div><p>Fixed-width <code>gpui_status_t : int32_t</code> (<code>GPUI_OK</code>, <code>GPUI_ERR_OUT_OF_MEMORY</code>, <code>GPUI_ERR_OVERFLOW</code>, <code>GPUI_ERR_STALE_HANDLE</code>, <code>GPUI_ERR_DEVICE_LOST</code>, <code>GPUI_ERR_CYCLE_DETECTED</code>), <code>gpui_status_string()</code>.</p></div>
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/memory.h</span><span class="api-domain">Allocators &amp; Arenas</span></div><p><code>gpui_allocator_t</code>, <code>gpui_arena_init/alloc/reset/destroy</code>, <code>gpui_frame_arena_flip</code>, <code>gpui_slab_create/alloc/free</code>, <code>gpui_debug_allocator_create/stats/reset_frame_counters</code>, <code>gpui_interner_*</code>.</p></div>
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/handle.h</span><span class="api-domain">Generational Handles</span></div><p>64-bit <code>gpui_handle_t</code>, <code>gpui_handle_pack/index/gen/tag</code>, <code>gpui_slot_map_create/insert/remove/is_valid</code> with permanent slot retirement at <code>GPUI_HANDLE_MAX_GEN</code>.</p></div>
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/collections.h</span><span class="api-domain">Data Structures &amp; Lock-Free Queues</span></div><p><code>gpui_hashmap_*</code> (Swiss-inspired flat map), <code>gpui_sparse_set_*</code>, <code>gpui_fenwick_*</code> (<code>O(log N)</code> prefix sum &amp; lower-bound), <code>gpui_spsc_*</code>, <code>gpui_mpsc_*</code>.</p></div>
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/simd.h</span><span class="api-domain">Runtime-Dispatched SIMD</span></div><p><code>gpui_simd_detect_features</code>, <code>gpui_simd_get</code>, <code>gpui_simd_get_for_level</code> (Scalar, SSE4.2, AVX2, AVX-512, WASM128): <code>blend_solid_rgba8</code>, <code>blend_span_rgba8</code>, <code>hit_test_rects_soa</code>, <code>intersect_rects_soa</code>, <code>transform_points_2d</code>, <code>validate_utf8</code>.</p></div>
+        <div class="api-card" data-cat="engine"><div class="api-card-head"><span class="api-header-name">include/gpui/reactive.h</span><span class="api-domain">Entities &amp; Reactive DAG</span></div><p><code>gpui_entity_store_create/create/get/get_mut/destroy</code>, <code>gpui_reactive_add_node/add_edge/mark_dirty/flush/epoch</code>.</p></div>
+        <div class="api-card" data-cat="engine"><div class="api-card-head"><span class="api-header-name">include/gpui/layout.h</span><span class="api-domain">SoA Flexbox &amp; Grid Layout</span></div><p><code>gpui_layout_create/add_node/set_style/mark_dirty/compute/get_rect/stats</code> supporting <code>GPUI_DISPLAY_FLEX</code>, <code>GPUI_DISPLAY_GRID</code>, and <code>GPUI_DISPLAY_NONE</code>.</p></div>
+        <div class="api-card" data-cat="engine"><div class="api-card-head"><span class="api-header-name">include/gpui/text.h</span><span class="api-domain">Piece Table &amp; Text Engine</span></div><p><code>gpui_piece_table_create/insert/delete/undo/redo/get_line</code>, <code>gpui_text_engine_create/load_font/shape/measure/atlas</code>.</p></div>
+        <div class="api-card" data-cat="engine"><div class="api-card-head"><span class="api-header-name">include/gpui/scene.h</span><span class="api-domain">Scene Batcher &amp; Spatial Index</span></div><p><code>gpui_scene_begin/push_clip/pop_clip/push_quad/push_shadow/push_mono_sprite/push_hitbox/add_dirty_rect/finish</code>, <code>gpui_spatial_build/hit_test</code>.</p></div>
+        <div class="api-card" data-cat="engine"><div class="api-card-head"><span class="api-header-name">include/gpui/renderer.h</span><span class="api-domain">2-Pass CSR Tile Renderer &amp; Vulkan Probe</span></div><p><code>gpui_renderer_create/resize/render/simulate_device_loss/recover_device/framebuffer/save_png/framebuffer_hash/stats</code>, <code>gpui_vulkan_is_available</code>.</p></div>
+        <div class="api-card" data-cat="app"><div class="api-card-head"><span class="api-header-name">include/gpui/event.h</span><span class="api-domain">Coalescing Events &amp; Keymap</span></div><p><code>gpui_event_queue_create/push/pop/coalesced_count</code>, <code>gpui_keymap_create/bind/dispatch</code>.</p></div>
+        <div class="api-card" data-cat="app"><div class="api-card-head"><span class="api-header-name">include/gpui/scheduler.h</span><span class="api-domain">Task Pool &amp; Clock</span></div><p><code>gpui_scheduler_create/submit/cancel/wait_idle/shutdown/stats</code>, <code>gpui_time_now_ns</code>, <code>gpui_frame_budget_ns</code>.</p></div>
+        <div class="api-card" data-cat="app"><div class="api-card-head"><span class="api-header-name">include/gpui/platform.h</span><span class="api-domain">Platform VTable</span></div><p><code>gpui_platform_vtable_t</code>, <code>gpui_platform_headless()</code>, <code>gpui_platform_x11()</code>, <code>gpui_platform_x11_available()</code>.</p></div>
+        <div class="api-card" data-cat="app"><div class="api-card-head"><span class="api-header-name">include/gpui/app.h</span><span class="api-domain">App, Window &amp; Animations</span></div><p><code>gpui_app_create/destroy</code>, <code>gpui_window_create/step_frame/resize/invalidate/paint_text/set_focus</code>, <code>gpui_ease_eval</code>, <code>gpui_spring_step</code>.</p></div>
+        <div class="api-card" data-cat="kit"><div class="api-card-head"><span class="api-header-name">include/gpui/kit.h</span><span class="api-domain">GPUI-Kit C Components</span></div><p><code>gpui_kit_theme_{dark,light}</code>, <code>gpui_a11y_*</code>, <code>gpui_kit_{button,checkbox,switch,slider,progress,badge,tabs,accordion_header,dialog_overlay,toast}</code>, <code>gpui_vlist_*</code>, <code>gpui_table_*</code>, <code>gpui_editor_*</code>, <code>gpui_dock_*</code>.</p></div>
+        <div class="api-card" data-cat="core"><div class="api-card-head"><span class="api-header-name">include/gpui/gpui.h</span><span class="api-domain">Umbrella Header</span></div><p>Single-include entry point pulling in all 16 subsystem headers cleanly in ISO C23 and C++20.</p></div>
+      </section>
+
+      <!-- 11. FORMAL VERIFICATION -->
+      <section id="formal-verification" class="doc-section">
+        <span class="eyebrow">TLA+/TLC v1.8.0 • CBMC 5.95.1 • Bounded Scope Disclosed</span>
+        <h2>Formal Verification</h2>
+        <div class="callout warn">
+          <strong>Interpretation Scope:</strong> Bounded TLA+/TLC and CBMC verification proves the stated invariants and temporal properties within explicit bounds on abstract models and isolated C core primitives — it is <em>not</em> a full mathematical proof of the entire C codebase. Conformance tests link models to C implementations.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Specification / Harness</th><th>Tool</th><th class="num">States / Checks</th><th>Verified Properties &amp; Counterexamples Resolved</th></tr></thead>
+            <tbody>
+              <tr><td><code>GenerationalHandle.tla</code></td><td>TLC</td><td class="num">2,206 / 343</td><td><code>NoUseAfterFree</code>, <code>NoDoubleFree</code>, retirement at <code>MAX_GEN</code></td></tr>
+              <tr><td><code>EventLoopScheduler.tla</code></td><td>TLC</td><td class="num">1,540 / 430</td><td><code>StoppedIsTerminal</code>, <code>NoWorkAfterStop</code>, <code>ShutdownEventuallyStops</code> (1 real counterexample fixed)</td></tr>
+              <tr><td><code>FrameSyncGpuLifecycle.tla</code></td><td>TLC</td><td class="num">3,538 / 867</td><td><code>NoDestroyWhileInUse</code>, <code>NoSubmitWhenDeviceLost</code>, <code>DeviceLossEventuallyRecovers</code></td></tr>
+              <tr><td><code>ReactiveDependencyGraph.tla</code></td><td>TLC</td><td class="num">6,733 / 1,645</td><td><code>AcyclicEdges</code>, <code>DirtyDownstreamClosed</code>, <code>TopologicalCleanOrder</code> (1 deadlock fixed)</td></tr>
+              <tr><td><code>SpscMpscQueue.tla</code></td><td>TLC</td><td class="num">38 / 25</td><td><code>BoundedSize</code>, <code>FifoOrder</code>, <code>NoLostOrDuplicatedItems</code></td></tr>
+              <tr><td><code>WindowResourceLifecycle.tla</code></td><td>TLC</td><td class="num">20 / 10</td><td><code>NoRenderOnDestroyedWindow</code>, <code>ShutdownClosesAllWindows</code></td></tr>
+              <tr><td><code>tests/cbmc/verify_core.c</code></td><td>CBMC</td><td class="num"><strong>63 / 63 PASS</strong></td><td><code>gpui_ckd_{add,sub,mul}_size</code>, <code>gpui_align_up_checked</code>, handle bijection, ring mask</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>AnTT / <code>antt-polyglot</code> Status:</strong> Private repository <code>olgunozoktas/antt-polyglot</code> returned HTTP 403 (<code>Resource not accessible by integration</code>) and is honestly recorded as <strong>NOT RUN (Blocked)</strong> in <code>ANTT_RESULTS.md</code>. CI/script hooks (<code>scripts/run_antt_if_available.sh</code>) are ready once repository access is granted.
+        </p>
+      </section>
+
+      <!-- 12. SECURITY & QA -->
+      <section id="security-qa" class="doc-section">
+        <span class="eyebrow">6-Preset Sanitizer Matrix • 5+1 Independent Agent Audits</span>
+        <h2>Security, Sanitizers &amp; Independent QA</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Check</th><th>Configuration</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>GCC 13 + Clang 18 Strict Build</td><td><code>-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror</code></td><td><span class="pill pill-ok">0 warnings • 11/11 PASS</span></td></tr>
+              <tr><td>C++20 Header Self-Containment</td><td><code>g++ -std=c++20 -Wall -Wextra -Werror</code> &amp; <code>clang++</code></td><td><span class="pill pill-ok">PASS</span></td></tr>
+              <tr><td>AddressSanitizer + UBSan + LSan</td><td>Both GCC 13 (<code>asan-ubsan</code>) &amp; Clang 18 (<code>clang-asan-ubsan</code>)</td><td><span class="pill pill-ok">0 errors • 0 leaks</span></td></tr>
+              <tr><td>ThreadSanitizer (TSan)</td><td>500K SPSC + 4-producer MPSC + scheduler shutdown</td><td><span class="pill pill-ok">0 data races</span></td></tr>
+              <tr><td>Valgrind Memcheck</td><td>All 11/11 test binaries (<code>--fair-sched=yes --leak-check=full</code>)</td><td><span class="pill pill-ok">0 errors • 0 lost bytes</span></td></tr>
+              <tr><td>Cppcheck Static Analysis</td><td><code>cppcheck -Dnullptr=NULL</code> across 32/32 sources</td><td><span class="pill pill-ok">0 warnings/errors</span></td></tr>
+              <tr><td>Independent Multi-Agent Audit</td><td>5 isolated clean-context audit agents + 6th post-fix verifier</td><td><span class="pill pill-ok">All HIGH/MED fixed &amp; regression-tested</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 13. PARITY & ROADMAP -->
+      <section id="parity-roadmap" class="doc-section">
+        <span class="eyebrow">Transparent Status • Apache-2.0</span>
+        <h2>Feature Parity, Known Limitations &amp; Roadmap</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Subsystem</th><th>Status</th><th>Details &amp; Honest Limitations</th></tr></thead>
+            <tbody>
+              <tr><td>Core Memory, Handles, Collections, SIMD (x86_64 + WASM128)</td><td><span class="pill pill-ok">Implemented</span></td><td>Fully tested; ARM64 NEON planned for v0.2.0</td></tr>
+              <tr><td>Reactive DAG, SoA Flex/Grid Layout, PieceTable, HarfBuzz/FT/FriBidi</td><td><span class="pill pill-ok">Implemented</span></td><td>Balanced tree PieceTable index planned to smooth 2.9 ms initial 1M-line split tail</td></tr>
+              <tr><td>2-Pass CSR Tile SIMD Software Renderer + Golden PNG</td><td><span class="pill pill-ok">Implemented</span></td><td>360 Hz on 1K quads (2.00 ms); 60 Hz on 10K quads (12.19 ms)</td></tr>
+              <tr><td>Standalone Zero-Node.js WebAssembly (Scalar + SIMD128)</td><td><span class="pill pill-ok">Implemented</span></td><td>111 KB / 119 KB via <code>clang-18 + wasm-ld</code>; live interactive canvas above</td></tr>
+              <tr><td>Vulkan GPU Backend (<code>vk_renderer.c</code>)</td><td><span class="pill pill-warn">Probe Only</span></td><td>Dynamically loads <code>libvulkan.so.1</code>; full GPU draw pipeline planned for v0.2.0</td></tr>
+              <tr><td>Platform Bridges (Headless, X11, Wayland, macOS, Win32)</td><td><span class="pill pill-warn">Partial</span></td><td>Headless &amp; WASM verified live; X11 links cleanly; Wayland/Metal/D3D12 planned</td></tr>
+              <tr><td>GPUI-Kit C Widgets (Theme, A11y, VirtualList, Table, Editor, Dock)</td><td><span class="pill pill-ok">Implemented</span></td><td>RadioGroup, Popover, Tooltip, TreeView &amp; Table sorting planned for v0.3.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

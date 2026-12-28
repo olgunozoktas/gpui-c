@@ -66,6 +66,7 @@ uint32_t gpui_simd_detect_features(void) {
 
 bool gpui_simd_level_supported(gpui_simd_level_t level) {
     uint32_t f = gpui_simd_detect_features();
+    (void)f;
     switch (level) {
         case GPUI_SIMD_LEVEL_SCALAR:
             return true;
@@ -89,6 +90,12 @@ bool gpui_simd_level_supported(gpui_simd_level_t level) {
 #endif
         case GPUI_SIMD_LEVEL_NEON:
             return false; /* No dedicated NEON TU yet; falls back cleanly to scalar */
+        case GPUI_SIMD_LEVEL_WASM128:
+#if defined(__wasm_simd128__)
+            return (f & GPUI_SIMD_WASM128) != 0U;
+#else
+            return false;
+#endif
     }
     return false;
 }
@@ -107,7 +114,12 @@ const gpui_simd_ops_t *gpui_simd_get_for_level(gpui_simd_level_t level) {
             return &gpui_simd_ops_sse42;
         case GPUI_SIMD_LEVEL_SCALAR:
         case GPUI_SIMD_LEVEL_NEON:
+        case GPUI_SIMD_LEVEL_WASM128:
             return &gpui_simd_ops_scalar;
+    }
+#elif defined(__wasm_simd128__)
+    if (level == GPUI_SIMD_LEVEL_WASM128) {
+        return &gpui_simd_ops_wasm128;
     }
 #endif
     return &gpui_simd_ops_scalar;
@@ -129,6 +141,8 @@ const gpui_simd_ops_t *gpui_simd_get(void) {
     } else if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_SSE42)) {
         ops = &gpui_simd_ops_sse42;
     }
+#elif defined(__wasm_simd128__)
+    ops = &gpui_simd_ops_wasm128;
 #endif
     atomic_store_explicit(&g_active_ops, ops, memory_order_release);
     return ops;

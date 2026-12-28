@@ -17,11 +17,12 @@ typedef enum gpui_simd_isa : uint32_t {
 } gpui_simd_isa_t;
 
 typedef enum gpui_simd_level : uint32_t {
-    GPUI_SIMD_LEVEL_SCALAR = 0U,
-    GPUI_SIMD_LEVEL_SSE42  = 1U,
-    GPUI_SIMD_LEVEL_AVX2   = 2U,
-    GPUI_SIMD_LEVEL_AVX512 = 3U,
-    GPUI_SIMD_LEVEL_NEON   = 4U
+    GPUI_SIMD_LEVEL_SCALAR  = 0U,
+    GPUI_SIMD_LEVEL_SSE42   = 1U,
+    GPUI_SIMD_LEVEL_AVX2    = 2U,
+    GPUI_SIMD_LEVEL_AVX512  = 3U,
+    GPUI_SIMD_LEVEL_NEON    = 4U,
+    GPUI_SIMD_LEVEL_WASM128 = 5U
 } gpui_simd_level_t;
 
 typedef struct gpui_rect_f {

@@ -9,6 +9,8 @@ extern const gpui_simd_ops_t gpui_simd_ops_scalar;
 extern const gpui_simd_ops_t gpui_simd_ops_sse42;
 extern const gpui_simd_ops_t gpui_simd_ops_avx2;
 extern const gpui_simd_ops_t gpui_simd_ops_avx512;
+#elif defined(__wasm_simd128__)
+extern const gpui_simd_ops_t gpui_simd_ops_wasm128;
 #endif
 
 /* Shared scalar helpers for SIMD tail loops */
