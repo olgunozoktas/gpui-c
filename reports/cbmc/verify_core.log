@@ -1,0 +1,121 @@
+CBMC version 5.95.1 (cbmc-5.95.1) 64-bit x86_64 linux
+Parsing tests/cbmc/verify_core.c
+Converting
+Type-checking verify_core
+Generating GOTO Program
+Adding CPROVER library (x86_64)
+Removal of function pointers and virtual functions
+Generic Property Instrumentation
+Running with 8 object bits, 56 offset bits (default)
+Starting Bounded Model Checking
+Unwinding loop main.0 iteration 1 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 2 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 3 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 4 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 5 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 6 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 7 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 8 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 9 file tests/cbmc/verify_core.c line 39 function main thread 0
+Unwinding loop main.0 iteration 10 file tests/cbmc/verify_core.c line 39 function main thread 0
+Runtime Symex: 0.0280309s
+size of program expression: 727 steps
+simple slicing removed 9 assignments
+Generated 218 VCC(s), 83 remaining after simplification
+Runtime Postprocess Equation: 0.00010029s
+Passing problem to propositional reduction
+converting SSA
+Runtime Convert SSA: 0.123233s
+Running propositional reduction
+Post-processing
+Runtime Post-process: 8.589e-06s
+Solving with MiniSAT 2.2.1 with simplifier
+28715 variables, 122732 clauses
+SAT checker: instance is UNSATISFIABLE
+Runtime Solver: 1.05684s
+Runtime decision procedure: 1.18122s
+
+** Results:
+include/gpui/config.h function gpui_align_up_checked
+[gpui_align_up_checked.overflow.1] line 154 arithmetic overflow on unsigned - in align - (unsigned long int)1u: SUCCESS
+[gpui_align_up_checked.pointer_dereference.1] line 159 dereference failure: pointer NULL in *out: SUCCESS
+[gpui_align_up_checked.pointer_dereference.2] line 159 dereference failure: pointer invalid in *out: SUCCESS
+[gpui_align_up_checked.pointer_dereference.3] line 159 dereference failure: deallocated dynamic object in *out: SUCCESS
+[gpui_align_up_checked.pointer_dereference.4] line 159 dereference failure: dead object in *out: SUCCESS
+[gpui_align_up_checked.pointer_dereference.5] line 159 dereference failure: pointer outside object bounds in *out: SUCCESS
+[gpui_align_up_checked.pointer_dereference.6] line 159 dereference failure: invalid integer address in *out: SUCCESS
+
+include/gpui/config.h function gpui_ckd_add_size
+[gpui_ckd_add_size.overflow.1] line 114 arithmetic overflow on unsigned - in 18446744073709551615ul - b: SUCCESS
+[gpui_ckd_add_size.overflow.2] line 117 arithmetic overflow on unsigned + in a + b: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.1] line 117 dereference failure: pointer NULL in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.2] line 117 dereference failure: pointer invalid in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.3] line 117 dereference failure: deallocated dynamic object in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.4] line 117 dereference failure: dead object in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.5] line 117 dereference failure: pointer outside object bounds in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.6] line 117 dereference failure: invalid integer address in *out: SUCCESS
+
+include/gpui/config.h function gpui_ckd_mul_size
+[gpui_ckd_mul_size.division-by-zero.1] line 126 division by zero in 18446744073709551615ul / a: SUCCESS
+[gpui_ckd_mul_size.overflow.1] line 129 arithmetic overflow on unsigned * in a * b: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.1] line 129 dereference failure: pointer NULL in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.2] line 129 dereference failure: pointer invalid in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.3] line 129 dereference failure: deallocated dynamic object in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.4] line 129 dereference failure: dead object in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.5] line 129 dereference failure: pointer outside object bounds in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.6] line 129 dereference failure: invalid integer address in *out: SUCCESS
+
+include/gpui/config.h function gpui_ckd_sub_size
+[gpui_ckd_sub_size.overflow.1] line 141 arithmetic overflow on unsigned - in a - b: SUCCESS
+[gpui_ckd_sub_size.pointer_dereference.1] line 141 dereference failure: pointer NULL in *out: SUCCESS
+[gpui_ckd_sub_size.pointer_dereference.2] line 141 dereference failure: pointer invalid in *out: SUCCESS
+[gpui_ckd_sub_size.pointer_dereference.3] line 141 dereference failure: deallocated dynamic object in *out: SUCCESS
+[gpui_ckd_sub_size.pointer_dereference.4] line 141 dereference failure: dead object in *out: SUCCESS
+[gpui_ckd_sub_size.pointer_dereference.5] line 141 dereference failure: pointer outside object bounds in *out: SUCCESS
+[gpui_ckd_sub_size.pointer_dereference.6] line 141 dereference failure: invalid integer address in *out: SUCCESS
+
+include/gpui/config.h function gpui_is_power_of_two
+[gpui_is_power_of_two.overflow.1] line 147 arithmetic overflow on unsigned - in v - (unsigned long int)1u: SUCCESS
+
+include/gpui/handle.h function gpui_handle_gen
+[gpui_handle_gen.overflow.1] line 45 arithmetic overflow on unsigned to unsigned type conversion in (uint32_t)(h >> 32u & 0xFFFFFFull): SUCCESS
+
+include/gpui/handle.h function gpui_handle_index
+[gpui_handle_index.overflow.1] line 41 arithmetic overflow on unsigned to unsigned type conversion in (uint32_t)(h & 0xFFFFFFFFull): SUCCESS
+
+include/gpui/handle.h function gpui_handle_tag
+[gpui_handle_tag.overflow.1] line 49 arithmetic overflow on unsigned to unsigned type conversion in (uint8_t)(h >> 56u): SUCCESS
+
+tests/cbmc/verify_core.c function main
+[main.assertion.1] line 25 assertion out >= a && out >= b: SUCCESS
+[main.assertion.2] line 26 assertion out - a == b: SUCCESS
+[main.overflow.1] line 26 arithmetic overflow on unsigned - in out - a: SUCCESS
+[main.assertion.3] line 31 assertion a >= b: SUCCESS
+[main.assertion.4] line 32 assertion sub_out + b == a: SUCCESS
+[main.overflow.2] line 32 arithmetic overflow on unsigned + in sub_out + b: SUCCESS
+[main.assertion.5] line 34 assertion a < b: SUCCESS
+[main.overflow.4] line 39 arithmetic overflow on unsigned + in si + 1ul: SUCCESS
+[main.array_bounds.1] line 40 array 'strides' upper bound in strides[(signed long int)si]: SUCCESS
+[main.overflow.3] line 40 arithmetic overflow on unsigned to signed type conversion in (signed long int)si: SUCCESS
+[main.assertion.6] line 45 assertion mul_out == 0U: SUCCESS
+[main.assertion.7] line 47 assertion mul_out >= stride && mul_out >= b: SUCCESS
+[main.assertion.8] line 48 assertion b <= SIZE_MAX / stride: SUCCESS
+[main.division-by-zero.1] line 48 division by zero in 18446744073709551615ul / stride: SUCCESS
+[main.assertion.9] line 51 assertion stride > 0U && b > SIZE_MAX / stride: SUCCESS
+[main.division-by-zero.2] line 51 division by zero in 18446744073709551615ul / stride: SUCCESS
+[main.assertion.10] line 61 assertion aligned >= val: SUCCESS
+[main.assertion.11] line 62 assertion (aligned & (align - 1U)) == 0U: SUCCESS
+[main.overflow.5] line 62 arithmetic overflow on unsigned - in align - (unsigned long int)1u: SUCCESS
+[main.assertion.12] line 63 assertion aligned - val < align: SUCCESS
+[main.overflow.6] line 63 arithmetic overflow on unsigned - in aligned - val: SUCCESS
+[main.assertion.13] line 73 assertion !gpui_handle_is_null(h): SUCCESS
+[main.assertion.14] line 74 assertion gpui_handle_index(h) == idx: SUCCESS
+[main.assertion.15] line 75 assertion gpui_handle_gen(h) == gen: SUCCESS
+[main.assertion.16] line 76 assertion gpui_handle_tag(h) == tag: SUCCESS
+[main.overflow.7] line 81 arithmetic overflow on unsigned - in cap - (unsigned long int)1u: SUCCESS
+[main.overflow.8] line 84 arithmetic overflow on unsigned - in tail - head: SUCCESS
+[main.assertion.17] line 85 assertion (head & mask) < cap: SUCCESS
+[main.assertion.18] line 86 assertion (tail & mask) < cap: SUCCESS
+
+** 0 of 63 failed (1 iterations)
+VERIFICATION SUCCESSFUL

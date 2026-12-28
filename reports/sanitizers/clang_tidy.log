@@ -1,0 +1,690 @@
+[1/23] Processing file /home/antigravity/gpui-c/src/core/collections.c.
+53478 warnings generated.
+[2/23] Processing file /home/antigravity/gpui-c/src/core/error.c.
+54336 warnings generated.
+[3/23] Processing file /home/antigravity/gpui-c/src/core/handle.c.
+55415 warnings generated.
+[4/23] Processing file /home/antigravity/gpui-c/src/core/intern.c.
+56495 warnings generated.
+[5/23] Processing file /home/antigravity/gpui-c/src/core/memory.c.
+62220 warnings generated.
+[6/23] Processing file /home/antigravity/gpui-c/src/reactive/entity_store.c.
+63298 warnings generated.
+[7/23] Processing file /home/antigravity/gpui-c/src/reactive/reactive_graph.c.
+64379 warnings generated.
+[8/23] Processing file /home/antigravity/gpui-c/src/layout/layout_engine.c.
+66322 warnings generated.
+[9/23] Processing file /home/antigravity/gpui-c/src/scene/scene.c.
+68265 warnings generated.
+[10/23] Processing file /home/antigravity/gpui-c/src/scene/spatial_index.c.
+70209 warnings generated.
+[11/23] Processing file /home/antigravity/gpui-c/src/kit/a11y.c.
+71287 warnings generated.
+[12/23] Processing file /home/antigravity/gpui-c/src/kit/dock.c.
+73671 warnings generated.
+[13/23] Processing file /home/antigravity/gpui-c/src/kit/editor.c.
+76053 warnings generated.
+[14/23] Processing file /home/antigravity/gpui-c/src/kit/table.c.
+78436 warnings generated.
+[15/23] Processing file /home/antigravity/gpui-c/src/kit/theme.c.
+79296 warnings generated.
+[16/23] Processing file /home/antigravity/gpui-c/src/kit/virtual_list.c.
+81241 warnings generated.
+[17/23] Processing file /home/antigravity/gpui-c/src/kit/widgets.c.
+83623 warnings generated.
+[18/23] Processing file /home/antigravity/gpui-c/src/app/animation.c.
+85344 warnings generated.
+[19/23] Processing file /home/antigravity/gpui-c/src/app/app.c.
+86425 warnings generated.
+[20/23] Processing file /home/antigravity/gpui-c/src/app/event.c.
+87501 warnings generated.
+[21/23] Processing file /home/antigravity/gpui-c/src/platform/platform_headless.c.
+88576 warnings generated.
+[22/23] Processing file /home/antigravity/gpui-c/src/platform/platform_x11.c.
+90314 warnings generated.
+[23/23] Processing file /home/antigravity/gpui-c/src/platform/scheduler.c.
+92987 warnings generated.
+/home/antigravity/gpui-c/include/gpui/app.h:60:38: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+   60 |         .frame_arena_reserve_bytes = 16U * 1024U * 1024U,
+      |                                      ^
+/home/antigravity/gpui-c/include/gpui/app.h:60:38: note: make conversion explicit to silence this warning
+    4 |         .frame_arena_reserve_bytes = 16U * 1024U * 1024U,
+      |                                      ^~~~~~~~~~~~~~~~~~~
+      |                                      (size_t)(          )
+/home/antigravity/gpui-c/include/gpui/app.h:60:38: note: perform multiplication in a wider type
+   60 |         .frame_arena_reserve_bytes = 16U * 1024U * 1024U,
+      |                                      ^~~~~~~~~~~
+      |                                      (size_t)
+/home/antigravity/gpui-c/src/app/app.c:50:80: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+   50 |     if (cfg.frame_arena_reserve_bytes == 0U) { cfg.frame_arena_reserve_bytes = 16U * 1024U * 1024U; }
+      |                                                                                ^
+/home/antigravity/gpui-c/src/app/app.c:50:80: note: make conversion explicit to silence this warning
+    3 |     if (cfg.frame_arena_reserve_bytes == 0U) { cfg.frame_arena_reserve_bytes = 16U * 1024U * 1024U; }
+      |                                                                                ^~~~~~~~~~~~~~~~~~~
+      |                                                                                (size_t)(          )
+/home/antigravity/gpui-c/src/app/app.c:50:80: note: perform multiplication in a wider type
+   50 |     if (cfg.frame_arena_reserve_bytes == 0U) { cfg.frame_arena_reserve_bytes = 16U * 1024U * 1024U; }
+      |                                                                                ^~~~~~~~~~~
+      |                                                                                (size_t)
+/home/antigravity/gpui-c/src/app/app.c:56:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   56 |     memset(app, 0, sizeof(*app));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/app.c:56:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   56 |     memset(app, 0, sizeof(*app));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/app.c:102:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  102 |     memset(w, 0, sizeof(*w));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/app.c:102:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  102 |     memset(w, 0, sizeof(*w));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/app.c:131:67: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+  131 |     if (gpui_frame_arena_init(&w->frame_arena, reserve, reserve < 512U * 1024U ? reserve : 512U * 1024U) != GPUI_OK) {
+      |                                                                   ^
+/home/antigravity/gpui-c/src/app/app.c:131:67: note: make conversion explicit to silence this warning
+  131 |     if (gpui_frame_arena_init(&w->frame_arena, reserve, reserve < 512U * 1024U ? reserve : 512U * 1024U) != GPUI_OK) {
+      |                                                                   ^~~~~~~~~~~~
+      |                                                                   (size_t)(   )
+/home/antigravity/gpui-c/src/app/app.c:131:67: note: perform multiplication in a wider type
+  131 |     if (gpui_frame_arena_init(&w->frame_arena, reserve, reserve < 512U * 1024U ? reserve : 512U * 1024U) != GPUI_OK) {
+      |                                                                   ^~~~
+      |                                                                   (size_t)
+/home/antigravity/gpui-c/src/app/app.c:131:92: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+  131 |     if (gpui_frame_arena_init(&w->frame_arena, reserve, reserve < 512U * 1024U ? reserve : 512U * 1024U) != GPUI_OK) {
+      |                                                                                            ^
+/home/antigravity/gpui-c/src/app/app.c:131:92: note: make conversion explicit to silence this warning
+  131 |     if (gpui_frame_arena_init(&w->frame_arena, reserve, reserve < 512U * 1024U ? reserve : 512U * 1024U) != GPUI_OK) {
+      |                                                                                            ^~~~~~~~~~~~
+      |                                                                                            (size_t)(   )
+/home/antigravity/gpui-c/src/app/app.c:131:92: note: perform multiplication in a wider type
+  131 |     if (gpui_frame_arena_init(&w->frame_arena, reserve, reserve < 512U * 1024U ? reserve : 512U * 1024U) != GPUI_OK) {
+      |                                                                                            ^~~~
+      |                                                                                            (size_t)
+/home/antigravity/gpui-c/src/app/event.c:23:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   23 |     memset(eq, 0, sizeof(*eq));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/event.c:23:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   23 |     memset(eq, 0, sizeof(*eq));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/event.c:124:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  124 |     memset(km, 0, sizeof(*km));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/app/event.c:124:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  124 |     memset(km, 0, sizeof(*km));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:26:9: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   26 |         memcpy(&word, p + i, 8U);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:26:9: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+   26 |         memcpy(&word, p + i, 8U);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:88:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   88 |     memset(ctrl, SWISS_CTRL_EMPTY, cap);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:88:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   88 |     memset(ctrl, SWISS_CTRL_EMPTY, cap);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:103:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  103 |     memset(m, 0, sizeof(*m));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:103:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  103 |     memset(m, 0, sizeof(*m));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:266:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  266 |     memset(map->ctrl, SWISS_CTRL_EMPTY, map->capacity);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:266:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  266 |     memset(map->ctrl, SWISS_CTRL_EMPTY, map->capacity);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:290:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  290 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:290:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  290 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:300:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  300 |     memset(s->sparse, 0xFF, bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:300:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  300 |     memset(s->sparse, 0xFF, bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:315:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  315 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:315:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  315 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:365:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  365 |     memset(ft, 0, sizeof(*ft));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:365:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  365 |     memset(ft, 0, sizeof(*ft));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:410:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  410 |     memset(ft, 0, sizeof(*ft));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:410:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  410 |     memset(ft, 0, sizeof(*ft));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:502:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  502 |     memset(q, 0, sizeof(*q));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:502:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  502 |     memset(q, 0, sizeof(*q));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:603:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  603 |     memset(q, 0, sizeof(*q));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/collections.c:603:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  603 |     memset(q, 0, sizeof(*q));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:48:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   48 |     memset(m, 0, sizeof(*m));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:48:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   48 |     memset(m, 0, sizeof(*m));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:65:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   65 |     memset(m->payload, 0, payload_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:65:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   65 |     memset(m->payload, 0, payload_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:66:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   66 |     memset(m->states, SLOT_FREE, (size_t)max_slots);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:66:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   66 |     memset(m->states, SLOT_FREE, (size_t)max_slots);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:110:9: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  110 |         memcpy(slot_ptr, elem_data, map->elem_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:110:9: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+  110 |         memcpy(slot_ptr, elem_data, map->elem_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:112:9: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  112 |         memset(slot_ptr, 0, map->elem_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/handle.c:112:9: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  112 |         memset(slot_ptr, 0, map->elem_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:55:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   55 |     memset(in, 0, sizeof(*in));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:55:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   55 |     memset(in, 0, sizeof(*in));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:60:41: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+   60 |     if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+      |                                         ^
+/home/antigravity/gpui-c/src/core/intern.c:60:41: note: make conversion explicit to silence this warning
+    4 |     if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+      |                                         ^~~~~~~~~~~~~~~~~~~
+      |                                         (size_t)(          )
+/home/antigravity/gpui-c/src/core/intern.c:60:41: note: perform multiplication in a wider type
+   60 |     if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+      |                                         ^~~~~~~~~~~
+      |                                         (size_t)
+/home/antigravity/gpui-c/src/core/intern.c:60:62: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+   60 |     if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+      |                                                              ^
+/home/antigravity/gpui-c/src/core/intern.c:60:62: note: make conversion explicit to silence this warning
+   60 |     if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+      |                                                              ^~~~~~~~~~~
+      |                                                              (size_t)(  )
+/home/antigravity/gpui-c/src/core/intern.c:60:62: note: perform multiplication in a wider type
+   60 |     if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+      |                                                              ^~~
+      |                                                              (size_t)
+/home/antigravity/gpui-c/src/core/intern.c:70:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   70 |     memset(in->buckets, 0, b_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:70:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   70 |     memset(in->buckets, 0, b_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:71:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   71 |     memset(in->entries, 0, sizeof(intern_entry_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:71:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   71 |     memset(in->entries, 0, sizeof(intern_entry_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:100:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  100 |     memset(nb, 0, nb_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/intern.c:100:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  100 |     memset(nb, 0, nb_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:1:9: warning: declaration uses identifier '_POSIX_C_SOURCE', which is a reserved identifier [bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp]
+    1 | #define _POSIX_C_SOURCE 200809L
+      |         ^~~~~~~~~~~~~~~
+      |         POSIX_C_SOURCE
+/home/antigravity/gpui-c/src/core/memory.c:2:9: warning: declaration uses identifier '_DEFAULT_SOURCE', which is a reserved identifier [bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp]
+    2 | #define _DEFAULT_SOURCE
+      |         ^~~~~~~~~~~~~~~
+      |         DEFAULT_SOURCE
+/home/antigravity/gpui-c/src/core/memory.c:64:9: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   64 |         memcpy(fresh, ptr, copy_bytes);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:64:9: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+   64 |         memcpy(fresh, ptr, copy_bytes);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:182:9: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  182 |         memcpy(fresh, ptr, copy_bytes);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:182:9: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+  182 |         memcpy(fresh, ptr, copy_bytes);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:318:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  318 |     memset(arena, 0, sizeof(*arena));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:318:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  318 |     memset(arena, 0, sizeof(*arena));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:354:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  354 |     memset(arena, 0, sizeof(*arena));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:354:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  354 |     memset(arena, 0, sizeof(*arena));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:378:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  378 |     memset(arena, 0, sizeof(*arena));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:378:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  378 |     memset(arena, 0, sizeof(*arena));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:415:24: warning: performing an implicit widening conversion to type 'size_t' (aka 'unsigned long') of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+  415 |         size_t chunk = 64U * 1024U;
+      |                        ^
+/home/antigravity/gpui-c/src/core/memory.c:415:24: note: make conversion explicit to silence this warning
+    7 |         size_t chunk = 64U * 1024U;
+      |                        ^~~~~~~~~~~
+      |                        (size_t)(  )
+/home/antigravity/gpui-c/src/core/memory.c:415:24: note: perform multiplication in a wider type
+  415 |         size_t chunk = 64U * 1024U;
+      |                        ^~~
+      |                        (size_t)
+/home/antigravity/gpui-c/src/core/memory.c:449:9: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  449 |         memset(ptr, 0, total);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:449:9: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  449 |         memset(ptr, 0, total);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:467:9: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  467 |         memcpy(dst, str, len);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:467:9: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+  467 |         memcpy(dst, str, len);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:496:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  496 |     memset(fa, 0, sizeof(*fa));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:496:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  496 |     memset(fa, 0, sizeof(*fa));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:517:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  517 |     memset(fa, 0, sizeof(*fa));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:517:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  517 |     memset(fa, 0, sizeof(*fa));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:592:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  592 |     memset(slab, 0, sizeof(*slab));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:592:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  592 |     memset(slab, 0, sizeof(*slab));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:617:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  617 |     memset(slab->occupied_bits, 0, bitmap_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/core/memory.c:617:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  617 |     memset(slab->occupied_bits, 0, bitmap_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/a11y.c:13:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   13 |     memset(tree, 0, sizeof(*tree));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/a11y.c:13:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   13 |     memset(tree, 0, sizeof(*tree));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/a11y.c:32:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   32 |     memset(tree, 0, sizeof(*tree));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/a11y.c:32:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   32 |     memset(tree, 0, sizeof(*tree));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:11:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   11 |     memset(dock, 0, sizeof(*dock));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:11:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   11 |     memset(dock, 0, sizeof(*dock));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:18:9: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   18 |         snprintf(dock->nodes[0].title, sizeof(dock->nodes[0].title), "%s", root_title);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:18:9: note: cast the expression to void to silence this warning
+/home/antigravity/gpui-c/src/kit/dock.c:18:9: warning: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   18 |         snprintf(dock->nodes[0].title, sizeof(dock->nodes[0].title), "%s", root_title);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:18:9: note: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11
+   18 |         snprintf(dock->nodes[0].title, sizeof(dock->nodes[0].title), "%s", root_title);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:48:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   48 |     memset(&dock->nodes[c2], 0, sizeof(gpui_dock_node_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:48:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   48 |     memset(&dock->nodes[c2], 0, sizeof(gpui_dock_node_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:53:9: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   53 |         snprintf(dock->nodes[c2].title, sizeof(dock->nodes[c2].title), "%s", new_title);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:53:9: note: cast the expression to void to silence this warning
+/home/antigravity/gpui-c/src/kit/dock.c:53:9: warning: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   53 |         snprintf(dock->nodes[c2].title, sizeof(dock->nodes[c2].title), "%s", new_title);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/dock.c:53:9: note: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11
+   53 |         snprintf(dock->nodes[c2].title, sizeof(dock->nodes[c2].title), "%s", new_title);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:11:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   11 |     memset(ed, 0, sizeof(*ed));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:11:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   11 |     memset(ed, 0, sizeof(*ed));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:27:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   27 |     memset(ed, 0, sizeof(*ed));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:27:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   27 |     memset(ed, 0, sizeof(*ed));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:101:13: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  101 |             snprintf(gutter_buf, sizeof(gutter_buf), "%4zu", ln + 1U);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:101:13: note: cast the expression to void to silence this warning
+/home/antigravity/gpui-c/src/kit/editor.c:101:13: warning: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  101 |             snprintf(gutter_buf, sizeof(gutter_buf), "%4zu", ln + 1U);
+      |             ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/editor.c:101:13: note: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11
+  101 |             snprintf(gutter_buf, sizeof(gutter_buf), "%4zu", ln + 1U);
+      |             ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:27:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   27 |     memset(tbl, 0, sizeof(*tbl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:27:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   27 |     memset(tbl, 0, sizeof(*tbl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:38:5: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   38 |     memcpy(tbl->columns, cols, col_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:38:5: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+   38 |     memcpy(tbl->columns, cols, col_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:73:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   73 |     memset(tbl, 0, sizeof(*tbl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:73:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   73 |     memset(tbl, 0, sizeof(*tbl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:136:13: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  136 |             snprintf(row_label, sizeof(row_label), "Row #%zu", r);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:136:13: note: cast the expression to void to silence this warning
+/home/antigravity/gpui-c/src/kit/table.c:136:13: warning: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  136 |             snprintf(row_label, sizeof(row_label), "Row #%zu", r);
+      |             ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/table.c:136:13: note: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11
+  136 |             snprintf(row_label, sizeof(row_label), "Row #%zu", r);
+      |             ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/virtual_list.c:32:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   32 |     memset(vl, 0, sizeof(*vl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/virtual_list.c:32:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   32 |     memset(vl, 0, sizeof(*vl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/virtual_list.c:48:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   48 |     memset(vl, 0, sizeof(*vl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/virtual_list.c:48:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   48 |     memset(vl, 0, sizeof(*vl));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/kit/widgets.c:36:9: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+   36 |         snprintf(n.label, sizeof(n.label), "%s", label);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/kit/widgets.c:36:9: note: cast the expression to void to silence this warning
+/home/antigravity/gpui-c/src/kit/widgets.c:36:9: warning: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   36 |         snprintf(n.label, sizeof(n.label), "%s", label);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/widgets.c:36:9: note: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11
+   36 |         snprintf(n.label, sizeof(n.label), "%s", label);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/widgets.c:355:9: warning: the value returned by this function should not be disregarded; neglecting it may lead to errors [cert-err33-c]
+  355 |         snprintf(buf, sizeof(buf), "%s %s", *expanded ? "v" : ">", title);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/kit/widgets.c:355:9: note: cast the expression to void to silence this warning
+/home/antigravity/gpui-c/src/kit/widgets.c:355:9: warning: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  355 |         snprintf(buf, sizeof(buf), "%s %s", *expanded ? "v" : ">", title);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/kit/widgets.c:355:9: note: Call to function 'snprintf' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'snprintf_s' in case of C11
+  355 |         snprintf(buf, sizeof(buf), "%s %s", *expanded ? "v" : ">", title);
+      |         ^~~~~~~~
+/home/antigravity/gpui-c/src/layout/layout_engine.c:72:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   72 |     memset(e, 0, sizeof(*e));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/layout/layout_engine.c:72:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   72 |     memset(e, 0, sizeof(*e));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/layout/layout_engine.c:134:9: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  134 |         memset(&engine->stats, 0, sizeof(engine->stats));
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/layout/layout_engine.c:134:9: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  134 |         memset(&engine->stats, 0, sizeof(engine->stats));
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/platform/platform_headless.c:25:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   25 |     memset(w, 0, sizeof(*w));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/platform/platform_headless.c:25:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   25 |     memset(w, 0, sizeof(*w));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:52:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   52 |     memset(w, 0, sizeof(*w));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:52:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   52 |     memset(w, 0, sizeof(*w));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:161:5: warning: Potential leak of memory pointed to by 'bgra' [clang-analyzer-unix.Malloc]
+  161 |     XPutImage(w->display, w->window, w->gc, img, 0, 0, 0, 0, width, height);
+      |     ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:9: note: Assuming the condition is false
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |         ^~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:9: note: Left side of '||' is false
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:27: note: Assuming the condition is false
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |                           ^~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:9: note: Left side of '||' is false
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |         ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:48: note: Assuming 'width' is not equal to 0
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |                                                ^~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:9: note: Left side of '||' is false
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |         ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:63: note: Assuming 'height' is not equal to 0
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |                                                               ^~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:134:5: note: Taking false branch
+  134 |     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
+      |     ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:141:9: note: Assuming the condition is false
+  141 |     if (gpui_ckd_mul_size(&n, (size_t)width, (size_t)height) ||
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:141:9: note: Left side of '||' is false
+/home/antigravity/gpui-c/src/platform/platform_x11.c:142:9: note: Assuming the condition is false
+  142 |         gpui_ckd_mul_size(&bytes, n, sizeof(uint32_t))) {
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:141:5: note: Taking false branch
+  141 |     if (gpui_ckd_mul_size(&n, (size_t)width, (size_t)height) ||
+      |     ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:145:34: note: Memory is allocated
+  145 |     uint32_t *bgra = (uint32_t *)malloc(bytes);
+      |                                  ^~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:146:9: note: Assuming the condition is false
+  146 |     if (bgra == nullptr) {
+      |         ^~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:146:5: note: Taking false branch
+  146 |     if (bgra == nullptr) {
+      |     ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:149:25: note: Assuming 'i' is >= 'n'
+  149 |     for (size_t i = 0U; i < n; ++i) {
+      |                         ^~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:149:5: note: Loop condition is false. Execution continues on line 153
+  149 |     for (size_t i = 0U; i < n; ++i) {
+      |     ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:157:9: note: Assuming the condition is false
+  157 |     if (img == nullptr) {
+      |         ^~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/platform/platform_x11.c:157:5: note: Taking false branch
+  157 |     if (img == nullptr) {
+      |     ^
+/home/antigravity/gpui-c/src/platform/platform_x11.c:161:5: note: Potential leak of memory pointed to by 'bgra'
+  161 |     XPutImage(w->display, w->window, w->gc, img, 0, 0, 0, 0, width, height);
+      |     ^
+/home/antigravity/gpui-c/src/platform/scheduler.c:1:9: warning: declaration uses identifier '_POSIX_C_SOURCE', which is a reserved identifier [bugprone-reserved-identifier,cert-dcl37-c,cert-dcl51-cpp]
+    1 | #define _POSIX_C_SOURCE 200809L
+      |         ^
+/home/antigravity/gpui-c/src/platform/scheduler.c:119:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  119 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/platform/scheduler.c:119:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  119 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/platform/scheduler.c:294:29: warning: integer to pointer cast pessimizes optimization opportunities [performance-no-int-to-ptr]
+  294 |     gpui_scheduler_t *mut = (gpui_scheduler_t *)(uintptr_t)sched;
+      |                             ^
+/home/antigravity/gpui-c/src/reactive/entity_store.c:34:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   34 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:34:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   34 |     memset(s, 0, sizeof(*s));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:43:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   43 |     memset(s->live_handles, 0, lh_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:43:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   43 |     memset(s->live_handles, 0, lh_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:90:9: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   90 |         memcpy(payload, initial_data, data_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:90:9: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+   90 |         memcpy(payload, initial_data, data_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:92:9: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   92 |         memset(payload, 0, data_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/reactive/entity_store.c:92:9: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   92 |         memset(payload, 0, data_size);
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:54:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   54 |     memset(g, 0, sizeof(*g));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:54:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   54 |     memset(g, 0, sizeof(*g));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:76:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   76 |     memset(g->dirty, 0, n);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:76:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   76 |     memset(g->dirty, 0, n);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:77:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   77 |     memset(g->versions, 0, ver_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:77:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   77 |     memset(g->versions, 0, ver_bytes);
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:90:52: warning: multilevel pointer conversion from 'gpui_reactive_compute_fn *' (aka 'void (**)(unsigned int, void *)') to 'void *', please use explicit cast [bugprone-multi-level-implicit-pointer-conversion]
+   90 |     if (g->compute_fns != nullptr) { b.free(b.ctx, g->compute_fns, n * sizeof(gpui_reactive_compute_fn)); }
+      |                                                    ^
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:91:50: warning: multilevel pointer conversion from 'void **' to 'void *', please use explicit cast [bugprone-multi-level-implicit-pointer-conversion]
+   91 |     if (g->user_ctxs != nullptr) { b.free(b.ctx, g->user_ctxs, n * sizeof(void *)); }
+      |                                                  ^
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:130:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  130 |     memset(g->scratch_in_deg, 0, (size_t)g->node_count * sizeof(uint32_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:130:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  130 |     memset(g->scratch_in_deg, 0, (size_t)g->node_count * sizeof(uint32_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:248:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+  248 |     memset(g->scratch_in_deg, 0, (size_t)g->node_count * sizeof(uint32_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/reactive/reactive_graph.c:248:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+  248 |     memset(g->scratch_in_deg, 0, (size_t)g->node_count * sizeof(uint32_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/scene/scene.c:42:5: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   42 |     memset(scene, 0, sizeof(*scene));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/scene/scene.c:42:5: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   42 |     memset(scene, 0, sizeof(*scene));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/scene/scene.c:72:9: warning: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   72 |         memset(scene, 0, sizeof(*scene));
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/scene/scene.c:72:9: note: Call to function 'memset' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memset_s' in case of C11
+   72 |         memset(scene, 0, sizeof(*scene));
+      |         ^~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:81:5: warning: result of multiplication in type 'unsigned int' is used as a pointer offset after an implicit widening conversion to type 'size_t' [bugprone-implicit-widening-of-multiplication-result]
+   81 |     idx->cell_offsets[GRID_CELLS] = (uint32_t)total_refs;
+      |     ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:81:23: note: make conversion explicit to silence this warning
+   81 |     idx->cell_offsets[GRID_CELLS] = (uint32_t)total_refs;
+      |                       ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:11:21: note: expanded from macro 'GRID_CELLS'
+   11 | #define GRID_CELLS (GRID_DIM * GRID_DIM)
+      |                     ^~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:10:18: note: expanded from macro 'GRID_DIM'
+   10 | #define GRID_DIM 8U
+      |                  ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:81:23: note: perform multiplication in a wider type
+   81 |     idx->cell_offsets[GRID_CELLS] = (uint32_t)total_refs;
+      |                       ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:11:21: note: expanded from macro 'GRID_CELLS'
+   11 | #define GRID_CELLS (GRID_DIM * GRID_DIM)
+      |                     ^~~~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:10:18: note: expanded from macro 'GRID_DIM'
+   10 | #define GRID_DIM 8U
+      |                  ^~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:97:5: warning: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11 [clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling]
+   97 |     memcpy(write_pos, idx->cell_offsets, GRID_CELLS * sizeof(uint32_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:97:5: note: Call to function 'memcpy' is insecure as it does not provide security checks introduced in the C11 standard. Replace with analogous functions that support length arguments or provides boundary checks such as 'memcpy_s' in case of C11
+   97 |     memcpy(write_pos, idx->cell_offsets, GRID_CELLS * sizeof(uint32_t));
+      |     ^~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:97:42: warning: performing an implicit widening conversion to type 'unsigned long' of a multiplication performed in type 'unsigned int' [bugprone-implicit-widening-of-multiplication-result]
+   97 |     memcpy(write_pos, idx->cell_offsets, GRID_CELLS * sizeof(uint32_t));
+      |                                          ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:11:21: note: expanded from macro 'GRID_CELLS'
+   11 | #define GRID_CELLS (GRID_DIM * GRID_DIM)
+      |                     ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:10:18: note: expanded from macro 'GRID_DIM'
+   10 | #define GRID_DIM 8U
+      |                  ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:97:42: note: make conversion explicit to silence this warning
+   97 |     memcpy(write_pos, idx->cell_offsets, GRID_CELLS * sizeof(uint32_t));
+      |                                          ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:11:21: note: expanded from macro 'GRID_CELLS'
+   11 | #define GRID_CELLS (GRID_DIM * GRID_DIM)
+      |                     ^~~~~~~~~~~~~~~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:10:18: note: expanded from macro 'GRID_DIM'
+   10 | #define GRID_DIM 8U
+      |                  ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:97:42: note: perform multiplication in a wider type
+   97 |     memcpy(write_pos, idx->cell_offsets, GRID_CELLS * sizeof(uint32_t));
+      |                                          ^
+/home/antigravity/gpui-c/src/scene/spatial_index.c:11:21: note: expanded from macro 'GRID_CELLS'
+   11 | #define GRID_CELLS (GRID_DIM * GRID_DIM)
+      |                     ^~~~~~~~
+/home/antigravity/gpui-c/src/scene/spatial_index.c:10:18: note: expanded from macro 'GRID_DIM'
+   10 | #define GRID_DIM 8U
+      |                  ^~
+Suppressed 92873 warnings (92873 in non-user code).
+Use -header-filter=.* to display errors from all non-system headers. Use -system-headers to display errors from system headers as well.

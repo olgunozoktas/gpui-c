@@ -1,0 +1,50 @@
+=== GPUI-C AFTER-OPTIMIZATION BENCHMARKS ===
+Mon Dec 28 07:39:43 PM UTC 2026
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Model name:                              Intel(R) Xeon(R) CPU @ 2.00GHz
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault pti ssbd ibrs ibpb stibp fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm mpx avx512f avx512dq rdseed adx smap clflushopt clwb avx512cd avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves arat umip md_clear arch_capabilities
+NUMA node0 CPU(s):                       0-3
+
+>>> bench_allocators <<<
+Allocator: glibc malloc/free 10K*64B   | n= 200 | min=  248.66 | med=  258.00 | mean=  269.74 +/-  4.22 | P90=  291.99 | P95=  307.65 | P99=  381.34 | P99.9=  468.82 | max=  473.23 us
+Allocator: GPUI Arena 10K*64B+reset    | n= 200 | min=   48.19 | med=   48.20 | mean=   50.86 +/-  1.16 | P90=   53.33 | P95=   70.14 | P99=   84.31 | P99.9=  107.65 | max=  112.60 us
+Allocator: GPUI Slab 10K*64B+free      | n= 200 | min=  107.70 | med=  107.82 | mean=  114.21 +/-  2.68 | P90=  129.73 | P95=  132.60 | P99=  184.73 | P99.9=  282.15 | max=  285.20 us
+
+>>> bench_simd <<<
+SIMD Blend 1080p [Scalar]              | n= 100 | min= 6396.21 | med= 6459.13 | mean= 6487.56 +/- 22.48 | P90= 6509.63 | P95= 6741.53 | P99= 7007.65 | P99.9= 7023.92 | max= 7025.73 us
+SIMD HitTest 100K [Scalar]             | n= 100 | min=   81.92 | med=   85.59 | mean=   89.54 +/-  2.03 | P90=  111.05 | P95=  115.14 | P99=  126.76 | P99.9=  129.74 | max=  130.07 us
+SIMD UTF-8 1MB [Scalar]                | n= 100 | min=  585.03 | med=  619.17 | mean=  624.81 +/- 11.69 | P90=  657.95 | P95=  665.91 | P99=  806.38 | P99.9= 1082.15 | max= 1112.79 us
+SIMD Blend 1080p [SSE4.2]              | n= 100 | min= 1143.18 | med= 1167.18 | mean= 1188.44 +/- 11.75 | P90= 1231.60 | P95= 1276.76 | P99= 1477.51 | P99.9= 1525.08 | max= 1530.37 us
+SIMD HitTest 100K [SSE4.2]             | n= 100 | min=   69.62 | med=   72.85 | mean=   76.54 +/-  2.06 | P90=   82.73 | P95=  103.58 | P99=  120.37 | P99.9=  121.23 | max=  121.32 us
+SIMD UTF-8 1MB [SSE4.2]                | n= 100 | min=   50.38 | med=   50.80 | mean=   53.95 +/-  1.91 | P90=   57.49 | P95=   82.18 | P99=   95.06 | P99.9=  102.44 | max=  103.26 us
+SIMD Blend 1080p [AVX2]                | n= 100 | min=  568.68 | med=  628.62 | mean=  634.22 +/- 10.79 | P90=  677.02 | P95=  702.18 | P99=  858.40 | P99.9=  894.00 | max=  897.96 us
+SIMD HitTest 100K [AVX2]               | n= 100 | min=   59.74 | med=   64.28 | mean=   74.59 +/-  3.72 | P90=   99.48 | P95=  107.14 | P99=  137.41 | P99.9=  164.46 | max=  167.46 us
+SIMD UTF-8 1MB [AVX2]                  | n= 100 | min=   28.05 | med=   28.81 | mean=   42.65 +/-  4.30 | P90=   82.99 | P95=   84.63 | P99=  103.10 | P99.9=  106.22 | max=  106.57 us
+SIMD Blend 1080p [AVX512]              | n= 100 | min=  451.93 | med=  491.69 | mean=  485.22 +/-  4.61 | P90=  510.51 | P95=  516.55 | P99=  524.06 | P99.9=  553.51 | max=  556.78 us
+SIMD HitTest 100K [AVX512]             | n= 100 | min=   58.54 | med=   62.97 | mean=   66.08 +/-  2.00 | P90=   69.96 | P95=   88.43 | P99=  110.91 | P99.9=  126.03 | max=  127.70 us
+SIMD UTF-8 1MB [AVX512]                | n= 100 | min=   20.78 | med=   21.09 | mean=   22.00 +/-  0.89 | P90=   21.88 | P95=   22.96 | P99=   50.87 | P99.9=   53.80 | max=   54.13 us
+
+>>> bench_layout <<<
+Layout FULL 1K nodes                   | n= 100 | min=   13.63 | med=   13.68 | mean=   14.50 +/-  0.77 | P90=   13.75 | P95=   17.34 | P99=   38.34 | P99.9=   40.40 | max=   40.63 us
+Layout INCR 1-node 1K nodes            | n= 100 | min=    0.96 | med=    0.97 | mean=    0.97 +/-  0.00 | P90=    0.97 | P95=    0.97 | P99=    0.99 | P99.9=    1.03 | max=    1.04 us
+Layout FULL 10K nodes                  | n= 100 | min=  134.71 | med=  136.75 | mean=  143.62 +/-  2.87 | P90=  166.72 | P95=  170.29 | P99=  194.47 | P99.9=  212.46 | max=  214.46 us
+Layout INCR 1-node 10K nodes           | n= 100 | min=    2.04 | med=    2.07 | mean=    2.35 +/-  0.55 | P90=    2.08 | P95=    2.08 | P99=    2.73 | P99.9=   27.45 | max=   30.20 us
+Layout FULL 100K nodes                 | n= 100 | min= 1499.69 | med= 1575.87 | mean= 1592.44 +/- 13.35 | P90= 1659.10 | P95= 1759.83 | P99= 1815.21 | P99.9= 1826.54 | max= 1827.79 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   10.48 | med=   10.57 | mean=   10.88 +/-  0.45 | P90=   10.62 | P95=   10.63 | P99=   17.13 | P99.9=   30.85 | max=   32.37 us
+
+>>> bench_text <<<
+Text: 1M-line PieceTable ins+del       | n= 200 | min=    0.08 | med=    0.08 | mean=   14.80 +/- 28.69 | P90=    0.10 | P95=    0.14 | P99=    3.04 | P99.9= 2346.89 | max= 2927.48 us
+Text: HarfBuzz shape (cache HIT)       | n= 200 | min=    0.11 | med=    0.12 | mean=    0.12 +/-  0.01 | P90=    0.12 | P95=    0.17 | P99=    0.25 | P99.9=    0.56 | max=    0.59 us
+Text: HarfBuzz shape (cache MISS)      | n= 200 | min=    5.66 | med=    5.97 | mean=    7.69 +/-  0.56 | P90=    8.56 | P95=   12.26 | P99=   26.12 | P99.9=   40.47 | max=   42.39 us
+
+>>> bench_renderer <<<
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1737.91 | med= 2004.70 | mean= 2022.03 +/- 39.57 | P90= 2221.25 | P95= 2296.80 | P99= 2379.29 | P99.9= 2429.83 | max= 2435.44 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   77.70 | med=   77.90 | mean=   81.29 +/-  2.38 | P90=   85.44 | P95=  101.68 | P99=  115.48 | P99.9=  128.43 | max=  129.87 us
+Render 1080p 10K quads (FULL)          | n=  60 | min=11923.99 | med=12187.78 | mean=12284.91 +/-126.36 | P90=12562.67 | P95=12654.02 | P99=13969.32 | P99.9=15654.03 | max=15841.23 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   78.77 | med=   79.05 | mean=   82.11 +/-  2.22 | P90=   84.00 | P95=  110.97 | P99=  115.98 | P99.9=  118.70 | max=  119.00 us
+
+>>> bench_virtual_list <<<
+VirtualList: 1M var-height scroll      | n= 500 | min=    0.41 | med=    0.83 | mean=    0.85 +/-  0.02 | P90=    1.09 | P95=    1.22 | P99=    1.36 | P99.9=    1.51 | max=    1.51 us
+VirtualList: 1M height update O(logN)  | n= 500 | min=    0.06 | med=    0.16 | mean=    0.20 +/-  0.04 | P90=    0.23 | P95=    0.33 | P99=    0.52 | P99.9=    5.53 | max=   10.41 us
+

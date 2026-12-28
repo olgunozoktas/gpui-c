@@ -1,0 +1,15 @@
+---
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  cert-*,
+  clang-analyzer-*,
+  performance-*,
+  portability-*,
+  readability-const-return-type,
+  readability-duplicate-include,
+  readability-redundant-control-flow
+WarningsAsErrors: ''
+HeaderFilterRegex: '(include/gpui|src)/.*'
+FormatStyle: none

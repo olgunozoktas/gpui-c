@@ -1,0 +1,21 @@
+#ifndef GPUI_SIMD_INTERNAL_H
+#define GPUI_SIMD_INTERNAL_H
+
+#include "gpui/simd.h"
+
+extern const gpui_simd_ops_t gpui_simd_ops_scalar;
+
+#if defined(__x86_64__) || defined(_M_X64)
+extern const gpui_simd_ops_t gpui_simd_ops_sse42;
+extern const gpui_simd_ops_t gpui_simd_ops_avx2;
+extern const gpui_simd_ops_t gpui_simd_ops_avx512;
+#endif
+
+/* Shared scalar helpers for SIMD tail loops */
+void gpui_scalar_blend_solid_rgba8(uint32_t *GPUI_RESTRICT dst, uint32_t src_premul_rgba, size_t count);
+void gpui_scalar_blend_span_rgba8(uint32_t *GPUI_RESTRICT dst, const uint32_t *GPUI_RESTRICT src, size_t count);
+bool gpui_scalar_validate_utf8_from(const uint8_t *data, size_t len, size_t start_idx);
+/* Validates contiguous non-ASCII codepoints starting at *io_idx until ASCII or end, allowing SIMD resume */
+bool gpui_scalar_validate_utf8_non_ascii_run(const uint8_t *data, size_t len, size_t *io_idx);
+
+#endif /* GPUI_SIMD_INTERNAL_H */

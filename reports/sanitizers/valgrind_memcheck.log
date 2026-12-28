@@ -1,0 +1,38 @@
+=== Valgrind Memcheck (ALL 11 test binaries, --fair-sched=yes) ===
+--- valgrind test_memory ---
+Summary: 5 passed, 0 failed
+==36010== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_handle_tla_conformance ---
+Summary: 1 passed, 0 failed
+==36012== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_collections ---
+Summary: 4 passed, 0 failed
+==36014== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_simd ---
+Summary: 2 passed, 0 failed
+==36016== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_reactive ---
+Summary: 2 passed, 0 failed
+==36018== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_layout ---
+Summary: 2 passed, 0 failed
+==36020== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_text ---
+Summary: 3 passed, 0 failed
+==36022==    definitely lost: 0 bytes in 0 blocks
+==36022==    indirectly lost: 0 bytes in 0 blocks
+==36022== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_scene_renderer ---
+Summary: 2 passed, 0 failed
+==36041== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_concurrency ---
+Summary: 3 passed, 0 failed
+==36043== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_widgets_e2e ---
+Summary: 4 passed, 0 failed
+==36071==    definitely lost: 0 bytes in 0 blocks
+==36071==    indirectly lost: 0 bytes in 0 blocks
+==36071== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+--- valgrind test_property_fuzz ---
+Summary: 2 passed, 0 failed
+==36086== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

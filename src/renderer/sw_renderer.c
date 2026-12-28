@@ -1,0 +1,800 @@
+#include "gpui/renderer.h"
+#include "gpui/collections.h"
+#include "gpui/scheduler.h"
+#include "gpui/simd.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#if GPUI_HAS_LIBPNG
+#  include <png.h>
+#endif
+
+#define TILE_SIZE 64U
+#define MAX_RENDERER_DIM 32768U
+
+typedef enum gpu_device_state : uint8_t {
+    DEV_HEALTHY = 0U,
+    DEV_LOST = 1U,
+    DEV_RECOVERING = 2U
+} gpu_device_state_t;
+
+struct gpui_renderer {
+    uint32_t width;
+    uint32_t height;
+    uint32_t tiles_x;
+    uint32_t tiles_y;
+    uint32_t *framebuffer; /* Premultiplied RGBA8, 64-byte aligned */
+    size_t fb_bytes;
+
+    /* Reusable zero-steady-alloc CSR tile-binning buffers (P0 optimization: O(T + C) vs O(T * C)) */
+    uint32_t *tile_counts;
+    uint32_t *tile_offsets;
+    uint32_t *tile_write;
+    uint32_t *tile_cmds;
+    size_t tile_grid_cap;
+    size_t tile_cmds_cap;
+
+    gpu_device_state_t device_state;
+    gpui_backend_kind_t active_backend;
+    gpui_render_stats_t stats;
+    gpui_allocator_t backing;
+};
+
+static int32_t clamp_f_to_i32(float v, int32_t lo, int32_t hi, bool use_ceil) {
+    if (!isfinite(v)) {
+        return lo;
+    }
+    if (v <= (float)lo) {
+        return lo;
+    }
+    if (v >= (float)hi) {
+        return hi;
+    }
+    int32_t iv = use_ceil ? (int32_t)ceilf(v) : (int32_t)floorf(v);
+    if (iv < lo) { return lo; }
+    if (iv > hi) { return hi; }
+    return iv;
+}
+
+static float rounded_rect_sdf(float px, float py, float cx, float cy, float hx, float hy, float r) {
+    float qx = fabsf(px - cx) - (hx - r);
+    float qy = fabsf(py - cy) - (hy - r);
+    float mx = qx > 0.0f ? qx : 0.0f;
+    float my = qy > 0.0f ? qy : 0.0f;
+    float outside = sqrtf(mx * mx + my * my);
+    float inside = (qx > qy ? qx : qy);
+    if (inside > 0.0f) { inside = 0.0f; }
+    return outside + inside - r;
+}
+
+GPUI_INLINE uint32_t blend_pixel_premul(uint32_t dst, uint32_t src_premul) {
+    uint32_t sa = (src_premul >> 24U) & 0xFFU;
+    if (sa == 0U) { return dst; }
+    if (sa == 255U) { return src_premul; }
+    uint32_t inv_a = 255U - sa;
+    uint32_t r = ((dst & 0xFFU) * inv_a + 128U);
+    r = (src_premul & 0xFFU) + ((r + (r >> 8U)) >> 8U);
+    uint32_t g = (((dst >> 8U) & 0xFFU) * inv_a + 128U);
+    g = ((src_premul >> 8U) & 0xFFU) + ((g + (g >> 8U)) >> 8U);
+    uint32_t b = (((dst >> 16U) & 0xFFU) * inv_a + 128U);
+    b = ((src_premul >> 16U) & 0xFFU) + ((b + (b >> 8U)) >> 8U);
+    uint32_t a = (((dst >> 24U) & 0xFFU) * inv_a + 128U);
+    a = sa + ((a + (a >> 8U)) >> 8U);
+    if (r > 255U) { r = 255U; }
+    if (g > 255U) { g = 255U; }
+    if (b > 255U) { b = 255U; }
+    if (a > 255U) { a = 255U; }
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+GPUI_INLINE uint32_t scale_rgba_alpha(uint32_t straight_rgba, uint32_t cov_u8) {
+    uint32_t a = (((straight_rgba >> 24U) & 0xFFU) * cov_u8 + 127U) / 255U;
+    if (a == 0U) { return 0U; }
+    uint32_t r = ((straight_rgba & 0xFFU) * a + 127U) / 255U;
+    uint32_t g = (((straight_rgba >> 8U) & 0xFFU) * a + 127U) / 255U;
+    uint32_t b = (((straight_rgba >> 16U) & 0xFFU) * a + 127U) / 255U;
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+static bool rect_intersects_tile(gpui_rect_f_t r, int32_t tx0, int32_t ty0, int32_t tx1, int32_t ty1) {
+    return (r.x + r.w > (float)tx0) && (r.x < (float)tx1) &&
+           (r.y + r.h > (float)ty0) && (r.y < (float)ty1);
+}
+
+static void rasterize_quad_tile(
+    gpui_renderer_t *r,
+    const gpui_quad_t *q,
+    int32_t tx0,
+    int32_t ty0,
+    int32_t tx1,
+    int32_t ty1,
+    const gpui_simd_ops_t *simd,
+    uint64_t *pixels_shaded) {
+    float x0f = q->bounds.x > q->clip.x ? q->bounds.x : q->clip.x;
+    float y0f = q->bounds.y > q->clip.y ? q->bounds.y : q->clip.y;
+    float bx1 = q->bounds.x + q->bounds.w;
+    float cx1 = q->clip.x + q->clip.w;
+    float by1 = q->bounds.y + q->bounds.h;
+    float cy1 = q->clip.y + q->clip.h;
+    float x1f = bx1 < cx1 ? bx1 : cx1;
+    float y1f = by1 < cy1 ? by1 : cy1;
+
+    int32_t rx0 = clamp_f_to_i32(x0f, tx0, tx1, false);
+    int32_t ry0 = clamp_f_to_i32(y0f, ty0, ty1, false);
+    int32_t rx1 = clamp_f_to_i32(x1f, tx0, tx1, true);
+    int32_t ry1 = clamp_f_to_i32(y1f, ty0, ty1, true);
+    if (rx1 <= rx0 || ry1 <= ry0) {
+        return;
+    }
+
+    size_t span_w = (size_t)(rx1 - rx0);
+    *pixels_shaded += span_w * (size_t)(ry1 - ry0);
+
+    float rad = q->corner_radius > 0.0f ? q->corner_radius : 0.0f;
+    float bw = q->border_width > 0.0f ? q->border_width : 0.0f;
+
+    /* Fast path: sharp axis-aligned rectangle without border or corner radius -> SIMD span blend! */
+    if (rad <= 0.01f && bw <= 0.01f) {
+        uint32_t premul = gpui_rgba8_premultiply(q->bg_rgba);
+        if ((premul >> 24U) == 0U) {
+            return;
+        }
+        for (int32_t y = ry0; y < ry1; ++y) {
+            uint32_t *row = r->framebuffer + ((size_t)y * r->width) + (size_t)rx0;
+            simd->blend_solid_rgba8(row, premul, span_w);
+        }
+        return;
+    }
+
+    /* SDF anti-aliased rounded rectangle + border */
+    float hx = q->bounds.w * 0.5f;
+    float hy = q->bounds.h * 0.5f;
+    float cx = q->bounds.x + hx;
+    float cy = q->bounds.y + hy;
+    float max_r = hx < hy ? hx : hy;
+    if (rad > max_r) { rad = max_r; }
+    uint32_t bg_premul = gpui_rgba8_premultiply(q->bg_rgba);
+
+    /* Safe clamped interior SIMD band (no float-cast-overflow on huge scrolled rects) */
+    int32_t inner_y0 = clamp_f_to_i32(q->bounds.y + rad + bw + 1.0f, ry0, ry1, true);
+    int32_t inner_y1 = clamp_f_to_i32(q->bounds.y + q->bounds.h - rad - bw - 1.0f, ry0, ry1, false);
+    int32_t inner_x0 = clamp_f_to_i32(q->bounds.x + bw + 1.0f, rx0, rx1, true);
+    int32_t inner_x1 = clamp_f_to_i32(q->bounds.x + q->bounds.w - bw - 1.0f, rx0, rx1, false);
+
+    for (int32_t y = ry0; y < ry1; ++y) {
+        uint32_t *row = r->framebuffer + ((size_t)y * r->width);
+        float py = (float)y + 0.5f;
+        bool in_mid_band = (y >= inner_y0 && y < inner_y1 && inner_x1 > inner_x0);
+        if (in_mid_band) {
+            for (int32_t x = rx0; x < inner_x0; ++x) {
+                float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+                if (d < 0.5f) {
+                    float cov = 0.5f - d;
+                    if (cov > 1.0f) { cov = 1.0f; }
+                    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
+                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(col, (uint32_t)(cov * 255.0f)));
+                }
+            }
+            if ((bg_premul >> 24U) != 0U) {
+                simd->blend_solid_rgba8(row + inner_x0, bg_premul, (size_t)(inner_x1 - inner_x0));
+            }
+            for (int32_t x = inner_x1; x < rx1; ++x) {
+                float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+                if (d < 0.5f) {
+                    float cov = 0.5f - d;
+                    if (cov > 1.0f) { cov = 1.0f; }
+                    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
+                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(col, (uint32_t)(cov * 255.0f)));
+                }
+            }
+        } else {
+            for (int32_t x = rx0; x < rx1; ++x) {
+                float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+                if (d < 0.5f) {
+                    float cov = 0.5f - d;
+                    if (cov > 1.0f) { cov = 1.0f; }
+                    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
+                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(col, (uint32_t)(cov * 255.0f)));
+                }
+            }
+        }
+    }
+}
+
+static void rasterize_shadow_tile(
+    gpui_renderer_t *r,
+    const gpui_shadow_t *s,
+    int32_t tx0,
+    int32_t ty0,
+    int32_t tx1,
+    int32_t ty1,
+    uint64_t *pixels_shaded) {
+    float blur = (isfinite(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
+    float bx0 = s->bounds.x + s->offset_x - blur;
+    float by0 = s->bounds.y + s->offset_y - blur;
+    float bx1 = s->bounds.x + s->bounds.w + s->offset_x + blur;
+    float by1 = s->bounds.y + s->bounds.h + s->offset_y + blur;
+
+    int32_t rx0 = clamp_f_to_i32(bx0 > s->clip.x ? bx0 : s->clip.x, tx0, tx1, false);
+    int32_t ry0 = clamp_f_to_i32(by0 > s->clip.y ? by0 : s->clip.y, ty0, ty1, false);
+    int32_t rx1 = clamp_f_to_i32(bx1 < (s->clip.x + s->clip.w) ? bx1 : (s->clip.x + s->clip.w), tx0, tx1, true);
+    int32_t ry1 = clamp_f_to_i32(by1 < (s->clip.y + s->clip.h) ? by1 : (s->clip.y + s->clip.h), ty0, ty1, true);
+    if (rx1 <= rx0 || ry1 <= ry0) {
+        return;
+    }
+
+    float hx = s->bounds.w * 0.5f;
+    float hy = s->bounds.h * 0.5f;
+    float cx = s->bounds.x + hx + s->offset_x;
+    float cy = s->bounds.y + hy + s->offset_y;
+    float rad = s->corner_radius > 0.0f ? s->corner_radius : 0.0f;
+    float inv_blur = 1.0f / blur;
+    *pixels_shaded += (uint64_t)(rx1 - rx0) * (uint64_t)(ry1 - ry0);
+
+    for (int32_t y = ry0; y < ry1; ++y) {
+        uint32_t *row = r->framebuffer + ((size_t)y * r->width);
+        float py = (float)y + 0.5f;
+        for (int32_t x = rx0; x < rx1; ++x) {
+            float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+            if (d < blur) {
+                float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
+                float falloff = t * t;
+                uint32_t cov = (uint32_t)(falloff * 255.0f);
+                if (cov > 0U) {
+                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(s->color_rgba, cov));
+                }
+            }
+        }
+    }
+}
+
+static void rasterize_sprite_tile(
+    gpui_renderer_t *r,
+    const gpui_mono_sprite_t *sp,
+    const uint8_t *atlas,
+    uint32_t atlas_w,
+    uint32_t atlas_h,
+    int32_t tx0,
+    int32_t ty0,
+    int32_t tx1,
+    int32_t ty1,
+    uint64_t *pixels_shaded) {
+    if (atlas == nullptr || sp->atlas_w == 0U || sp->atlas_h == 0U ||
+        !isfinite(sp->bounds.x) || !isfinite(sp->bounds.y)) {
+        return;
+    }
+    if (sp->bounds.x < -65536.0f || sp->bounds.x > 65536.0f ||
+        sp->bounds.y < -65536.0f || sp->bounds.y > 65536.0f) {
+        return;
+    }
+    int32_t sx = (int32_t)lroundf(sp->bounds.x);
+    int32_t sy = (int32_t)lroundf(sp->bounds.y);
+    int32_t clip_x0 = clamp_f_to_i32(sp->clip.x, tx0, tx1, false);
+    int32_t clip_y0 = clamp_f_to_i32(sp->clip.y, ty0, ty1, false);
+    int32_t clip_x1 = clamp_f_to_i32(sp->clip.x + sp->clip.w, tx0, tx1, true);
+    int32_t clip_y1 = clamp_f_to_i32(sp->clip.y + sp->clip.h, ty0, ty1, true);
+
+    int32_t rx0 = sx > clip_x0 ? sx : clip_x0;
+    int32_t ry0 = sy > clip_y0 ? sy : clip_y0;
+    int32_t end_x = sx + (int32_t)sp->atlas_w;
+    int32_t end_y = sy + (int32_t)sp->atlas_h;
+    int32_t rx1 = end_x < clip_x1 ? end_x : clip_x1;
+    int32_t ry1 = end_y < clip_y1 ? end_y : clip_y1;
+    if (rx0 < tx0) { rx0 = tx0; }
+    if (ry0 < ty0) { ry0 = ty0; }
+    if (rx1 > tx1) { rx1 = tx1; }
+    if (ry1 > ty1) { ry1 = ty1; }
+    if (rx1 <= rx0 || ry1 <= ry0) {
+        return;
+    }
+
+    *pixels_shaded += (uint64_t)(rx1 - rx0) * (uint64_t)(ry1 - ry0);
+    for (int32_t y = ry0; y < ry1; ++y) {
+        uint32_t ay = (uint32_t)sp->atlas_y + (uint32_t)(y - sy);
+        if (ay >= atlas_h) { continue; }
+        uint32_t *dst_row = r->framebuffer + ((size_t)y * r->width);
+        const uint8_t *src_row = atlas + ((size_t)ay * atlas_w);
+        for (int32_t x = rx0; x < rx1; ++x) {
+            uint32_t ax = (uint32_t)sp->atlas_x + (uint32_t)(x - sx);
+            if (ax >= atlas_w) { continue; }
+            uint8_t cov = src_row[ax];
+            if (cov != 0U) {
+                dst_row[x] = blend_pixel_premul(dst_row[x], scale_rgba_alpha(sp->color_rgba, cov));
+            }
+        }
+    }
+}
+
+static bool alloc_tile_buffers(gpui_renderer_t *r, uint32_t w, uint32_t h) {
+    uint32_t tx = (w + TILE_SIZE - 1U) / TILE_SIZE;
+    uint32_t ty = (h + TILE_SIZE - 1U) / TILE_SIZE;
+    size_t grid = (size_t)tx * (size_t)ty;
+    if (grid <= r->tile_grid_cap && r->tile_counts != nullptr &&
+        r->tile_offsets != nullptr && r->tile_write != nullptr) {
+        r->tiles_x = tx;
+        r->tiles_y = ty;
+        return true;
+    }
+    gpui_allocator_t b = r->backing;
+    size_t counts_bytes = 0U;
+    size_t offsets_bytes = 0U;
+    if (gpui_ckd_mul_size(&counts_bytes, grid, sizeof(uint32_t)) ||
+        gpui_ckd_mul_size(&offsets_bytes, grid + 1U, sizeof(uint32_t))) {
+        return false;
+    }
+    uint32_t *new_counts = (uint32_t *)b.alloc(b.ctx, counts_bytes, GPUI_CACHE_LINE_SIZE);
+    uint32_t *new_offsets = (uint32_t *)b.alloc(b.ctx, offsets_bytes, GPUI_CACHE_LINE_SIZE);
+    uint32_t *new_write = (uint32_t *)b.alloc(b.ctx, counts_bytes, GPUI_CACHE_LINE_SIZE);
+    if (new_counts == nullptr || new_offsets == nullptr || new_write == nullptr) {
+        if (new_counts != nullptr) { b.free(b.ctx, new_counts, counts_bytes); }
+        if (new_offsets != nullptr) { b.free(b.ctx, new_offsets, offsets_bytes); }
+        if (new_write != nullptr) { b.free(b.ctx, new_write, counts_bytes); }
+        return false;
+    }
+    if (r->tile_counts != nullptr) { b.free(b.ctx, r->tile_counts, r->tile_grid_cap * sizeof(uint32_t)); }
+    if (r->tile_offsets != nullptr) { b.free(b.ctx, r->tile_offsets, (r->tile_grid_cap + 1U) * sizeof(uint32_t)); }
+    if (r->tile_write != nullptr) { b.free(b.ctx, r->tile_write, r->tile_grid_cap * sizeof(uint32_t)); }
+    r->tile_counts = new_counts;
+    r->tile_offsets = new_offsets;
+    r->tile_write = new_write;
+    r->tile_grid_cap = grid;
+    r->tiles_x = tx;
+    r->tiles_y = ty;
+    return true;
+}
+
+static bool ensure_tile_cmds_cap(gpui_renderer_t *r, size_t need) {
+    if (need <= r->tile_cmds_cap) {
+        return true;
+    }
+    size_t nc = r->tile_cmds_cap > 0U ? r->tile_cmds_cap * 2U : 131072U;
+    while (nc < need) {
+        if (nc > (SIZE_MAX >> 1U)) { return false; }
+        nc *= 2U;
+    }
+    size_t nbytes = 0U;
+    if (gpui_ckd_mul_size(&nbytes, nc, sizeof(uint32_t))) {
+        return false;
+    }
+    uint32_t *nb = (uint32_t *)r->backing.alloc(r->backing.ctx, nbytes, GPUI_CACHE_LINE_SIZE);
+    if (nb == nullptr) {
+        return false;
+    }
+    if (r->tile_cmds != nullptr) {
+        r->backing.free(r->backing.ctx, r->tile_cmds, r->tile_cmds_cap * sizeof(uint32_t));
+    }
+    r->tile_cmds = nb;
+    r->tile_cmds_cap = nc;
+    return true;
+}
+
+gpui_renderer_t *gpui_renderer_create(
+    gpui_backend_kind_t preferred_backend,
+    uint32_t width,
+    uint32_t height,
+    gpui_allocator_t backing) {
+    if (width == 0U || height == 0U || width > MAX_RENDERER_DIM || height > MAX_RENDERER_DIM ||
+        backing.alloc == nullptr || backing.free == nullptr) {
+        return nullptr;
+    }
+    /* Truthful backend contract: vk_renderer.c currently probes ICDs only; reject explicit Vulkan draw requests */
+    if (preferred_backend == GPUI_BACKEND_VULKAN) {
+        return nullptr;
+    }
+    size_t pixels = 0U;
+    size_t fb_bytes = 0U;
+    if (gpui_ckd_mul_size(&pixels, (size_t)width, (size_t)height) ||
+        gpui_ckd_mul_size(&fb_bytes, pixels, sizeof(uint32_t))) {
+        return nullptr;
+    }
+    gpui_renderer_t *r = (gpui_renderer_t *)backing.alloc(
+        backing.ctx, sizeof(gpui_renderer_t), alignof(gpui_renderer_t));
+    if (r == nullptr) {
+        return nullptr;
+    }
+    memset(r, 0, sizeof(*r));
+    r->backing = backing;
+    r->width = width;
+    r->height = height;
+    r->fb_bytes = fb_bytes;
+    r->device_state = DEV_HEALTHY;
+    r->framebuffer = (uint32_t *)backing.alloc(backing.ctx, fb_bytes, GPUI_CACHE_LINE_SIZE);
+    if (r->framebuffer == nullptr || !alloc_tile_buffers(r, width, height) || !ensure_tile_cmds_cap(r, 131072U)) {
+        gpui_renderer_destroy(r);
+        return nullptr;
+    }
+    memset(r->framebuffer, 0, fb_bytes);
+
+    r->active_backend = GPUI_BACKEND_SOFTWARE_SIMD;
+    r->stats.active_backend = r->active_backend;
+    snprintf(r->stats.backend_name, sizeof(r->stats.backend_name),
+             "Tile-Based SIMD SW (%s)", gpui_simd_get()->name);
+    return r;
+}
+
+void gpui_renderer_destroy(gpui_renderer_t *r) {
+    if (r == nullptr) {
+        return;
+    }
+    gpui_allocator_t b = r->backing;
+    if (r->framebuffer != nullptr) { b.free(b.ctx, r->framebuffer, r->fb_bytes); }
+    if (r->tile_counts != nullptr) { b.free(b.ctx, r->tile_counts, r->tile_grid_cap * sizeof(uint32_t)); }
+    if (r->tile_offsets != nullptr) { b.free(b.ctx, r->tile_offsets, (r->tile_grid_cap + 1U) * sizeof(uint32_t)); }
+    if (r->tile_write != nullptr) { b.free(b.ctx, r->tile_write, r->tile_grid_cap * sizeof(uint32_t)); }
+    if (r->tile_cmds != nullptr) { b.free(b.ctx, r->tile_cmds, r->tile_cmds_cap * sizeof(uint32_t)); }
+    b.free(b.ctx, r, sizeof(gpui_renderer_t));
+}
+
+gpui_status_t gpui_renderer_resize(gpui_renderer_t *r, uint32_t width, uint32_t height) {
+    if (r == nullptr || width == 0U || height == 0U || width > MAX_RENDERER_DIM || height > MAX_RENDERER_DIM) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    if (r->device_state != DEV_HEALTHY) {
+        return GPUI_ERR_DEVICE_LOST;
+    }
+    if (r->width == width && r->height == height) {
+        return GPUI_OK;
+    }
+    size_t pixels = 0U;
+    size_t fb_bytes = 0U;
+    if (gpui_ckd_mul_size(&pixels, (size_t)width, (size_t)height) ||
+        gpui_ckd_mul_size(&fb_bytes, pixels, sizeof(uint32_t))) {
+        return GPUI_ERR_OVERFLOW;
+    }
+    uint32_t *nf = (uint32_t *)r->backing.alloc(r->backing.ctx, fb_bytes, GPUI_CACHE_LINE_SIZE);
+    if (nf == nullptr) {
+        return GPUI_ERR_OUT_OF_MEMORY;
+    }
+    if (!alloc_tile_buffers(r, width, height)) {
+        r->backing.free(r->backing.ctx, nf, fb_bytes);
+        return GPUI_ERR_OUT_OF_MEMORY;
+    }
+    memset(nf, 0, fb_bytes);
+    r->backing.free(r->backing.ctx, r->framebuffer, r->fb_bytes);
+    r->framebuffer = nf;
+    r->width = width;
+    r->height = height;
+    r->fb_bytes = fb_bytes;
+    return GPUI_OK;
+}
+
+gpui_status_t gpui_renderer_simulate_device_loss(gpui_renderer_t *r) {
+    if (r == nullptr) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    if (r->device_state != DEV_HEALTHY) {
+        return GPUI_ERR_INVALID_STATE;
+    }
+    r->device_state = DEV_LOST;
+    return GPUI_OK;
+}
+
+gpui_status_t gpui_renderer_recover_device(gpui_renderer_t *r) {
+    if (r == nullptr) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    if (r->device_state != DEV_LOST) {
+        return GPUI_ERR_INVALID_STATE;
+    }
+    r->device_state = DEV_RECOVERING;
+    memset(r->framebuffer, 0, r->fb_bytes);
+    r->device_state = DEV_HEALTHY;
+    return GPUI_OK;
+}
+
+static bool tile_is_dirty(const gpui_scene_t *scene, int32_t tx0, int32_t ty0, int32_t tx1, int32_t ty1) {
+    if (scene->full_redraw || scene->dirty_rect_count == 0U) {
+        return true;
+    }
+    for (uint32_t i = 0U; i < scene->dirty_rect_count; ++i) {
+        if (rect_intersects_tile(scene->dirty_rects[i], tx0, ty0, tx1, ty1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool cmd_tile_range(
+    const gpui_scene_t *scene,
+    const gpui_scene_cmd_t *cmd,
+    int32_t fb_w,
+    int32_t fb_h,
+    uint32_t tiles_x,
+    uint32_t tiles_y,
+    uint32_t *otx0,
+    uint32_t *oty0,
+    uint32_t *otx1,
+    uint32_t *oty1) {
+    float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+    gpui_rect_f_t clip = {0};
+    if (cmd->kind == GPUI_PRIM_QUAD) {
+        if (cmd->index >= scene->quad_count || scene->quads == nullptr) { return false; }
+        const gpui_quad_t *q = &scene->quads[cmd->index];
+        x0 = q->bounds.x; y0 = q->bounds.y;
+        x1 = q->bounds.x + q->bounds.w; y1 = q->bounds.y + q->bounds.h;
+        clip = q->clip;
+    } else if (cmd->kind == GPUI_PRIM_SHADOW) {
+        if (cmd->index >= scene->shadow_count || scene->shadows == nullptr) { return false; }
+        const gpui_shadow_t *s = &scene->shadows[cmd->index];
+        float blur = (isfinite(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
+        x0 = s->bounds.x + s->offset_x - blur;
+        y0 = s->bounds.y + s->offset_y - blur;
+        x1 = s->bounds.x + s->bounds.w + s->offset_x + blur;
+        y1 = s->bounds.y + s->bounds.h + s->offset_y + blur;
+        clip = s->clip;
+    } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
+        if (cmd->index >= scene->sprite_count || scene->sprites == nullptr) { return false; }
+        const gpui_mono_sprite_t *sp = &scene->sprites[cmd->index];
+        x0 = sp->bounds.x; y0 = sp->bounds.y;
+        x1 = sp->bounds.x + (float)sp->atlas_w; y1 = sp->bounds.y + (float)sp->atlas_h;
+        clip = sp->clip;
+    } else {
+        return false;
+    }
+
+    if (clip.x > x0) { x0 = clip.x; }
+    if (clip.y > y0) { y0 = clip.y; }
+    if (clip.x + clip.w < x1) { x1 = clip.x + clip.w; }
+    if (clip.y + clip.h < y1) { y1 = clip.y + clip.h; }
+
+    int32_t ix0 = clamp_f_to_i32(x0, 0, fb_w, false);
+    int32_t iy0 = clamp_f_to_i32(y0, 0, fb_h, false);
+    int32_t ix1 = clamp_f_to_i32(x1, 0, fb_w, true);
+    int32_t iy1 = clamp_f_to_i32(y1, 0, fb_h, true);
+    if (ix1 <= ix0 || iy1 <= iy0) {
+        return false;
+    }
+    uint32_t tx0 = (uint32_t)ix0 / TILE_SIZE;
+    uint32_t ty0 = (uint32_t)iy0 / TILE_SIZE;
+    uint32_t tx1 = (uint32_t)(ix1 - 1) / TILE_SIZE;
+    uint32_t ty1 = (uint32_t)(iy1 - 1) / TILE_SIZE;
+    if (tx1 >= tiles_x) { tx1 = tiles_x - 1U; }
+    if (ty1 >= tiles_y) { ty1 = tiles_y - 1U; }
+    *otx0 = tx0; *oty0 = ty0; *otx1 = tx1; *oty1 = ty1;
+    return true;
+}
+
+gpui_status_t gpui_renderer_render(
+    gpui_renderer_t *r,
+    const gpui_scene_t *scene,
+    uint32_t clear_rgba,
+    const uint8_t *glyph_atlas,
+    uint32_t atlas_w,
+    uint32_t atlas_h) {
+    if (r == nullptr || scene == nullptr) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    if (r->device_state != DEV_HEALTHY) {
+        return GPUI_ERR_DEVICE_LOST;
+    }
+
+    uint64_t t0 = gpui_time_now_ns();
+    const gpui_simd_ops_t *simd = gpui_simd_get();
+    uint32_t clear_premul = gpui_rgba8_premultiply(clear_rgba);
+
+    uint32_t tiles_x = r->tiles_x;
+    uint32_t tiles_y = r->tiles_y;
+    size_t num_tiles = (size_t)tiles_x * (size_t)tiles_y;
+    int32_t fb_w = (int32_t)r->width;
+    int32_t fb_h = (int32_t)r->height;
+
+    /* Pass 1: Count commands intersecting each tile (2-pass CSR binning -> O(T + C)!) */
+    memset(r->tile_counts, 0, num_tiles * sizeof(uint32_t));
+    size_t total_refs = 0U;
+    if (scene->commands != nullptr) {
+        for (uint32_t ci = 0U; ci < scene->cmd_count; ++ci) {
+            uint32_t tx0 = 0U, ty0 = 0U, tx1 = 0U, ty1 = 0U;
+            if (!cmd_tile_range(scene, &scene->commands[ci], fb_w, fb_h, tiles_x, tiles_y, &tx0, &ty0, &tx1, &ty1)) {
+                continue;
+            }
+            for (uint32_t ty = ty0; ty <= ty1; ++ty) {
+                uint32_t row_off = ty * tiles_x;
+                for (uint32_t tx = tx0; tx <= tx1; ++tx) {
+                    r->tile_counts[row_off + tx] += 1U;
+                    total_refs += 1U;
+                }
+            }
+        }
+    }
+
+    if (total_refs > (size_t)UINT32_MAX) {
+        return GPUI_ERR_OVERFLOW;
+    }
+
+    /* Prefix sum into CSR offsets */
+    uint32_t acc = 0U;
+    for (size_t t = 0U; t < num_tiles; ++t) {
+        r->tile_offsets[t] = acc;
+        r->tile_write[t] = acc;
+        acc += r->tile_counts[t];
+    }
+    r->tile_offsets[num_tiles] = acc;
+
+    if (total_refs > 0U) {
+        if (!ensure_tile_cmds_cap(r, total_refs)) {
+            return GPUI_ERR_OUT_OF_MEMORY;
+        }
+        /* Pass 2: Bin command indices into exact Z-ordered per-tile CSR slices */
+        for (uint32_t ci = 0U; ci < scene->cmd_count; ++ci) {
+            uint32_t tx0 = 0U, ty0 = 0U, tx1 = 0U, ty1 = 0U;
+            if (!cmd_tile_range(scene, &scene->commands[ci], fb_w, fb_h, tiles_x, tiles_y, &tx0, &ty0, &tx1, &ty1)) {
+                continue;
+            }
+            for (uint32_t ty = ty0; ty <= ty1; ++ty) {
+                uint32_t row_off = ty * tiles_x;
+                for (uint32_t tx = tx0; tx <= tx1; ++tx) {
+                    uint32_t tile_id = row_off + tx;
+                    r->tile_cmds[r->tile_write[tile_id]++] = ci;
+                }
+            }
+        }
+    }
+
+    /* Pass 3: Rasterize ONLY dirty tiles using ONLY their binned commands */
+    uint32_t drawn = 0U;
+    uint32_t skipped = 0U;
+    uint64_t pixels_shaded = 0U;
+
+    for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
+        int32_t y0 = (int32_t)(ty * TILE_SIZE);
+        int32_t y1 = (int32_t)((ty + 1U) * TILE_SIZE);
+        if (y1 > fb_h) { y1 = fb_h; }
+        uint32_t row_off = ty * tiles_x;
+
+        for (uint32_t tx = 0U; tx < tiles_x; ++tx) {
+            int32_t x0 = (int32_t)(tx * TILE_SIZE);
+            int32_t x1 = (int32_t)((tx + 1U) * TILE_SIZE);
+            if (x1 > fb_w) { x1 = fb_w; }
+
+            if (!tile_is_dirty(scene, x0, y0, x1, y1)) {
+                skipped += 1U;
+                continue;
+            }
+            drawn += 1U;
+
+            size_t tw = (size_t)(x1 - x0);
+            for (int32_t y = y0; y < y1; ++y) {
+                simd->blend_solid_rgba8(r->framebuffer + ((size_t)y * r->width) + (size_t)x0, clear_premul, tw);
+            }
+
+            uint32_t tile_id = row_off + tx;
+            uint32_t start = r->tile_offsets[tile_id];
+            uint32_t end = r->tile_offsets[tile_id + 1U];
+            for (uint32_t k = start; k < end; ++k) {
+                const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k]];
+                if (cmd->kind == GPUI_PRIM_QUAD) {
+                    rasterize_quad_tile(r, &scene->quads[cmd->index], x0, y0, x1, y1, simd, &pixels_shaded);
+                } else if (cmd->kind == GPUI_PRIM_SHADOW) {
+                    rasterize_shadow_tile(r, &scene->shadows[cmd->index], x0, y0, x1, y1, &pixels_shaded);
+                } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
+                    rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, &pixels_shaded);
+                }
+            }
+        }
+    }
+
+    uint64_t t1 = gpui_time_now_ns();
+    r->stats.frames_rendered += 1U;
+    r->stats.last_draw_calls = scene->batch_count;
+    r->stats.last_tiles_drawn = drawn;
+    r->stats.last_tiles_skipped = skipped;
+    r->stats.last_pixels_shaded = pixels_shaded;
+    r->stats.last_render_ms = (double)(t1 - t0) / 1e6;
+    return GPUI_OK;
+}
+
+const uint32_t *gpui_renderer_framebuffer(const gpui_renderer_t *r, uint32_t *out_w, uint32_t *out_h) {
+    if (r == nullptr || r->device_state != DEV_HEALTHY) {
+        return nullptr;
+    }
+    if (out_w != nullptr) { *out_w = r->width; }
+    if (out_h != nullptr) { *out_h = r->height; }
+    return r->framebuffer;
+}
+
+uint64_t gpui_renderer_framebuffer_hash(const gpui_renderer_t *r) {
+    if (r == nullptr || r->framebuffer == nullptr) {
+        return 0U;
+    }
+    return gpui_hash_bytes(r->framebuffer, r->fb_bytes);
+}
+
+gpui_render_stats_t gpui_renderer_stats(const gpui_renderer_t *r) {
+    gpui_render_stats_t s = {0};
+    if (r != nullptr) {
+        s = r->stats;
+    }
+    return s;
+}
+
+uint64_t gpui_framebuffer_diff(
+    const uint32_t *a,
+    const uint32_t *b,
+    uint32_t width,
+    uint32_t height,
+    uint8_t channel_tolerance) {
+    if (a == nullptr || b == nullptr) {
+        return (uint64_t)width * (uint64_t)height;
+    }
+    uint64_t diffs = 0U;
+    size_t n = (size_t)width * (size_t)height;
+    for (size_t i = 0U; i < n; ++i) {
+        uint32_t pa = a[i];
+        uint32_t pb = b[i];
+        if (pa == pb) {
+            continue;
+        }
+        bool exceeds = false;
+        for (uint32_t shift = 0U; shift < 32U; shift += 8U) {
+            int32_t ca = (int32_t)((pa >> shift) & 0xFFU);
+            int32_t cb = (int32_t)((pb >> shift) & 0xFFU);
+            int32_t d = ca > cb ? (ca - cb) : (cb - ca);
+            if (d > (int32_t)channel_tolerance) {
+                exceeds = true;
+                break;
+            }
+        }
+        if (exceeds) {
+            diffs += 1U;
+        }
+    }
+    return diffs;
+}
+
+gpui_status_t gpui_renderer_save_png(const gpui_renderer_t *r, const char *filepath) {
+    if (r == nullptr || filepath == nullptr || r->framebuffer == nullptr) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+#if GPUI_HAS_LIBPNG
+    FILE *fp = fopen(filepath, "wb");
+    if (!fp) {
+        return GPUI_ERR_IO;
+    }
+    png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, nullptr, nullptr);
+    if (!png) {
+        fclose(fp);
+        return GPUI_ERR_OUT_OF_MEMORY;
+    }
+    png_infop info = png_create_info_struct(png);
+    if (!info) {
+        png_destroy_write_struct(&png, nullptr);
+        fclose(fp);
+        return GPUI_ERR_OUT_OF_MEMORY;
+    }
+    if (setjmp(png_jmpbuf(png))) {
+        png_destroy_write_struct(&png, &info);
+        fclose(fp);
+        return GPUI_ERR_IO;
+    }
+    png_init_io(png, fp);
+    png_set_IHDR(
+        png, info, r->width, r->height, 8,
+        PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
+        PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
+    png_write_info(png, info);
+
+    for (uint32_t y = 0U; y < r->height; ++y) {
+        const uint8_t *row_ptr = (const uint8_t *)(r->framebuffer + ((size_t)y * r->width));
+        png_write_row(png, (png_const_bytep)row_ptr);
+    }
+    png_write_end(png, nullptr);
+    png_destroy_write_struct(&png, &info);
+    fclose(fp);
+    return GPUI_OK;
+#else
+    FILE *fp = fopen(filepath, "wb");
+    if (!fp) {
+        return GPUI_ERR_IO;
+    }
+    fprintf(fp, "P6\n%u %u\n255\n", r->width, r->height);
+    for (size_t i = 0U; i < (size_t)r->width * (size_t)r->height; ++i) {
+        uint32_t p = r->framebuffer[i];
+        uint8_t rgb[3] = {(uint8_t)(p & 0xFFU), (uint8_t)((p >> 8U) & 0xFFU), (uint8_t)((p >> 16U) & 0xFFU)};
+        (void)fwrite(rgb, 1U, 3U, fp);
+    }
+    fclose(fp);
+    return GPUI_OK;
+#endif
+}

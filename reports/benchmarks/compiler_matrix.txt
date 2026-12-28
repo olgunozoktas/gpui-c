@@ -1,0 +1,60 @@
+=== GPUI-C Compiler & Linker Optimization Matrix ===
+Date: 2026-12-28T19:40:20Z
+CPU: Intel(R) Xeon(R) CPU @ 2.00GHz
+
+--- Preset: release-o2 | build_ms=3989ms | libgpui_c.a=262318 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1724.33 | med= 1828.09 | mean= 2188.29 +/-143.33 | P90= 3536.28 | P95= 3572.02 | P99= 3844.63 | P99.9= 4769.23 | max= 4871.96 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   17.13 | med=   19.51 | mean=   21.21 +/-  2.24 | P90=   21.98 | P95=   24.31 | P99=   64.87 | P99.9=  117.92 | max=  123.81 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1933.72 | med= 2194.28 | mean= 2745.67 +/-226.02 | P90= 4159.86 | P95= 4202.88 | P99= 4273.74 | P99.9= 4294.57 | max= 4296.88 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   87.91 | med=   88.59 | mean=   93.76 +/-  3.80 | P90=   95.55 | P95=  120.47 | P99=  162.62 | P99.9=  168.44 | max=  169.08 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   90.93 | med=   91.55 | mean=  113.16 +/- 35.28 | P90=  110.48 | P95=  115.52 | P99=  570.92 | P99.9= 1112.41 | max= 1172.57 us
+
+--- Preset: release | build_ms=28ms | libgpui_c.a=313214 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1522.22 | med= 1634.17 | mean= 1707.11 +/- 45.17 | P90= 1988.70 | P95= 2138.21 | P99= 2671.12 | P99.9= 2806.13 | max= 2821.13 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   10.44 | med=   10.53 | mean=   11.02 +/-  0.82 | P90=   10.58 | P95=   10.59 | P99=   16.00 | P99.9=   48.67 | max=   52.30 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1695.85 | med= 1886.03 | mean= 2035.98 +/-101.48 | P90= 2416.72 | P95= 2681.05 | P99= 3545.71 | P99.9= 3688.24 | max= 3704.08 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   77.56 | med=   82.11 | mean=  116.94 +/- 14.39 | P90=  194.76 | P95=  227.53 | P99=  269.58 | P99.9=  289.69 | max=  291.93 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   78.89 | med=   79.13 | mean=   90.82 +/-  9.60 | P90=  102.76 | P95=  155.69 | P99=  270.70 | P99.9=  283.13 | max=  284.51 us
+
+--- Preset: release-os | build_ms=3505ms | libgpui_c.a=240166 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1922.93 | med= 2018.44 | mean= 2027.50 +/- 12.52 | P90= 2094.30 | P95= 2120.60 | P99= 2311.81 | P99.9= 2316.03 | max= 2316.50 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   11.82 | med=   11.84 | mean=   12.52 +/-  0.83 | P90=   11.88 | P95=   12.03 | P99=   33.76 | P99.9=   46.76 | max=   48.21 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1905.68 | med= 2056.24 | mean= 2091.43 +/- 42.27 | P90= 2283.78 | P95= 2483.91 | P99= 2640.07 | P99.9= 2711.01 | max= 2718.90 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   99.64 | med=  101.82 | mean=  106.85 +/-  3.90 | P90=  121.31 | P95=  154.25 | P99=  166.01 | P99.9=  168.72 | max=  169.02 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   99.23 | med=  103.76 | mean=  107.37 +/-  2.89 | P90=  123.88 | P95=  126.70 | P99=  157.65 | P99.9=  160.04 | max=  160.30 us
+
+--- Preset: release-lto | build_ms=6765ms | libgpui_c.a=857590 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1616.90 | med= 1716.72 | mean= 1909.64 +/-157.40 | P90= 1944.38 | P95= 2123.62 | P99= 5963.09 | P99.9= 5989.66 | max= 5992.61 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   10.67 | med=   10.72 | mean=   11.82 +/-  1.17 | P90=   10.81 | P95=   14.81 | P99=   50.56 | P99.9=   53.83 | max=   54.20 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1692.91 | med= 1915.53 | mean= 2184.63 +/-187.35 | P90= 2803.14 | P95= 3451.26 | P99= 5442.90 | P99.9= 5574.08 | max= 5588.66 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   80.36 | med=   80.78 | mean=   84.82 +/-  2.43 | P90=  103.67 | P95=  106.03 | P99=  118.11 | P99.9=  119.58 | max=  119.75 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   81.05 | med=   81.43 | mean=   92.30 +/-  8.69 | P90=  112.62 | P95=  121.51 | P99=  260.98 | P99.9=  279.39 | max=  281.44 us
+
+--- Preset: release-native | build_ms=3924ms | libgpui_c.a=299246 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1674.01 | med= 1738.00 | mean= 1752.48 +/- 12.03 | P90= 1813.29 | P95= 1838.28 | P99= 2031.98 | P99.9= 2062.74 | max= 2066.16 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   10.71 | med=   10.77 | mean=   11.55 +/-  1.02 | P90=   10.80 | P95=   10.85 | P99=   39.88 | P99.9=   52.67 | max=   54.09 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1741.33 | med= 1995.58 | mean= 2054.99 +/- 64.16 | P90= 2352.36 | P95= 2706.04 | P99= 2819.67 | P99.9= 2846.02 | max= 2848.95 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   63.46 | med=   63.85 | mean=   67.40 +/-  2.27 | P90=   84.51 | P95=   87.39 | P99=   99.62 | P99.9=  102.10 | max=  102.38 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   64.84 | med=   65.43 | mean=   67.00 +/-  1.51 | P90=   69.81 | P95=   73.31 | P99=   94.14 | P99.9=  103.94 | max=  105.03 us
+
+--- Preset: release-hardened | build_ms=28ms | libgpui_c.a=858438 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1530.65 | med= 1624.31 | mean= 1650.59 +/- 34.19 | P90= 1702.11 | P95= 1792.60 | P99= 2187.53 | P99.9= 3040.07 | max= 3134.80 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   10.41 | med=   10.52 | mean=   11.58 +/-  1.23 | P90=   10.62 | P95=   13.85 | P99=   43.58 | P99.9=   61.47 | max=   63.45 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1927.22 | med= 2359.51 | mean= 2428.03 +/- 98.21 | P90= 2898.18 | P95= 3245.70 | P99= 3655.64 | P99.9= 4049.52 | max= 4093.28 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   80.43 | med=   80.78 | mean=   83.43 +/-  1.99 | P90=   85.66 | P95=  103.35 | P99=  112.61 | P99.9=  122.07 | max=  123.12 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   81.07 | med=   81.52 | mean=   83.94 +/-  1.70 | P90=   86.02 | P95=  104.05 | P99=  107.02 | P99.9=  107.26 | max=  107.29 us
+
+--- Preset: clang-release | build_ms=28ms | libgpui_c.a=348110 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 2134.12 | med= 2315.91 | mean= 2430.54 +/- 84.46 | P90= 2564.29 | P95= 3164.51 | P99= 4604.89 | P99.9= 4617.54 | max= 4618.95 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   14.72 | med=   14.78 | mean=   15.44 +/-  0.78 | P90=   14.80 | P95=   14.83 | P99=   36.45 | P99.9=   46.22 | max=   47.31 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1585.85 | med= 1888.34 | mean= 1933.87 +/- 77.41 | P90= 2216.38 | P95= 2285.00 | P99= 2905.67 | P99.9= 3654.49 | max= 3737.69 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   87.99 | med=   88.64 | mean=   95.93 +/-  4.42 | P90=  113.76 | P95=  132.54 | P99=  162.65 | P99.9=  178.76 | max=  180.55 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   91.16 | med=   92.35 | mean=   95.42 +/-  2.20 | P90=  114.45 | P95=  115.73 | P99=  125.61 | P99.9=  127.64 | max=  127.87 us
+
+--- Preset: release-pgo-use (PGO + LTO, trained on dashboard_app + stress_100k) | libgpui_c.a=830526 bytes ---
+Layout FULL 100K nodes                 | n= 100 | min= 1535.03 | med= 1613.83 | mean= 1654.33 +/- 29.13 | P90= 1768.71 | P95= 1892.91 | P99= 2178.29 | P99.9= 2587.64 | max= 2633.12 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=   10.70 | med=   10.73 | mean=   14.83 +/-  4.96 | P90=   10.85 | P95=   16.36 | P99=   95.05 | P99.9=  232.02 | max=  247.24 us
+Render 1080p 1K quads (FULL)           | n=  60 | min= 1827.99 | med= 2109.63 | mean= 2329.74 +/-196.99 | P90= 2559.76 | P95= 3374.47 | P99= 5536.27 | P99.9= 6948.51 | max= 7105.42 us
+Render 1080p 1K quads (DIRTY 128x128)  | n=  60 | min=   70.58 | med=   71.22 | mean=  102.92 +/- 57.07 | P90=   80.55 | P95=   94.30 | P99=  803.58 | P99.9= 1718.39 | max= 1820.04 us
+Render 4K 1K quads (DIRTY 128x128)     | n=  60 | min=   72.29 | med=   73.04 | mean=   75.90 +/-  1.79 | P90=   79.22 | P95=   95.23 | P99=  101.15 | P99.9=  106.32 | max=  106.89 us
+

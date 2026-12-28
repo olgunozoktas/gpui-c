@@ -1,0 +1,133 @@
+TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)
+Running breadth-first search Model-Checking with fp 107 and seed -4601267187254366978 with 4 workers on 4 cores with 3445MB heap and 64MB offheap memory [pid: 9805] (Linux 6.18.65 amd64, Ubuntu 21.0.13.0.3 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/antigravity/gpui-c/specs/tla/ReactiveDependencyGraph.tla
+Parsing file /tmp/tlc-3523199483417787292/Naturals.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-3523199483417787292/FiniteSets.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-3523199483417787292/_TLCTrace.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-3523199483417787292/Sequences.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-3523199483417787292/TLC.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-3523199483417787292/TLCExt.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-3523199483417787292/Integers.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module ReactiveDependencyGraph
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module ReactiveDependencyGraph
+Starting... (2026-12-28 18:50:24)
+Implied-temporal checking--satisfiability problem has 4 branches.
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-28 18:50:24.
+Error: Deadlock reached.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ dirty = <<FALSE, FALSE, FALSE, FALSE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<0, 0, 0, 0>>
+
+State 2: <MutateNode(1) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<1, 0, 0, 0>>
+
+State 3: <MutateNode(1) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<2, 0, 0, 0>>
+
+State 4: <MutateNode(1) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 0, 0, 0>>
+
+State 5: <MutateNode(2) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 1, 0, 0>>
+
+State 6: <MutateNode(2) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 2, 0, 0>>
+
+State 7: <MutateNode(2) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 0, 0>>
+
+State 8: <MutateNode(3) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 1, 0>>
+
+State 9: <MutateNode(3) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 2, 0>>
+
+State 10: <MutateNode(3) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 0>>
+
+State 11: <MutateNode(4) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 1>>
+
+State 12: <MutateNode(4) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 2>>
+
+State 13: <MutateNode(4) line 46, col 5 to line 50, col 46 of module ReactiveDependencyGraph>
+/\ dirty = <<TRUE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 3>>
+
+State 14: <RecomputeNode(1) line 54, col 5 to line 57, col 52 of module ReactiveDependencyGraph>
+/\ dirty = <<FALSE, TRUE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 3>>
+
+State 15: <RecomputeNode(2) line 54, col 5 to line 57, col 52 of module ReactiveDependencyGraph>
+/\ dirty = <<FALSE, FALSE, TRUE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 3>>
+
+State 16: <RecomputeNode(3) line 54, col 5 to line 57, col 52 of module ReactiveDependencyGraph>
+/\ dirty = <<FALSE, FALSE, FALSE, TRUE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 3>>
+
+State 17: <RecomputeNode(4) line 54, col 5 to line 57, col 52 of module ReactiveDependencyGraph>
+/\ dirty = <<FALSE, FALSE, FALSE, FALSE>>
+/\ recomputedClean = FALSE
+/\ edges = {<<1, 2>>, <<1, 4>>, <<2, 3>>}
+/\ version = <<3, 3, 3, 3>>
+
+6732 states generated, 1645 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 17.
+Finished in 01s at (2026-12-28 18:50:25)
+Trace exploration spec path: /home/antigravity/gpui-c/specs/tla/ReactiveDependencyGraph_TTrace_1798483823.tla

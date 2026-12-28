@@ -1,0 +1,28 @@
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/asan-ubsan
+Test project /home/antigravity/gpui-c/build/asan-ubsan
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.03 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.02 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.05 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.02 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.02 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.07 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.20 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.04 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.07 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.12 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.67 sec

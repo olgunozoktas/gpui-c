@@ -1,0 +1,37 @@
+# GPUI-C Formal Verification Report (TLA+/TLC & CBMC)
+
+> **Scope & Interpretation Warning**: Passing bounded TLA+/TLC model checking and CBMC verification proves that the *abstract state-machine models* and *isolated C core primitives* satisfy their stated safety and liveness properties within the explicitly reported bounds. It does **not** constitute a mathematical proof of the entire C codebase. Conformance between models and C code is enforced by targeted model-based tests (`tests/test_handle_tla_conformance.c`, `tests/test_concurrency.c`, `tests/test_reactive.c`, `tests/test_scene_renderer.c`).
+
+## 1. TLA+ / TLC Model Checking (`specs/tla/`)
+
+Executed with **TLC v1.8.0** (`OpenJDK 21`) via `./specs/tla/run_tlc.sh`. All 6 specifications pass with **0 invariant/temporal errors and 0 deadlocks**.
+
+| Specification | Modeled Subsystem | Bounds (`CONSTANTS`) | States Generated | Distinct States | Verified Safety & Temporal Properties |
+|---|---|---|---:|---:|---|
+| `GenerationalHandle.tla` | `handle.c`, `entity_store.c` | `MaxSlots=2, MaxGen=3` | 2,206 | 343 | `TypeInvariant`, `NoUseAfterFree`, `NoDoubleFree`, `ValidHandleMatchesSlot` |
+| `EventLoopScheduler.tla` | `scheduler.c`, `app.c` | `MaxTasks=3, MaxEvents=2` | 1,540 | 430 | `TypeInvariant`, `SleepImpliesIdle`, `StoppedImpliesDrained`, `StoppedIsTerminal`, `NoWorkAfterStop`, `ShutdownEventuallyStops` |
+| `FrameSyncGpuLifecycle.tla` | `sw_renderer.c` | `FramesInFlight=2, MaxResources=2` | 3,538 | 867 | `TypeInvariant`, `NoDestroyWhileInUse`, `InFlightBounded`, `NoSubmitWhenDeviceLost`, `SubmittedEventuallyCompletes`, `DeviceLossEventuallyRecovers` |
+| `ReactiveDependencyGraph.tla` | `reactive_graph.c` | `NumNodes=4, version<=3` | 6,733 | 1,645 | `TypeInvariant`, `AcyclicEdges`, `DirtyDownstreamClosed`, `TopologicalCleanOrder`, `AllDirtyEventuallyClean` |
+| `SpscMpscQueue.tla` | `collections.c` (SPSC/MPSC) | `Capacity=3, MaxItems=3` | 38 | 25 | `TypeInvariant`, `BoundedSize`, `FifoOrder`, `NoLostOrDuplicatedItems`, `AllProducedEventuallyConsumed` |
+| `WindowResourceLifecycle.tla` | `app.c`, `platform_*.c` | `MaxWindows=2` | 20 | 10 | `TypeInvariant`, `NoRenderOnDestroyedWindow`, `ShutdownClosesAllWindows` |
+
+### Counterexamples Caught & Resolved During Development
+TLC caught **two real specification/design flaws** on the initial run (archived verbatim under `reports/tla/`):
+1. **`reports/tla/counterexample_EventLoopScheduler.log`**: Violated `StoppedImpliesDrained` when shutdown was requested while `dirtyFrame = TRUE` (because `DrainOnShutdown` originally drained tasks and events but forgot to clear `dirtyFrame`). Fixed both `DrainOnShutdown` and `FinishShutdown` guards, and replaced a vacuous boolean invariant with true temporal properties `StoppedIsTerminal` and `NoWorkAfterStop`.
+2. **`reports/tla/counterexample_ReactiveDependencyGraph.log`**: Deadlocked once all bounded node versions hit the model ceiling (`version = 3`). Added `Quiescent` fixed-point stutter and replaced a vacuous invariant with action property `TopologicalCleanOrder`.
+
+## 2. CBMC Bounded Model Checking (`tests/cbmc/verify_core.c`)
+
+Executed with **CBMC 5.95.1** (`--bounds-check --pointer-check --signed-overflow-check --unsigned-overflow-check --div-by-zero-check --conversion-check`; MiniSat 2.2.1; log saved in `reports/cbmc/verify_core.log`):
+
+- **Result**: **63 / 63 properties SUCCESSFUL (`0 of 63 failed`, UNSATISFIABLE, 1.18 s)**.
+- **Verified C Functions & Exact Bounds**:
+  - `gpui_ckd_add_size`: Full 64-bit symbolic `(a, b)` overflow detection & exact sum.
+  - `gpui_ckd_sub_size`: Full 64-bit symbolic `(a, b)` underflow detection & exact difference.
+  - `gpui_ckd_mul_size`: Full 64-bit symbolic count `b` across 10 concrete element strides `{0, 1, 4, 8, 16, 24, 32, 64, 128, SIZE_MAX}` (bounded concrete strides avoid exponential 64-bit symbolic divider circuits in SAT).
+  - `gpui_align_up_checked`: Full 64-bit symbolic `val` across all power-of-two alignments `2^0 .. 2^12` (1 B to 4096 B).
+  - `gpui_handle_pack / index / gen / tag`: Full symbolic `(idx: uint32_t, gen: 1..GPUI_HANDLE_MAX_GEN, tag: uint8_t)` bijective round-trip with zero truncation.
+  - SPSC ring index masking `(head & mask) < cap` for `cap = 16`.
+
+## 3. Additional Tools Evaluated
+- **Apalache / TLAPS / Frama-C WP / Eva**: Not installed in this VM environment (documented as not run; CBMC + TLC were executed directly).

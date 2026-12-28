@@ -1,0 +1,355 @@
+=== RE-VERIFY PRESET: release ===
+[1/2] Building C object CMakeFiles/test_widgets_e2e.dir/tests/test_widgets_e2e.c.o
+[2/2] Linking C executable test_widgets_e2e
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/release
+Test project /home/antigravity/gpui-c/build/release
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.00 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.00 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.02 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.00 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.00 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.03 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.04 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.01 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.33 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.08 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.53 sec
+=== RE-VERIFY PRESET: clang-release ===
+[0/1] Re-running CMake...
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/antigravity/gpui-c/build/clang-release
+[1/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/piece_table.c.o
+[2/31] Building C object CMakeFiles/gpui_c_obj.dir/src/layout/layout_engine.c.o
+[3/31] Building C object CMakeFiles/gpui_c_obj.dir/src/platform/scheduler.c.o
+[4/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/text_engine.c.o
+[5/31] Building C object CMakeFiles/gpui_c_obj.dir/src/kit/editor.c.o
+[6/31] Building C object CMakeFiles/gpui_c_obj.dir/src/app/app.c.o
+[7/31] Building C object CMakeFiles/gpui_c_obj.dir/src/renderer/sw_renderer.c.o
+[8/31] Building C object CMakeFiles/test_widgets_e2e.dir/tests/test_widgets_e2e.c.o
+[9/31] Linking C static library libgpui_c.a
+[10/31] Linking C executable test_handle_tla_conformance
+[11/31] Linking C executable test_collections
+[12/31] Linking C executable test_memory
+[13/31] Linking C executable test_simd
+[14/31] Linking C executable test_reactive
+[15/31] Linking C executable test_layout
+[16/31] Linking C shared library libgpui_c.so.0.1.0
+[17/31] Creating library symlink libgpui_c.so.0 libgpui_c.so
+[18/31] Linking C executable test_concurrency
+[19/31] Linking C executable test_text
+[20/31] Linking C executable test_scene_renderer
+[21/31] Linking C executable test_property_fuzz
+[22/31] Linking C executable bench_simd
+[23/31] Linking C executable bench_allocators
+[24/31] Linking C executable bench_layout
+[25/31] Linking C executable test_widgets_e2e
+[26/31] Linking C executable bench_text
+[27/31] Linking C executable bench_virtual_list
+[28/31] Linking C executable bench_renderer
+[29/31] Linking C executable code_editor_demo
+[30/31] Linking C executable stress_100k
+[31/31] Linking C executable dashboard_app
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/clang-release
+Test project /home/antigravity/gpui-c/build/clang-release
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.00 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.00 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.02 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.00 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.00 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.03 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.05 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.01 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.14 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.08 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.36 sec
+=== RE-VERIFY PRESET: release-hardened ===
+[0/1] Re-running CMake...
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/antigravity/gpui-c/build/release-hardened
+[1/31] Building C object CMakeFiles/gpui_c_obj.dir/src/layout/layout_engine.c.o
+[2/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/piece_table.c.o
+[3/31] Building C object CMakeFiles/gpui_c_obj.dir/src/platform/scheduler.c.o
+[4/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/text_engine.c.o
+[5/31] Building C object CMakeFiles/gpui_c_obj.dir/src/renderer/sw_renderer.c.o
+[6/31] Building C object CMakeFiles/gpui_c_obj.dir/src/app/app.c.o
+[7/31] Building C object CMakeFiles/gpui_c_obj.dir/src/kit/editor.c.o
+[8/31] Building C object CMakeFiles/test_widgets_e2e.dir/tests/test_widgets_e2e.c.o
+[9/31] Linking C static library libgpui_c.a
+[10/31] Linking C executable test_handle_tla_conformance
+[11/31] Linking C executable test_memory
+[12/31] Linking C executable test_collections
+[13/31] Linking C executable test_reactive
+[14/31] Linking C executable test_layout
+[15/31] Linking C executable test_simd
+[16/31] Linking C executable test_concurrency
+[17/31] Linking C executable test_text
+[18/31] Linking C executable test_property_fuzz
+[19/31] Linking C executable test_scene_renderer
+[20/31] Linking C executable bench_allocators
+[21/31] Linking C executable bench_layout
+[22/31] Linking C executable bench_simd
+[23/31] Linking C shared library libgpui_c.so.0.1.0
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[24/31] Creating library symlink libgpui_c.so.0 libgpui_c.so
+[25/31] Linking C executable bench_virtual_list
+[26/31] Linking C executable test_widgets_e2e
+lto-wrapper: warning: using serial compilation of 2 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[27/31] Linking C executable code_editor_demo
+[28/31] Linking C executable bench_text
+[29/31] Linking C executable stress_100k
+[30/31] Linking C executable bench_renderer
+[31/31] Linking C executable dashboard_app
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/release-hardened
+Test project /home/antigravity/gpui-c/build/release-hardened
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.00 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.00 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.02 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.00 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.00 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.03 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.05 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.01 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.17 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.08 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.37 sec
+=== RE-VERIFY PRESET: asan-ubsan ===
+[0/1] Re-running CMake...
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/antigravity/gpui-c/build/asan-ubsan
+[1/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/piece_table.c.o
+[2/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/text_engine.c.o
+[3/31] Building C object CMakeFiles/gpui_c_obj.dir/src/platform/scheduler.c.o
+[4/31] Building C object CMakeFiles/gpui_c_obj.dir/src/layout/layout_engine.c.o
+[5/31] Building C object CMakeFiles/gpui_c_obj.dir/src/kit/editor.c.o
+[6/31] Building C object CMakeFiles/gpui_c_obj.dir/src/app/app.c.o
+[7/31] Building C object CMakeFiles/gpui_c_obj.dir/src/renderer/sw_renderer.c.o
+[8/31] Linking C static library libgpui_c.a
+[9/31] Linking C executable test_memory
+[10/31] Linking C shared library libgpui_c.so.0.1.0
+[11/31] Creating library symlink libgpui_c.so.0 libgpui_c.so
+[12/31] Linking C executable test_handle_tla_conformance
+[13/31] Building C object CMakeFiles/test_widgets_e2e.dir/tests/test_widgets_e2e.c.o
+[14/31] Linking C executable test_collections
+[15/31] Linking C executable test_reactive
+[16/31] Linking C executable test_simd
+[17/31] Linking C executable test_layout
+[18/31] Linking C executable test_text
+[19/31] Linking C executable test_scene_renderer
+[20/31] Linking C executable test_concurrency
+[21/31] Linking C executable test_widgets_e2e
+[22/31] Linking C executable test_property_fuzz
+[23/31] Linking C executable bench_allocators
+[24/31] Linking C executable bench_simd
+[25/31] Linking C executable bench_text
+[26/31] Linking C executable bench_layout
+[27/31] Linking C executable bench_renderer
+[28/31] Linking C executable bench_virtual_list
+[29/31] Linking C executable stress_100k
+[30/31] Linking C executable dashboard_app
+[31/31] Linking C executable code_editor_demo
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/asan-ubsan
+Test project /home/antigravity/gpui-c/build/asan-ubsan
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.02 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.02 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.06 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.02 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.02 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.06 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.14 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.03 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.15 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.17 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.74 sec
+=== RE-VERIFY PRESET: clang-asan-ubsan ===
+[0/1] Re-running CMake...
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/antigravity/gpui-c/build/clang-asan-ubsan
+[1/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/piece_table.c.o
+[2/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/text_engine.c.o
+[3/31] Building C object CMakeFiles/gpui_c_obj.dir/src/platform/scheduler.c.o
+[4/31] Building C object CMakeFiles/gpui_c_obj.dir/src/layout/layout_engine.c.o
+[5/31] Building C object CMakeFiles/gpui_c_obj.dir/src/kit/editor.c.o
+[6/31] Building C object CMakeFiles/gpui_c_obj.dir/src/app/app.c.o
+[7/31] Building C object CMakeFiles/test_widgets_e2e.dir/tests/test_widgets_e2e.c.o
+[8/31] Building C object CMakeFiles/gpui_c_obj.dir/src/renderer/sw_renderer.c.o
+[9/31] Linking C static library libgpui_c.a
+[10/31] Linking C shared library libgpui_c.so.0.1.0
+[11/31] Creating library symlink libgpui_c.so.0 libgpui_c.so
+[12/31] Linking C executable test_simd
+[13/31] Linking C executable test_collections
+[14/31] Linking C executable test_memory
+[15/31] Linking C executable test_handle_tla_conformance
+[16/31] Linking C executable test_reactive
+[17/31] Linking C executable test_text
+[18/31] Linking C executable test_layout
+[19/31] Linking C executable test_scene_renderer
+[20/31] Linking C executable test_concurrency
+[21/31] Linking C executable test_property_fuzz
+[22/31] Linking C executable test_widgets_e2e
+[23/31] Linking C executable bench_allocators
+[24/31] Linking C executable bench_text
+[25/31] Linking C executable bench_layout
+[26/31] Linking C executable bench_renderer
+[27/31] Linking C executable bench_simd
+[28/31] Linking C executable bench_virtual_list
+[29/31] Linking C executable dashboard_app
+[30/31] Linking C executable code_editor_demo
+[31/31] Linking C executable stress_100k
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/clang-asan-ubsan
+Test project /home/antigravity/gpui-c/build/clang-asan-ubsan
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.02 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.02 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.05 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.01 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.02 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.06 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.13 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.03 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.21 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.18 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   0.76 sec
+=== RE-VERIFY PRESET: tsan ===
+[0/1] Re-running CMake...
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/antigravity/gpui-c/build/tsan
+[1/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/text_engine.c.o
+[2/31] Building C object CMakeFiles/gpui_c_obj.dir/src/text/piece_table.c.o
+[3/31] Building C object CMakeFiles/gpui_c_obj.dir/src/layout/layout_engine.c.o
+[4/31] Building C object CMakeFiles/gpui_c_obj.dir/src/platform/scheduler.c.o
+[5/31] Building C object CMakeFiles/gpui_c_obj.dir/src/kit/editor.c.o
+[6/31] Building C object CMakeFiles/gpui_c_obj.dir/src/app/app.c.o
+[7/31] Building C object CMakeFiles/gpui_c_obj.dir/src/renderer/sw_renderer.c.o
+[8/31] Linking C shared library libgpui_c.so.0.1.0
+[9/31] Creating library symlink libgpui_c.so.0 libgpui_c.so
+[10/31] Linking C static library libgpui_c.a
+[11/31] Linking C executable test_handle_tla_conformance
+[12/31] Linking C executable test_memory
+[13/31] Linking C executable test_collections
+[14/31] Building C object CMakeFiles/test_widgets_e2e.dir/tests/test_widgets_e2e.c.o
+[15/31] Linking C executable test_simd
+[16/31] Linking C executable test_layout
+[17/31] Linking C executable test_scene_renderer
+[18/31] Linking C executable test_concurrency
+[19/31] Linking C executable test_widgets_e2e
+[20/31] Linking C executable test_reactive
+[21/31] Linking C executable test_property_fuzz
+[22/31] Linking C executable test_text
+[23/31] Linking C executable bench_allocators
+[24/31] Linking C executable bench_simd
+[25/31] Linking C executable bench_text
+[26/31] Linking C executable bench_renderer
+[27/31] Linking C executable bench_virtual_list
+[28/31] Linking C executable bench_layout
+[29/31] Linking C executable code_editor_demo
+[30/31] Linking C executable dashboard_app
+[31/31] Linking C executable stress_100k
+Internal ctest changing into directory: /home/antigravity/gpui-c/build/tsan
+Test project /home/antigravity/gpui-c/build/tsan
+      Start  1: test_memory
+ 1/11 Test  #1: test_memory ......................   Passed    0.03 sec
+      Start  2: test_handle_tla_conformance
+ 2/11 Test  #2: test_handle_tla_conformance ......   Passed    0.02 sec
+      Start  3: test_collections
+ 3/11 Test  #3: test_collections .................   Passed    0.15 sec
+      Start  4: test_simd
+ 4/11 Test  #4: test_simd ........................   Passed    0.02 sec
+      Start  5: test_reactive
+ 5/11 Test  #5: test_reactive ....................   Passed    0.02 sec
+      Start  6: test_layout
+ 6/11 Test  #6: test_layout ......................   Passed    0.20 sec
+      Start  7: test_text
+ 7/11 Test  #7: test_text ........................   Passed    0.31 sec
+      Start  8: test_scene_renderer
+ 8/11 Test  #8: test_scene_renderer ..............   Passed    0.04 sec
+      Start  9: test_concurrency
+ 9/11 Test  #9: test_concurrency .................   Passed    0.50 sec
+      Start 10: test_widgets_e2e
+10/11 Test #10: test_widgets_e2e .................   Passed    0.31 sec
+      Start 11: test_property_fuzz
+11/11 Test #11: test_property_fuzz ...............   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =   1.64 sec

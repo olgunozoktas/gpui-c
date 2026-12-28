@@ -1,0 +1,107 @@
+#include "gpui/renderer.h"
+#include "gpui/scene.h"
+#include "test_framework.h"
+
+static void test_scene_culling_and_spatial_hit_test(void) {
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+
+    gpui_scene_t scene;
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, 800.0f, 600.0f, 1024U, 1024U) == GPUI_OK);
+
+    gpui_quad_t vis = {.bounds = {10.0f, 10.0f, 100.0f, 100.0f}, .bg_rgba = gpui_rgba8(255U, 0U, 0U, 255U)};
+    gpui_quad_t offscreen = {.bounds = {900.0f, 10.0f, 100.0f, 100.0f}, .bg_rgba = gpui_rgba8(0U, 255U, 0U, 255U)};
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &vis) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &offscreen) == GPUI_OK);
+    TEST_ASSERT_EQ_U64(scene.quad_count, 1U);
+    TEST_ASSERT_EQ_U64(scene.culled_count, 1U);
+
+    TEST_ASSERT(gpui_scene_push_hitbox(&scene, 101ULL, (gpui_rect_f_t){50.0f, 50.0f, 200.0f, 200.0f}, false) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_hitbox(&scene, 202ULL, (gpui_rect_f_t){80.0f, 80.0f, 100.0f, 100.0f}, true) == GPUI_OK);
+
+    gpui_spatial_index_t *idx = gpui_spatial_build(&arena, scene.hitboxes, scene.hitbox_count, scene.viewport);
+    TEST_ASSERT(idx != nullptr);
+
+    uint64_t hits[4] = {0};
+    /* Overlapping region: opaque topmost 202 stops propagation */
+    uint32_t n = gpui_spatial_hit_test(idx, 100.0f, 100.0f, hits, 4U);
+    TEST_ASSERT_EQ_U64(n, 1U);
+    TEST_ASSERT_EQ_U64(hits[0], 202ULL);
+
+    /* Non-overlapping region of 101 */
+    n = gpui_spatial_hit_test(idx, 60.0f, 60.0f, hits, 4U);
+    TEST_ASSERT_EQ_U64(n, 1U);
+    TEST_ASSERT_EQ_U64(hits[0], 101ULL);
+
+    gpui_arena_destroy(&arena);
+}
+
+static void test_dirty_rect_bit_exact_and_device_loss(void) {
+    gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0U);
+    gpui_allocator_t a = gpui_debug_allocator_as_base(dbg);
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+
+    gpui_renderer_t *r_full = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, 320U, 240U, a);
+    gpui_renderer_t *r_dirty = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, 320U, 240U, a);
+    TEST_ASSERT(r_full != nullptr && r_dirty != nullptr);
+
+    gpui_scene_t scene;
+    uint32_t bg = gpui_rgba8(20U, 24U, 34U, 255U);
+
+    /* Frame 1: full draw identical on both */
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, 320.0f, 240.0f, 128U, 128U) == GPUI_OK);
+    gpui_shadow_t sh = {.bounds = {20.0f, 20.0f, 120.0f, 80.0f}, .color_rgba = gpui_rgba8(0U, 0U, 0U, 120U), .corner_radius = 8.0f, .blur_radius = 10.0f, .offset_y = 4.0f};
+    gpui_quad_t q1 = {.bounds = {20.0f, 20.0f, 120.0f, 80.0f}, .bg_rgba = gpui_rgba8(59U, 130U, 246U, 255U), .border_rgba = gpui_rgba8(255U, 255U, 255U, 255U), .corner_radius = 8.0f, .border_width = 1.5f};
+    gpui_quad_t q2 = {.bounds = {200.0f, 140.0f, 90.0f, 60.0f}, .bg_rgba = gpui_rgba8(34U, 197U, 94U, 200U), .corner_radius = 6.0f};
+    TEST_ASSERT(gpui_scene_push_shadow(&scene, &sh) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q1) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q2) == GPUI_OK);
+    gpui_scene_finish(&scene);
+
+    TEST_ASSERT(gpui_renderer_render(r_full, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+
+    /* Frame 2: mutate q2 color only, render full on r_full vs dirty-rect on r_dirty */
+    gpui_arena_reset(&arena);
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, 320.0f, 240.0f, 128U, 128U) == GPUI_OK);
+    q2.bg_rgba = gpui_rgba8(239U, 68U, 68U, 220U);
+    TEST_ASSERT(gpui_scene_push_shadow(&scene, &sh) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q1) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q2) == GPUI_OK);
+    gpui_scene_finish(&scene);
+    TEST_ASSERT(gpui_renderer_render(r_full, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+
+    gpui_scene_add_dirty_rect(&scene, q2.bounds);
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+    TEST_ASSERT(gpui_renderer_stats(r_dirty).last_tiles_skipped > 0U);
+
+    uint32_t w = 0U, h = 0U;
+    uint64_t diff = gpui_framebuffer_diff(
+        gpui_renderer_framebuffer(r_full, &w, &h),
+        gpui_renderer_framebuffer(r_dirty, nullptr, nullptr),
+        w, h, 0U);
+    TEST_ASSERT_EQ_U64(diff, 0U); /* Bit-exact match between full redraw & partial dirty-rect redraw! */
+
+    /* Device loss & recovery test (matches FrameSyncGpuLifecycle.tla) */
+    TEST_ASSERT(gpui_renderer_simulate_device_loss(r_full) == GPUI_OK);
+    TEST_ASSERT(gpui_renderer_render(r_full, &scene, bg, nullptr, 0U, 0U) == GPUI_ERR_DEVICE_LOST);
+    TEST_ASSERT(gpui_renderer_recover_device(r_full) == GPUI_OK);
+    TEST_ASSERT(gpui_renderer_render(r_full, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+
+    /* Golden PNG export test */
+    TEST_ASSERT(gpui_renderer_save_png(r_full, "/tmp/gpui_c_test_golden.png") == GPUI_OK);
+
+    gpui_renderer_destroy(r_full);
+    gpui_renderer_destroy(r_dirty);
+    gpui_arena_destroy(&arena);
+    TEST_ASSERT_EQ_U64(gpui_debug_allocator_stats(dbg).live_allocs, 0U);
+    gpui_debug_allocator_destroy(dbg);
+}
+
+int main(void) {
+    printf("=== test_scene_renderer ===\n");
+    RUN_TEST(test_scene_culling_and_spatial_hit_test);
+    RUN_TEST(test_dirty_rect_bit_exact_and_device_loss);
+    TEST_SUMMARY();
+}

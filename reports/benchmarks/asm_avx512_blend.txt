@@ -1,0 +1,123 @@
+0000000000000000 <avx512_blend_solid_rgba8>:
+   0:	f3 0f 1e fa          	endbr64
+   4:	48 89 d1             	mov    %rdx,%rcx
+   7:	89 f2                	mov    %esi,%edx
+   9:	c1 ea 18             	shr    $0x18,%edx
+   c:	0f 84 79 01 00 00    	je     18b <avx512_blend_solid_rgba8+0x18b>
+  12:	62 f2 7d 48 7c f6    	vpbroadcastd %esi,%zmm6
+  18:	81 fa ff 00 00 00    	cmp    $0xff,%edx
+  1e:	0f 84 7c 01 00 00    	je     1a0 <avx512_blend_solid_rgba8+0x1a0>
+  24:	b8 ff 00 00 00       	mov    $0xff,%eax
+  29:	29 d0                	sub    %edx,%eax
+  2b:	62 f2 7d 48 7b d8    	vpbroadcastw %eax,%zmm3
+  31:	48 83 f9 0f          	cmp    $0xf,%rcx
+  35:	0f 86 55 01 00 00    	jbe    190 <avx512_blend_solid_rgba8+0x190>
+  3b:	48 8d 71 f0          	lea    -0x10(%rcx),%rsi
+  3f:	41 b8 80 00 00 00    	mov    $0x80,%r8d
+  45:	62 f1 fd 48 6f fe    	vmovdqa64 %zmm6,%zmm7
+  4b:	48 89 f8             	mov    %rdi,%rax
+  4e:	48 89 f2             	mov    %rsi,%rdx
+  51:	c5 d1 ef ed          	vpxor  %xmm5,%xmm5,%xmm5
+  55:	62 d2 7d 48 7b e0    	vpbroadcastw %r8d,%zmm4
+  5b:	48 c1 ea 04          	shr    $0x4,%rdx
+  5f:	48 c1 e2 06          	shl    $0x6,%rdx
+  63:	48 8d 54 17 40       	lea    0x40(%rdi,%rdx,1),%rdx
+  68:	0f 1f 84 00 00 00 00 	nopl   0x0(%rax,%rax,1)
+  6f:	00 
+  70:	62 f1 7f 48 6f 10    	vmovdqu8 (%rax),%zmm2
+  76:	62 f1 7f 48 6f 00    	vmovdqu8 (%rax),%zmm0
+  7c:	48 83 c0 40          	add    $0x40,%rax
+  80:	62 f1 6d 48 60 d5    	vpunpcklbw %zmm5,%zmm2,%zmm2
+  86:	62 f1 7d 48 68 cd    	vpunpckhbw %zmm5,%zmm0,%zmm1
+  8c:	62 f1 65 48 d5 d2    	vpmullw %zmm2,%zmm3,%zmm2
+  92:	62 f1 65 48 d5 c9    	vpmullw %zmm1,%zmm3,%zmm1
+  98:	62 f1 6d 48 fd d4    	vpaddw %zmm4,%zmm2,%zmm2
+  9e:	62 f1 75 48 fd cc    	vpaddw %zmm4,%zmm1,%zmm1
+  a4:	62 f1 7d 48 71 d2 08 	vpsrlw $0x8,%zmm2,%zmm0
+  ab:	62 f1 7d 48 fd c2    	vpaddw %zmm2,%zmm0,%zmm0
+  b1:	62 f1 6d 48 71 d1 08 	vpsrlw $0x8,%zmm1,%zmm2
+  b8:	62 f1 6d 48 fd c9    	vpaddw %zmm1,%zmm2,%zmm1
+  be:	62 f1 7d 48 71 d0 08 	vpsrlw $0x8,%zmm0,%zmm0
+  c5:	62 f1 75 48 71 d1 08 	vpsrlw $0x8,%zmm1,%zmm1
+  cc:	62 f1 7d 48 67 c1    	vpackuswb %zmm1,%zmm0,%zmm0
+  d2:	62 f1 45 48 dc c0    	vpaddusb %zmm0,%zmm7,%zmm0
+  d8:	62 f1 fe 48 7f 40 ff 	vmovdqu64 %zmm0,-0x40(%rax)
+  df:	48 39 c2             	cmp    %rax,%rdx
+  e2:	75 8c                	jne    70 <avx512_blend_solid_rgba8+0x70>
+  e4:	48 83 e6 f0          	and    $0xfffffffffffffff0,%rsi
+  e8:	48 83 c6 10          	add    $0x10,%rsi
+  ec:	48 29 f1             	sub    %rsi,%rcx
+  ef:	48 85 c9             	test   %rcx,%rcx
+  f2:	0f 84 90 00 00 00    	je     188 <avx512_blend_solid_rgba8+0x188>
+  f8:	b8 01 00 00 00       	mov    $0x1,%eax
+  fd:	48 8d 14 b7          	lea    (%rdi,%rsi,4),%rdx
+ 101:	c5 e9 ef d2          	vpxor  %xmm2,%xmm2,%xmm2
+ 105:	d3 e0                	shl    %cl,%eax
+ 107:	83 e8 01             	sub    $0x1,%eax
+ 10a:	c5 f8 92 c8          	kmovw  %eax,%k1
+ 10e:	62 f1 7e c9 6f 02    	vmovdqu32 (%rdx),%zmm0{%k1}{z}
+ 114:	b8 80 00 00 00       	mov    $0x80,%eax
+ 119:	62 f1 7d 48 60 ca    	vpunpcklbw %zmm2,%zmm0,%zmm1
+ 11f:	62 f1 7d 48 68 e2    	vpunpckhbw %zmm2,%zmm0,%zmm4
+ 125:	62 f2 7d 48 7b d0    	vpbroadcastw %eax,%zmm2
+ 12b:	62 f1 65 48 d5 c9    	vpmullw %zmm1,%zmm3,%zmm1
+ 131:	62 f1 65 48 d5 dc    	vpmullw %zmm4,%zmm3,%zmm3
+ 137:	62 f1 75 48 fd ca    	vpaddw %zmm2,%zmm1,%zmm1
+ 13d:	62 f1 65 48 fd da    	vpaddw %zmm2,%zmm3,%zmm3
+ 143:	62 f1 7d 48 71 d1 08 	vpsrlw $0x8,%zmm1,%zmm0
+ 14a:	62 f1 7d 48 fd c1    	vpaddw %zmm1,%zmm0,%zmm0
+ 150:	62 f1 75 48 71 d3 08 	vpsrlw $0x8,%zmm3,%zmm1
+ 157:	62 f1 75 48 fd cb    	vpaddw %zmm3,%zmm1,%zmm1
+ 15d:	62 f1 7d 48 71 d0 08 	vpsrlw $0x8,%zmm0,%zmm0
+ 164:	62 f1 75 48 71 d1 08 	vpsrlw $0x8,%zmm1,%zmm1
+ 16b:	62 f1 7d 48 67 c1    	vpackuswb %zmm1,%zmm0,%zmm0
+ 171:	62 f1 7d 48 dc c6    	vpaddusb %zmm6,%zmm0,%zmm0
+ 177:	62 f1 7e 49 7f 02    	vmovdqu32 %zmm0,(%rdx){%k1}
+ 17d:	c5 f8 77             	vzeroupper
+ 180:	c3                   	ret
+ 181:	0f 1f 80 00 00 00 00 	nopl   0x0(%rax)
+ 188:	c5 f8 77             	vzeroupper
+ 18b:	c3                   	ret
+ 18c:	0f 1f 40 00          	nopl   0x0(%rax)
+ 190:	31 f6                	xor    %esi,%esi
+ 192:	e9 58 ff ff ff       	jmp    ef <avx512_blend_solid_rgba8+0xef>
+ 197:	66 0f 1f 84 00 00 00 	nopw   0x0(%rax,%rax,1)
+ 19e:	00 00 
+ 1a0:	62 f1 fd 48 6f c6    	vmovdqa64 %zmm6,%zmm0
+ 1a6:	48 83 f9 0f          	cmp    $0xf,%rcx
+ 1aa:	76 73                	jbe    21f <avx512_blend_solid_rgba8+0x21f>
+ 1ac:	48 8d 71 f0          	lea    -0x10(%rcx),%rsi
+ 1b0:	4c 8d 47 40          	lea    0x40(%rdi),%r8
+ 1b4:	48 89 f8             	mov    %rdi,%rax
+ 1b7:	48 89 f2             	mov    %rsi,%rdx
+ 1ba:	48 c1 ea 04          	shr    $0x4,%rdx
+ 1be:	48 c1 e2 06          	shl    $0x6,%rdx
+ 1c2:	4c 01 c2             	add    %r8,%rdx
+ 1c5:	49 89 d1             	mov    %rdx,%r9
+ 1c8:	49 29 f9             	sub    %rdi,%r9
+ 1cb:	41 83 e1 40          	and    $0x40,%r9d
+ 1cf:	74 0f                	je     1e0 <avx512_blend_solid_rgba8+0x1e0>
+ 1d1:	62 f1 fe 48 7f 37    	vmovdqu64 %zmm6,(%rdi)
+ 1d7:	4c 89 c0             	mov    %r8,%rax
+ 1da:	4c 39 c2             	cmp    %r8,%rdx
+ 1dd:	74 17                	je     1f6 <avx512_blend_solid_rgba8+0x1f6>
+ 1df:	90                   	nop
+ 1e0:	62 f1 fe 48 7f 00    	vmovdqu64 %zmm0,(%rax)
+ 1e6:	48 83 e8 80          	sub    $0xffffffffffffff80,%rax
+ 1ea:	62 f1 fe 48 7f 40 ff 	vmovdqu64 %zmm0,-0x40(%rax)
+ 1f1:	48 39 c2             	cmp    %rax,%rdx
+ 1f4:	75 ea                	jne    1e0 <avx512_blend_solid_rgba8+0x1e0>
+ 1f6:	48 83 e6 f0          	and    $0xfffffffffffffff0,%rsi
+ 1fa:	48 8d 46 10          	lea    0x10(%rsi),%rax
+ 1fe:	48 29 c1             	sub    %rax,%rcx
+ 201:	48 85 c9             	test   %rcx,%rcx
+ 204:	74 82                	je     188 <avx512_blend_solid_rgba8+0x188>
+ 206:	ba 01 00 00 00       	mov    $0x1,%edx
+ 20b:	d3 e2                	shl    %cl,%edx
+ 20d:	83 ea 01             	sub    $0x1,%edx
+ 210:	c5 f8 92 d2          	kmovw  %edx,%k2
+ 214:	62 f1 7e 4a 7f 34 87 	vmovdqu32 %zmm6,(%rdi,%rax,4){%k2}
+ 21b:	c5 f8 77             	vzeroupper
+ 21e:	c3                   	ret
+ 21f:	31 c0                	xor    %eax,%eax
+ 221:	eb de                	jmp    201 <avx512_blend_solid_rgba8+0x201>

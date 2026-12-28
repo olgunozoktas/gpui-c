@@ -1,0 +1,13 @@
+build/
+*.o
+*.a
+*.so
+*.so.*
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+*.gcov
+states/
+*.dot
+.DS_Store

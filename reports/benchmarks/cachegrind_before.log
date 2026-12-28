@@ -1,0 +1,8 @@
+==24285== Cachegrind, a high-precision tracing profiler
+==24285== Copyright (C) 2002-2017, and GNU GPL'd, by Nicholas Nethercote et al.
+==24285== Using Valgrind-3.22.0 and LibVEX; rerun with -h for copyright info
+==24285== Command: ./build/release/dashboard_app /tmp/cg_dash.png
+==24285== 
+Rendered /tmp/cg_dash.png via Tile-Based SIMD SW (x86_64 AVX2 + FMA (256-bit)) in 67.697 ms (tiles=240, batches=34)
+==24285== 
+==24285== I refs:        531,349,713

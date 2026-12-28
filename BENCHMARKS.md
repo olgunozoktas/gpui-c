@@ -1,0 +1,71 @@
+# GPUI-C Benchmarks & Statistical Reports
+
+Raw benchmark outputs are preserved verbatim in:
+- `reports/benchmarks/baseline_before.txt` (pre-optimization baseline)
+- `reports/benchmarks/after_optimization.txt` (post-optimization measurements)
+- `reports/benchmarks/compiler_matrix.txt` (8-preset compiler/linker/PGO matrix)
+- `reports/benchmarks/cachegrind_before.log` & `reports/benchmarks/cachegrind_after.log`
+- `reports/benchmarks/asm_avx512_blend.txt` (AVX-512 kernel disassembly)
+
+## 1. Environment & Methodology
+- **Hardware**: Intel(R) Xeon(R) CPU @ 2.00GHz (4 vCPUs, AVX2/FMA/AVX-512F/BW/VL), Linux x86_64 (Ubuntu 24.04).
+- **Compilers**: GCC 13.3.0 (`-std=c2x`), Clang 18.1.3 (`-std=c23`).
+- **Methodology**: Every benchmark performs explicit warm-up iterations before timed sampling, uses `CLOCK_MONOTONIC` (`gpui_time_now_ns`), inserts compiler-opaque `bench_do_not_optimize_*` barriers to prevent dead-code elimination, runs on an idle system, and reports `min`, `median`, `mean ± 95% CI`, `P90`, `P95`, `P99`, `P99.9`, and `max`.
+
+## 2. Core Subsystem Benchmarks (GCC 13 `-O3 -DNDEBUG`, Post-Optimization)
+
+| Benchmark | Samples | Min (µs) | Median (µs) | Mean ± CI95 (µs) | P90 (µs) | P95 (µs) | P99 (µs) | P99.9 (µs) | Max (µs) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Allocator: `glibc malloc/free 10K*64B` | 200 | 248.66 | 258.00 | 269.74 ± 4.22 | 291.99 | 307.65 | 381.34 | 468.82 | 473.23 |
+| Allocator: `GPUI Arena 10K*64B+reset` | 200 | 48.19 | **48.20** | 50.86 ± 1.16 | 53.33 | 70.14 | 84.31 | 107.65 | 112.60 |
+| Allocator: `GPUI Slab 10K*64B+free` | 200 | 107.70 | **107.82** | 114.21 ± 2.68 | 129.73 | 132.60 | 184.73 | 282.15 | 285.20 |
+| SIMD Blend 1080p `[Scalar]` | 100 | 6396.21 | 6459.13 | 6487.56 ± 22.48 | 6509.63 | 6741.53 | 7007.65 | 7023.92 | 7025.73 |
+| SIMD Blend 1080p `[SSE4.2]` | 100 | 1143.18 | 1167.18 | 1188.44 ± 11.75 | 1231.60 | 1276.76 | 1477.51 | 1525.08 | 1530.37 |
+| SIMD Blend 1080p `[AVX2]` | 100 | 568.68 | 628.62 | 634.22 ± 10.79 | 677.02 | 702.18 | 858.40 | 894.00 | 897.96 |
+| SIMD Blend 1080p `[AVX512]` | 100 | 451.93 | **491.69** | 485.22 ± 4.61 | 510.51 | 516.55 | 524.06 | 553.51 | 556.78 |
+| SIMD HitTest 100K `[Scalar]` | 100 | 81.92 | 85.59 | 89.54 ± 2.03 | 111.05 | 115.14 | 126.76 | 129.74 | 130.07 |
+| SIMD HitTest 100K `[SSE4.2]` | 100 | 69.62 | **72.85** | 76.54 ± 2.06 | 82.73 | 103.58 | 120.37 | 121.23 | 121.32 |
+| SIMD HitTest 100K `[AVX2]` | 100 | 59.74 | **64.28** | 74.59 ± 3.72 | 99.48 | 107.14 | 137.41 | 164.46 | 167.46 |
+| SIMD HitTest 100K `[AVX512]` | 100 | 58.54 | **62.97** | 66.08 ± 2.00 | 69.96 | 88.43 | 110.91 | 126.03 | 127.70 |
+| SIMD UTF-8 1MB `[Scalar]` | 100 | 585.03 | 619.17 | 624.81 ± 11.69 | 657.95 | 665.91 | 806.38 | 1082.15 | 1112.79 |
+| SIMD UTF-8 1MB `[SSE4.2]` | 100 | 50.38 | 50.80 | 53.95 ± 1.91 | 57.49 | 82.18 | 95.06 | 102.44 | 103.26 |
+| SIMD UTF-8 1MB `[AVX2]` | 100 | 28.05 | 28.81 | 42.65 ± 4.30 | 82.99 | 84.63 | 103.10 | 106.22 | 106.57 |
+| SIMD UTF-8 1MB `[AVX512]` | 100 | 20.78 | **21.09** | 22.00 ± 0.89 | 21.88 | 22.96 | 50.87 | 53.80 | 54.13 |
+| Layout FULL 1K nodes | 100 | 13.63 | 13.68 | 14.50 ± 0.77 | 13.75 | 17.34 | 38.34 | 40.40 | 40.63 |
+| Layout INCR 1-node 1K | 100 | 0.96 | **0.97** | 0.97 ± 0.00 | 0.97 | 0.97 | 0.99 | 1.03 | 1.04 |
+| Layout FULL 10K nodes | 100 | 134.71 | 136.75 | 143.62 ± 2.87 | 166.72 | 170.29 | 194.47 | 212.46 | 214.46 |
+| Layout INCR 1-node 10K | 100 | 2.04 | **2.07** | 2.35 ± 0.55 | 2.08 | 2.08 | 2.73 | 27.45 | 30.20 |
+| Layout FULL 100K nodes | 100 | 1499.69 | **1575.87** | 1592.44 ± 13.35 | 1659.10 | 1759.83 | 1815.21 | 1826.54 | 1827.79 |
+| Layout INCR 1-node 100K | 100 | 10.48 | **10.57** | 10.88 ± 0.45 | 10.62 | 10.63 | 17.13 | 30.85 | 32.37 |
+| Text: 1M-line PieceTable ins+del | 200 | 0.08 | **0.08** | 14.80 ± 28.69 | 0.10 | 0.14 | 3.04 | 2346.89 | 2927.48 |
+| Text: HarfBuzz shape (HIT) | 200 | 0.11 | **0.12** | 0.12 ± 0.01 | 0.12 | 0.17 | 0.25 | 0.56 | 0.59 |
+| Text: HarfBuzz shape (MISS) | 200 | 5.66 | 5.97 | 7.69 ± 0.56 | 8.56 | 12.26 | 26.12 | 40.47 | 42.39 |
+| Render 1080p 1K quads (FULL) | 60 | 1737.91 | **2004.70** | 2022.03 ± 39.57 | 2221.25 | 2296.80 | 2379.29 | 2429.83 | 2435.44 |
+| Render 1080p 1K quads (DIRTY 128²) | 60 | 77.70 | **77.90** | 81.29 ± 2.38 | 85.44 | 101.68 | 115.48 | 128.43 | 129.87 |
+| Render 1080p 10K quads (FULL) | 60 | 11923.99 | **12187.78** | 12284.91 ± 126.36 | 12562.67 | 12654.02 | 13969.32 | 15654.03 | 15841.23 |
+| Render 4K 1K quads (DIRTY 128²) | 60 | 78.77 | **79.05** | 82.11 ± 2.22 | 84.00 | 110.97 | 115.98 | 118.70 | 119.00 |
+| VirtualList: 1M var-height scroll | 500 | 0.41 | **0.83** | 0.85 ± 0.02 | 1.09 | 1.22 | 1.36 | 1.51 | 1.51 |
+| VirtualList: 1M height update | 500 | 0.06 | **0.16** | 0.20 ± 0.04 | 0.23 | 0.33 | 0.52 | 5.53 | 10.41 |
+
+*Note on sample sizes*: `n = 60` for full-screen render benchmarks and `n = 100..500` for microbenchmarks; `P99.9` values at `n < 1000` represent interpolated upper-tail order statistics and should be interpreted as observed upper bounds rather than asymptotic `10^-3` quantiles.
+
+## 3. Compiler, Linker & PGO Flag Matrix
+
+PGO (`release-pgo-use`) was trained on realistic app workloads (`dashboard_app` + `stress_100k`) and evaluated on independent benchmark workloads (`bench_layout`, `bench_renderer`).
+
+| Preset | Flags Summary | `libgpui_c.a` Size | Layout FULL 100K (med µs) | Layout INCR 100K (med µs) | Render 1080p 1K FULL (med µs) | Render 1080p 1K DIRTY (med µs) | Render 4K 1K DIRTY (med µs) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `release-o2` | GCC `-O2` | 262 KB | 1828.09 | 19.51 | 2194.28 | 88.59 | 91.55 |
+| `release` | GCC `-O3` | 313 KB | 1634.17 | 10.53 | **1886.03** | 82.11 | 79.13 |
+| `release-os` | GCC `-Os` | **240 KB** | 2018.44 | 11.84 | 2056.24 | 101.82 | 103.76 |
+| `release-lto` | GCC `-O3 -flto` | 858 KB (LTO IR) | 1716.72 | 10.72 | 1915.53 | 80.78 | 81.43 |
+| `release-native` | GCC `-O3 -march=native` | 299 KB | 1738.00 | 10.77 | 1995.58 | **63.85** | **65.43** |
+| `release-hardened` | GCC `-O3 -flto -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fcf-protection=full -Wl,-z,relro,-z,now` | 858 KB | 1624.31 | **10.52** | 2359.51 | 80.78 | 81.52 |
+| `clang-release` | Clang 18 `-O3 -flto=thin` | 348 KB | 2315.91 | 14.78 | 1888.34 | 88.64 | 92.35 |
+| `release-pgo-use` | GCC `-O3 -flto -fprofile-use` | 831 KB | **1613.83** | 10.73 | 2109.63 | 71.22 | 73.04 |
+
+**Key Takeaways**:
+- **`release-hardened`** incurs **<1% overhead** on 100K layout and dirty-rect rendering, and +25% on full-screen software rasterization (still meeting the 360 Hz 2.78 ms target at 2.36 ms).
+- **`release-pgo-use` (PGO + LTO)** achieves the fastest 100K layout (`1613.83 µs`) and cuts dirty-rect render time by **13.3%** vs. `-O3` (`71.22 µs` vs `82.11 µs`) on independent test workloads.
+- **`release-native`** reduces dirty-rect render latency to **63.85 µs** by enabling native AVX-512/BMI2 codegen across non-SIMD translation units too.
+- **`release-os`** shrinks `libgpui_c.a` by **23.3%** (`240 KB` vs `313 KB`) while staying under 2.06 ms on 1080p full redraw.

@@ -1,0 +1,199 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "base",
+      "displayName": "Debug (GCC)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "dev",
+      "inherits": "base",
+      "displayName": "Development (GCC -O1 -g)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O1 -g"
+      }
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "displayName": "Release (GCC -O3)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG"
+      }
+    },
+    {
+      "name": "release-o2",
+      "inherits": "base",
+      "displayName": "Release (GCC -O2)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG"
+      }
+    },
+    {
+      "name": "release-os",
+      "inherits": "base",
+      "displayName": "Release Size (GCC -Os)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "MinSizeRel",
+        "CMAKE_C_FLAGS_MINSIZEREL": "-Os -DNDEBUG"
+      }
+    },
+    {
+      "name": "release-portable",
+      "inherits": "release",
+      "displayName": "Release Portable (x86-64 baseline + Runtime SIMD Dispatch)",
+      "cacheVariables": {
+        "GPUI_ENABLE_NATIVE": "OFF",
+        "GPUI_ENABLE_LTO": "ON"
+      }
+    },
+    {
+      "name": "release-native",
+      "inherits": "release",
+      "displayName": "Release Native (-march=native)",
+      "cacheVariables": {
+        "GPUI_ENABLE_NATIVE": "ON"
+      }
+    },
+    {
+      "name": "release-hardened",
+      "inherits": "release",
+      "displayName": "Release Hardened (Security Flags Enabled)",
+      "cacheVariables": {
+        "GPUI_ENABLE_HARDENING": "ON",
+        "GPUI_ENABLE_LTO": "ON"
+      }
+    },
+    {
+      "name": "release-lto",
+      "inherits": "release",
+      "displayName": "Release Full LTO",
+      "cacheVariables": {
+        "GPUI_ENABLE_LTO": "ON"
+      }
+    },
+    {
+      "name": "release-pgo-gen",
+      "inherits": "release",
+      "displayName": "Release PGO Generate",
+      "binaryDir": "${sourceDir}/build/release-pgo",
+      "cacheVariables": {
+        "GPUI_ENABLE_PGO_GEN": "ON",
+        "GPUI_ENABLE_PGO_USE": "OFF",
+        "GPUI_ENABLE_LTO": "OFF",
+        "GPUI_PGO_DIR": "${sourceDir}/build/pgo-profiles"
+      }
+    },
+    {
+      "name": "release-pgo-use",
+      "inherits": "release",
+      "displayName": "Release PGO + LTO Use",
+      "binaryDir": "${sourceDir}/build/release-pgo",
+      "cacheVariables": {
+        "GPUI_ENABLE_PGO_GEN": "OFF",
+        "GPUI_ENABLE_PGO_USE": "ON",
+        "GPUI_ENABLE_LTO": "ON",
+        "GPUI_PGO_DIR": "${sourceDir}/build/pgo-profiles"
+      }
+    },
+    {
+      "name": "benchmark",
+      "inherits": "release",
+      "displayName": "Benchmark (Release + Frame Pointers + Symbols)",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -g -fno-omit-frame-pointer -DNDEBUG",
+        "GPUI_ENABLE_LTO": "ON"
+      }
+    },
+    {
+      "name": "profiling",
+      "inherits": "base",
+      "displayName": "Profiling (O2 + Debug Info + Frame Pointers)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g3 -fno-omit-frame-pointer -DNDEBUG"
+      }
+    },
+    {
+      "name": "asan-ubsan",
+      "inherits": "base",
+      "displayName": "ASan + UBSan (GCC)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS_DEBUG": "-O1 -g",
+        "GPUI_ENABLE_ASAN_UBSAN": "ON"
+      }
+    },
+    {
+      "name": "tsan",
+      "inherits": "base",
+      "displayName": "TSan (GCC)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS_DEBUG": "-O1 -g",
+        "GPUI_ENABLE_TSAN": "ON"
+      }
+    },
+    {
+      "name": "coverage",
+      "inherits": "base",
+      "displayName": "Code Coverage (GCC gcov)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "GPUI_ENABLE_COVERAGE": "ON"
+      }
+    },
+    {
+      "name": "clang-release",
+      "inherits": "base",
+      "displayName": "Release (Clang 18 + ThinLTO)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "GPUI_ENABLE_LTO": "ON"
+      }
+    },
+    {
+      "name": "clang-asan-ubsan",
+      "inherits": "base",
+      "displayName": "ASan + UBSan (Clang 18)",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS_DEBUG": "-O1 -g",
+        "GPUI_ENABLE_ASAN_UBSAN": "ON"
+      }
+    }
+  ]
+}
