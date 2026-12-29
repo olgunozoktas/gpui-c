@@ -1,11 +1,11 @@
 {
-  "bytes": 270177,
+  "bytes": 271827,
   "custom_sections": [
     "name",
     "producers",
     "target_features"
   ],
-  "export_count": 345,
+  "export_count": 347,
   "exports": [
     "memory",
     "gpui_web_gsap_enabled",
@@ -320,6 +320,7 @@
     "gpui_keymap_create",
     "gpui_keymap_destroy",
     "gpui_event_queue_destroy",
+    "gpui_window_set_event_handler",
     "gpui_window_inject_event",
     "gpui_window_step_frame",
     "gpui_event_pop",
@@ -332,6 +333,7 @@
     "gpui_event_pending_count",
     "gpui_event_coalesced_count",
     "gpui_keymap_bind",
+    "gpui_kit_field",
     "gpui_kit_fuzzy_score",
     "gpui_focus_ring_init",
     "gpui_focus_ring_begin_frame",
@@ -354,7 +356,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-scalar.wasm",
-  "function_count": 499,
+  "function_count": 501,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -394,7 +396,7 @@
       "shared": false
     }
   ],
-  "sha256": "4745c11652fa092a07cebb994a7bdf2ee56f4eb2437503cb15ba37ee98c96f47",
+  "sha256": "855cc113fa4f1d573da33a28eac908324f856c6a47f4ece25d00af861db34ee2",
   "simd128_opcodes": 0,
   "version": 1
 }

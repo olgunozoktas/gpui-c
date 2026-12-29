@@ -458,6 +458,25 @@
       "snippet": "gpui_gsap_prop_target_t pt = {.prop = GPUI_GSAP_PROP_X, .to_value = 420.0};\ngpui_gsap_tween_opts_t o = gpui_gsap_tween_opts_default(0.65);\no.ease = GPUI_GSAP_EASE_POWER3_OUT;\ngpui_gsap_to(gsap, binding, &pt, 1U, &o, &tween);"
     },
     {
+      "id": "field",
+      "name": "Text field",
+      "category": "Native-Only Facilities",
+      "aliases": ["gpui_kit_field", "account", "sign in"],
+      "route": "components/field/",
+      "header": "include/gpui/kit.h",
+      "symbols": ["gpui_kit_field"],
+      "example_file": "examples/account.c",
+      "platforms": { "native": "partial", "web_scalar": "unavailable", "web_simd128": "unavailable" },
+      "browser_capable": false,
+      "required_flags": ["GPUI_BUILD_EXAMPLES=ON", "GPUI_ENABLE_X11=ON"],
+      "scene_id": -1,
+      "summary": "A single-line field with focus, placeholder, horizontal scrolling and invalid state. Run account_app on Linux X11 for the offline form. It accepts printable ASCII and uses sample input only.",
+      "props": [],
+      "a11y": "Stable ID, text input role, label, bounds and focus. Agents may click or focus. Error labels point to their field through parent_id.",
+      "mistake": "The host owns editing. Pass only masked text for private values and never put user input in the label.",
+      "snippet": "gpui_kit_field(&ctx, 8301, (gpui_rect_f_t){24, 52, 280, 44}, \"Email address\", email, \"you@example.com\", invalid);"
+    },
+    {
       "id": "x11-platform",
       "name": "Linux X11 Platform",
       "category": "Native-Only Facilities",

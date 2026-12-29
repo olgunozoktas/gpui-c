@@ -269,6 +269,16 @@
     "search": "gsap-c animation lab gsap-adapter animation adjust easing, duration and repeats, then play or reverse the motion. gpui_gsap_create gpui_gsap_to tween easing gpui_gsap_create gpui_gsap_bind gpui_gsap_to gpui_gsap_step gpui_gsap_set_reduced_motion"
   },
   {
+    "id": "field",
+    "name": "Text field",
+    "category": "Native-Only Facilities",
+    "route": "components/field/",
+    "symbols": [
+      "gpui_kit_field"
+    ],
+    "search": "text field field native-only facilities a single-line field with focus, placeholder, horizontal scrolling and invalid state. run account_app on linux x11 for the offline form. it accepts printable ascii and uses sample input only. gpui_kit_field account sign in gpui_kit_field"
+  },
+  {
     "id": "x11-platform",
     "name": "Linux X11 Platform",
     "category": "Native-Only Facilities",
