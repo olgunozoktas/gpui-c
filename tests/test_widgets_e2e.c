@@ -351,7 +351,7 @@ static void test_restore_list_anchor(void) {
     TEST_ASSERT(gpui_vlist_init(&vl, 64, 24, 120, 3, gpui_allocator_system()) == GPUI_OK);
     TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, 3.5) == GPUI_OK);
     TEST_ASSERT(vl.scroll_offset == 963.5);
-    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, NAN) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, (double)NAN) == GPUI_ERR_INVALID_ARG);
     TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, -1.0) == GPUI_ERR_INVALID_ARG);
     TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 64, 0) == GPUI_ERR_INVALID_ARG);
     TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, 24) == GPUI_ERR_INVALID_ARG);
@@ -417,7 +417,7 @@ static void test_virtual_list_logical_scroll_top(void) {
     gpui_vlist_scroll_to(&vl, 999.0);
     TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
     TEST_ASSERT(index == 15U && offset == 18.0);
-    vl.scroll_offset = NAN;
+    vl.scroll_offset = (double)NAN;
     TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_ERR_INVALID_STATE);
     TEST_ASSERT(index == 15U && offset == 18.0);
     gpui_vlist_destroy(&vl);

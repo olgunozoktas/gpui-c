@@ -103,15 +103,24 @@ static int32_t clamp_f_to_i32(float v, int32_t lo, int32_t hi, bool use_ceil) {
     return iv;
 }
 
-static float rounded_rect_sdf(float px, float py, float cx, float cy, float hx, float hy, float r) {
-    float qx = fabsf(px - cx) - (hx - r);
-    float qy = fabsf(py - cy) - (hy - r);
-    float mx = qx > 0.0f ? qx : 0.0f;
-    float my = qy > 0.0f ? qy : 0.0f;
-    float outside = sqrtf(mx * mx + my * my);
-    float inside = (qx > qy ? qx : qy);
-    if (inside > 0.0f) { inside = 0.0f; }
-    return outside + inside - r;
+GPUI_INLINE uint32_t div255_exact(uint32_t x) {
+    /* Exact for all x = a*b with a,b in [0..255] (0/65536 mismatches vs (x+127)/255). */
+    uint32_t t = x + 128U;
+    return (t + (t >> 8U)) >> 8U;
+}
+
+GPUI_INLINE float rounded_rect_sdf_row(float px, float cx, float hx_r, float qy, float my, float my2, float r) {
+    float qx = fabsf(px - cx) - hx_r;
+    if (qx > 0.0f) {
+        if (qy > 0.0f) {
+            return sqrtf(qx * qx + my2) - r;
+        }
+        return qx - r;
+    }
+    if (qy > 0.0f) {
+        return my - r;
+    }
+    return (qx > qy ? qx : qy) - r;
 }
 
 GPUI_INLINE uint32_t blend_pixel_premul(uint32_t dst, uint32_t src_premul) {
@@ -135,11 +144,11 @@ GPUI_INLINE uint32_t blend_pixel_premul(uint32_t dst, uint32_t src_premul) {
 }
 
 GPUI_INLINE uint32_t scale_rgba_alpha(uint32_t straight_rgba, uint32_t cov_u8) {
-    uint32_t a = (((straight_rgba >> 24U) & 0xFFU) * cov_u8 + 127U) / 255U;
+    uint32_t a = div255_exact(((straight_rgba >> 24U) & 0xFFU) * cov_u8);
     if (a == 0U) { return 0U; }
-    uint32_t r = ((straight_rgba & 0xFFU) * a + 127U) / 255U;
-    uint32_t g = (((straight_rgba >> 8U) & 0xFFU) * a + 127U) / 255U;
-    uint32_t b = (((straight_rgba >> 16U) & 0xFFU) * a + 127U) / 255U;
+    uint32_t r = div255_exact((straight_rgba & 0xFFU) * a);
+    uint32_t g = div255_exact(((straight_rgba >> 8U) & 0xFFU) * a);
+    uint32_t b = div255_exact(((straight_rgba >> 16U) & 0xFFU) * a);
     return r | (g << 8U) | (b << 16U) | (a << 24U);
 }
 
@@ -148,11 +157,14 @@ static bool rect_intersects_tile(gpui_rect_f_t r, int32_t tx0, int32_t ty0, int3
            (r.y + r.h > (float)ty0) && (r.y < (float)ty1);
 }
 
-GPUI_INLINE uint32_t quad_sdf_color(const gpui_quad_t *q, float d, float bw) {
+GPUI_INLINE uint32_t quad_sdf_color_fast(const gpui_quad_t *q, float d, float bw, uint32_t bg_premul, uint32_t border_premul) {
     if (!(d < 0.5f)) { return 0U; }
+    bool is_border = (bw > 0.0f && d > -bw);
+    if (d <= -0.5f) {
+        return is_border ? border_premul : bg_premul;
+    }
     float cov = 0.5f - d;
-    if (cov > 1.0f) { cov = 1.0f; }
-    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
+    uint32_t col = is_border ? q->border_rgba : q->bg_rgba;
     return scale_rgba_alpha(col, (uint32_t)(cov * 255.0f));
 }
 
@@ -208,7 +220,10 @@ static void rasterize_quad_tile(
     float cy = q->bounds.y + hy;
     float max_r = hx < hy ? hx : hy;
     if (rad > max_r) { rad = max_r; }
+    float hx_r = hx - rad;
+    float hy_r = hy - rad;
     uint32_t bg_premul = gpui_rgba8_premultiply(q->bg_rgba);
+    uint32_t border_premul = bw > 0.0f ? gpui_rgba8_premultiply(q->border_rgba) : bg_premul;
 
     /* Safe clamped interior SIMD band (no float-cast-overflow on huge scrolled rects) */
     int32_t inner_y0 = clamp_f_to_i32(q->bounds.y + rad + bw + 1.0f, ry0, ry1, true);
@@ -223,32 +238,35 @@ static void rasterize_quad_tile(
     int32_t flat_x1 = clamp_f_to_i32(q->bounds.x + q->bounds.w - rad - bw - 1.0f, rx0, rx1, false);
     float left = fabsf((float)flat_x0 + 0.5f - cx);
     float right = fabsf((float)flat_x1 - 0.5f - cx);
-    float max_qx = (left > right ? left : right) - (hx - rad);
+    float max_qx = (left > right ? left : right) - hx_r;
 
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
+        float qy = fabsf(py - cy) - hy_r;
+        float my = qy > 0.0f ? qy : 0.0f;
+        float my2 = my * my;
         int32_t span_x0 = rx0, span_x1 = rx0;
         uint32_t color = bg_premul;
         if (y >= inner_y0 && y < inner_y1 && inner_x1 > inner_x0) {
             span_x0 = inner_x0;
             span_x1 = inner_x1;
-        } else if (flat_x1 > flat_x0 && max_qx <= 0.0f && max_qx <= fabsf(py - cy) - (hy - rad)) {
+        } else if (flat_x1 > flat_x0 && max_qx <= 0.0f && max_qx <= qy) {
             span_x0 = flat_x0;
             span_x1 = flat_x1;
-            float d = rounded_rect_sdf((float)flat_x0 + 0.5f, py, cx, cy, hx, hy, rad);
-            color = quad_sdf_color(q, d, bw);
+            float d = rounded_rect_sdf_row((float)flat_x0 + 0.5f, cx, hx_r, qy, my, my2, rad);
+            color = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
         }
         for (int32_t x = rx0; x < span_x0; ++x) {
-            float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
-            row[x] = blend_pixel_premul(row[x], quad_sdf_color(q, d, bw));
+            float d = rounded_rect_sdf_row((float)x + 0.5f, cx, hx_r, qy, my, my2, rad);
+            row[x] = blend_pixel_premul(row[x], quad_sdf_color_fast(q, d, bw, bg_premul, border_premul));
         }
         if (span_x1 > span_x0 && (color >> 24U) != 0U) {
             simd->blend_solid_rgba8(row + span_x0, color, (size_t)(span_x1 - span_x0));
         }
         for (int32_t x = span_x1; x < rx1; ++x) {
-            float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
-            row[x] = blend_pixel_premul(row[x], quad_sdf_color(q, d, bw));
+            float d = rounded_rect_sdf_row((float)x + 0.5f, cx, hx_r, qy, my, my2, rad);
+            row[x] = blend_pixel_premul(row[x], quad_sdf_color_fast(q, d, bw, bg_premul, border_premul));
         }
     }
 }
@@ -306,20 +324,25 @@ static void rasterize_shadow_tile(
     /* For qx <= 0, positive distance depends only on y. All negative
        distances have full coverage. Check both pixel centres to keep
        fractional bounds exact and leave the rounded corners scalar. */
-    int32_t left = clamp_f_to_i32(cx - (hx - rad), rx0, rx1, true);
-    int32_t right = clamp_f_to_i32(cx + (hx - rad), rx0, rx1, false);
-    bool flat = right > left && fabsf((float)left + 0.5f - cx) <= hx - rad &&
-                fabsf((float)(right - 1) + 0.5f - cx) <= hx - rad;
+    float hx_r = hx - rad;
+    float hy_r = hy - rad;
+    int32_t left = clamp_f_to_i32(cx - hx_r, rx0, rx1, true);
+    int32_t right = clamp_f_to_i32(cx + hx_r, rx0, rx1, false);
+    bool flat = right > left && fabsf((float)left + 0.5f - cx) <= hx_r &&
+                fabsf((float)(right - 1) + 0.5f - cx) <= hx_r;
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
+        float qy = fabsf(py - cy) - hy_r;
+        float my = qy > 0.0f ? qy : 0.0f;
+        float my2 = my * my;
         bool covered = skip_right > skip_left && y >= skip_top && y < skip_bottom;
         int32_t begin = covered ? skip_left : flat ? left : rx0;
         int32_t end = covered ? skip_right : flat ? right : rx0;
         if (covered) {
             *pixels_shaded -= (uint64_t)(end - begin);
         } else if (flat) {
-            float d = rounded_rect_sdf((float)left + 0.5f, py, cx, cy, hx, hy, rad);
+            float d = rounded_rect_sdf_row((float)left + 0.5f, cx, hx_r, qy, my, my2, rad);
             uint32_t color = shadow_color(s->color_rgba, d, blur, inv_blur);
             if (color) simd->blend_solid_rgba8(row + left, color, (size_t)(right - left));
         }
@@ -328,7 +351,7 @@ static void rasterize_shadow_tile(
                 x = end;
                 continue;
             }
-            float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+            float d = rounded_rect_sdf_row((float)x + 0.5f, cx, hx_r, qy, my, my2, rad);
             row[x] = blend_pixel_premul(row[x], shadow_color(s->color_rgba, d, blur, inv_blur));
             ++x;
         }

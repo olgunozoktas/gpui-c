@@ -81,7 +81,7 @@ static void check_frame(gpui_window_t *win, sample_t *s, bool elevated) {
 
     // Opaque interiors away from rounded edges, slider knob and focus ring.
     const uint32_t ys[] = {16, 48, 80, 108};
-    double ratios[4], surface_min = INFINITY;
+    double ratios[4], surface_min = (double)INFINITY;
     for (unsigned i = 0; i < 4; ++i) {
         uint32_t left, right;
         TEST_ASSERT(gpui_window_agent_pixel(win, i < 2 ? 27 : 56, ys[i], &left) == GPUI_OK);

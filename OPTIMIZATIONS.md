@@ -108,3 +108,20 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 - **Final Decision**: **KEPT**.
 
 
+---
+
+## OPT-08: Exact Division-Free `div255_exact` + Row-Hoisted SDF `sqrtf` Bypass + `gpui_sb_lit` Compile-Time Literal Safety (`src/renderer/sw_renderer.c`, `include/gpui/strbuf.h`)
+- **Problem**:
+  1. On rounded/bordered quads and soft shadows, `scale_rgba_alpha` performed 4 integer divisions (`/ 255U`) per anti-aliased edge pixel, and `rounded_rect_sdf` recomputed row-invariant `qy = |py - cy| - (hy - r)` and executed `sqrtf(mx*mx + my*my)` on every straight border/shadow edge pixel even when `mx == 0` or `my == 0`.
+  2. `gpui_sb_lit(sb, lit)` evaluated `sizeof(lit) - 1U`, which silently compiled when handed a pointer or ternary expression (`cond ? "PASS" : "REVISE"` -> `sizeof(const char *) - 1 = 7` bytes, copying embedded NULs).
+- **Proposed Solution**:
+  - Replace `/ 255U` in `scale_rgba_alpha` with `div255_exact(x) = ((x + 128U) + ((x + 128U) >> 8U)) >> 8U` (exhaustively verified **0 / 65,536 mismatches** vs `(a*b + 127U) / 255U` across all `uint8_t × uint8_t` pairs).
+  - Introduce `rounded_rect_sdf_row` hoisting `hx_r`, `hy_r`, `qy`, `my`, and `my2` out of horizontal `x` loops in both `rasterize_quad_tile` and `rasterize_shadow_tile`, bypassing `sqrtf` completely on all straight horizontal/vertical border edges (`qx <= 0 || qy <= 0`), and adding a pre-multiplied full-coverage fast path (`d <= -0.5f`) in `quad_sdf_color_fast`.
+  - Harden `#define gpui_sb_lit(sb, lit)` via `"" lit` string-literal concatenation so passing any non-literal expression is a hard compile-time error.
+- **Before / After Measurements (GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, `bench_renderer`)**:
+  - `Render 1080p 1K quads (FULL)`: **3,968.41–3,986.85 µs → 2,791.47–3,577.80 µs median (1.11×–1.42× faster; min 1,274.98 → 1,178.60 µs)**
+  - `Render 1080p 10K quads (FULL)`: **min 6,122.85 → 5,441.63 µs (1.13× faster)**
+  - `Render 4K 1K quads (DIRTY 128×128)`: **min 91.49 → 88.18 µs**
+- **Correctness & Safety Verification**:
+  - `19/19` Release, `19/19` ASan+UBSan (`0` leaks/UB), `19/19` TSan (`0` races), `19/19` Clang 18 (`-std=c23 -Werror -flto=thin`, also fixing 3 implicit `-Wdouble-promotion` macro casts in `test_control_contrast.c` & `test_widgets_e2e.c`), `19/19` Release-Hardened, `20/20` Release-GSAP, and Node-free WASM Scalar + SIMD128 all PASS with zero warnings.
+- **Final Decision**: **KEPT**.

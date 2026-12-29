@@ -64,7 +64,7 @@ GPUI_INLINE void gpui_sb_str(gpui_strbuf_t *sb, const char *s) {
     }
 }
 
-#define gpui_sb_lit(sb, lit) gpui_sb_mem((sb), (lit), sizeof(lit) - 1U)
+#define gpui_sb_lit(sb, lit) gpui_sb_mem((sb), ("" lit), sizeof("" lit) - 1U)
 
 GPUI_API void gpui_sb_u32(gpui_strbuf_t *sb, uint32_t v);
 GPUI_API void gpui_sb_u64(gpui_strbuf_t *sb, uint64_t v);
