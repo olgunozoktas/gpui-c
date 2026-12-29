@@ -924,6 +924,17 @@
             "GPUI_ENABLE_GSAP=ON"
           ]
         },
+        "field": {
+          "route": "components/field/",
+          "symbols": {
+            "gpui_kit_field": "include/gpui/kit.h"
+          },
+          "status": "partial",
+          "requiredFlags": [
+            "GPUI_BUILD_EXAMPLES=ON",
+            "GPUI_ENABLE_X11=ON"
+          ]
+        },
         "x11-platform": {
           "route": "components/x11-platform/",
           "symbols": {
