@@ -1033,7 +1033,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 
     choices = "".join(f'<option value="{c["scene_id"]}"{" selected" if c["id"] == "slider" else ""}>{html.escape(c["name"])}</option>'
                       for c in components if c["browser_capable"])
-    from verify_kit import PUBLIC, verify
+    from verify_kit import SITE_FILES, verify
     verify()
     with open(os.path.join(root, "ui-kit", "layout.html"), encoding="utf-8") as fragment:
         layout_example = fragment.read()
@@ -1111,7 +1111,7 @@ console.log(panel.instance.describe())
     write_file(os.path.join(out_dir, "ui-kit", "index.html"), page_shell(
         "UI Kit & Agents", "Live GPUI-C agent controls and utility classes", "ui-kit/", base_path,
         components, rev, version, kit_body, {}))
-    kit_public = PUBLIC + ("demo.js", "README.md")
+    kit_public = SITE_FILES
     for asset in kit_public:
         shutil.copyfile(os.path.join(root, "ui-kit", asset), os.path.join(out_dir, "ui-kit", asset))
     all_urls.append(f"https://olgunozoktas.github.io{base_path}ui-kit/")

@@ -178,15 +178,15 @@ def main():
 
     # 5. Verify zero unsafe DOM/code sinks in docs-app.js and gpui-c.js
     unsafe_sinks = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function")
-    from verify_kit import PUBLIC, verify
+    from verify_kit import PUBLIC, SITE_FILES, verify
     reviewed = verify()
     kit = Path(site_dir) / "ui-kit"
     hashes = json.loads((kit / "sha256.json").read_text())
-    if set(hashes) != set(PUBLIC) | {"demo.js"}:
+    if set(hashes) != set(SITE_FILES):
         errors.append("Unexpected published UI kit inventory")
-    for name in (*PUBLIC, "demo.js"):
+    for name in SITE_FILES:
         actual = sha256_file(kit / name)
-        if hashes.get(name) != actual or (name in PUBLIC and reviewed[name] != actual):
+        if hashes.get(name) != actual or (name != "demo.js" and reviewed[name] != actual):
             errors.append(f"Published UI kit digest mismatch: {name}")
     for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):

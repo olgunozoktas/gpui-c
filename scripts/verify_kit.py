@@ -7,6 +7,7 @@ import sys
 KIT = Path(__file__).resolve().parents[1] / 'ui-kit'
 LOCK = KIT.parent / 'deps/ui-kit.sha256.json'
 PUBLIC = ('LICENSE', 'account.css', 'account.js', 'agent.js', 'choices.css', 'choices.js', 'documents.css', 'documents.js', 'fields.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'period.css', 'period.js', 'scales.css', 'scales.js', 'shell.css', 'shell.js', 'steps.css', 'steps.js', 'workspace.css', 'workspace.js')
+SITE_FILES = PUBLIC + ("demo.js", "README.md")
 FILES = PUBLIC + ('package.json', 'README.md', 'layout.html', 'demo.js')
 
 
