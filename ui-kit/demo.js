@@ -3,6 +3,7 @@ import { mountPanel } from "./kit.js";
 const select = document.querySelector("#kit-scene");
 const host = document.querySelector("#kit-demo");
 const result = document.querySelector("#kit-state");
+const status = document.querySelector("#kit-status");
 async function mountWasm() {
   try {
     const {loadGpuiWasmModule} = await import("../wasm/gpui-c.js");
@@ -22,14 +23,21 @@ async function mountWasm() {
       observer.observe(host.querySelector("canvas"), {attributes:true, attributeFilter:["data-gpui-state"]});
       update();
     }
-    select.onchange = render;
     render();
+    select.onchange = render;
+    select.disabled = false;
+    status.textContent = "";
     new MutationObserver(() => {
       panel.instance.setPropI32(1, Number(document.documentElement.dataset.theme === "dark"));
       host.firstElementChild.dataset.mode = document.documentElement.dataset.theme;
     }).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
-  } catch (error) {
-    result.textContent = String(error);
+  } catch {
+    select.disabled = true;
+    result.textContent = "No component state available.";
+    const link = document.createElement("a");
+    link.href = "#kit-gallery";
+    link.textContent = "Browse HTML examples";
+    status.replaceChildren("Renderer unavailable. Reload to retry or ", link, ".");
   }
 }
 void mountWasm();
@@ -131,6 +139,7 @@ function routeExample() {
   }
   if (["#example-login", "#example-forgot-password"].includes(location.hash)) {
     account.setMode(location.hash.slice(9));
+    account.root.querySelector("input[type=email]").focus({preventScroll:true});
     account.root.scrollIntoView();
   }
 }
@@ -148,3 +157,4 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
 }
 routeExample();
 if (!["#example-settings", "#example-invitations"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+document.querySelector("#kit-startup").hidden = true;

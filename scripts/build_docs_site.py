@@ -353,6 +353,10 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 .kit-demo { margin:20px 0; }
+#kit-gallery, #kit-playground { scroll-margin-top:112px; }
+#kit-playground pre { max-height:24rem; overflow:auto; }
+#kit-status:empty { display:none; }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 #kit-gallery .kit-pair, #kit-gallery [id^=example-] { scroll-margin-top:112px; }
 #kit-gallery .kit-pair { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
 #kit-gallery [id^=example-]:target:not(.gk-settings,.gk-invitations) { outline:2px solid var(--accent); outline-offset:3px; }
@@ -1055,9 +1059,9 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         topic_links.append(f'<a href="../{html.escape(route)}">{html.escape(entry["topic"])}</a>')
     kit_body = f"""
 <h1>UI Kit &amp; agents</h1>
-<p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
+<p>Try a complete app layout or open the C playground to inspect a component as you interact.</p>
 <nav class="kit-jumps" aria-label="Featured browser controls">
-<a href="./README.md">Integration guide</a>
+<a href="#kit-playground">C / WASM playground</a><a href="./README.md">Integration guide</a>
 <a href="#example-app-shell">App shell</a><a href="#example-invitations">Invitations</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
 <a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
 <a href="#example-date-range-picker">Date range</a>
@@ -1068,14 +1072,10 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <details><summary>Browse all {len(topic_links)} NSH reference topics</summary>
 <p>Related examples across C/WASM and HTML. Each covers a subset of the upstream behavior. See the <a href="component-map.json">implementation map and limits</a>.</p>
 <div class="kit-topics">{"".join(topic_links)}</div></details>
-<label for="kit-scene">Component</label>
-<select class="btn-ghost" id="kit-scene" data-gpui-part="scene-picker">{choices}</select>
-<div id="kit-demo" class="kit-demo"></div>
-<h2>Live component state</h2>
-<pre><code id="kit-state">Loading WebAssembly…</code></pre>
+<p id="kit-startup">If examples stay empty, check that JavaScript is enabled and reload over HTTP or HTTPS.</p>
 <section id="kit-gallery" class="gk gk-stack gk-gap-4">
 <h2>Browser controls · {len(coverage["browser_examples"])} examples</h2>
-<p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
+<p>These examples use HTML controls with the same agent attributes. They work even when the WASM renderer is unavailable.</p>
 <h3>Shared native and web theme</h3>
 <p>The default C theme supplies 21 colors and dimensions in each mode. Switch themes above to compare form surfaces, button fills and focus rings. The browser uses system fonts. Native controls and mobile keyboards can differ.</p>
 <p>Use <code>--gk-accent-primary</code> with <code>--gk-accent-primary-fg</code> for solid buttons. See the integration guide above for overrides.</p>
@@ -1101,6 +1101,15 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <div class="gk-grid gk-grid-cols-1 gk-lg-grid-cols-2 gk-gap-4" id="documents"></div>
 <h2>Media and drawing</h2>
 <div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="media"></div>
+</section>
+<section id="kit-playground" aria-labelledby="kit-playground-title">
+<h2 id="kit-playground-title">C / WebAssembly playground</h2>
+<p id="kit-status" role="status">Loading the renderer…</p>
+<label for="kit-scene">Component</label>
+<select disabled class="btn-ghost" id="kit-scene" data-gpui-part="scene-picker">{choices}</select>
+<div id="kit-demo" class="kit-demo"></div>
+<h3>Live component state</h3>
+<pre><code id="kit-state">Loading WebAssembly…</code></pre>
 </section>
 <h2>Use the kit</h2>
 <p>Load <a href="kit.css" download>kit.css</a> and import <a href="kit.js" download>kit.js</a> with <a href="agent.js" download>agent.js</a> in the same folder beside your packaged GPUI-C runtime. No build step is required.</p>
@@ -1557,12 +1566,22 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
-    perf_body += """<h2 id="invitations">Editing a team list</h2>
+    perf_body += """<h2 id="gallery-startup">Stable controls while WebAssembly loads</h2>
+<p>In the <a href="../ui-kit/#example-login">sign-in example</a>, the recovery button moved
+706–867 CSS pixels when the original renderer appeared above the form. With the
+<a href="../ui-kit/#kit-playground">playground</a> below the examples, it moved
+0 pixels. All 16 taps or clicks at the original coordinates opened recovery,
+including eight cases where the renderer failed to load.</p>
+<p>Linux Chromium 156, both themes, widths of 320, 390, 768 and 1360 CSS pixels.
+The two narrow widths use simulated touch. Scroll anchoring was disabled to expose
+movement that a browser can otherwise compensate for.
+<a href="gallery-startup.json">Before and after coordinates</a></p>
+<h2 id="invitations">Editing a team list</h2>
 <p>In a ten-row <a href="../ui-kit/#example-invitations">invitation editor</a>, each cycle removes
 the sixth row, adds one at the end and checks that the nine remaining rows keep their controls
 and agent IDs. Two forced layouts and the identity checks are included.</p>

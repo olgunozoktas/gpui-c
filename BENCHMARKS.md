@@ -626,3 +626,27 @@ With 490,000 shifted records even the faster middle case exceeds a
 16.7 ms frame budget. The 1000×1000 software frame excludes per-row
 drawing, layout and device transport. Use viewport virtualization if
 only visible IDs matter. Re-emit after a layout change or reparenting.
+
+## Gallery startup stability
+
+[Raw coordinates](reports/benchmarks/gallery-startup.json) compare
+8982392 with #21 using the same local Linux Chromium 156.0.8078.79
+probe. Open the sign-in link, hold the WASM response, enter synthetic
+text, center the recovery button and record its position. Then load or
+abort WASM and activate the original coordinates. See TESTING.md for
+the measure-only mode. Smooth scrolling and scroll anchoring are disabled.
+Ordinary Chromium anchoring masked the movement in exploratory checks.
+
+| CSS width | Input | Shift on success before → after (CSS px) |
+|---:|---|---:|
+| 320 | Emulated touch | 837.1 → 0 |
+| 390 | Emulated touch | 866.8 → 0 |
+| 768 | Mouse | 746.2 → 0 |
+| 1360 | Mouse | 706.2 → 0 |
+
+One check per theme, width and outcome per build, 16 checks each. Both
+themes agreed. With the renderer above the forms all eight successful
+loads moved the target away from the original coordinates. Placing the
+playground after the HTML examples kept all eight usable. All eight
+aborted loads were stable on both builds. This is a deterministic
+geometry check, not a latency distribution or a field CLS measurement.

@@ -117,3 +117,9 @@ or previous delta while staging. Exercise discarded-frame retry with
 overlapping keys and guard the static-only test hook in shared builds.
 Benchmark reused IDs and fresh IDs separately, including the following
 frame and caller batch storage.
+
+Keep asynchronous renderer startup independent of gallery navigation.
+Run scripts/check_gallery_startup.py on the generated site after changing
+the gallery, deep links or renderer panel. Check fixed-coordinate input
+while loading and after failure. Waiting for the canvas before every
+interaction can hide a layout regression.

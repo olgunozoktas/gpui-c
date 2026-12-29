@@ -199,3 +199,21 @@ Check both replay strategies against ordered insertion for every home
 bucket assignment up to four records in eight buckets. Check no-op
 preservation, removal order and moved indices. This abstracts away
 hashing, C memory, capacity validation and presentation.
+
+### Gallery startup (#21)
+
+On the generated site, run `python3 scripts/check_gallery_startup.py`.
+Hold the WASM response while opening the login deep link, tabbing to the
+password field and back, submitting an empty form and entering synthetic
+email text. Center the recovery button. Disable scroll anchoring and
+smooth scrolling so browser compensation cannot hide layout movement.
+Release or abort the request. Check focus, retained input, picker state,
+canvas or failure diagnostics, page overflow and a click or tap at the
+original center. Require both document and viewport movement within one
+CSS pixel. Separately abort demo.js and check static recovery guidance.
+
+For a comparison against older generated sites use `--measure-only`.
+This omits the new status, keyboard and pass/fail requirements. Compare
+the JSON lines using the same script and browser on both builds.
+The mobile widths use simulated touch. Real keyboards, Safari, Android,
+native layout and platform-specific focus remain open in #11.

@@ -346,3 +346,35 @@ too slow for 60 Hz. For the next performance experiment compare prefix
 replay from the compact ID array against rereading node payloads. First
 run the paired baseline with scripts/bench_agent_range.py. Preserve
 collision and later truncate behavior. No device parity inference.
+
+## [#21](https://github.com/olgunozoktas/gpui-c/issues/21) · gallery startup
+
+At 8982392 the asynchronously mounted renderer and its state pushed
+the entire gallery down. Chromium usually adjusted the scroll offset,
+masking the problem. With scroll anchoring disabled the original
+recovery button center missed on all eight successful loads. See
+BENCHMARKS.md and scripts/check_gallery_startup.py for the matched
+fixture. An early experiment replacing styles.css invalidated its
+integrity hash. Discard those runs. The committed probe changes only
+scroll behavior in the test page and waits for a centered target.
+
+Keep both variable-height blocks after the HTML examples. The first
+gallery shortcut now leads to #kit-playground. This increases manual
+scroll distance to the canvas but avoids guessing a reserved height
+across different widths and scenes. The demo keeps the picker disabled
+until initial render, shows a static hint for missing JS, gives a
+readable WASM failure message and focuses email on same-mode links.
+The optional standalone package excludes demo.js. No package or native
+API change. Checked the latest open-design-rs dashboard reference
+d70435429cf415ddbabbfccddd49e0376b15ed82 and retained existing tokens.
+
+Four independent reviews covered focus, fallback, responsive layout
+and the test itself. Added checks for keyboard submission, pre-load
+overflow, picker gating, state and JS failure. Both themes passed at
+four widths with successful and aborted responses. Also checked the
+direct playground link and repeated login navigation at 390 and 1360.
+The existing AgentControls TLC run covers stale scene actions only
+(36 distinct states). AnTT Polyglot checks existing C kernels. Neither
+models DOM geometry. Actual devices and cross-engine coverage stay in
+#11. Next, test account navigation with large text and a reduced visual
+viewport. Keep physical software keyboards and IME separate.
