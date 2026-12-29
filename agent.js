@@ -2,6 +2,46 @@
 const interactive = "button,input,select,textarea,summary,a[href],[role=link],video[controls],[contenteditable]:not([contenteditable=false]),[role=radiogroup],[role=treeitem],[role=menuitem],[role=slider],[tabindex]";
 const changeKeys = ["aria-busy","aria-invalid","aria-checked","aria-current","aria-selected","aria-pressed","aria-expanded","aria-disabled","disabled","open","aria-valuenow"];
 const connected = new WeakMap();
+const publishers = new WeakMap();
+const resetRoots = new WeakMap();
+
+// The reset event targets the form, not its controls. A binding can be
+// inside the form, or contain fields associated via the form attribute.
+function onReset(event) {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || event.defaultPrevented) return;
+  const work = [];
+  // Named fields can shadow form.elements.
+  const fields = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements").get.call(form);
+  for (const field of fields) {
+    if (!field.matches("input,select,textarea")) continue;
+    for (let host = field; host; host = host.parentElement) {
+      const publish = publishers.get(host);
+      if (publish) work.push({host, field, publish});
+    }
+  }
+  if (!work.length) return;
+  // A microtask can precede the native default action on a real click.
+  setTimeout(() => {
+    if (event.defaultPrevented || !form.isConnected) return;
+    const done = new Set();
+    for (const {host, field, publish} of work) {
+      if (field.form !== form || !field.isConnected ||
+          publishers.get(host) !== publish || !host.contains(field)) continue;
+      if (!done.has(field)) {
+        publish(field);
+        done.add(field);
+      }
+      // A wider binding can own the group even if it shares the field.
+      if (field.type !== "radio") continue;
+      const group = field.closest('[role="radiogroup"]');
+      if (group && !done.has(group) && host.contains(group)) {
+        publish(group);
+        done.add(group);
+      }
+    }
+  }, 0);
+}
 
 export function connectControls(host) {
   if (connected.has(host)) return connected.get(host);
@@ -63,6 +103,13 @@ export function connectControls(host) {
       else sync(r.target);
     }
   });
+  // Share one listener per event root without retaining individual hosts.
+  const root = host.getRootNode();
+  const scope = root instanceof ShadowRoot ? root : host.ownerDocument;
+  const count = resetRoots.get(scope) || 0;
+  if (!count) scope.addEventListener("reset", onReset, true);
+  resetRoots.set(scope, count + 1);
+  publishers.set(host, sync);
   const events = ["input","change","play","pause","toggle","click"];
   for (const key of events) host.addEventListener(key, event, true);
   observer.observe(host, {subtree:true, childList:true, attributes:true, attributeFilter:changeKeys});
@@ -70,6 +117,11 @@ export function connectControls(host) {
   const binding = {refresh:() => visit(host), refreshSubtree(node) {
     if (connected.get(host) === binding && node?.nodeType === 1 && host.contains(node)) visit(node);
   }, destroy() {
+    if (connected.get(host) !== binding) return;
+    publishers.delete(host);
+    const remaining = resetRoots.get(scope) - 1;
+    if (!remaining) scope.removeEventListener("reset", onReset, true);
+    resetRoots.set(scope, remaining);
     observer.disconnect();
     for (const key of events) host.removeEventListener(key, event, true);
     connected.delete(host);
