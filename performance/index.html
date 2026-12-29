@@ -288,7 +288,16 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="platform-registry">Platform discovery size</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="agent-x11">Native checkbox on Linux</h2>
+<p>An agent checks the allowed actions, toggles a checkbox and submits a frame.
+A second X11 connection waits for the matching pixel. Each row starts at the action query.</p>
+<table><thead><tr><th>Endpoint</th><th>Median</th><th>p95</th></tr></thead><tbody>
+<tr><td>Frame submitted</td><td>291.0 µs</td><td>1650.1 µs</td></tr>
+<tr><td>Pixel observed</td><td>377.4 µs</td><td>1891.8 µs</td></tr>
+</tbody></table>
+<p>300 transitions in three Xvfb sessions. The 180 × 240 window uses software rendering.
+Observation includes property checks and XGetImage polling. Physical input, scanout and GPU timing
+are outside this test. <a href="agent-x11.json">Raw samples and binary digest</a></p><h2 id="platform-registry">Platform discovery size</h2>
 <p>Adding 74 gallery examples, 20 WASM scenes and
 22 native entries takes the registry from 8,559
 to 43,155 bytes, or from 2,615 to 6,111
@@ -566,7 +575,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 401f534f79ca · Apache-2.0
+        GPUI-C vafter · 8125eebea07b · Apache-2.0
       </footer>
     </main>
   </div>
