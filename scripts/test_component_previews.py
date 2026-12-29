@@ -171,6 +171,31 @@ def check(browser, url, width, variant):
                 return info.actions.length || (!api.activate(id) && !api.focus(id) && !api.setValue(id, 0));
             });
         }"""), c["id"]
+        if c["id"] in ("button", "checkbox", "switch"):
+            assert canvas.evaluate("""(canvas, id) => {
+                const api = window.__gpuiDocs.instance;
+                const {x,y,w,h} = api.inspect(id).bounds;
+                const move = (px,py) => {
+                    const rect = canvas.getBoundingClientRect();
+                    canvas.dispatchEvent(new PointerEvent("pointermove", {
+                        clientX:rect.left + px*rect.width/canvas.width,
+                        clientY:rect.top + py*rect.height/canvas.height
+                    }));
+                    return api.stepNow(performance.now());
+                };
+                move(1,1);
+                if (move(x+w/2,y+h/2) !== 1) return false;
+                const node = document.querySelector("[data-gpui-mirror]");
+                const state = node.dataset.gpuiState;
+                canvas.hidden = true;
+                const idle = api.stepNow(performance.now());
+                canvas.hidden = false;
+                if (idle !== 0 || move(x+w/2+1,y+h/2) !== 0) return false;
+                if (node !== document.querySelector("[data-gpui-mirror]") ||
+                    state !== node.dataset.gpuiState) return false;
+                canvas.dispatchEvent(new PointerEvent("pointerleave"));
+                return api.stepNow(performance.now()) === 1;
+            }""", ids[0]), c["id"]
         if c["id"] in ("checkbox", "switch", "accordion", "slider", "tabs"):
             assert page.evaluate("""id => {
                 const api = window.__gpuiDocs.instance, info = api.inspect(id);

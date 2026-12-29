@@ -29,6 +29,8 @@ function sample({api, h}, scene) {
     const times = [];
     for (let i = 0; i < frames + 4; i++) {
         api.gpui_web_pointer(h, 30 + i * 35, 120, 0, 0);
+        // Force a repaint on both builds. Passive movement alone may now be idle.
+        assert.equal(api.gpui_web_select_scene(h, scene), 0);
         const start = performance.now();
         const rc = api.gpui_web_step(h, performance.now());
         const us = (performance.now() - start) * 1000;

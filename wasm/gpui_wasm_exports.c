@@ -1236,12 +1236,43 @@ WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id) {
     return 0;
 }
 
+/* These scenes depend only on per-control hover membership for passive
+ * motion. Compare the same half-open bounds that the widgets published.
+ * A missing or changed tree must take the ordinary event path. */
+static bool same_control_hover(const web_instance_t *st, float x, float y) {
+    gpui_a11y_role_t role;
+    uint32_t count;
+    switch (st->scene_id) {
+        case COMP_BUTTON:   role = GPUI_A11Y_BUTTON;   count = 4; break;
+        case COMP_CHECKBOX: role = GPUI_A11Y_CHECKBOX; count = 3; break;
+        case COMP_SWITCH:   role = GPUI_A11Y_SWITCH;   count = 3; break;
+        default: return false;
+    }
+    if (st->a11y.count != count || gpui_window_is_dirty(st->win)) return false;
+    for (uint32_t i = 0; i < count; ++i) {
+        const gpui_a11y_node_t *node = &st->a11y.nodes[i];
+        if (node->role != role) return false;
+        if (node->disabled) continue;
+        const gpui_rect_f_t b = node->bounds;
+        const bool before = st->ptr_x >= b.x && st->ptr_x < b.x + b.w &&
+                            st->ptr_y >= b.y && st->ptr_y < b.y + b.h;
+        const bool after = x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
+        if (before != after) return false;
+    }
+    return true;
+}
+
 WASM_EXPORT int32_t gpui_web_pointer(uint32_t handle, float x, float y, uint32_t down, uint32_t clicked) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
+    const bool redundant = !clicked && !down && !st->ptr_clicked && !st->ptr_down &&
+                           same_control_hover(st, x, y);
     st->ptr_x = x;
     st->ptr_y = y;
     st->ptr_down = (down != 0U);
+    /* Even a queued move dirties the window during polling. Only these
+     * closed scenes can consume the move here. Step still ticks animation. */
+    if (redundant) return 0;
     /* A pointerup may arrive before the next animation frame. */
     if (clicked) {
         st->ptr_clicked = true;
