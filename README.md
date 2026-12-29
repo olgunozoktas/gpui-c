@@ -136,3 +136,27 @@ events and read the root again. Individual mounts return a root and a
 destroy function. Callbacks receive current values for choices, a state
 object for scales or a zero-based index for steps. Scope agent queries
 to the mounted root. Keep user text out of automation logs.
+
+## Default theme and overrides
+
+The 21 color, radius and typography values in each mode come from the
+GPUI-C theme constructors. Use `.gk` on a container for light mode, or add
+`data-mode="dark"` on that same container. No JavaScript is needed to
+resolve theme values. Example overrides loaded after kit.css:
+
+```css
+.gk.brand, .gk.brand[data-mode=dark] {
+  --gk-accent-primary: #5341be;
+  --gk-accent-primary-fg: #ffffff;
+  --gk-radius-md: 8px;
+}
+```
+
+Use --gk-accent-primary with --gk-accent-primary-fg for solid primary
+buttons. The short --gk-accent alias is for emphasis and is deliberately
+lighter on dark surfaces. To customize solid buttons, set the pair above
+instead of relying on the old accent shorthand. Set --gk-radius-md for
+buttons and account inputs. Set --gk-radius for outer panels. The default
+panel radius is now 12px. Keep input text at 16px to limit mobile zoom.
+Theme equality does not imply identical system fonts, browser styling,
+touch handling, native widget layouts or pixel rendering on every device.
