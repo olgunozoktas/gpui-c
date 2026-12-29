@@ -13,8 +13,8 @@
       "sha256": "77bd5714d56d9751178e6ac040c26eee443e6ef38d1352443dc6312fa58d35b2"
     },
     "gpui-c.js": {
-      "bytes": 42779,
-      "sha256": "2ef4625cfc88dbce1caed0cbdd4968ed725b3edb668df236102787b3619c860e"
+      "bytes": 42911,
+      "sha256": "e1b21210accca6d9d43db8aae73ae1af2d2427db4d06bd1b1b093d1c4ce77d87"
     },
     "inspect-scalar.json": {
       "bytes": 11037,
@@ -29,7 +29,7 @@
       "sha256": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
     }
   },
-  "git_revision": "5e7aea5cc3fcc6781f3baa43b175f2d051ea70e2",
+  "git_revision": "ae9646be54ee7097fcd069e7e52d64d4aa3be9dd",
   "gsap_enabled": true,
   "imports": [
     "env.now_ms"

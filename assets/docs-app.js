@@ -200,14 +200,18 @@ async function mountInteractiveDemo() {
         const ex = activeRuntime.exports;
         const first = a11yNodesEl.firstElementChild;
         const expanded = ex.gpui_web_a11y_flags(t.handle, 0) & 8;
-        if (first._width !== canvas.width || first._expanded !== expanded) {
+        if (first._width !== canvas.width) {
           first._width = canvas.width;
-          first._expanded = expanded;
           a11yNodesEl.querySelectorAll("h3").forEach((heading, i) => {
             const bound = axis => ex.gpui_web_a11y_bound(t.handle, i, axis) + "px";
             Object.assign(heading.style, {left:bound(0), top:bound(1), width:bound(2), height:bound(3)});
           });
+        } else if (first._expanded !== expanded) {
+          // Only the second header moves when the first answer changes.
+          const second = a11yNodesEl.querySelector("h3 ~ h3");
+          if (second) second.style.top = ex.gpui_web_a11y_bound(t.handle, 1, 1) + "px";
         }
+        first._expanded = expanded;
       }
       if (t.rendered && initialScene === 108 && a11yNodesEl) {
         const rect = canvas.getBoundingClientRect();
@@ -313,7 +317,8 @@ async function mountInteractiveDemo() {
       else el.value = String(n);
       const label = document.getElementById("val-" + key);
       if (label) label.textContent = String(n);
-      binding?.refresh();
+      // Only this typed input changed. Leave pending sibling mutations queued.
+      binding?.refreshSubtree(el);
     }
   };
   for (const btn of document.querySelectorAll("[data-action-id]")) {

@@ -261,6 +261,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 }
 .dialog-layer dialog::backdrop { background:transparent; }
 .dialog-layer :is(h2,p) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.accordion-layer { contain:layout style size; }
 .accordion-layer h3 { position:absolute; margin:0; }
 .accordion-layer button:focus-visible { outline-offset:1px; border-radius:9px; }
 .accordion-layer button { inset:0; width:100%; height:100%; }

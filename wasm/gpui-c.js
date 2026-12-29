@@ -707,8 +707,10 @@ export class GpuiCanvasInstance {
         if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
       }
       if (this._tabs && action !== "focus") this._tabStop(node);
-      if (!this._dialog || action === "focus") node.focus({preventScroll:true});
-      else if (id === "1030") documentDialogs.set(this.canvas.ownerDocument, this);
+      if (!this._dialog || action === "focus") {
+        // A native pointerdown normally transferred focus before click.
+        if (node.getRootNode().activeElement !== node) node.focus({preventScroll:true});
+      } else if (id === "1030") documentDialogs.set(this.canvas.ownerDocument, this);
       this.requestFrame();
       return true;
     }
