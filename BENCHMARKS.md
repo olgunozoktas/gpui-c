@@ -650,3 +650,26 @@ loads moved the target away from the original coordinates. Placing the
 playground after the HTML examples kept all eight usable. All eight
 aborted loads were stable on both builds. This is a deterministic
 geometry check, not a latency distribution or a field CLS measurement.
+
+## Text scaling and keyboard reachability
+
+[Raw geometry](reports/benchmarks/account-scale.json) compares dafcdfb
+with #22 on Linux Chromium 156.0.8078.79. The same script checks 320,
+390 and 1360 CSS px widths, 360 and 820 heights, both themes and root
+fonts of 16 and 32px. Run scripts/check_account_scale.py as described
+in TESTING.md. Each of the 24 configurations checks 19 focus positions
+across login and recovery, including retries, back navigation and both
+Tab directions. Hidden entries record step, part, free space below the
+toolbar and space to the bottom of the viewport. Negative space counts
+as partial or complete obstruction. Positions can repeat during a flow.
+
+| Check | dafcdfb | #22 |
+|---|---:|---:|
+| Obstructed positions out of 456 | 74 | 0 |
+| Input text / height, 16px root | 16 / 44 | 16 / 44 |
+| Input text / height, 32px root | 16 / 44 | 32 / 53 |
+| Error text, 32px root | 13 | 26 |
+
+The candidate also passed 16 repeated and cross-mode jump checks.
+These are layout observations at reduced motion. They do not measure
+latency, browser zoom, OS font preferences or physical IME behavior.

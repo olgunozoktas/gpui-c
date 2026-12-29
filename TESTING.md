@@ -217,3 +217,22 @@ This omits the new status, keyboard and pass/fail requirements. Compare
 the JSON lines using the same script and browser on both builds.
 The mobile widths use simulated touch. Real keyboards, Safari, Android,
 native layout and platform-specific focus remain open in #11.
+
+### Account text size and focus (#22)
+
+Run `python3 scripts/check_account_scale.py --screenshots account-scale`
+against the generated site. The root CSS font is set to 16 and 32px.
+This is independent of browser zoom, operating system scaling or a real
+keyboard. Each of the 24 configurations checks both forms. Submit empty
+fields from the button, walk forward and backward, toggle password
+visibility both ways, correct email, retry, and switch screens. Inspect
+the first invalid field before centering for Tab traversal. Check the
+focused rectangle against both viewport edges vertically and the actual
+toolbar bottom. Verify text bounds, style and field height separately.
+The optional 320px form screenshots in build/visual hide the toolbar for
+the crop only. They do not serve as focus evidence.
+
+Use `--measure-only` for older sites. This retains functional assertions
+but omits new geometry gates and the 16 extra jump-link checks. Compare
+the same browser and reduced-motion setting. For actual mobile text
+settings, IME and virtual keyboard coverage see #11.

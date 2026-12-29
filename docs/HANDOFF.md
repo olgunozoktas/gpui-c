@@ -378,3 +378,31 @@ The existing AgentControls TLC run covers stale scene actions only
 models DOM geometry. Actual devices and cross-engine coverage stay in
 #11. Next, test account navigation with large text and a reduced visual
 viewport. Keep physical software keyboards and IME separate.
+
+## [#22](https://github.com/olgunozoktas/gpui-c/issues/22) · account text and focus
+
+At dafcdfb, fixed text sizes ignored changes to the document root and
+the toolbar covered fields on reverse Tab. Relative sizes in shell.css
+and account.css allow larger text and line boxes, retaining the default
+44px input height. The gallery header scrolls away at heights up to
+480px. At other sizes the account focus handler checks the real toolbar
+bottom. An initial focus-dependent header passed the traversal checks
+but direct navigation put the email field below a short viewport and a
+repeat click lost focus. Replaced that approach with the height rule
+and explicit field visibility checks. Keep testing same-mode links.
+Static standalone hosts own their navigation and scroll management.
+
+Four independent checks covered focus, CSS, metadata and test design.
+The final fixture includes invalid submission before centering, reverse
+Tab, password visibility, retries, both modes and repeated links. See
+TESTING.md and BENCHMARKS.md for commands and matched results. Reviewed
+open-design-rs settings.xml at d704354. Confirmed the standalone export,
+scalar and auto UI Kit, startup and layout suites. AgentControls TLC
+checked 36 states for existing action handling. AnTT Polyglot checked
+existing C kernels. Neither proves browser geometry. The optional
+screenshots stay under build/visual. No snapshot stores typed data.
+
+Next, reproduce the review finding on toggling visibility while waiting
+for a host callback in [#23](https://github.com/olgunozoktas/gpui-c/issues/23)
+using scripts/check_account.py. Actual keyboards and device work stay
+under #11. Do not infer OS scaling from changing CSS root font size.

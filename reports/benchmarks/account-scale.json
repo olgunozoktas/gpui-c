@@ -1,0 +1,2208 @@
+{
+  "baseline": "dafcdfb",
+  "candidate": "#22",
+  "focusChecksPerConfiguration": 19,
+  "before": {
+    "chromium": "156.0.8078.79",
+    "runs": [
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -122.59375,
+                311.59375
+              ],
+              [
+                6,
+                "reveal",
+                -56.453125,
+                245.453125
+              ],
+              [
+                7,
+                "password",
+                -56.453125,
+                245.453125
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "switch",
+                "email",
+                -2.59375,
+                191.59375
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -118.4375,
+                191.6875
+              ],
+              [
+                0,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                3,
+                "submit",
+                -84.453125,
+                157.703125
+              ],
+              [
+                4,
+                "recover",
+                -32.453125,
+                105.703125
+              ],
+              [
+                5,
+                "submit",
+                -84.453125,
+                157.703125
+              ],
+              [
+                6,
+                "reveal",
+                -172.296875,
+                245.546875
+              ],
+              [
+                7,
+                "password",
+                -172.296875,
+                245.546875
+              ],
+              [
+                8,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                "retry",
+                "password",
+                -14.140625,
+                87.390625
+              ],
+              [
+                "switch",
+                "email",
+                -84.4375,
+                157.6875
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                0,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                4,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                "switch",
+                "email",
+                -118.4375,
+                191.6875
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -2.59375,
+                191.59375
+              ],
+              [
+                6,
+                "reveal",
+                -56.453125,
+                245.453125
+              ],
+              [
+                7,
+                "password",
+                -56.453125,
+                245.453125
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "switch",
+                "email",
+                -2.59375,
+                191.59375
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -118.4375,
+                191.6875
+              ],
+              [
+                0,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                3,
+                "submit",
+                -84.453125,
+                157.703125
+              ],
+              [
+                4,
+                "recover",
+                -32.453125,
+                105.703125
+              ],
+              [
+                5,
+                "submit",
+                -84.453125,
+                157.703125
+              ],
+              [
+                6,
+                "reveal",
+                -172.296875,
+                245.546875
+              ],
+              [
+                7,
+                "password",
+                -172.296875,
+                245.546875
+              ],
+              [
+                8,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                "retry",
+                "password",
+                -14.140625,
+                87.390625
+              ],
+              [
+                "switch",
+                "email",
+                -84.4375,
+                157.6875
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                0,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                4,
+                "email",
+                -84.4375,
+                157.6875
+              ],
+              [
+                "switch",
+                "email",
+                -118.4375,
+                191.6875
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -2.59375,
+                651.59375
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -89.265625,
+                316.265625
+              ],
+              [
+                6,
+                "reveal",
+                -19.125,
+                246.125
+              ],
+              [
+                7,
+                "password",
+                -19.125,
+                246.125
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -41.921875,
+                171.171875
+              ],
+              [
+                0,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                3,
+                "submit",
+                -28.9375,
+                158.1875
+              ],
+              [
+                5,
+                "submit",
+                -28.9375,
+                158.1875
+              ],
+              [
+                6,
+                "reveal",
+                -116.78125,
+                246.03125
+              ],
+              [
+                7,
+                "password",
+                -116.78125,
+                246.03125
+              ],
+              [
+                8,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                "switch",
+                "email",
+                -28.921875,
+                158.171875
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                0,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                4,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                "switch",
+                "email",
+                -41.921875,
+                171.171875
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                6,
+                "reveal",
+                -19.125,
+                246.125
+              ],
+              [
+                7,
+                "password",
+                -19.125,
+                246.125
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -41.921875,
+                171.171875
+              ],
+              [
+                0,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                3,
+                "submit",
+                -28.9375,
+                158.1875
+              ],
+              [
+                5,
+                "submit",
+                -28.9375,
+                158.1875
+              ],
+              [
+                6,
+                "reveal",
+                -116.78125,
+                246.03125
+              ],
+              [
+                7,
+                "password",
+                -116.78125,
+                246.03125
+              ],
+              [
+                8,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                "switch",
+                "email",
+                -28.921875,
+                158.171875
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                0,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                4,
+                "email",
+                -28.921875,
+                158.171875
+              ],
+              [
+                "switch",
+                "email",
+                -41.921875,
+                171.171875
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -55.9375,
+                315.9375
+              ],
+              [
+                "switch",
+                "email",
+                -56.09375,
+                316.09375
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -55.515625,
+                315.515625
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -51.21875,
+                311.21875
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -55.9375,
+                315.9375
+              ],
+              [
+                "switch",
+                "email",
+                -56.09375,
+                316.09375
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -55.515625,
+                315.515625
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": [
+              [
+                "invalid",
+                "email",
+                -51.21875,
+                311.21875
+              ]
+            ]
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "chromium": "156.0.8078.79",
+    "runs": [
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 360,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 320,
+        "height": 820,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 360,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 24,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 390,
+        "height": 820,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 360,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "dark",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "light",
+        "root_px": 16,
+        "modes": {
+          "login": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": 13,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 16,
+            "label": 14,
+            "error": 13,
+            "button": 14,
+            "heading": 30,
+            "height": 44,
+            "line": 23.2,
+            "overflow": [],
+            "nav": 14,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      },
+      {
+        "width": 1360,
+        "height": 820,
+        "theme": "light",
+        "root_px": 32,
+        "modes": {
+          "login": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": 26,
+            "outside": false,
+            "hidden": []
+          },
+          "forgot-password": {
+            "input": 32,
+            "label": 28,
+            "error": 26,
+            "button": 28,
+            "heading": 48,
+            "height": 53,
+            "line": 46.4,
+            "overflow": [],
+            "nav": 28,
+            "reveal": null,
+            "outside": false,
+            "hidden": []
+          }
+        }
+      }
+    ]
+  }
+}

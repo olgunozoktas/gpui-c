@@ -352,6 +352,10 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .btn-primary { background:var(--action); color:white; }
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
+/* A wrapped toolbar can consume most of a short viewport. */
+@media (max-height:480px) {
+  body:has(#kit-gallery) .topbar { position:relative; }
+}
 .kit-demo { margin:20px 0; }
 #kit-gallery, #kit-playground { scroll-margin-top:112px; }
 #kit-playground pre { max-height:24rem; overflow:auto; }
@@ -1566,12 +1570,21 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
-    perf_body += """<h2 id="gallery-startup">Stable controls while WebAssembly loads</h2>
+    perf_body += """<h2 id="account-scale">Large text and keyboard focus</h2>
+<p>Across 456 focus checks in <a href="../ui-kit/#example-login">sign-in</a> and
+<a href="../ui-kit/#example-forgot-password">recovery</a>, partially or fully obscured
+controls fell from 74 to zero. With a 32px root font, input text grew from 16 to 32px
+and field height from 44 to 53px. At a 16px root, fields still measure 44px tall.</p>
+<p>Linux Chromium 156, two themes, widths of 320, 390 and 1360 CSS pixels and heights of
+360 and 820. Each configuration includes validation, forward and reverse Tab and screen changes.
+CSS text scaling and short windows do not simulate a physical mobile keyboard.
+<a href="account-scale.json">Geometry and focus measurements</a></p>
+<h2 id="gallery-startup">Stable controls while WebAssembly loads</h2>
 <p>In the <a href="../ui-kit/#example-login">sign-in example</a>, the recovery button moved
 706–867 CSS pixels when the original renderer appeared above the form. With the
 <a href="../ui-kit/#kit-playground">playground</a> below the examples, it moved

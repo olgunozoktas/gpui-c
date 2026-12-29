@@ -123,3 +123,9 @@ Run scripts/check_gallery_startup.py on the generated site after changing
 the gallery, deep links or renderer panel. Check fixed-coordinate input
 while loading and after failure. Waiting for the canvas before every
 interaction can hide a layout regression.
+
+When editing form typography or page navigation, check forward and
+reverse keyboard traversal, invalid submission and direct links. A
+focused control can still be hidden by sticky navigation. Run
+scripts/check_account_scale.py with normal and enlarged root text.
+Keep fixed dimensions as minimums when text needs room to grow.

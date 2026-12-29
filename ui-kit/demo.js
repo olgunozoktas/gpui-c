@@ -129,6 +129,15 @@ import { mountButtons } from "./shell.js";
 import { mountAccount } from "./account.js";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
+const accountLinks = ["#example-login", "#example-forgot-password"];
+const toolbar = document.querySelector(".topbar");
+function showField(field) {
+  const box = field.getBoundingClientRect();
+  if (box.top < Math.max(0, toolbar.getBoundingClientRect().bottom) + 5 || box.bottom > innerHeight - 5) {
+    field.scrollIntoView({block:"center", behavior:"instant"});
+  }
+}
+account.root.addEventListener("focusin", e => showField(e.target));
 function routeExample() {
   if (["#example-settings", "#example-invitations"].includes(location.hash)) {
     studio.select(location.hash.slice(9));
@@ -137,10 +146,12 @@ function routeExample() {
     studio.select("overview");
     studio.root.scrollIntoView();
   }
-  if (["#example-login", "#example-forgot-password"].includes(location.hash)) {
+  if (accountLinks.includes(location.hash)) {
     account.setMode(location.hash.slice(9));
-    account.root.querySelector("input[type=email]").focus({preventScroll:true});
-    account.root.scrollIntoView();
+    const email = account.root.querySelector("input[type=email]");
+    email.focus({preventScroll:true});
+    account.root.scrollIntoView({behavior:"instant"});
+    showField(email);
   }
 }
 window.addEventListener("hashchange", routeExample);
@@ -155,6 +166,6 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
   else example.firstElementChild.id = target;
   example.dataset.gpuiId ||= example.dataset.gpuiScope;
 }
+document.querySelector("#kit-startup").hidden = true;
 routeExample();
 if (!["#example-settings", "#example-invitations"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-document.querySelector("#kit-startup").hidden = true;

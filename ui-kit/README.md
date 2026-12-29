@@ -147,6 +147,12 @@ const app = mountAccount(document.querySelector("main"))
 // app.destroy() before removing the host
 ```
 
+The account form follows the root font size with a 16px floor for
+input text and a 44px minimum input height. Let fields and messages
+grow vertically. If your host pins navigation above the form, check
+reverse Tab and invalid-field focus at large text sizes. The gallery
+lets its header scroll away on short screens.
+
 Default forms demonstrate validation locally. Only use sample values.
 For real authentication supply async onSignIn({email,password}) and
 onRecover({email}) in the second argument. Resolve only on success and
@@ -268,6 +274,6 @@ buttons. The short --gk-accent alias is for emphasis and is deliberately
 lighter on dark surfaces. To customize solid buttons, set the pair above
 instead of relying on the old accent shorthand. Set --gk-radius-md for
 buttons and account inputs. Set --gk-radius for outer panels. The default
-panel radius is now 12px. Keep input text at 16px to limit mobile zoom.
+panel radius is now 12px. Keep input text at least 16px to limit mobile zoom.
 Theme equality does not imply identical system fonts, browser styling,
 touch handling, native widget layouts or pixel rendering on every device.
