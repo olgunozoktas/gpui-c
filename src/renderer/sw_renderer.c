@@ -358,6 +358,29 @@ static void rasterize_shadow_tile(
     }
 }
 
+GPUI_INLINE uint32_t blend_sprite_swar(uint32_t dst, uint32_t src_rb, uint32_t src_ga, uint32_t eff_a) {
+    uint32_t inv_a = 255U - eff_a;
+    uint32_t s_rb = src_rb * eff_a + 0x00800080U;
+    s_rb = ((s_rb + ((s_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t d_rb = (dst & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+
+    uint32_t s_ga = src_ga * eff_a + 0x00800080U;
+    s_ga = ((s_ga + ((s_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t d_ga = ((dst >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+
+    return (s_rb + d_rb) | ((s_ga + d_ga) << 8U);
+}
+
+GPUI_INLINE uint32_t blend_premul_swar(uint32_t dst, uint32_t full_rb, uint32_t full_ga, uint32_t inv_a) {
+    uint32_t d_rb = (dst & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t d_ga = ((dst >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    return (full_rb + d_rb) | ((full_ga + d_ga) << 8U);
+}
+
 static void rasterize_sprite_tile(
     gpui_renderer_t *r,
     const gpui_mono_sprite_t *sp,
@@ -369,7 +392,10 @@ static void rasterize_sprite_tile(
     int32_t tx1,
     int32_t ty1,
     uint64_t *pixels_shaded) {
-    if (atlas == nullptr || sp->atlas_w == 0U || sp->atlas_h == 0U ||
+    const uint32_t color = sp->color_rgba;
+    const uint32_t sa = (color >> 24U) & 0xFFU;
+    if (atlas == nullptr || sa == 0U || sp->atlas_w == 0U || sp->atlas_h == 0U ||
+        (uint32_t)sp->atlas_x >= atlas_w || (uint32_t)sp->atlas_y >= atlas_h ||
         !GPUI_ISFINITE(sp->bounds.x) || !GPUI_ISFINITE(sp->bounds.y)) {
         return;
     }
@@ -394,23 +420,62 @@ static void rasterize_sprite_tile(
     if (ry0 < ty0) { ry0 = ty0; }
     if (rx1 > tx1) { rx1 = tx1; }
     if (ry1 > ty1) { ry1 = ty1; }
+
+    /* Hoist atlas bounds clamping once outside both loops (eliminates per-pixel checks). */
+    int64_t max_rx1 = (int64_t)sx + (int64_t)(atlas_w - (uint32_t)sp->atlas_x);
+    int64_t max_ry1 = (int64_t)sy + (int64_t)(atlas_h - (uint32_t)sp->atlas_y);
+    if ((int64_t)rx1 > max_rx1) { rx1 = (int32_t)max_rx1; }
+    if ((int64_t)ry1 > max_ry1) { ry1 = (int32_t)max_ry1; }
     if (rx1 <= rx0 || ry1 <= ry0) {
         return;
     }
 
-    *pixels_shaded += (uint64_t)(rx1 - rx0) * (uint64_t)(ry1 - ry0);
-    for (int32_t y = ry0; y < ry1; ++y) {
-        uint32_t ay = (uint32_t)sp->atlas_y + (uint32_t)(y - sy);
-        if (ay >= atlas_h) { continue; }
-        uint32_t *dst_row = r->framebuffer + ((size_t)y * r->width);
-        const uint8_t *src_row = atlas + ((size_t)ay * atlas_w);
-        for (int32_t x = rx0; x < rx1; ++x) {
-            uint32_t ax = (uint32_t)sp->atlas_x + (uint32_t)(x - sx);
-            if (ax >= atlas_w) { continue; }
-            uint8_t cov = src_row[ax];
-            if (cov != 0U) {
-                dst_row[x] = blend_pixel_premul(dst_row[x], scale_rgba_alpha(sp->color_rgba, cov));
+    const size_t span_len = (size_t)(rx1 - rx0);
+    const size_t fb_stride = r->width;
+    const size_t atlas_stride = atlas_w;
+    uint32_t *dst_row = r->framebuffer + ((size_t)ry0 * fb_stride) + (size_t)rx0;
+    const uint8_t *src_row = atlas + (((size_t)sp->atlas_y + (size_t)(ry0 - sy)) * atlas_stride)
+                             + (size_t)sp->atlas_x + (size_t)(rx0 - sx);
+    const uint32_t src_rb = color & 0x00FF00FFU;
+    const uint32_t src_ga = ((color >> 8U) & 0xFFU) | (255U << 16U);
+
+    *pixels_shaded += (uint64_t)span_len * (uint64_t)(ry1 - ry0);
+
+    if (sa == 255U) {
+        for (int32_t y = ry0; y < ry1; ++y) {
+            for (size_t i = 0U; i < span_len; ++i) {
+                uint8_t cov = src_row[i];
+                if (cov == 0U) { continue; }
+                if (cov == 255U) {
+                    dst_row[i] = color;
+                } else {
+                    dst_row[i] = blend_sprite_swar(dst_row[i], src_rb, src_ga, (uint32_t)cov);
+                }
             }
+            dst_row += fb_stride;
+            src_row += atlas_stride;
+        }
+    } else {
+        const uint32_t full_inv_a = 255U - sa;
+        uint32_t full_rb = src_rb * sa + 0x00800080U;
+        full_rb = ((full_rb + ((full_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+        uint32_t full_ga = src_ga * sa + 0x00800080U;
+        full_ga = ((full_ga + ((full_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+        for (int32_t y = ry0; y < ry1; ++y) {
+            for (size_t i = 0U; i < span_len; ++i) {
+                uint8_t cov = src_row[i];
+                if (cov == 0U) { continue; }
+                if (cov == 255U) {
+                    dst_row[i] = blend_premul_swar(dst_row[i], full_rb, full_ga, full_inv_a);
+                } else {
+                    uint32_t eff_a = div255_exact(sa * (uint32_t)cov);
+                    if (eff_a != 0U) {
+                        dst_row[i] = blend_sprite_swar(dst_row[i], src_rb, src_ga, eff_a);
+                    }
+                }
+            }
+            dst_row += fb_stride;
+            src_row += atlas_stride;
         }
     }
 }

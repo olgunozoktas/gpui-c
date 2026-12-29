@@ -56,10 +56,95 @@ static void bench_scene_render(uint32_t w, uint32_t h, uint32_t num_quads, bool 
     gpui_arena_destroy(&arena);
 }
 
+static void bench_glyph_render(uint32_t w, uint32_t h, uint32_t num_glyphs, uint8_t text_alpha, const char *label) {
+    gpui_arena_t arena;
+    (void)gpui_arena_init(&arena, 16U * 1024U * 1024U, 4U * 1024U * 1024U);
+    gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0U);
+    gpui_renderer_t *rend = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, w, h, gpui_debug_allocator_as_base(dbg));
+
+    const uint32_t aw = 256U, ah = 256U;
+    uint8_t *atlas = (uint8_t *)calloc((size_t)aw * ah, 1U);
+    /* Populate realistic 12x18 anti-aliased glyph cells: ~35% empty, ~35% AA edge, ~30% solid interior */
+    for (uint32_t gy = 0U; gy < 12U; ++gy) {
+        for (uint32_t gx = 0U; gx < 16U; ++gx) {
+            uint32_t ox = gx * 12U;
+            uint32_t oy = gy * 18U;
+            for (uint32_t y = 0U; y < 18U; ++y) {
+                for (uint32_t x = 0U; x < 12U; ++x) {
+                    uint8_t v = 0U;
+                    if (y >= 2U && y <= 15U && x >= 1U && x <= 10U) {
+                        bool stem = (x >= 2U && x <= 4U) || (x >= 8U && x <= 9U) || (y >= 7U && y <= 9U);
+                        bool edge = (x == 1U || x == 5U || x == 7U || x == 10U || y == 2U || y == 15U);
+                        if (stem) { v = 255U; }
+                        else if (edge) { v = (uint8_t)(48U + ((x * 29U + y * 17U + gx * 13U) % 180U)); }
+                    }
+                    atlas[(oy + y) * aw + (ox + x)] = v;
+                }
+            }
+        }
+    }
+
+    const size_t RUNS = 60U;
+    double samples[60];
+    uint32_t bg = gpui_rgba8(18U, 20U, 26U, 255U);
+    uint32_t fg = gpui_rgba8(226U, 232U, 240U, text_alpha);
+
+    for (size_t r = 0U; r < RUNS + 5U; ++r) {
+        gpui_arena_reset(&arena);
+        gpui_scene_t scene;
+        (void)gpui_scene_begin(&scene, &arena, (float)w, (float)h, 64U, num_glyphs + 64U);
+        uint32_t cols = (w - 32U) / 10U;
+        for (uint32_t i = 0U; i < num_glyphs; ++i) {
+            uint32_t col = i % cols;
+            uint32_t row = (i / cols) % ((h - 32U) / 20U);
+            uint32_t gid = i & 127U;
+            gpui_mono_sprite_t sp = {
+                .bounds = {
+                    .x = 16.0f + (float)(col * 10U),
+                    .y = 16.0f + (float)(row * 20U),
+                    .w = 12.0f,
+                    .h = 18.0f,
+                },
+                .atlas_x = (uint16_t)((gid % 16U) * 12U),
+                .atlas_y = (uint16_t)((gid / 16U) * 18U),
+                .atlas_w = 12U,
+                .atlas_h = 18U,
+                .color_rgba = fg,
+            };
+            (void)gpui_scene_push_mono_sprite(&scene, &sp);
+        }
+        gpui_scene_finish(&scene);
+
+        if (r == 5U) {
+            gpui_debug_allocator_reset_frame_counters(dbg);
+        }
+        uint64_t t0 = gpui_time_now_ns();
+        (void)gpui_renderer_render(rend, &scene, bg, atlas, aw, ah);
+        uint64_t t1 = gpui_time_now_ns();
+        if (r >= 5U) {
+            samples[r - 5U] = (double)(t1 - t0) / 1e3;
+        }
+        bench_do_not_optimize_u64(gpui_renderer_stats(rend).last_pixels_shaded);
+    }
+
+    bench_print(label, bench_compute_stats(samples, RUNS));
+    gpui_alloc_stats_t as = gpui_debug_allocator_stats(dbg);
+    if (as.frame_allocs != 0U) {
+        fprintf(stderr, "WARNING: steady-state frame_allocs=%llu\n", (unsigned long long)as.frame_allocs);
+    }
+
+    free(atlas);
+    gpui_renderer_destroy(rend);
+    gpui_debug_allocator_destroy(dbg);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     bench_scene_render(1920U, 1080U, 1000U, false, "Render 1080p 1K quads (FULL)");
     bench_scene_render(1920U, 1080U, 1000U, true,  "Render 1080p 1K quads (DIRTY 128x128)");
     bench_scene_render(1920U, 1080U, 10000U, false, "Render 1080p 10K quads (FULL)");
     bench_scene_render(3840U, 2160U, 1000U, true,  "Render 4K 1K quads (DIRTY 128x128)");
+    bench_glyph_render(1920U, 1080U, 12000U, 255U, "Render 1080p 12K glyphs opaque (FULL)");
+    bench_glyph_render(1920U, 1080U, 12000U, 192U, "Render 1080p 12K glyphs alpha (FULL)");
     return 0;
 }
