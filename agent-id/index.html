@@ -8,7 +8,7 @@
   <meta name="description" content="Reusable C and C++ ID lookup and native window metadata">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/agent-id/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-E99StPyjMKqL6Pdwgvx6r+GuaPc+c7VZ5wJTlH2D1M3HXcYkE7wgb0MIZq/SLQml">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-6x+m9HmlC0JiRmwKdXijJXp1+kJwVpcYrTxAh+Hbu5Kk6yteVxMPYyBfI6S0/xSD">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{}">
@@ -170,7 +170,10 @@ if (instance.setExpanded("1021", true)) {
 }</code></pre>
 <p>Repeated writes of the same value preserve focus. Multiple changes can share a
 paint. Read the new bounds after presentation if the first answer changed.
-<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-events">See timings</a></p>
+If a host blur handler redirects focus outside the group before a header
+can receive it, the toggle still commits. After paint both headers report
+that they are unfocused.
+<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-matrix">Compare individual calls</a> · <a href="../performance/#accordion-events">Event traces</a></p>
 <h3 id="accordion-batch">Toggle several headers with one focus change</h3>
 <p>Read <code>instance.describe()?.batchActions</code> or the JSON in
 <code>data-gpui-batch-actions</code> on the canvas and header buttons.
@@ -274,11 +277,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 8855ac2d62ac · Apache-2.0
+        GPUI-C v0.2.0 · bb90b90398f2 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-Hxp4B5Orjx+bGDW0sKFxn5coFeHeLarea2RSS5/vuya5EDSD+kWpcRLqJwosbNWi"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-N3nMBvgU1TbnGDGstNpjMERspaj6TxJB2+JBNzAXEihBNMnhMKCgW3O/fS9M6+WA"></script>
 </body>
 </html>

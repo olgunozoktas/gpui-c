@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-E99StPyjMKqL6Pdwgvx6r+GuaPc+c7VZ5wJTlH2D1M3HXcYkE7wgb0MIZq/SLQml">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-6x+m9HmlC0JiRmwKdXijJXp1+kJwVpcYrTxAh+Hbu5Kk6yteVxMPYyBfI6S0/xSD">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -249,7 +249,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
-<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a></p><h2 id="forms">Forms and date ranges</h2>
+<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#accordion-matrix">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="account-edit">Editing an email without changing form status</h2>
@@ -288,7 +288,35 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="dialog-cpu">Dialog layout and CPU time</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="accordion-matrix">Accordion · eight individual commands</h2>
+<p>Each call to <code>activate</code> commits immediately. Seven focus
+changes follow as the commands alternate between two headers. The last
+step paints once. The opt-in batch command is excluded.</p>
+<figure class="wasm-plot">
+<figcaption><span>Chromium · median time through paint</span>
+<strong>Eight calls, one paint</strong></figcaption>
+<p>80 samples per bar across eight sessions. Lower is faster.
+All bars share a scale. The 390 px view uses scalar WASM and the
+1360 px view uses SIMD128.</p><div class="trace-grid accordion-grid"><div class="plot-group"><div class="plot-name">390 px<b>Pointer on header</b></div><div class="plot-row"><span>Previous</span><svg aria-hidden="true" width="100%" height="10"><rect width="83.838%" height="10" rx="3"/></svg><span>1.66 ms</span></div><div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="93.308%" height="10" rx="3"/></svg><span>1.85 ms</span></div></div><div class="plot-group"><div class="plot-name">390 px<b>Pointer parked</b></div><div class="plot-row"><span>Previous</span><svg aria-hidden="true" width="100%" height="10"><rect width="83.965%" height="10" rx="3"/></svg><span>1.66 ms</span></div><div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>1.98 ms</span></div></div><div class="plot-group"><div class="plot-name">1360 px<b>Pointer on header</b></div><div class="plot-row"><span>Previous</span><svg aria-hidden="true" width="100%" height="10"><rect width="91.919%" height="10" rx="3"/></svg><span>1.82 ms</span></div><div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="92.929%" height="10" rx="3"/></svg><span>1.84 ms</span></div></div><div class="plot-group"><div class="plot-name">1360 px<b>Pointer parked</b></div><div class="plot-row"><span>Previous</span><svg aria-hidden="true" width="100%" height="10"><rect width="94.444%" height="10" rx="3"/></svg><span>1.87 ms</span></div><div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="99.369%" height="10" rx="3"/></svg><span>1.97 ms</span></div></div></div></figure>
+<p>Negative changes favor the update. The 95% intervals resample whole
+browser sessions. An interval that crosses zero leaves the direction uncertain.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Width · pointer</th><th>Median change (ms)</th>
+<th>p95 change (ms)</th><th>Median CPU (ms) · before → after</th></tr></thead><tbody><tr><td>390 · header</td><td>+0.19 [-0.07, +0.34]</td><td>-1.71 [-5.21, +0.52]</td><td>2.47 → 2.50</td></tr><tr><td>390 · parked</td><td>+0.32 [+0.08, +0.55]</td><td>-2.13 [-12.21, +49.20]</td><td>2.34 → 2.27</td></tr><tr><td>1360 · header</td><td>+0.02 [-0.38, +0.41]</td><td>+0.51 [-1.01, +2.53]</td><td>2.84 → 2.51</td></tr><tr><td>1360 · parked</td><td>+0.10 [-0.15, +0.32]</td><td>+0.13 [-6.36, +3.13]</td><td>2.75 → 2.27</td></tr></tbody></table></div>
+<p>CPU time covers the renderer main thread in two separate instrumented
+sessions. Each recorded burst avoided seven duplicate C focus calls and
+seven writes to a closed menu. Instrumentation affects CPU measurements.
+All four medians rose. Only the 390 px parked change had an interval excluding zero (+0.32 ms). No p95 interval excluded zero. The chart and table compare 8855ac2 with 62611fb, which includes the
+concurrent renderer update. Its worker pool runs on native POSIX builds.
+The scalar WASM grew by 7 bytes and SIMD128 by 9.
+<a href="accordion-merged.json">Merged build samples and paint checks</a>.</p>
+<p>The historical experiment crosses JavaScript and WASM from 96f5f06
+and 622d604 on the same docs host. A separate comparison before the
+renderer merge isolates the focus and menu changes in 81254df against
+8855ac2. Both parked medians fell and both header medians rose. All
+intervals through paint included zero in that experiment. See the
+<a href="accordion-matrix.json">samples, redirect checks and historical intervals</a>
+or <a href="../components/accordion/">try both headers</a>.</p><h2 id="dialog-cpu">Dialog layout and CPU time</h2>
 <p>The overlay now reads the scroll position alongside the canvas bounds
 before changing the document. Four open and cancel pairs run synchronously
 in each sample. Each experiment uses eight Chromium sessions and
@@ -800,11 +828,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 8855ac2d62ac · Apache-2.0
+        GPUI-C v0.2.0 · bb90b90398f2 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-Hxp4B5Orjx+bGDW0sKFxn5coFeHeLarea2RSS5/vuya5EDSD+kWpcRLqJwosbNWi"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-N3nMBvgU1TbnGDGstNpjMERspaj6TxJB2+JBNzAXEihBNMnhMKCgW3O/fS9M6+WA"></script>
 </body>
 </html>

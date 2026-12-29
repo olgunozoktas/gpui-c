@@ -147,7 +147,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "e8209470ad8d0659370f117e4bc5e7e31e97607fe34858dc331f19ae7e865389", "simd128": "c59a802e039225096e7f8359be956c926c69b3fc33d51c9619a3f74a16af2f1f"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "87ccd111df27d95a203b1f6aee8994a23551b1edd99fdb8546e922a359ec0221", "simd128": "664479bf5f753ff6b6a80aa0b2c037f93e2f88681b2e3bd9cd74e6bfeb208c60"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
@@ -444,7 +444,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
     document.addEventListener("focusin", event => {
-      if (event.target !== menuBtn && !sidebar.contains(event.target)) setMenu(false);
+      if (sidebar.classList.contains("open") && event.target !== menuBtn &&
+          !sidebar.contains(event.target)) setMenu(false);
     });
   }
   const themeBtn = document.getElementById("theme-toggle");

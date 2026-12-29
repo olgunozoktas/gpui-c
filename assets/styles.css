@@ -282,6 +282,8 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 
 /* Open Design RS 0.6.0, f2ba09d. Use the site's theme tokens for both modes. */
 .trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
+/* Open Design RS 0.7.0, 6c9c531. Keep both pointer positions on the same row. */
+.accordion-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(290px, 45%)), 1fr)); }
 .trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
 .trace-grid small { display: block; margin: 0 0 8px; color: var(--text-muted); }
