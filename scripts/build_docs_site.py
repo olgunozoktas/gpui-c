@@ -1637,7 +1637,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1713,6 +1713,32 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/x11-stages.json"), encoding="utf-8") as src:
+        stages = json.load(src)
+    before, after = (stages[key]["summary"] for key in ("baseline", "current"))
+    saved = 100 * (1 - after["imageBytes"]["median"] / before["imageBytes"]["median"])
+    kit_metrics += f"""<h2 id="x11-stages">X11 updates by changed row</h2>
+<p>Each checkbox flip sent <strong>{saved:.1f}% fewer image bytes</strong> to Xlib in this
+180 × 240 software window. The client sent the 18 rows containing the change and
+reused the retained image to restore exposed contents.</p>
+<p>16 alternating pairs · 1,600 flips per build · Xvfb and the client on separate CPUs.
+Values show median / p95 in microseconds. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Stage</th>
+<th>Full image · 1f315bd</th><th>Changed rows</th></tr></thead><tbody>"""
+    for field, label in (("observedNs", "Action to verified pixel"), ("submitNs", "Action to submission"),
+                         ("renderNs", "Software renderer"), ("xlibNs", "XPutImage and XFlush"),
+                         ("threadNs", "Client CPU to submission"), ("postSubmitNs", "Post-submit checks"),
+                         ("denseNs", "Control · all pixels change"), ("repeatNs", "Control · identical image")):
+        kit_metrics += f'<tr><th scope="row">{label}</th>'
+        for case in (before, after):
+            kit_metrics += f'<td>{case[field]["median"]/1000:.1f} / {case[field]["p95"]/1000:.1f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Renderer and Xlib times overlap the submission interval. Post-submit checks include
+property validation and polling a second X connection. The last two rows time direct
+presentation separately. Full-image changes were slower, while identical images
+required no upload. Physical display latency and GPU performance remain unmeasured.
+<a href="x11-stages.json">Raw timings and executable hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/agent-x11.json"), encoding="utf-8") as src:
         x11 = json.load(src)["summary"]
     kit_metrics += f"""<h2 id="agent-x11">Native checkbox on Linux</h2>

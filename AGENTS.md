@@ -377,3 +377,13 @@ any caller-owned accessibility mirror if opening after partial emission.
 Test cancellation before dispatch, valid openers, repeated declarations,
 reused IDs, replacement, closure, absent overlays and legacy dialogs.
 Maintain NativeAgentQueue and the registry when the public contract changes.
+
+### X11 presentation (#59)
+
+Compare server readback with the complete software framebuffer after sparse
+and dense updates, image resize and exposure of an idle window. Preserve
+the first full upload and the cached image. Exercise odd strides, repeated
+frames and distant changes. Profile a matching baseline with the same
+benchmark harness. Report direct dense presentation and unchanged frames
+alongside checkbox timings, including any regression. Keep Xlib wrappers
+out of production binaries. Server pixel observation excludes scanout.

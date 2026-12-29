@@ -348,3 +348,17 @@ violated ModalCancellation or UntilPaint as expected. The model treats
 paint as atomic. C tests cover overlay ordering and ID reuse within paint.
 AnTT Polyglot reported no findings for the verified C kernel subset.
 This check does not cover the dashboard or authorize agent actions.
+
+## Retained X11 presentation (#59)
+
+TLC exhausted X11Present with 4626 generated states, 513 distinct states
+and depth 4. The model uses four rows with two possible contents each.
+It checks that the visible rows equal the cache after presentation and
+that the contiguous upload covers the first through last differing rows.
+An empty difference sends nothing. Poll restores a fully exposed window
+from cache before painting. The model assumes successful atomic transfers.
+It omits resizing, pixel conversion, event ordering outside the app loop
+and the large-coordinate fallback. Xvfb checks actual RGB after a forced
+clear, image size changes, distant differences and repeated uploads.
+AnTT Polyglot completed the existing verified kernel checks with no SARIF
+findings. Those checks exclude Xlib and the X11 backend.

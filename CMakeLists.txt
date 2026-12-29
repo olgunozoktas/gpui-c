@@ -763,6 +763,16 @@ if(NOT GPUI_WEB)
     endif()
 
     if(GPUI_BUILD_BENCHMARKS)
+        if(GPUI_ENABLE_X11 AND X11_FOUND AND GPUI_BUILD_STATIC AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            include(CheckLinkerFlag)
+            check_linker_flag(C "LINKER:--wrap=XPutImage" GPUI_CAN_WRAP_XLIB)
+            if(GPUI_CAN_WRAP_XLIB)
+                gpui_add_executable(bench_x11_stages tests/test_agent_controls.c)
+                target_compile_definitions(bench_x11_stages PRIVATE GPUI_TEST_X11=1 GPUI_X11_PROFILE=1 _POSIX_C_SOURCE=200809L)
+                target_link_libraries(bench_x11_stages PRIVATE ${X11_LINK_LIBRARIES})
+                target_link_options(bench_x11_stages PRIVATE "LINKER:--wrap=XPutImage" "LINKER:--wrap=XFlush")
+            endif()
+        endif()
         set(GPUI_BENCHMARKS
             bench_agent
             bench_allocators

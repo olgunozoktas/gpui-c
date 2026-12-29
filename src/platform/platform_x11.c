@@ -93,11 +93,14 @@ static gpui_status_t x11_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
         return GPUI_ERR_INVALID_ARG;
     }
     x11_window_impl_t *w = (x11_window_impl_t *)win;
+    bool exposed = false;
     while (XPending(w->display) > 0) {
         XEvent xev;
         XNextEvent(w->display, &xev);
         gpui_event_t ev = {0};
-        if (xev.type == MotionNotify) {
+        if (xev.type == Expose) {
+            exposed = true;
+        } else if (xev.type == MotionNotify) {
             ev.kind = GPUI_EVENT_POINTER_MOVE;
             ev.x = (float)xev.xmotion.x;
             ev.y = (float)xev.xmotion.y;
@@ -129,7 +132,27 @@ static gpui_status_t x11_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
             }
         }
     }
+    /* Restore lost window contents even when the application frame is idle.
+     * One request per poll suffices for a batch of exposure rectangles. */
+    if (exposed && w->image) {
+        XPutImage(w->display, w->window, w->gc, w->image, 0, 0, 0, 0,
+                  (unsigned)w->image->width, (unsigned)w->image->height);
+        XFlush(w->display);
+    }
     return GPUI_OK;
+}
+
+static inline uint32_t x11_bgra(uint32_t p) {
+    return ((p & 0xffU) << 16U) | (p & 0xff00ff00U) | ((p >> 16U) & 0xffU);
+}
+
+/* Check only the outer rows. Fail fast for a changed first pixel on
+ * dense frames, then allow the compiler to vectorize the reduction. */
+static bool x11_same_row(const uint32_t *dst, const uint32_t *src, uint32_t width) {
+    if (x11_bgra(src[0]) != dst[0]) return false;
+    uint32_t changed = 0;
+    for (uint32_t x = 1; x < width; ++x) changed |= x11_bgra(src[x]) ^ dst[x];
+    return changed == 0;
 }
 
 static gpui_status_t x11_present(gpui_platform_window_t *win, const uint32_t *pixels, uint32_t width, uint32_t height) {
@@ -145,8 +168,9 @@ static gpui_status_t x11_present(gpui_platform_window_t *win, const uint32_t *pi
         return GPUI_ERR_OVERFLOW;
     }
     if (width > INT32_MAX / 4U || height > INT32_MAX) { return GPUI_ERR_OVERFLOW; }
-    if (w->image == nullptr || (uint32_t)w->image->width != width ||
-        (uint32_t)w->image->height != height) {
+    const bool fresh = !w->image || (uint32_t)w->image->width != width ||
+                       (uint32_t)w->image->height != height;
+    if (fresh) {
         XImage *img = XCreateImage(
             w->display, DefaultVisual(w->display, screen),
             (unsigned int)DefaultDepth(w->display, screen),
@@ -165,11 +189,26 @@ static gpui_status_t x11_present(gpui_platform_window_t *win, const uint32_t *pi
         w->image = img;
     }
     uint32_t *bgra = (uint32_t *)(void *)w->image->data;
-    for (size_t i = 0U; i < n; ++i) {
-        uint32_t p = pixels[i];
-        bgra[i] = ((p & 0x000000FFU) << 16U) | (p & 0x0000FF00U) | ((p & 0x00FF0000U) >> 16U) | (p & 0xFF000000U);
+    uint32_t first = 0, end = height;
+    if (!fresh) {
+        while (first < height) {
+            const size_t offset = (size_t)first * width;
+            if (!x11_same_row(bgra + offset, pixels + offset, width)) break;
+            ++first;
+        }
+        if (first == height) return GPUI_OK;
+        while (end > first + 1U) {
+            const size_t offset = (size_t)(end - 1U) * width;
+            if (!x11_same_row(bgra + offset, pixels + offset, width)) break;
+            --end;
+        }
+        /* X11 destination coordinates are signed 16-bit values. */
+        if (first > INT16_MAX) first = 0;
     }
-    XPutImage(w->display, w->window, w->gc, w->image, 0, 0, 0, 0, width, height);
+    for (size_t i = (size_t)first * width; i < (size_t)end * width; ++i) {
+        bgra[i] = x11_bgra(pixels[i]);
+    }
+    XPutImage(w->display, w->window, w->gc, w->image, 0, (int)first, 0, (int)first, width, end - first);
     XFlush(w->display);
     return GPUI_OK;
 }

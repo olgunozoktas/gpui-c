@@ -1167,3 +1167,31 @@ Next investigate X11 tail variance with CPU scheduling and server timing
 separated. Verify focus restoration when nested overlays reuse a control
 ID and when the host replaces an active dialog. Device access and separate
 repository publication in #10 remain independent.
+
+## [#59](https://github.com/olgunozoktas/gpui-c/issues/59) · retained X11 presentation
+
+The 1f315bd backend ignored Expose while idle and sent a full image on each
+checkbox flip. XClearArea reproduced the missing restoration. The backend
+now handles a poll batch with one full resend of the last converted image.
+A new or resized image always uploads in full. For equal sizes compare
+converted rows from the two outer edges until a difference is found.
+Convert and send the enclosing band, with a full-origin fallback beyond
+signed 16-bit destination coordinates. This uses the existing XImage
+without another framebuffer, public ABI change or renderer damage hints.
+
+An earlier one-pass comparison wrote every row, improved submission and
+worsened observer p95. The final outer-edge approach avoids writing
+unchanged outer rows. See BENCHMARKS.md for paired reproduction, reduced
+checkbox latency and the dense-frame regression. Keep the wrappers in the
+static benchmark only. The attached executable hashes identify this run.
+
+Independent passes covered exposure, renderer assumptions, TLA+ and the
+diff. Release with GSAP passed 20 tests, release without GSAP 20, and
+ASan+UBSan 21. Mesa llvmpipe supplied software Vulkan. X11-off controls
+and shared-only X11 also passed. Check the performance table and download
+at 390 and 1360 px. Design reference open-design-rs 86d76e3.
+
+Next isolate continuous dense animation from the repeat workload, profile
+larger windows and compare a direct full-frame path before extending this
+optimization. Retain the sparse and exposure regressions. Device-specific
+timings and the separate UI Kit publication in #10 remain independent.

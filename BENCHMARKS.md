@@ -1491,3 +1491,60 @@ python3 scripts/bench_kit_registry.py
 digests. The [registry](reports/benchmarks/platform-registry.json) now lists
 18 native functions in 43196 bytes overall, or 6119 bytes at gzip level 9.
 The new declaration adds 41 raw bytes and 8 compressed bytes over #56.
+
+## Changed rows and X11 submission (#59)
+
+The #58 experiment varied with scheduling. This experiment pins the client
+to CPU 2 and its private Xvfb server to CPU 3. Both release-gsap executables
+use the same test driver and linker instrumentation. Run order alternates
+across 16 pairs, collected in two blocks of eight. Each process performs
+8 warmups and 100 timed checkbox flips on a mapped 180 × 240 window.
+Each row pools 1600 samples per build using the median and nearest-rank
+p95 in microseconds. [Per-run samples and hashes](reports/benchmarks/x11-stages.json).
+
+| Stage | 1f315bd median / p95 | Changed rows median / p95 |
+| --- | ---: | ---: |
+| Query to verified pixel | 245.9 / 746.8 | 172.5 / 336.3 |
+| Query to submission | 197.5 / 674.1 | 150.4 / 240.8 |
+| Renderer | 102.9 / 157.7 | 99.0 / 151.1 |
+| XPutImage and XFlush | 44.6 / 526.0 | 12.5 / 41.3 |
+| Submission thread CPU | 198.2 / 674.8 | 150.8 / 241.3 |
+| Post-submit validation | 30.0 / 138.3 | 21.4 / 96.9 |
+| Direct dense presentation | 73.2 / 433.7 | 78.4 / 534.5 |
+| Direct identical presentation | 73.1 / 451.7 | 33.4 / 52.0 |
+
+The new build had a lower observed median in all 16 pairs. Across all
+flips the median fell 29.9% and p95 fell 55.0%. Each flip passed 12960
+image bytes to Xlib, down from 172800. This excludes protocol framing.
+The renderer and Xlib intervals lie inside submission. Thread CPU includes
+clock sampling. Post-submit includes reading thread time, checking node
+state and local pixels, then polling XGetImage on another connection.
+Combine submission and post-submit per sample before taking quantiles.
+Neither physical input nor hardware display latency is measured.
+
+Two separate direct calls alternate a dense change with its repeat after
+the widget loop. Their samples share the row index only, and measure
+submission without the subsequent observer wait. Identical uploads fell
+to zero. Fully changed frames still upload the entire image and were
+7.1% slower at median and 23.3% slower at p95. Repeat traffic can affect
+the next dense sample. Test continuous full-motion workloads separately.
+Avoid comparisons to #58 timings collected with different CPU affinity.
+
+### Reproduce the paired build
+
+From a trusted checkout containing this benchmark, prepare the earlier
+runtime with the same measurement code. This assumes Linux, a static
+build, a linker supporting --wrap, Xlib development files, taskset,
+xvfb-run, Xvfb and xauth. Use two available CPU numbers on other machines.
+
+```sh
+prior=$(mktemp -d)
+git archive 1f315bd | tar -x -C "$prior"
+cp --parents CMakeLists.txt benchmarks/x11_profile.h tests/agent_x11.h "$prior"
+for src in "$prior" "$PWD"; do
+  (cd "$src" && GPUI_OFFLINE=1 bash scripts/prepare_deps.sh &&
+    cmake --preset release-gsap &&
+    cmake --build --preset release-gsap --target bench_x11_stages)
+done
+python3 scripts/bench_x11_stages.py "$prior/build/release-gsap/bench_x11_stages" --client 2 --server 3
+```
