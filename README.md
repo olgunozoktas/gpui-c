@@ -353,3 +353,25 @@ They are one-based with 0 / 0 for no results. The buttons have IDs
 disabled state before clicking. Page navigation replaces off-page DOM
 while retaining the local record array. Search and sort still process
 the dataset in memory. This API does not fetch records from a server.
+
+### Jump to a project page
+
+In paged mode, enter a one-based page number and press Enter or Go.
+Use ASCII digits. Escape restores the current page. Invalid input stays
+in the field with a linked range error. Editing clears the error.
+Previous and Next also appear below the cards when multiple pages exist.
+A successful jump focuses the first project's Open button. Filtering,
+sorting and pinning replace any draft with the new page position.
+
+The field is a text input with a numeric keyboard hint. The example's
+agent IDs are `team-a:page` (set), `team-a:jump` (jump),
+`team-a:previous-end` and `team-a:next-end`. Use native input and click
+events and check the resulting data-page, data-pages and aria-invalid.
+Only committed page numbers appear in metadata. Never export the draft.
+The new controls use a fixed number of elements for any result count.
+
+When mounted inside a form, a native reset reconciles the list on the
+next task after the default action. It uses the current search, status
+and sort, returns to page one and preserves pins and grid/list choice.
+A cancelled reset leaves the current view alone. Call destroy before
+moving a component between forms, then mount it inside the new owner.
