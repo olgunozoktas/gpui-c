@@ -1,0 +1,1 @@
+{"nodes":1000000,"updated":1000,"removed":10000,"final_revision":3,"reserve_ms":18.402,"frame_ms":{"initial":566.482,"unchanged":574.377,"updated":110.572,"shrunk":129.082},"queries":1000000,"misses":125000,"mixed_lookup_ns_per_query":58.083}

@@ -54,9 +54,37 @@ export interface GpuiComponent {
   actions: Array<{ id: number; label: string }>;
 }
 
+export type GpuiNodeAction = "activate" | "focus" | "setChecked" | "setExpanded" | "select" | "setValue";
+export interface GpuiNodeInspection {
+  /** Unsigned decimal C identifier, scoped to this scene. */
+  id: string;
+  sceneId: number;
+  role: string;
+  label: string;
+  actions: GpuiNodeAction[];
+  state: { disabled: boolean; focused: boolean; checked?: boolean; expanded?: boolean;
+    selected?: boolean; value?: number; min?: number; max?: number };
+  /** Framebuffer pixels from the top left, independent of CSS scaling. */
+  bounds: {x: number; y: number; w: number; h: number};
+  /** Pixel at floor(x+w/2), floor(y+h/2), RGBA bytes in order. May include text.
+   * Null if the center falls outside the framebuffer. */
+  color: {x: number; y: number; rgba: [number, number, number, number]} | null;
+}
+
 export class GpuiCanvasInstance {
   describe(): GpuiComponent | null;
+  /** Current typed catalog property, or null if this scene has no such key. */
+  getProp(key: string): number | boolean | null;
+  /** Last rendered node. Wait for the next frame after changing state or size. */
+  inspect(id: string): GpuiNodeInspection | null;
+  /** Actions return false when unsupported, disabled, stale or invalid. */
   activate(id: string): boolean;
+  focus(id: string): boolean;
+  setChecked(id: string, checked: boolean): boolean;
+  setExpanded(id: string, expanded: boolean): boolean;
+  select(id: string): boolean;
+  /** Slider only, within the current inclusive min/max. */
+  setValue(id: string, value: number): boolean;
   selectScene(sceneId: number): void;
   setPropI32(propId: number, val: number): void;
   setPropF32(propId: number, val: number): void;

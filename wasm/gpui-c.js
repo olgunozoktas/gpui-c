@@ -382,16 +382,92 @@ export class GpuiCanvasInstance {
     return state;
   }
 
-  activate(id) {
-    const node = this._nodes.get(String(id));
-    if (this._destroyed || !node || node.disabled || node.dataset.gpuiAction !== "activate") return false;
-    // Flush pending property/geometry changes before resolving the target.
+  getProp(key) {
+    const prop = COMPONENTS[this.sceneId]?.props.find(p => p.key === key);
+    if (this._destroyed || !prop) return null;
+    const value = prop.kind === "i32" ? this.getPropI32(prop.id) : this.getPropF32(prop.id);
+    return prop.type === "bool" ? !!value : value;
+  }
+
+  _nodeState(i, role, flags) {
+    const state = {disabled:!!(flags & 2), focused:!!(flags & 1)};
+    if (role === "tab") state.selected = !!(flags & 4);
+    if (["switch", "checkbox", "radio"].includes(role)) state.checked = !!(flags & 4);
+    if (role === "dialog" || (role === "button" && COMPONENTS[this.sceneId]?.id === "accordion"))
+      state.expanded = !!(flags & 8);
+    if (role === "slider" || role === "progressbar") {
+      state.min = role === "slider" ? this.getPropF32(6) : 0;
+      state.max = role === "slider" ? this.getPropF32(7) : 1;
+      state.value = this.ex.gpui_web_a11y_value(this.handle, i);
+    }
+    return state;
+  }
+
+  _actions(role, state) {
+    if (!COMPONENTS[this.sceneId] || state.disabled) return [];
+    switch (role) {
+      case "checkbox": case "switch": return ["activate", "focus", "setChecked"];
+      case "button": return "expanded" in state ? ["activate", "focus", "setExpanded"] : ["activate", "focus"];
+      case "tab": return ["activate", "focus", "select"];
+      case "slider": return ["focus", "setValue"];
+      default: return [];
+    }
+  }
+
+  // Snapshot the last painted C node, never the DOM's mutable labels or state.
+  inspect(id) {
+    const i = this._nodes.get(id)?._gpuiIndex;
+    if (this._destroyed || i === undefined || i >= this.ex.gpui_web_a11y_count(this.handle)) return null;
+    const ex = this.ex, h = this.handle;
+    if (String(BigInt.asUintN(64, ex.gpui_web_a11y_id(h, i))) !== id) return null;
+    const role = A11Y_ROLE_NAMES[ex.gpui_web_a11y_role(h, i)] || "generic";
+    const label = this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0);
+    const state = this._nodeState(i, role, ex.gpui_web_a11y_flags(h, i));
+    const bound = axis => ex.gpui_web_a11y_bound(h, i, axis);
+    const bounds = {x:bound(0), y:bound(1), w:bound(2), h:bound(3)};
+    // Top-left origin, backing pixels. This sample may include text or overlays.
+    const x = Math.floor(bounds.x + bounds.w / 2), y = Math.floor(bounds.y + bounds.h / 2);
+    const width = ex.gpui_web_fb_width(h), height = ex.gpui_web_fb_height(h);
+    const base = ex.gpui_web_fb_ptr(h) >>> 0;
+    const offset = base + (y * width + x) * 4;
+    const buffer = ex.memory.buffer;
+    let color = null;
+    if (base && x >= 0 && x < width && y >= 0 && y < height && offset + 4 <= buffer.byteLength) {
+      color = {x, y, rgba:Array.from(new Uint8Array(buffer, offset, 4))};
+    }
+    return {id, sceneId:this.sceneId, role, label, state, bounds, color, actions:this._actions(role, state)};
+  }
+
+  _act(id, action, value) {
+    const node = this._nodes.get(id);
+    if (this._destroyed || !node) return false;
+    // Resolve pending geometry, clicks and property changes before deciding whether to toggle.
     if (this._rafId && this.stepNow(performance.now()) < 0) return false;
-    if (this._nodes.get(String(id)) !== node || node.disabled) return false;
-    if (this.ex.gpui_web_activate(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
+    if (this._nodes.get(id) !== node || node.disabled) return false;
+    const info = this.inspect(id);
+    if (!info?.actions.includes(action)) return false;
+    const state = info.state;
+    if (action === "setChecked" && state.checked === value) return true;
+    if (action === "setExpanded" && state.expanded === value) return true;
+    if (action === "select" && state.selected) return true;
+    if (action === "setValue") {
+      if (!Number.isFinite(value) || value < state.min || value > state.max || this._down) return false;
+      if (this.ex.gpui_web_set_prop_f32(this.handle, 5, value) !== 0) return false;
+    } else {
+      const run = action === "focus" ? this.ex.gpui_web_focus : this.ex.gpui_web_activate;
+      if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
+      if (action === "focus") node.focus({preventScroll:true});
+    }
     this.requestFrame();
     return true;
   }
+
+  activate(id) { return this._act(String(id), "activate"); }
+  focus(id) { return this._act(id, "focus"); }
+  setChecked(id, checked) { return typeof checked === "boolean" && this._act(id, "setChecked", checked); }
+  setExpanded(id, expanded) { return typeof expanded === "boolean" && this._act(id, "setExpanded", expanded); }
+  select(id) { return this._act(id, "select"); }
+  setValue(id, value) { return this._act(id, "setValue", value); }
 
   _syncA11y() {
     const spec = COMPONENTS[this.sceneId];
@@ -431,6 +507,7 @@ export class GpuiCanvasInstance {
         this._nodes.set(id, el);
       }
       el._gpuiEpoch = epoch;
+      el._gpuiIndex = i;
       const next = previous ? previous.nextSibling : this.a11yRoot.firstChild;
       if (next !== el) this.a11yRoot.insertBefore(el, next);
       previous = el;
@@ -443,19 +520,15 @@ export class GpuiCanvasInstance {
       if (["checkbox", "switch", "radio"].includes(role)) attr(el, "aria-checked", String(!!(flags & 4)));
       if (role === "button" && (spec?.id === "accordion" || flags & 8 || el.hasAttribute("aria-expanded")))
         attr(el, "aria-expanded", String(!!(flags & 8)));
-      const state = {disabled:!!(flags & 2), focused:!!(flags & 1)};
-      if (role === "tab") state.selected = !!(flags & 4);
-      if (role === "switch" || role === "checkbox" || role === "radio") state.checked = !!(flags & 4);
-      if (el.hasAttribute("aria-expanded")) state.expanded = !!(flags & 8);
-      if (role === "slider" || role === "progressbar") {
-        const slider = role === "slider";
-        attr(el, "aria-valuemin", slider ? String(this.getPropF32(6)) : "0");
-        attr(el, "aria-valuemax", slider ? String(this.getPropF32(7)) : "1");
-        state.value = this.ex.gpui_web_a11y_value(this.handle, i);
+      const state = this._nodeState(i, role, flags);
+      if ("value" in state) {
+        if (role === "slider" && spec) el.tabIndex = -1;
+        attr(el, "aria-valuemin", String(state.min));
+        attr(el, "aria-valuemax", String(state.max));
         attr(el, "aria-valuenow", String(state.value));
       }
       attr(el, "data-gpui-state", JSON.stringify(state));
-      attr(el, "data-gpui-actions", clickable ? '["activate"]' : '[]');
+      attr(el, "data-gpui-actions", JSON.stringify(this._actions(role, state)));
     }
     for (const [key, el] of this._nodes) {
       if (el._gpuiEpoch !== epoch) { el.remove(); this._nodes.delete(key); }
