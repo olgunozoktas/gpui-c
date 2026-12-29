@@ -595,3 +595,18 @@ values and source order. Validate disabled entries and clear all storage
 on destruction even if the application retains a picker handle. Recheck
 failure paths with test_combobox.py and the pairing logic with
 test_combobox_mount.py.
+
+## Portable directory (#77)
+
+Keep the portable team directory distinct from the C data table scene.
+Key identity by source index within a mount, never by sorted or filtered
+rank. Preserve the selection across query changes. Select-page acts on
+eligible visible rows only, while Clear affects every page. Verify stable
+ties in both sort directions, accessible names, aria-sort, mixed states,
+IME, reset order, implicit form ownership, reentrant teardown and stale
+controls. Keep all member data out of agent metadata, including host keys.
+Test with scripts/test_directory.py and the standalone archive and gallery.
+Maintain specs/tla/TeamDirectory, the reviewed export hashes and registry.
+After building the site run scripts/bench_directory.py with no concurrent
+tests. Keep the six-row DOM check, the duplicate-name ordering check and
+the original input plus destroyed handle in memory probes.

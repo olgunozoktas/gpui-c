@@ -99,6 +99,10 @@ def check(tmp):
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
                                            "src/kit.css", "src/combobox.js", "src/combobox.css"}
         example.extractall(site / "destination")
+    with ZipFile(source / "docs/directory.zip") as example:
+        assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
+                                           "src/kit.css", "src/directory.js", "src/directory.css"}
+        example.extractall(site / "directory")
     files = set().union(*registry["groups"].values())
     for name in files:
         shutil.copyfile(source / name, site / name)
@@ -124,6 +128,16 @@ def check(tmp):
             field.fill("Ams")
             page.get_by_role("option").click()
             assert field.evaluate("(el, label) => el.value === label", "Amsterdam")
+            page.goto(base + "directory/")
+            rows = page.locator('[data-gpui-part="select-row"]')
+            assert rows.count() == 6
+            page.locator('[data-gpui-part="select-page"]').press("Space")
+            assert rows.evaluate_all("els => els.some(el => el.checked) && els.every(el => el.checked !== el.disabled)")
+            page.locator('[data-gpui-part="next"]').press("Enter")
+            assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
+            page.locator('[data-gpui-part="clear"]').press("Enter")
+            page.locator('[data-gpui-part="previous"]').press("Enter")
+            assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
             check_registry_forms(page, registry)
             check_registry_mounts(page, registry)

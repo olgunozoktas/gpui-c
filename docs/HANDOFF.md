@@ -1583,3 +1583,31 @@ uncertain. Review 10k and small-list tails before tuning further.
 Next product issue #77 covers the portable team directory. Start with
 the table semantics, stable row identity, page selection and browser
 fixtures before polishing responsive views. Keep #10 separate.
+
+## Issue 77 • portable team directory
+
+Started at 32c9d17. The existing C table scene stays independent.
+ui-kit/directory.js and directory.css implement a browser directory
+with search, status, stable sort, page selection and six visible rows.
+The source index persists across view changes. Host keys and member
+text are absent from agent metadata. User selection emits a fresh array
+of keys in selection order. Reset is silent. Read the portable README
+for the data contract. Follow the directory group through kit_examples,
+kit_registry, the component map and export scripts for new groups.
+The inventory now has 76 gallery examples, 11 groups and 12 views.
+
+Four independent work streams covered packaging, direct browser tests,
+TLC and interaction review. Review reproduced an empty first page,
+a delayed reset erasing newer input and destruction inside a blur callback.
+Initialize the visible count from the snapshot, reconcile pending resets
+and guard row removal against nested redraw. Keep the reset, remount,
+hidden control and blur tests. Visual reference open-design-rs 2a53901
+targets guide. Checked the actual docs component at 320, 390 and 1440 px.
+Narrow views keep all columns, omit initials and wrap email at the domain.
+No external assets or new runtime dependencies.
+
+Next #78. Reproduce with python3 scripts/bench_directory.py against
+the verified export. The 100k sorted scan took 43–54 ms median and the
+sort added about 3.6 MB. Keep mount, sort and first search in the paired
+comparison. Do not trade an apparent scan improvement for a larger stall.
+#10 still tracks separate repository distribution.

@@ -83,6 +83,22 @@ def check(browser, url, width, variant):
         if "#" in entry["route"]:
             assert page.locator("#"+entry["route"].split("#")[1]).count() == 1, entry
     assert examples.evaluate_all("""els => els.every(el=>JSON.parse((el.matches("[data-gpui-component]")?el:el.querySelector("[data-gpui-component]")).dataset.gpuiState))""")
+    directory = page.locator("#example-directory")
+    row = directory.locator('[data-gpui-part="select-row"]:enabled').first
+    identity = row.get_attribute("data-gpui-id")
+    assert identity and json.loads(row.get_attribute("data-gpui-actions"))
+    row.press("Space")
+    expect(row).to_be_checked()
+    assert json.loads(row.get_attribute("data-gpui-state"))["checked"]
+    expect(directory.locator('[data-gpui-part="select-page"]')).to_be_checked(indeterminate=True)
+    directory.locator('[data-gpui-part="next"]').press("Enter")
+    assert row.get_attribute("data-gpui-id") != identity
+    directory.locator('[data-gpui-part="previous"]').press("Enter")
+    expect(row).to_have_attribute("data-gpui-id", identity)
+    expect(row).to_be_checked()
+    directory.locator('[data-gpui-part="reset"]').click()
+    expect(row).not_to_be_checked()
+    assert not json.loads(row.get_attribute("data-gpui-state"))["checked"]
     combo = page.locator("#example-combobox")
     query = combo.get_by_role("combobox")
     query.fill("Portugal")

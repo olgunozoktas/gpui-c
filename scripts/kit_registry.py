@@ -17,6 +17,7 @@ COMPONENTS = {
     "inbox": component("inbox", "mountInbox", "inspect", conditional={"reload": "source"}),
     "tasks": component("tasks", "mountTasks", "inspect"),
     "projects": component("projects", "mountProjects", "inspect", required=("onOpen",)),
+    "directory": component("directory", "mountDirectory", "inspect", "reset"),
     "invitations": component("invitations", "mountInvitations", "inspect", "errors", views={
         "invitations": {"email": ["required", "malformed", "duplicate"]},
     }),

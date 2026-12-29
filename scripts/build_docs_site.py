@@ -9,6 +9,7 @@ import argparse
 from native_reference import native_results
 from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
+from directory_report import directory_report
 import html
 import json
 import os
@@ -102,7 +103,7 @@ def page_shell(
 
     variant_button = ('<button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>'
                       if 'id="gpui-demo-canvas"' in body_html or active_route == "ui-kit/" else "")
-    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./combobox.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./inbox.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./combobox.css"><link rel="stylesheet" href="./directory.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./inbox.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -1195,7 +1196,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <a href="#kit-playground">C / WASM playground</a><a href="./README.md">Integration guide</a><a href="../ui/src/registry.json">Agent registry</a>
 <a href="#example-app-shell">App shell</a><a href="#example-projects">Projects</a><a href="#example-tasks">My tasks</a><a href="#example-inbox">Inbox</a><a href="#example-invitations">Invitations</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
 <a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
-<a href="#example-date-range-picker">Date range</a><a href="#example-combobox">Combobox</a>
+<a href="#example-date-range-picker">Date range</a><a href="#example-combobox">Combobox</a><a href="#example-directory">Directory</a>
 <a href="#example-tag-input">Tag input</a><a href="#example-multi-select">Multi-select</a>
 <a href="#example-range-slider">Range slider</a><a href="#example-rating">Rating</a>
 <a href="#example-segmented-control">Segmented control</a><a href="#example-stepper">Stepper</a>
@@ -1227,6 +1228,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 data-gpui-part="documentation" data-gpui-action="navigate" data-gpui-actions='["navigate"]'
 data-gpui-state='{{"disabled":false}}'>Copy the component</a></p>
 <div id="location-picker"></div>
+<div id="directory"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="choices"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="scales"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="steps"></div>
@@ -1805,7 +1807,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json","accordion-merged.json","accordion-repeat.json","combobox.json","combobox-mount.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json","accordion-merged.json","accordion-repeat.json","combobox.json","combobox-mount.json","directory.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1881,6 +1883,8 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/directory.json"), encoding="utf-8") as src:
+        kit_metrics += directory_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/combobox-mount.json"), encoding="utf-8") as src:
         kit_metrics += mount_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/combobox.json"), encoding="utf-8") as src:
@@ -2962,7 +2966,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 """
     perf_body += ('<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary>'
-                  '<p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox-mount">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p>' + kit_metrics + '</details>')
+                  '<p><a href="../ui/">Explore UI Kit components</a> · <a href="#directory">Directory</a> · <a href="#combobox-mount">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p>' + kit_metrics + '</details>')
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
         page_shell("Performance Lab", "Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),

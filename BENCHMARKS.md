@@ -2249,3 +2249,48 @@ and do not sum to the production timings. Direct iteration with row
 objects still took about 7.26 MB. Growing separate arrays took about
 5.89 MB. Reserving space in those arrays up front reduced that further.
 The paired experiment above measures only the two shipped versions.
+
+## Portable team directory (#77)
+
+Build the site, then run `python3 scripts/bench_directory.py` without
+concurrent builds. The script reads the directory package under
+`_site/ui/src`. It checks focus, row bounds, selection, duplicate-name
+order, an exact last-address query, empty results and teardown.
+[Raw sessions](reports/benchmarks/directory.json) and
+[performance chart](https://olgunozoktas.github.io/gpui-c/performance/#directory).
+
+Each data set contains equal-name pairs in a deterministic permutation.
+The first of every seven rows is unavailable. The test mounts the table,
+selects five eligible rows, advances one page, sorts the full name column
+ascending, then searches for the last address and for a term with no match.
+The selected set survives both filters. Only six body rows are mounted.
+Stable tie breaking uses the original index. The first sort allocates
+normalized sort keys and an index array. Both searches scan in sorted
+order. Pagination and visible selection reuse the current result set.
+Returning a selected-key snapshot to a callback additionally costs time
+proportional to the number selected. No callback is installed for timing.
+
+Three separate Chromium launches, shuffled condition order with seed 7701,
+two warmups then eight samples per condition per launch. Each timing
+includes synchronous command dispatch. Layout samples end after reading
+the section height. They do not measure display or network time. No
+comparison to a native table or a physical mobile device is implied.
+Median and nearest-rank p95 pool 24 samples. Tail estimates are noisy.
+CDP heap observations after forced GC include backing storage and exclude
+the pre-existing input. A separate mount measures before and after sorting,
+then after destruction with the handle still retained.
+
+Chromium 156.0.8078.79, Linux. Values below are median / p95 ms through
+layout at 100,000 records. The linked report includes 100 and 10,000 rows.
+
+| CSS px | Mount | Sort | Search | Miss | Page | Bulk |
+| --- | --- | --- | --- | --- | --- | --- |
+| 390 | 45.02 / 95.06 | 64.27 / 245.61 | 43.17 / 63.88 | 39.04 / 59.52 | 1.74 / 3.23 | 0.78 / 1.18 |
+| 1440 | 65.61 / 136.48 | 74.37 / 96.48 | 53.74 / 106.22 | 50.15 / 160.59 | 3.43 / 4.61 | 0.94 / 1.37 |
+
+Median extra heap at 100k measured 10,066,111 bytes mounted, 13,666,634
+sorted and 5,096 after destruction at both widths. The JS and CSS specific
+to the directory total 6,422 bytes when separately gzipped at level 9.
+The full example ZIP is 14,217 bytes. The first sort and subsequent scans
+can block interaction. Follow #78 to investigate the cost of nonsequential
+access before choosing a different indexing strategy.

@@ -18,6 +18,7 @@ from verify_kit import PUBLIC, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIEWS = {
+    "directory": '[data-gpui-scope="directory"]',
     "inbox": ".gk-inbox",
     "tasks": ".gk-tasks",
     "projects": ".gk-projects",
@@ -161,6 +162,20 @@ def check_detail(page, slug):
             assert field.evaluate("(el, label) => el.value === label", city)
             expect(field).to_have_attribute("aria-expanded", "false")
             page.locator("#theme").click()
+    if slug == "directory":
+        sort = component.locator('[data-gpui-part="sort-role"]')
+        rows = component.locator('[data-gpui-part="select-row"]')
+        for order in ("ascending", "descending"):
+            sort.press("Enter")
+            expect(sort).to_be_focused()
+            header = component.locator('th:has([data-gpui-part="sort-role"])')
+            expect(header).to_have_attribute("aria-sort", order)
+            expect(rows).to_have_count(6)
+            check_width(page)
+            page.locator("#theme").click()
+        component.locator('[data-gpui-part="next"]').press("Enter")
+        component.locator('[data-gpui-part="next"]').press("Enter")
+        expect(rows).to_have_count(3)
     if slug == "inbox":
         def action(name):
             return component.locator(f'[data-gpui-action="{name}"]')

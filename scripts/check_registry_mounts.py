@@ -7,6 +7,7 @@ MOUNTS = {
     "app-shell": ("app-shell.js", "mountAppShell"),
     "combobox": ("combobox.js", "mountCombobox"),
     "date-range-picker": ("period.js", "mountDateRangePicker"),
+    "directory": ("directory.js", "mountDirectory"),
     "inbox": ("inbox.js", "mountInbox"),
     "invitations": ("invitations.js", "mountInvitations"),
     "projects": ("projects.js", "mountProjects"),

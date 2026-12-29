@@ -15,6 +15,7 @@ GROUPS = {
     "inbox": BASE + ["inbox.css", "inbox.js"],
     "tasks": BASE + ["tasks.css", "tasks.js"],
     "projects": BASE + ["projects.css", "projects.js"],
+    "directory": BASE + ["directory.css", "directory.js"],
     "invitations": BASE + ["shell.css", "shell.js", "invitations.css", "invitations.js"],
     "settings": BASE + ["shell.css", "shell.js", "settings.css", "settings.js"],
     "app-shell": BASE + ["app-shell.css", "app-shell.js"],

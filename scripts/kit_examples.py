@@ -110,6 +110,24 @@ host.append(selection);""",
         ],
         "agents": "Use scoped IDs such as studio:pin:p1. Read data-page and data-pages after navigation. Pages start at one, with zero for empty results. Keep searches private.",
     },
+    "directory": {
+        "title": "Team directory",
+        "category": "Workspace",
+        "description": "Search a team, filter by status and sort the table. Select people across pages and clear the selection in one step.",
+        "code": """import { mountDirectory } from './src/directory.js';
+
+// Omit members to explore 15 sample records across three pages.
+const directory = mountDirectory(document.querySelector('#preview'));""",
+        "api": [
+            ("members", "Pass an array of records with a unique key, name, email, role and status. Use active, invited or away. Names can repeat. Set disabled to prevent selection."),
+            ("directory.selected", "Read selected keys in selection order, including members hidden by a filter or on another page."),
+            ("onChange(keys)", "Receive the selected keys when the user changes the selection."),
+            ("directory.inspect(id, options)", "Look up a live control by its full ID. Set bounds or colors to true for geometry or style details."),
+            ("directory.reset()", "Clear selection, search, filter and sorting and return to the first page without calling onChange."),
+            ("directory.destroy()", "Remove the table and release its listeners."),
+        ],
+        "agents": "Read data-gpui-id on each control. Activate a column button and check aria-sort on its header. Rediscover rows after sorting, filtering or paging. The page checkbox affects only enabled rows on the current page and shows a mixed state for partial selection. Clear removes selections across all pages. Keep member details and search text out of logs.",
+    },
     "invitations": {
         "title": "Team invitations",
         "category": "Forms",

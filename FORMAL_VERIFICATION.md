@@ -557,3 +557,19 @@ because its write cursor cannot pass its read cursor. Other changes
 rescan the snapshot. Empty search uses identity indexing. Browser tests
 exercise shorter and longer iterators, late invalid entries, source
 mutations, disabled rows, search across label and detail, reset and remount.
+
+## Team directory (#77)
+
+[TeamDirectory.tla](specs/tla/TeamDirectory.tla) models a single mount
+with four source positions, a disabled member, two rows per page,
+all filter subsets and three orders including a tied pair. TLC generated
+49,648 states and exhausted 2,012 distinct states at depth 9. The checks
+cover order, page movement, preserving selection across view changes,
+bulk and individual selection, clear, reset and terminal destruction.
+An independent mutation that cleared a mixed page instead of selecting
+the remaining eligible rows produced a counterexample at depth 4.
+The model does not cover the string comparator, search implementation,
+DOM events, focus, form defaults, callbacks, remount or memory. Use
+scripts/test_directory.py for browser behavior. AnTT Polyglot f7ad188
+verified the annotated C kernels under 12 GPUI-C and 26 GSAP-C assumed
+preconditions (40 and 76 obligations). The JS module is outside that scope.
