@@ -2,8 +2,8 @@
   "artifacts": {
     "gpui-c-scalar.wasm": "1f6912fef8937b86f842c9a313e3acd8ca371207d4c84b3d141e3e6f867b6b11",
     "gpui-c-simd128.wasm": "f62291138d146cceed753f10e033ebae40751b31f8397ef44045dbd7ebdc53ee",
-    "gpui-c.d.ts": "77bd5714d56d9751178e6ac040c26eee443e6ef38d1352443dc6312fa58d35b2",
-    "gpui-c.js": "9182da8d5bc8e7c3fc511856f5494e72b23408a68d76b103b22c8e4d7b998142",
+    "gpui-c.d.ts": "fd33fca4bb285f6a26656418878a795cc775afb25b976e137f9462f225d8d839",
+    "gpui-c.js": "7b8360d1cccf7e34d2dce86aff67f35946d05ee0fe8b7e9aa45f4b275d1b8147",
     "inspect-scalar.json": "46900c1ae76671331d753ada2fbdcb686685a649fe88d7b796bf5bc5a8c4b689",
     "inspect-simd128.json": "05887aff551162c8aab00f8dbc59ea4f9197640a82679fd4c942e0d68cb96532",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
@@ -12,7 +12,7 @@
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "215779e56f2b1c9b087f522010194d7eb8a1f6f1",
+    "git_revision": "5cc5c97b01e420feb1381a68c26cdb88cb55c894",
     "gsap_enabled": true,
     "sha256": "1f6912fef8937b86f842c9a313e3acd8ca371207d4c84b3d141e3e6f867b6b11",
     "simd128": false,
@@ -22,14 +22,14 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "215779e56f2b1c9b087f522010194d7eb8a1f6f1",
+    "git_revision": "5cc5c97b01e420feb1381a68c26cdb88cb55c894",
     "gsap_enabled": true,
     "sha256": "f62291138d146cceed753f10e033ebae40751b31f8397ef44045dbd7ebdc53ee",
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "215779e56f2b1c9b087f522010194d7eb8a1f6f1",
+  "source_revision": "5cc5c97b01e420feb1381a68c26cdb88cb55c894",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,
