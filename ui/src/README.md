@@ -8,14 +8,14 @@ usage and runnable downloads. Serve it locally from that repository with
 
 ## Take only the files you need
 
-Clone the standalone UI Kit branch and pin a reviewed commit. Run
+Clone the standalone UI Kit repository and pin a reviewed commit. Run
 `sha256sum -c SHA256SUMS` in that checkout. Compare against a trusted commit
 before accepting updates. A checksum alone cannot authenticate the publisher.
 Use the groups in registry.json to copy the selected files together, keeping
 the LICENSE. No package manager, build step or network loader is required.
 
 ```sh
-git clone --branch ui-kit --single-branch https://github.com/olgunozoktas/gpui-c.git gpui-c-ui
+git clone https://github.com/olgunozoktas/gpui-c-ui.git
 cd gpui-c-ui
 sha256sum -c SHA256SUMS
 ```

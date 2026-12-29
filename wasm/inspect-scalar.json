@@ -1,5 +1,5 @@
 {
-  "bytes": 269852,
+  "bytes": 270177,
   "custom_sections": [
     "name",
     "producers",
@@ -354,7 +354,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-scalar.wasm",
-  "function_count": 498,
+  "function_count": 499,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -394,7 +394,7 @@
       "shared": false
     }
   ],
-  "sha256": "356c1deab4a39313658ac2855e7524f4f6fd4cb98df9dfbae772222d09a12f07",
+  "sha256": "4745c11652fa092a07cebb994a7bdf2ee56f4eb2437503cb15ba37ee98c96f47",
   "simd128_opcodes": 0,
   "version": 1
 }

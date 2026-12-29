@@ -147,7 +147,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "356c1deab4a39313658ac2855e7524f4f6fd4cb98df9dfbae772222d09a12f07", "simd128": "3d4bce3b5d28567f2341336d311fc70c00a1df18ff77e6c8e8036b0172a4be5d"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "4745c11652fa092a07cebb994a7bdf2ee56f4eb2437503cb15ba37ee98c96f47", "simd128": "377d6a2ee5a4af669227a58a01aad2c35ea477db2af44ce46dc4e80595d21f3f"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
