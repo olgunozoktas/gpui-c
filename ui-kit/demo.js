@@ -62,6 +62,37 @@ import { mountDateRangePicker } from "./period.js";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });
+import {mountAppShell} from "./app-shell.js";
+const studio = mountAppShell(gallery.querySelector("#app-shell"), {
+  title:"Forma Studio",
+  items:[
+    {key:"overview", label:"Overview", icon:"grid"},
+    {key:"projects", label:"Projects", icon:"layers"},
+    {key:"tasks", label:"My tasks", icon:"list"}
+  ],
+  onChange:showStudio
+});
+function showStudio(key) {
+  const rows = {
+    overview:[["Active projects", "03"], ["Tasks in review", "08"], ["Completed this week", "24"]],
+    projects:[["Atlas · Web", "Review"], ["Fieldnotes · iOS", "Design"], ["Orbit · Desktop", "Research"]],
+    tasks:[["Check focus order", "Today"], ["Review icons", "Tomorrow"], ["Plan interviews", "Friday"]]
+  };
+  const list = document.createElement("dl");
+  list.className = "studio-list";
+  for (const [name, value] of rows[key]) {
+    const row = document.createElement("div");
+    const label = document.createElement("dt");
+    const detail = document.createElement("dd");
+    label.textContent = name;
+    detail.textContent = value;
+    row.append(label, detail);
+    list.append(row);
+  }
+  studio.main.replaceChildren(list);
+}
+showStudio("overview");
+
 import { mountButtons } from "./shell.js";
 import { mountAccount } from "./account.js";
 mountButtons(gallery.querySelector("#buttons"));

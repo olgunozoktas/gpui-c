@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 777e2221566c</span>
+      <span class="rev-pill" title="Source revision">rev ccd609b791b0</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -144,6 +144,13 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
+<h2 id="app-shell">Application navigation</h2>
+<p>Switching between three views in the <a href="../ui-kit/#example-app-shell">HTML app shell</a>
+took 0.353 ms per switch at the median of 20 block averages. Each block ran 50 selections,
+replaced the content text and forced layout in desktop Chromium. The slowest block averaged 1.050 ms.
+This excludes deferred observers and screen presentation.</p>
+<p>After 100 remounts the document returned to its initial element count. Detached nodes and heap usage
+were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 <h2 id="pointer">When moving the pointer needs a redraw</h2>
 <p>Three switches, 96 pointer moves. Sweeping across the rows changed hover state six times.
 Jumping to a different row on every move required all 96 paints. Both traces matched the previous
@@ -221,7 +228,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (777e2221566c) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (ccd609b791b0) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

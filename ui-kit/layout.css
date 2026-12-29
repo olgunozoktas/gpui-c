@@ -69,3 +69,17 @@
 @media (min-width: 96rem) {
   .gk-2xl-grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+/* Gallery fixture for the application shell. */
+.studio-list { margin:0; }
+.studio-list > div {
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;
+  border-top:1px solid var(--gk-line); padding-block:13px;
+}
+.studio-list dt { display:flex; gap:10px; align-items:center; }
+.studio-list dt::before {
+  content:""; width:10px; height:10px; flex:none; border-radius:3px;
+  background:var(--gk-accent); transform:rotate(12deg);
+}
+.studio-list > div:nth-child(2) dt::before { background:var(--gk-accent-warning); }
+.studio-list > div:nth-child(3) dt::before { background:var(--gk-accent-success); }
+.studio-list dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }

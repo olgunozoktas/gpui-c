@@ -891,6 +891,16 @@
     "search": "date range picker date-range-picker period ui kit"
   },
   {
+    "id": "kit-app-shell",
+    "name": "App shell",
+    "category": "UI Kit",
+    "symbols": [
+      "app-shell"
+    ],
+    "route": "ui-kit/#example-app-shell",
+    "search": "app shell app-shell app-shell ui kit"
+  },
+  {
     "id": "kit-split-layout",
     "name": "Split layout",
     "category": "UI Kit",

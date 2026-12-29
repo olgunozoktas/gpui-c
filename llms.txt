@@ -91,6 +91,7 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - segmented-control: ui-kit/#example-segmented-control
 - stepper: ui-kit/#example-stepper
 - date-range-picker: ui-kit/#example-date-range-picker
+- app-shell: ui-kit/#example-app-shell
 - split-layout: ui-kit/#example-split-layout
 - button-group: ui-kit/#example-button-group
 - login: ui-kit/#example-login
