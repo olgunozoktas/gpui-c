@@ -11,6 +11,7 @@
 #if GPUI_HAS_X11
 typedef struct x11_window_impl {
     Display *display;
+    XImage *image; /* Reuse the conversion buffer between equal-sized presents. */
     Window window;
     GC gc;
     uint32_t width;
@@ -77,6 +78,7 @@ static void x11_destroy(gpui_platform_window_t *win) {
         return;
     }
     x11_window_impl_t *w = (x11_window_impl_t *)win;
+    if (w->image != nullptr) { XDestroyImage(w->image); }
     if (w->display != nullptr) {
         XDestroyWindow(w->display, w->window);
         XCloseDisplay(w->display);
@@ -142,25 +144,33 @@ static gpui_status_t x11_present(gpui_platform_window_t *win, const uint32_t *pi
         gpui_ckd_mul_size(&bytes, n, sizeof(uint32_t))) {
         return GPUI_ERR_OVERFLOW;
     }
-    uint32_t *bgra = (uint32_t *)malloc(bytes);
-    if (bgra == nullptr) {
-        return GPUI_ERR_OUT_OF_MEMORY;
+    if (width > INT32_MAX / 4U || height > INT32_MAX) { return GPUI_ERR_OVERFLOW; }
+    if (w->image == nullptr || (uint32_t)w->image->width != width ||
+        (uint32_t)w->image->height != height) {
+        XImage *img = XCreateImage(
+            w->display, DefaultVisual(w->display, screen),
+            (unsigned int)DefaultDepth(w->display, screen),
+            ZPixmap, 0, nullptr, width, height, 32, 0);
+        if (img == nullptr) { return GPUI_ERR_IO; }
+        if (img->bits_per_pixel != 32 || img->bytes_per_line != (int)(width * 4U)) {
+            XDestroyImage(img);
+            return GPUI_ERR_BACKEND_UNAVAILABLE;
+        }
+        img->data = (char *)malloc(bytes);
+        if (img->data == nullptr) {
+            XDestroyImage(img);
+            return GPUI_ERR_OUT_OF_MEMORY;
+        }
+        if (w->image != nullptr) { XDestroyImage(w->image); }
+        w->image = img;
     }
+    uint32_t *bgra = (uint32_t *)(void *)w->image->data;
     for (size_t i = 0U; i < n; ++i) {
         uint32_t p = pixels[i];
         bgra[i] = ((p & 0x000000FFU) << 16U) | (p & 0x0000FF00U) | ((p & 0x00FF0000U) >> 16U) | (p & 0xFF000000U);
     }
-    XImage *img = XCreateImage(
-        w->display, DefaultVisual(w->display, screen),
-        (unsigned int)DefaultDepth(w->display, screen),
-        ZPixmap, 0, (char *)bgra, width, height, 32, 0);
-    if (img == nullptr) {
-        free(bgra);
-        return GPUI_ERR_IO;
-    }
-    XPutImage(w->display, w->window, w->gc, img, 0, 0, 0, 0, width, height);
+    XPutImage(w->display, w->window, w->gc, w->image, 0, 0, 0, 0, width, height);
     XFlush(w->display);
-    XDestroyImage(img); /* Frees bgra */
     return GPUI_OK;
 }
 

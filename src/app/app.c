@@ -132,7 +132,9 @@ gpui_window_t *gpui_window_create(gpui_app_t *app, const gpui_window_desc_t *des
             w->platform = gpui_platform_wayland_available() ? gpui_platform_wayland() : gpui_platform_headless();
             break;
         case GPUI_PLATFORM_LINUX_X11:
-            w->platform = gpui_platform_x11_available() ? gpui_platform_x11() : gpui_platform_headless();
+            /* create_window already detects an unavailable display and falls
+               back below. Avoid connecting twice for an explicit X11 request. */
+            w->platform = gpui_platform_x11();
             break;
         case GPUI_PLATFORM_WIN32:
             w->platform = gpui_platform_win32_available() ? gpui_platform_win32() : gpui_platform_headless();

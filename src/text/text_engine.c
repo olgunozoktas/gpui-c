@@ -27,6 +27,7 @@
 #endif
 
 #define SHAPE_CACHE_BUCKETS 512U
+#define LOW_GLYPH_COUNT    256U
 #define GLYPH_CACHE_CAP     2048U
 
 typedef struct shape_cache_slot {
@@ -46,11 +47,18 @@ struct gpui_text_engine {
     uint32_t shelf_y;
     uint32_t shelf_h;
 
-    gpui_hashmap_t *glyph_map; /* key: (size_q << 32) | glyph_id -> index into glyph_entries */
+    gpui_hashmap_t *glyph_map; /* key: (size_key << 32) | glyph_id -> index into glyph_entries */
     gpui_glyph_metrics_t *glyph_entries;
     uint32_t glyph_count;
 
+    /* Low glyph IDs are common in Latin fonts. A zero size means empty. */
+    struct {
+        uint32_t size_key;
+        uint16_t index;
+    } low_glyphs[LOW_GLYPH_COUNT];
+
     shape_cache_slot_t *shape_cache;
+    shape_cache_slot_t *last_shape;
     gpui_arena_t shape_arena;
 
 #if GPUI_HAS_FREETYPE
@@ -67,10 +75,13 @@ struct gpui_text_engine {
     gpui_allocator_t backing;
 };
 
-static uint32_t quantize_size(float px) {
-    if (!GPUI_ISFINITE(px) || px < 4.0f) { px = 4.0f; }
-    if (px > 256.0f) { px = 256.0f; }
-    return (uint32_t)lroundf(px * 4.0f);
+static uint32_t font_size_key(float px) {
+    /* Sizes on opposite sides of a FreeType rounding boundary must
+       never share a cached bitmap. Input is finite and strictly positive. */
+    uint32_t bits;
+    static_assert(sizeof(bits) == sizeof(px));
+    memcpy(&bits, &px, sizeof(bits));
+    return bits;
 }
 
 static bool atlas_alloc_rect(gpui_text_engine_t *te, uint16_t w, uint16_t h, uint16_t *ox, uint16_t *oy) {
@@ -93,12 +104,21 @@ static bool atlas_alloc_rect(gpui_text_engine_t *te, uint16_t w, uint16_t h, uin
     return true;
 }
 
-static gpui_glyph_metrics_t rasterize_or_fetch_glyph(gpui_text_engine_t *te, uint32_t glyph_id, float font_size_px) {
-    uint32_t sq = quantize_size(font_size_px);
+static inline void remember_low_glyph(gpui_text_engine_t *te, uint32_t glyph_id,
+                                      uint32_t sq, uint16_t index) {
+    if (glyph_id < LOW_GLYPH_COUNT) {
+        te->low_glyphs[glyph_id].size_key = sq;
+        te->low_glyphs[glyph_id].index = index;
+    }
+}
+
+static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t glyph_id,
+                                               float font_size_px, uint32_t sq) {
     uint64_t key = ((uint64_t)sq << 32U) | (uint64_t)glyph_id;
     uint64_t found_idx = 0U;
     if (gpui_hashmap_get(te->glyph_map, key, &found_idx) && found_idx < te->glyph_count) {
         te->stats.glyph_cache_hits += 1U;
+        remember_low_glyph(te, glyph_id, sq, (uint16_t)found_idx);
         return te->glyph_entries[found_idx];
     }
 
@@ -109,7 +129,7 @@ static gpui_glyph_metrics_t rasterize_or_fetch_glyph(gpui_text_engine_t *te, uin
 
 #if GPUI_HAS_FREETYPE
     if (te->ft_loaded && te->ft_face != nullptr) {
-        if (fabsf(te->current_font_size - font_size_px) > 0.05f) {
+        if (te->current_font_size != font_size_px) {
             (void)FT_Set_Pixel_Sizes(te->ft_face, 0U, (FT_UInt)lroundf(font_size_px));
             te->current_font_size = font_size_px;
 #if GPUI_HAS_HARFBUZZ
@@ -283,10 +303,20 @@ static gpui_glyph_metrics_t rasterize_or_fetch_glyph(gpui_text_engine_t *te, uin
     if (te->glyph_count < GLYPH_CACHE_CAP) {
         uint32_t idx = te->glyph_count++;
         te->glyph_entries[idx] = m;
+        remember_low_glyph(te, glyph_id, sq, (uint16_t)idx);
         (void)gpui_hashmap_put(te->glyph_map, key, (uint64_t)idx);
         te->stats.atlas_glyph_count = te->glyph_count;
     }
     return m;
+}
+
+static inline gpui_glyph_metrics_t rasterize_or_fetch_glyph(gpui_text_engine_t *te, uint32_t glyph_id,
+                                                            float font_size_px, uint32_t sq) {
+    if (glyph_id < LOW_GLYPH_COUNT && te->low_glyphs[glyph_id].size_key == sq) {
+        te->stats.glyph_cache_hits += 1U;
+        return te->glyph_entries[te->low_glyphs[glyph_id].index];
+    }
+    return lookup_or_rasterize(te, glyph_id, font_size_px, sq);
 }
 
 gpui_text_engine_t *gpui_text_engine_create(
@@ -421,6 +451,7 @@ static bool discover_system_font(char *out_path, size_t cap) {
 static void text_clear_caches(gpui_text_engine_t *te) {
     gpui_hashmap_clear(te->glyph_map);
     te->glyph_count = 0U;
+    memset(te->low_glyphs, 0, sizeof(te->low_glyphs));
     te->shelf_x = 1U;
     te->shelf_y = 1U;
     te->shelf_h = 0U;
@@ -519,28 +550,49 @@ gpui_status_t gpui_text_shape(
         len > (size_t)INT_MAX) {
         return GPUI_ERR_INVALID_ARG;
     }
-    if (!gpui_simd_get()->validate_utf8((const uint8_t *)utf8, len)) {
-        return GPUI_ERR_INVALID_UTF8;
-    }
-
-    uint32_t sq = quantize_size(font_size_px);
-    uint64_t h = gpui_hash_bytes(utf8 != nullptr ? utf8 : "", len) ^ gpui_hash_u64((uint64_t)sq);
-    size_t slot_idx = (size_t)(h & (SHAPE_CACHE_BUCKETS - 1U));
-    shape_cache_slot_t *slot = &te->shape_cache[slot_idx];
-    if (slot->occupied && slot->key_hash == h && slot->text_len == (uint32_t)len &&
-        fabsf(slot->font_size_px - font_size_px) < 0.05f &&
-        (len == 0U || (slot->key_text != nullptr && memcmp(slot->key_text, utf8, len) == 0))) {
+    /* Only validated inputs populate the cache. Compare the owned copy,
+       since the caller may have edited a buffer in place. */
+    shape_cache_slot_t *last = te->last_shape;
+    if (last != nullptr && last->occupied && last->text_len == len &&
+        last->font_size_px == font_size_px &&
+        (len == 0U || (last->key_text != nullptr && memcmp(last->key_text, utf8, len) == 0))) {
         te->stats.shape_cache_hits += 1U;
-        *out_run = &slot->run;
+        *out_run = &last->run;
         return GPUI_OK;
     }
 
+    uint32_t sq = font_size_key(font_size_px);
+    uint64_t h = gpui_hash_bytes(utf8 != nullptr ? utf8 : "", len) ^ gpui_hash_u64((uint64_t)sq);
+    size_t slot_idx = (size_t)(h & (SHAPE_CACHE_BUCKETS - 1U));
+    shape_cache_slot_t *slot = &te->shape_cache[slot_idx];
+    /* Inspect a bounded neighborhood so colliding lines on a scrolling
+       page can coexist. A full neighborhood evicts its home slot. */
+    for (size_t i = 0; i < 4; ++i) {
+        shape_cache_slot_t *entry = &te->shape_cache[(slot_idx + i) & (SHAPE_CACHE_BUCKETS - 1U)];
+        if (!entry->occupied) {
+            slot = entry;
+            break;
+        }
+        if (entry->key_hash == h && entry->text_len == (uint32_t)len &&
+            entry->font_size_px == font_size_px &&
+            (len == 0U || (entry->key_text != nullptr && memcmp(entry->key_text, utf8, len) == 0))) {
+            te->stats.shape_cache_hits += 1U;
+            te->last_shape = entry;
+            *out_run = &entry->run;
+            return GPUI_OK;
+        }
+    }
+
+    if (!gpui_simd_get()->validate_utf8((const uint8_t *)utf8, len)) {
+        return GPUI_ERR_INVALID_UTF8;
+    }
     te->stats.shape_cache_misses += 1U;
     bool is_rtl = detect_rtl_bidi(utf8, len);
 
     if (te->shape_arena.offset > (te->shape_arena.reserved * 3U) / 4U) {
         gpui_arena_reset(&te->shape_arena);
         memset(te->shape_cache, 0, SHAPE_CACHE_BUCKETS * sizeof(shape_cache_slot_t));
+        slot = &te->shape_cache[slot_idx];
     }
 
     gpui_shaped_run_t run = {0};
@@ -551,7 +603,7 @@ gpui_status_t gpui_text_shape(
 
 #if GPUI_HAS_HARFBUZZ && GPUI_HAS_FREETYPE
     if (te->ft_loaded && te->hb_font != nullptr && te->hb_buf != nullptr) {
-        if (fabsf(te->current_font_size - font_size_px) > 0.05f) {
+        if (te->current_font_size != font_size_px) {
             (void)FT_Set_Pixel_Sizes(te->ft_face, 0U, (FT_UInt)lroundf(font_size_px));
             te->current_font_size = font_size_px;
             hb_ft_font_changed(te->hb_font);
@@ -585,7 +637,7 @@ gpui_status_t gpui_text_shape(
                 g->x_offset = (float)pos[i].x_offset / 64.0f;
                 g->y_offset = (float)pos[i].y_offset / 64.0f;
                 g->x_advance = (float)pos[i].x_advance / 64.0f;
-                g->atlas_entry = rasterize_or_fetch_glyph(te, g->glyph_id, font_size_px);
+                g->atlas_entry = rasterize_or_fetch_glyph(te, g->glyph_id, font_size_px, sq);
                 total_w += g->x_advance;
             }
             run.total_width = total_w;
@@ -615,7 +667,7 @@ gpui_status_t gpui_text_shape(
                 g->cluster = (uint32_t)i;
                 g->x_offset = 0.0f;
                 g->y_offset = 0.0f;
-                g->atlas_entry = rasterize_or_fetch_glyph(te, g->glyph_id, font_size_px);
+                g->atlas_entry = rasterize_or_fetch_glyph(te, g->glyph_id, font_size_px, sq);
                 g->x_advance = g->atlas_entry.advance_x;
                 total_w += g->x_advance;
             }
@@ -631,6 +683,7 @@ gpui_status_t gpui_text_shape(
     slot->font_size_px = font_size_px;
     slot->text_len = (uint32_t)len;
     slot->run = run;
+    te->last_shape = slot;
     *out_run = &slot->run;
     return GPUI_OK;
 }
