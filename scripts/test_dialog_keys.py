@@ -155,6 +155,51 @@ def check(browser, url, width, scalar):
         page.keyboard.press("Escape")
         verify(0, "1030")
 
+    # Native showModal and close can synchronously transfer focus, as can
+    # the explicit restoration of the newly rendered opener.
+    for target in ("1032", "before", "1030"):
+        for change in ("scene", "destroy"):
+            page.evaluate("""([target, change]) => {
+                const api = apps[0];
+                const step = () => api.stepNow(performance.now());
+                before.focus();
+                if (target !== "1032") {
+                    if (!api.activate("1030")) throw Error("Cannot open dialog");
+                    step();
+                }
+                let replaced = false;
+                function replace(ev) {
+                    if ((ev.target.dataset.gpuiId || ev.target.id) !== target) return;
+                    document.removeEventListener("focus", replace, true);
+                    replaced = true;
+                    if (change === "destroy") api.destroy();
+                    else {
+                        api.selectScene(101);
+                        step();
+                    }
+                }
+                document.addEventListener("focus", replace, true);
+                if (!api.activate(target === "1032" ? "1030" : "1032"))
+                    throw Error("Cannot trigger focus transfer");
+                step();
+                if (!replaced || document.querySelector("dialog") || !apps[1].focus("1030"))
+                    throw Error("Modal ownership after " + change + " during focus on " + target);
+                if (change === "destroy") {
+                    if (mirror.childElementCount || first.tabIndex !== 0)
+                        throw Error("Stale controls after teardown");
+                    apps[0] = mountFirst();
+                } else {
+                    const ids = Array.from(mirror.children, el => el.dataset.gpuiId);
+                    if (first.dataset.gpuiComponent !== "checkbox" ||
+                        ids.join() !== "1002,1003,1004" || ids.some(id => !api.inspect(id)))
+                        throw Error("Replacement scene overwritten");
+                    api.selectScene(108);
+                    step();
+                }
+                before.focus();
+            }""", [target, change])
+            verify()
+
     page.evaluate("apps.forEach(api => api.destroy())")
     assert page.evaluate("""first.tabIndex === 0 && !second.hasAttribute("tabindex") &&
         !mirror.childElementCount && !other.childElementCount && !document.querySelector(":modal")""")

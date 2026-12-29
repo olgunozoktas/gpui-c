@@ -1360,3 +1360,30 @@ Next profile dialog latency in #67 and attribute the extra paints and
 narrow burst costs in #68. Test host callbacks that replace a dialog
 during focus or showModal before broadening dialog embedding support.
 Standalone kit distribution remains tracked in #10.
+
+## #67 · Shadow spans and dialog focus callbacks
+
+Four agents covered the independent pixel reference, focus regressions,
+formal checks and layout inspection. Design reference open-design-rs
+b54e108. The native dialog can synchronously move focus while opening,
+closing or restoring the opener. A host callback that destroyed the app
+caused a null write. Replacing the scene during close could overwrite the
+new checkbox snapshot. Validate dialog identity and epoch before resuming
+and skip outgoing frame callbacks after teardown. Exercise all six cases
+in scripts/test_dialog_keys.py. Measure the open overlay before writing
+input properties. The closed opener uses the unscaled canvas coordinates
+shared with tabs. Revisit this if the docs start scaling the canvas.
+
+Shadow coverage depends only on the row when both endpoint pixel centres
+lie within the horizontal inset. The positive outside distance is constant
+there and negative distances saturate. Use the existing SIMD blend,
+retaining scalar corners and opaque cover skips. The independent fractional
+fixture checks 40,777 pixels and catches a one-pixel truncation. For the
+paired browser test, blur both restored openers before the next sample
+so one instance cannot accidentally change the focus ring of its peer.
+
+See BENCHMARKS.md for the visible comparison. Time the verified files
+with page-local measurement wrappers. Editing injected module source
+invalidates the integrity digest. Keep release verification intact.
+The SIMD128 burst tail remains open in #69. Continue with #68 for
+accordion drain attribution. Standalone kit permissions remain in #10.

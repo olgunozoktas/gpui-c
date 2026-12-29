@@ -1784,3 +1784,46 @@ the 4.4% higher narrow burst median remain in #68. Mouse p95 increased
 at 1360 and narrow synthetic p95 also rose. Headless browser timing on
 a shared host cannot establish device latency or statistical significance.
 The JS package grew by 132 bytes and the WASM binaries were unchanged.
+
+## Dialog stage costs (#67)
+
+Use the Pages tree 5dcf1c6 (release 2a469c9) in base/ and the verified
+candidate in candidate/. Run `python3 scripts/bench_dialog_stages.py DIRECTORY`
+without competing test jobs. Linux x86_64 6.18.64, Chromium 156.0.8078.79,
+900 px viewport height and closed inspector. Each width and variant ran in
+A, B, B, A order. Per pass, warm up eight pairs and sample 24 more, then
+time 32 bursts of four pairs. The table pools both passes per build.
+[Samples, host and per-pass p95](reports/benchmarks/dialog-stages.json).
+
+Median / p95 in milliseconds. Open and Cancel include agent activation,
+synchronous paint and a final layout read. Four pairs sum activation and
+paint only. C drawing is part of Open. Timers on browser functions and
+positioning add overhead. The first overlay DOM read through the final
+style assignment includes geometry reads. The showModal call is inside
+accessibility synchronization. Do not sum nested timings.
+
+|Width|WASM|Build|C draw on open|Open|Cancel|Four pairs|
+|---:|---|---|---:|---:|---:|---:|
+|1360|simd128|base|1.1500 / 2.400|5.3775 / 10.435|3.6450 / 6.965|31.4325 / 51.285|
+|1360|simd128|candidate|0.6475 / 1.395|4.6475 / 6.445|3.8975 / 6.910|29.0825 / 80.240|
+|1360|scalar|base|1.3900 / 2.300|5.7475 / 9.550|4.3975 / 8.065|31.3975 / 53.965|
+|1360|scalar|candidate|0.9000 / 1.685|4.9350 / 7.390|4.0550 / 10.645|25.3500 / 34.825|
+|390|simd128|base|0.8825 / 2.345|4.7850 / 7.570|3.5025 / 7.445|23.5725 / 28.800|
+|390|simd128|candidate|0.5000 / 1.645|5.1025 / 8.925|3.7625 / 9.035|25.9675 / 50.825|
+|390|scalar|base|0.9000 / 1.360|4.7875 / 7.810|3.5100 / 5.720|28.2825 / 47.795|
+|390|scalar|candidate|0.6250 / 1.845|4.4900 / 8.635|3.7925 / 9.305|23.9750 / 37.765|
+
+Median C draw and overlay times dropped in all configurations. Both
+scalar burst tails fell, while both SIMD128 tails rose. The narrow
+SIMD128 open median and three Cancel medians also rose. Per-pass burst
+p95 varied substantially. The earlier 119.355 ms observation in #65
+used different instrumentation and sample counts. Treat this as a shared
+host comparison. No claim of hardware latency or attribution to SIMD.
+See #69 for independent isolation of renderer and browser costs.
+
+Each pass painted 320 transitions once each with zero later paints and
+zero repaints on 96 idle probes. The sampled C frame hashes agreed.
+Running `python3 scripts/test_shadow_parity.py DIRECTORY` additionally
+matched 168 complete framebuffers across the 20 browser components,
+two themes, two widths, both variants and both dialog states.
+Scalar and SIMD128 grew by 680 bytes each. The JS host grew by 385 bytes.

@@ -649,7 +649,6 @@ async function mountInteractiveDemo() {
     measureHash: !inspector || inspector.open,
     a11yRoot: a11yNodesEl,
     onFrame(t) {
-      syncProps?.();
       // Match the actual C hitboxes, including fractional bounds on resize.
       const tabs = initialScene === 106 ? a11yNodesEl?.firstElementChild : null;
       if (t.rendered && tabs?.getAttribute("role") === "tablist" && tabs._canvasWidth !== canvas.width) {
@@ -682,20 +681,25 @@ async function mountInteractiveDemo() {
         first._expanded = expanded;
       }
       if (t.rendered && initialScene === 108 && a11yNodesEl) {
-        const rect = canvas.getBoundingClientRect();
-        const sx = rect.width / canvas.width, sy = rect.height / canvas.height;
+        const first = a11yNodesEl.firstElementChild;
+        const modal = first?.tagName === "DIALOG";
+        // The opener shares the canvas coordinate system. Only a top-layer
+        // dialog needs fresh document offsets. Read them before input writes.
+        const rect = modal ? canvas.getBoundingClientRect() : null;
+        const sx = rect ? rect.width / canvas.width : 1;
+        const sy = rect ? rect.height / canvas.height : 1;
         const bound = (i, axis) => activeRuntime.exports.gpui_web_a11y_bound(t.handle, i, axis);
-        // Top-layer absolute dialogs use the initial containing block.
+        const left = bound(0, 0)*sx, top = bound(0, 1)*sy;
+        const dx = rect ? rect.left + scrollX : 0, dy = rect ? rect.top + scrollY : 0;
         a11yNodesEl.querySelectorAll("[data-gpui-mirror]").forEach((el, i) => {
-          const modal = el.tagName === "DIALOG";
-          const x = modal ? rect.left + scrollX : i ? -bound(0, 0)*sx : 0;
-          const y = modal ? rect.top + scrollY : i ? -bound(0, 1)*sy : 0;
           Object.assign(el.style, {
-            left:x+bound(i,0)*sx+"px", top:y+bound(i,1)*sy+"px",
+            left:(i ? bound(i,0)*sx-left : dx+left)+"px",
+            top:(i ? bound(i,1)*sy-top : dy+top)+"px",
             width:bound(i,2)*sx+"px", height:bound(i,3)*sy+"px"
           });
         });
       }
+      syncProps?.();
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
       if (list && t.rendered) {
         const {firstRow, endRow, rowCount} = JSON.parse(list.dataset.gpuiState);
@@ -1778,7 +1782,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1854,9 +1858,44 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/dialog-stages.json"), encoding="utf-8") as src:
+        stages = json.load(src)["runs"]
+    kit_metrics += """<h2 id="dialog-stages">Dialog rendering and focus costs</h2>
+<p>How much of a confirmation is spent drawing, and how much is spent moving focus?
+Compare the same visible controls in Chromium. The candidate blends flat shadow spans
+together and reads page offsets only for the open modal.</p>
+<p>Median / p95 in milliseconds. Each pair combines two passes per build in A, B, B, A order.
+Each pass records 24 open and cancel pairs after eight warmups, followed by 32 bursts
+of four pairs. Single totals include activation, synchronous refresh and a final layout
+read. Burst times sum activation and refresh only. The mirror includes native modal work.
+Overlay positioning includes the canvas geometry read. These nested times overlap.</p>"""
+    for before, after in zip(stages[::2], stages[1::2], strict=True):
+        if (before["site"], after["site"]) != ("base","candidate") or any(
+                before[key] != after[key] for key in ("width","variant","hashes")):
+            raise ValueError("Mismatched dialog configurations")
+        kit_metrics += f'<h3>{after["width"]} px · {html.escape(after["variant"].upper())}</h3>'
+        kit_metrics += """<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Operation</th><th>2a469c9</th><th>Updated</th></tr></thead><tbody>"""
+        for key, label in (("open.total","Open through layout"), ("cancel.total","Cancel through layout"),
+                           ("burst","Four open and cancel pairs"), ("open.draw","Open · C frame"),
+                           ("open.present","Open · canvas presentation"), ("open.mirror","Open · accessibility mirror"),
+                           ("open.show","Open · showModal"), ("open.overlay","Open · position overlay"),
+                           ("open.rect","Open · canvas geometry"), ("open.layout","Open · final layout read"),
+                           ("cancel.draw","Cancel · C frame"), ("cancel.mirror","Cancel · mirror and focus"),
+                           ("cancel.overlay","Cancel · position opener")):
+            kit_metrics += f'<tr><th scope="row">{label}</th>'
+            for run in (before, after):
+                m = run["metrics"][key]
+                kit_metrics += f'<td>{m["median"]/1000:.3f} / {m["p95"]/1000:.3f}</td>'
+            kit_metrics += "</tr>"
+        kit_metrics += "</tbody></table></div>"
+    kit_metrics += """<p>These are synchronous browser calls on a shared host. Timing probes add
+overhead. Results exclude input hardware and display latency. Each WASM package grew by
+680 bytes. <a href="dialog-stages.json">Raw samples and trial counts</a> ·
+<a href="../components/dialog/">Try the dialog</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/dialog-keys.json"), encoding="utf-8") as src:
         dialog_runs = json.load(src)["runs"]
-    kit_metrics += """<h2 id="dialog-keys">Dialog focus and rendering</h2>
+    kit_metrics += """<h2 id="dialog-keys">Dialog focus and rendering · initial release</h2>
 <p>How long does it take to open the confirmation and focus Cancel?
 Each cell shows median and p95 in milliseconds. Dispatch and synchronous refresh
 are measured separately in headless Chromium with the inspector closed.</p>

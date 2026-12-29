@@ -448,3 +448,14 @@ The model does not cover CSS layout, timing or DOM metadata. Paired input
 updates are checked synchronously in the Chromium suite. AnTT Polyglot
 2.1.1 checked the existing verified C kernel with the minimum threshold
 of 12 obligations. Its SARIF reported no findings in that subset.
+
+## Dialog profiling and synchronous focus callbacks (#67)
+
+DialogKeys again passed Containment, Lifecycle and CorrectDispatch.
+TLC generated 8,805 states with 1,040 distinct at depth 11 and no
+remaining queue. Browser focus callbacks fall outside this model.
+The Playwright suite exercises replacement and destruction from three
+focus transfers. AnTT Polyglot 2.1.1 verified 12 contracts and 28 guards
+under 12 assumed preconditions in src/core/gpui_verified.c. Neither
+check proves the renderer. The independent rounded shadow reference
+checks every pixel on a fractional clipped and partly covered fixture.

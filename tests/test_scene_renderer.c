@@ -137,6 +137,67 @@ static void test_rounded_quad_spans_match_transposed_edges(void) {
     gpui_debug_allocator_destroy(dbg);
 }
 
+/* Measure the distance to the inset rectangle directly. Only exterior
+   distance matters because the shadow has full coverage inside the shape. */
+static uint32_t shadow_pixel(const gpui_shadow_t *s, float x, float y, uint32_t dst) {
+    float r = s->corner_radius;
+    float left = s->bounds.x + s->offset_x, top = s->bounds.y + s->offset_y;
+    float dx = x - fminf(fmaxf(x, left + r), left + s->bounds.w - r);
+    float dy = y - fminf(fmaxf(y, top + r), top + s->bounds.h - r);
+    float distance = fmaxf(0.0f, sqrtf(dx * dx + dy * dy) - r);
+    float t = fmaxf(0.0f, 1.0f - distance / s->blur_radius);
+    uint32_t coverage = (uint32_t)(t * t * 255.0f);
+    uint32_t alpha = ((s->color_rgba >> 24U) * coverage + 127U) / 255U;
+    uint32_t out = gpui_rgba8_premultiply((s->color_rgba & 0xffffffU) | (alpha << 24U));
+    for (unsigned shift = 0U; shift < 32U; shift += 8U) {
+        uint32_t channel = (dst >> shift) & 255U;
+        out += ((channel * (255U - alpha) + 127U) / 255U) << shift;
+    }
+    return out;
+}
+
+static void test_fractional_shadow_pixels(void) {
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+    gpui_renderer_t *renderer = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, 337U, 121U,
+                                                       gpui_allocator_system());
+    TEST_ASSERT(renderer != nullptr);
+    gpui_scene_t scene;
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, 337.0f, 121.0f, 16U, 16U) == GPUI_OK);
+    gpui_shadow_t shadow = {
+        .bounds = {29.25f, 19.5f, 281.75f, 70.25f},
+        .offset_x = -3.5f, .offset_y = 5.25f, .corner_radius = 13.5f, .blur_radius = 16.0f,
+        .color_rgba = gpui_rgba8(217U, 41U, 137U, 183U),
+    };
+    TEST_ASSERT(gpui_scene_push_clip(&scene, (gpui_rect_f_t){17.5f, 13.25f, 301.25f, 93.5f}) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_shadow(&scene, &shadow) == GPUI_OK);
+    gpui_scene_pop_clip(&scene);
+
+    /* Split both the top falloff and the solid interior across tile boundaries.
+       The shadow must resume at the cover's clip, before the quad ends. */
+    gpui_quad_t cover = {.bounds = {78.0f, 8.0f, 184.0f, 63.0f}, .bg_rgba = gpui_rgba8(31U, 90U, 41U, 255U)};
+    TEST_ASSERT(gpui_scene_push_clip(&scene, (gpui_rect_f_t){91.0f, 6.0f, 129.0f, 90.0f}) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &cover) == GPUI_OK);
+    gpui_scene_pop_clip(&scene);
+    gpui_scene_finish(&scene);
+    uint32_t bg = gpui_rgba8(38U, 106U, 219U, 153U);
+    TEST_ASSERT(gpui_renderer_render(renderer, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(renderer, nullptr, nullptr);
+    for (size_t y = 0U; y < 121U; ++y) {
+        for (size_t x = 0U; x < 337U; ++x) {
+            uint32_t expected = gpui_rgba8_premultiply(bg);
+            if (x >= 91U && x < 220U && y >= 8U && y < 71U) {
+                expected = cover.bg_rgba;
+            } else if (x >= 17U && x < 319U && y >= 13U && y < 107U) {
+                expected = shadow_pixel(&shadow, (float)x + 0.5f, (float)y + 0.5f, expected);
+            }
+            TEST_ASSERT_EQ_U64(fb[y * 337U + x], expected);
+        }
+    }
+    gpui_renderer_destroy(renderer);
+    gpui_arena_destroy(&arena);
+}
+
 static void test_clear_replaces_previous_pixels(void) {
     gpui_arena_t arena;
     TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
@@ -163,5 +224,6 @@ int main(void) {
     RUN_TEST(test_scene_culling_and_spatial_hit_test);
     RUN_TEST(test_dirty_rect_bit_exact_and_device_loss);
     RUN_TEST(test_rounded_quad_spans_match_transposed_edges);
+    RUN_TEST(test_fractional_shadow_pixels);
     TEST_SUMMARY();
 }

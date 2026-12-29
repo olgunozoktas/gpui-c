@@ -464,3 +464,15 @@ idle probes and drain counts. Separate native pointer focus from click
 handler timing. Verify both typed checkboxes and their agent metadata
 synchronously in scripts/test_accordion_keys.py. If the C layout starts
 moving more than the second heading, update the geometry path and tests.
+
+### Dialog stage profiling and shadow spans (#67)
+
+Run scripts/bench_dialog_stages.py with verified base/ and candidate/
+sites under one directory. Use all four width and WASM combinations
+without competing test jobs. Keep per-pass p95 and pooled raw samples.
+Treat showModal and overlay geometry reads as nested measurements.
+Preserve object identity checks after browser calls that move focus
+synchronously. Exercise scene replacement and teardown from callbacks.
+For flat shadow spans verify both endpoint pixel centres, preserve
+partial cover accounting, and rerun the independent per-pixel fixture
+in tests/test_scene_renderer.c as well as the browser hash comparison.

@@ -208,6 +208,12 @@ static void rasterize_quad_tile(
     }
 }
 
+GPUI_INLINE uint32_t shadow_color(uint32_t color, float d, float blur, float inv_blur) {
+    if (!(d < blur)) { return 0U; }
+    float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
+    return scale_rgba_alpha(color, (uint32_t)((t * t) * 255.0f));
+}
+
 static void rasterize_shadow_tile(
     gpui_renderer_t *r,
     const gpui_shadow_t *s,
@@ -216,6 +222,7 @@ static void rasterize_shadow_tile(
     int32_t ty0,
     int32_t tx1,
     int32_t ty1,
+    const gpui_simd_ops_t *simd,
     uint64_t *pixels_shaded) {
     float blur = (GPUI_ISFINITE(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
     float bx0 = s->bounds.x + s->offset_x - blur;
@@ -251,24 +258,34 @@ static void rasterize_shadow_tile(
         skip_top = clamp_f_to_i32(fmaxf(b.y + radius + bw + 1, c.y), ry0, ry1, true);
         skip_bottom = clamp_f_to_i32(fminf(b.y + b.h - radius - bw - 1, c.y + c.h), ry0, ry1, false);
     }
+    /* For qx <= 0, positive distance depends only on y. All negative
+       distances have full coverage. Check both pixel centres to keep
+       fractional bounds exact and leave the rounded corners scalar. */
+    int32_t left = clamp_f_to_i32(cx - (hx - rad), rx0, rx1, true);
+    int32_t right = clamp_f_to_i32(cx + (hx - rad), rx0, rx1, false);
+    bool flat = right > left && fabsf((float)left + 0.5f - cx) <= hx - rad &&
+                fabsf((float)(right - 1) + 0.5f - cx) <= hx - rad;
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
-        for (int32_t x = rx0; x < rx1; ++x) {
-            if (x == skip_left && skip_right > x && y >= skip_top && y < skip_bottom) {
-                *pixels_shaded -= (uint64_t)(skip_right - x);
-                x = skip_right;
-                if (x >= rx1) break;
+        bool covered = skip_right > skip_left && y >= skip_top && y < skip_bottom;
+        int32_t begin = covered ? skip_left : flat ? left : rx0;
+        int32_t end = covered ? skip_right : flat ? right : rx0;
+        if (covered) {
+            *pixels_shaded -= (uint64_t)(end - begin);
+        } else if (flat) {
+            float d = rounded_rect_sdf((float)left + 0.5f, py, cx, cy, hx, hy, rad);
+            uint32_t color = shadow_color(s->color_rgba, d, blur, inv_blur);
+            if (color) simd->blend_solid_rgba8(row + left, color, (size_t)(right - left));
+        }
+        for (int32_t x = rx0; x < rx1;) {
+            if (x == begin && end > begin) {
+                x = end;
+                continue;
             }
             float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
-            if (d < blur) {
-                float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
-                float falloff = t * t;
-                uint32_t cov = (uint32_t)(falloff * 255.0f);
-                if (cov > 0U) {
-                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(s->color_rgba, cov));
-                }
-            }
+            row[x] = blend_pixel_premul(row[x], shadow_color(s->color_rgba, d, blur, inv_blur));
+            ++x;
         }
     }
 }
@@ -716,7 +733,7 @@ gpui_status_t gpui_renderer_render(
                 } else if (cmd->kind == GPUI_PRIM_SHADOW) {
                     const gpui_scene_cmd_t *next = k + 1U < end ? &scene->commands[r->tile_cmds[k + 1U]] : nullptr;
                     const gpui_quad_t *cover = next && next->kind == GPUI_PRIM_QUAD ? &scene->quads[next->index] : nullptr;
-                    rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, &pixels_shaded);
+                    rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, simd, &pixels_shaded);
                 } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
                     rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, &pixels_shaded);
                 }
