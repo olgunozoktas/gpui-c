@@ -1875,3 +1875,6 @@ Continue native work separately in #83 and #86.
 - Next profile the renderer on identical sustained redraws before changing SIMD fills.
   Keep #83 and #86 open for platform input and native device evidence. A narrow Chromium
   viewport cannot establish mobile OS or native adapter parity.
+- Integrated concurrent renderer work 879073b into 7d326b9 and rechecked capacity,
+  timings and traces. Keep a4ec94a as the isolated trial. Check scalar redraw and idle
+  timings on an otherwise idle host. See [release recheck](../BENCHMARKS.md#release-recheck).

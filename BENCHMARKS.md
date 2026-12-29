@@ -2697,3 +2697,13 @@ Median init fell from 13.145 ms to 160 ns while 4,096 checked jumps rose from 90
 101.410 µs and the first edit from 1.252 µs to 12.783 ms. Live height payload moves
 from zero to 16,000,008 bytes at that edit. An application expecting early edits can use
 gpui_vlist_init to avoid the deferred allocation. No comparison to Zed or device GPU here.
+
+### Release recheck
+
+The isolated trial uses a4ec94a. Release 7d326b9 also incorporates 879073b.
+See reports/benchmarks/release88-*.json. Repeating the same commands against
+c06f3f6 gave 2.300 → 1.050 ms for SIMD128 creation and 312.5 → 312.5 µs for
+active redraw. Scalar redraw went from 378.125 to 418.750 µs. Some other checks
+overlapped this run. Separate renderer cost from host load before attribution.
+Run python3 scripts/test_uniform_trace.py OLD NEW with plain paths and again with
+GSAP paths to compare 43 list frames per target including agent geometry.

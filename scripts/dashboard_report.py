@@ -192,3 +192,41 @@ The uniform jump batch also took longer here.</p>
 <div class="scroll-table" tabindex="0" role="region" aria-label="Native timings">
 <table class="data-tbl"><thead><tr><th>Mode</th><th>Init</th><th>4,096 jumps</th>
 <th>First change</th></tr></thead><tbody>{''.join(costs)}</tbody></table></div></details>''' + links("uniform", labels)
+
+
+def release_report(root):
+    labels = ("web", "plain", "cycles", "profile")
+    web, plain, cycles, profile = [
+        json.loads((Path(root) / "reports/benchmarks" / f"release88-{name}.json").read_text())
+        for name in labels
+    ]
+    _, baseline, snapshot = load_trials(root)
+    if (web["snapshot"] != snapshot or cycles["regressions"] or
+            profile["sha256"] != web["modules"]["simd128"]["compact"]["sha256"]):
+        raise ValueError("Unexpected release probe")
+    out = ['''<h3>Release recheck · 7d326b9</h3>
+<p>The trial above isolates uniform lists at a4ec94a. This second run includes
+the renderer changes in 879073b. Both runs compare against c06f3f6. Other tests
+overlapped part of the recheck. Median of visit medians in µs with GSAP.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Release recheck">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Operation</th>
+<th>Baseline</th><th>Release</th></tr></thead><tbody>''']
+    for target in ("scalar", "simd128"):
+        if web["modules"][target]["stock"] != baseline["modules"][target]["compact"]:
+            raise ValueError("Release baseline changed")
+        for kind, digest in (("plain", plain["after"][target]["sha256"]),
+                             ("gsap", web["modules"][target]["compact"]["sha256"])):
+            trial = cycles[kind][target]
+            if trial["sha256"] != digest or trial["frames"] != 48:
+                raise ValueError("Release module mismatch")
+            for mode in ("normal", "partial", "failed_create"):
+                if [r["count"] for r in trial[mode]["rounds"]] != [8] * 11:
+                    raise ValueError("Release capacity changed")
+        for metric in METRICS:
+            paired(web, target, metric)
+            out.append(f"<tr><th>{target}</th><td>{metric.replace('_',' ')}</td>")
+            for key in KEYS:
+                value = median(median(v["results"][target][key]["ns"][metric]) for v in web["visits"])
+                out.append(f"<td>{value/1000:.3f}</td>")
+            out.append("</tr>")
+    return "".join(out) + "</tbody></table></div>" + links("release88", labels)
