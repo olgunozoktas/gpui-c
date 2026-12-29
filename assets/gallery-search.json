@@ -64,10 +64,20 @@
     "name": "Combobox",
     "category": "UI Kit",
     "symbols": [
-      "fields"
+      "combobox"
     ],
     "route": "ui-kit/#example-combobox",
-    "search": "combobox combobox fields ui kit"
+    "search": "combobox combobox combobox ui kit"
+  },
+  {
+    "id": "kit-datalist",
+    "name": "Datalist",
+    "category": "UI Kit",
+    "symbols": [
+      "fields"
+    ],
+    "route": "ui-kit/#example-datalist",
+    "search": "datalist datalist fields ui kit"
   },
   {
     "id": "kit-otp-input",

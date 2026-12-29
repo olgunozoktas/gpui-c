@@ -1,5 +1,5 @@
 {
-  "bytes": 275612,
+  "bytes": 277634,
   "custom_sections": [
     "name",
     "producers",
@@ -354,7 +354,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-simd128.wasm",
-  "function_count": 504,
+  "function_count": 505,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -394,7 +394,7 @@
       "shared": false
     }
   ],
-  "sha256": "664479bf5f753ff6b6a80aa0b2c037f93e2f88681b2e3bd9cd74e6bfeb208c60",
-  "simd128_opcodes": 2215,
+  "sha256": "5b1e372ccd58c533a4db5f9888e591ad5e8cd6d2d03ebe84b4083d259aa7d2a8",
+  "simd128_opcodes": 2221,
   "version": 1
 }

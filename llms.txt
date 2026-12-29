@@ -34,6 +34,7 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - radio: ui-kit/#example-radio
 - select: ui-kit/#example-select
 - combobox: ui-kit/#example-combobox
+- datalist: ui-kit/#example-datalist
 - otp-input: ui-kit/#example-otp-input
 - shortcut-input: ui-kit/#example-shortcut-input
 - toggle: ui-kit/#example-toggle

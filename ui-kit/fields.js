@@ -97,7 +97,7 @@ export function mountFields(host) {
   const suggestions = choices(element("datalist", "suggestions"), ["C", "JavaScript", "Python", "Rust"]);
   suggestions.id = prefix + "-languages";
   combo.setAttribute("list", suggestions.id);
-  field("combobox", "Language", combo).append(suggestions);
+  field("datalist", "Language", combo).append(suggestions);
 
   const code = control("input", {type:"password", inputMode:"numeric", autocomplete:"off",
     maxLength:6, pattern:"[0-9]{6}", placeholder:"6 digits"});

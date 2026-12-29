@@ -249,7 +249,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
-<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#accordion-matrix">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
+<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox">Combobox</a> · <a href="#accordion-matrix">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="account-edit">Editing an email without changing form status</h2>
@@ -288,7 +288,23 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="accordion-matrix">Accordion · eight individual commands</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="combobox">Search across 100,000 options</h2>
+<p>Only eight options appear in the DOM at a time. A new search scans the list.
+Extending a query checks only the previous matches. Both paths below select the
+same last city. The second path starts with ten matches and excludes the cost
+of typing the prefix.</p>
+<figure class="wasm-plot"><figcaption>Final edit through layout · median at 100,000 options</figcaption><div><strong>390 px</strong><div class="plot-row"><span>Full list</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>5.00 ms</span></div><div class="plot-row"><span>Prefix</span><svg aria-hidden="true" width="100%" height="10"><rect width="33.867%" height="10" rx="3"/></svg><span>1.69 ms</span></div></div><div><strong>1440 px</strong><div class="plot-row"><span>Full list</span><svg aria-hidden="true" width="100%" height="10"><rect width="88.494%" height="10" rx="3"/></svg><span>4.42 ms</span></div><div class="plot-row"><span>Prefix</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.713%" height="10" rx="3"/></svg><span>1.33 ms</span></div></div></figure><div class="scroll-table"><table class="data-tbl">
+<caption>Median times in ms and estimated extra heap after mount</caption>
+<thead><tr><th>Width</th><th>Options</th><th>Mount</th><th>All match</th><th>Full list</th>
+<th>Prefix</th><th>No match</th><th>↓</th><th>End</th><th>MiB</th></tr></thead><tbody><tr><td>390 px</td><td>100</td><td>0.94</td><td>2.15</td><td>1.56</td><td>1.46</td><td>1.43</td><td>0.39</td><td>1.61</td><td>0.01</td></tr><tr><td>390 px</td><td>10,000</td><td>4.60</td><td>2.60</td><td>1.74</td><td>1.46</td><td>1.59</td><td>0.39</td><td>2.18</td><td>0.69</td></tr><tr><td>390 px</td><td>100,000</td><td>53.24</td><td>8.10</td><td>5.00</td><td>1.69</td><td>4.79</td><td>0.42</td><td>2.40</td><td>6.97</td></tr><tr><td>1440 px</td><td>100</td><td>1.06</td><td>2.44</td><td>1.66</td><td>1.37</td><td>1.40</td><td>0.42</td><td>1.64</td><td>0.01</td></tr><tr><td>1440 px</td><td>10,000</td><td>5.00</td><td>3.05</td><td>2.16</td><td>1.50</td><td>1.69</td><td>0.38</td><td>1.94</td><td>0.69</td></tr><tr><td>1440 px</td><td>100,000</td><td>43.21</td><td>5.58</td><td>4.42</td><td>1.33</td><td>3.48</td><td>0.37</td><td>1.74</td><td>6.98</td></tr></tbody></table></div>
+<p>Three Chromium sessions, eight samples per session after two warmups.
+Mount excludes generating options. Edits and keyboard events include forced layout.
+The raw frame samples end at the next animation callback, before any guarantee of
+display. Heap deltas include backing storage after forced collection with the source
+list retained. They exclude process memory outside the JS heap and its backing stores.</p>
+<p><a href="../ui/combobox.html">Try the picker</a> ·
+<a href="../ui/combobox.zip">Download example (14,120 bytes)</a> ·
+<a href="combobox.json">Raw trials, p95 and file sizes</a></p><h2 id="accordion-matrix">Accordion · eight individual commands</h2>
 <p>Each call to <code>activate</code> commits immediately. Seven focus
 changes follow as the commands alternate between two headers. The last
 step paints once. The opt-in batch command is excluded.</p>
@@ -551,9 +567,9 @@ The timer starts before checking available actions. Times are pooled in microsec
 <table><thead><tr><th>Build</th><th>Submit median / p95</th><th>Observe median / p95</th></tr></thead><tbody><tr><td>8125eeb</td><td>190.7 / 977.4</td><td>259.8 / 1389.0</td></tr><tr><td>Modal isolation</td><td>186.4 / 1205.4</td><td>235.5 / 1853.0</td></tr></tbody></table><p>Both medians fell and both p95s rose. Run-to-run
 variation was large. These results do not establish a consistent speedup.
 <a href="agent-x11-modal.json">Paired samples and binary hashes</a></p><h2 id="platform-registry">Platform discovery size</h2>
-<p>Adding 74 gallery examples, 20 WASM scenes and
-22 native entries takes the registry from 8,559
-to 43,196 bytes, or from 2,615 to 6,119
+<p>Adding 75 gallery examples, 20 WASM scenes and
+22 native entries takes the registry from 9,309
+to 44,370 bytes, or from 2,759 to 6,329
 bytes with local gzip level 9. Single examples still ship without the registry.
 <a href="platform-registry.json">File sizes and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
@@ -828,11 +844,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · bb90b90398f2 · Apache-2.0
+        GPUI-C v0.2.0 · 2211bf4d75b3 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-N3nMBvgU1TbnGDGstNpjMERspaj6TxJB2+JBNzAXEihBNMnhMKCgW3O/fS9M6+WA"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-CoxwDBfuZXXycWVVgMiqCYCpEPr2rUI445AoAk82hepIsmu6wBY84sDg69SPuMbS"></script>
 </body>
 </html>

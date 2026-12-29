@@ -7,7 +7,7 @@ const status = document.querySelector("#kit-status");
 async function mountWasm() {
   try {
     const {loadGpuiWasmModule} = await import("../wasm/gpui-c.js");
-    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "87ccd111df27d95a203b1f6aee8994a23551b1edd99fdb8546e922a359ec0221", "simd128": "664479bf5f753ff6b6a80aa0b2c037f93e2f88681b2e3bd9cd74e6bfeb208c60"},baseDir:"../wasm",
+    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "e0615a224375d40b06bac638220cafad5c964c059a3c2781854a2d901839646c", "simd128": "5b1e372ccd58c533a4db5f9888e591ad5e8cd6d2d03ebe84b4083d259aa7d2a8"},baseDir:"../wasm",
       forceScalar:new URLSearchParams(location.search).get("variant") === "scalar"});
     document.querySelector("#variant-toggle").textContent = runtime.meta.hasSimd128 ? "SIMD128" : "Scalar";
     let panel;
@@ -66,6 +66,22 @@ mountScales(gallery.querySelector("#scales"));
 import { mountSteps } from "./steps.js";
 mountSteps(gallery.querySelector("#steps"));
 
+import {mountCombobox} from "./combobox.js";
+mountCombobox(gallery.querySelector("#location-picker"), {
+  label:"Office location", placeholder:"Find an office", required:true,
+  hint:"Search by city or country. Use the arrows and Enter to choose.",
+  value:"cph", options:[
+    {key:"ams",label:"Amsterdam",detail:"Netherlands"},
+    {key:"ber",label:"Berlin",detail:"Germany"},
+    {key:"cph",label:"Copenhagen",detail:"Denmark"},
+    {key:"ist",label:"Istanbul",detail:"Türkiye"},
+    {key:"lis",label:"Lisbon",detail:"Portugal"},
+    {key:"lon",label:"London",detail:"United Kingdom",disabled:true},
+    {key:"par",label:"Paris",detail:"France"},
+    {key:"opo",label:"Porto",detail:"Portugal"},
+    {key:"vie",label:"Vienna",detail:"Austria"}
+  ]
+});
 import { mountDateRangePicker } from "./period.js";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}

@@ -77,7 +77,7 @@
       "id": "combobox",
       "implementation": "Web UI Kit",
       "route": "ui-kit/#example-combobox",
-      "scope": "Focused interactive example."
+      "scope": "Searchable paged HTML picker with keyboard, form validation and control inspection."
     },
     {
       "topic": "command",
@@ -465,7 +465,8 @@
     "time-field": "fields",
     "radio": "fields",
     "select": "fields",
-    "combobox": "fields",
+    "combobox": "combobox",
+    "datalist": "fields",
     "otp-input": "fields",
     "shortcut-input": "fields",
     "toggle": "fields",
