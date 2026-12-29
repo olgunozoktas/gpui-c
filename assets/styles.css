@@ -201,7 +201,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 /* A wrapped toolbar can consume most of a short viewport. */
-@media (max-height:480px) {
+@media (max-height:480px), (max-width:360px) {
   body:has(#kit-gallery) .topbar { position:relative; }
 }
 .kit-demo { margin:20px 0; }

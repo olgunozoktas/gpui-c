@@ -61,3 +61,11 @@
   .gk-projects[data-view=list] span { display:none; }
   .gk-projects[data-view=list] :is(strong,small) { margin:0; }
 }
+.gk-projects > nav {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.4em;
+  margin-block:.85em; color:var(--gk-text-secondary);
+}
+.gk-projects > nav output { flex:1 1 8em; font-size:.88em; font-weight:560; }
+.gk-projects > nav button { display:grid; place-items:center; width:44px; padding:0; }
+.gk-projects > nav button:disabled { opacity:.45; cursor:default; background:var(--gk-bg-canvas); }
+.gk-projects > nav:dir(rtl) svg { transform:scaleX(-1); }
