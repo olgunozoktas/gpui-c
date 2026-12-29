@@ -189,9 +189,12 @@ export class GpuiCanvasInstance {
       }
     });
     this._addListener(this.canvas, "wheel", (ev) => {
-      ev.preventDefault();
-      this.ex.gpui_web_wheel(this.handle, ev.deltaY);
-      this.requestFrame();
+      const wantsCapture = this.canvas.dataset.captureWheel === "1" || ev.ctrlKey || ev.metaKey;
+      if (wantsCapture) {
+        ev.preventDefault();
+        this.ex.gpui_web_wheel(this.handle, ev.deltaY);
+        this.requestFrame();
+      }
     }, { passive: false });
     this._addListener(this.canvas, "keydown", (ev) => {
       if (ev.key === "Backspace") {
