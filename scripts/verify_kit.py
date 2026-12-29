@@ -6,7 +6,7 @@ import sys
 
 KIT = Path(__file__).resolve().parents[1] / 'ui-kit'
 LOCK = KIT.parent / 'deps/ui-kit.sha256.json'
-PUBLIC = ('LICENSE', 'agent.js', 'documents.css', 'documents.js', 'fields.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'workspace.css', 'workspace.js')
+PUBLIC = ('LICENSE', 'agent.js', 'choices.css', 'choices.js', 'documents.css', 'documents.js', 'fields.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'scales.css', 'scales.js', 'steps.css', 'steps.js', 'workspace.css', 'workspace.js')
 FILES = PUBLIC + ('package.json', 'README.md', 'layout.html', 'demo.js')
 
 
@@ -19,6 +19,9 @@ def verify(update=False):
     allowed = {'name', 'version', 'type', 'license', 'exports', 'files'}
     if set(package) != allowed or sorted(package['files']) != sorted(PUBLIC):
         raise ValueError('UI kit must contain only approved files and no lifecycle scripts or dependencies')
+    exports = {"./" + name: "./" + name for name in PUBLIC if name.endswith((".js", ".css"))}
+    if package["exports"] != {".": "./kit.js", **exports}:
+        raise ValueError("UI kit exports must match the reviewed modules")
     hashes = {name:hashlib.sha256((KIT / name).read_bytes()).hexdigest() for name in FILES}
     if update:
         LOCK.write_text(json.dumps(hashes, indent=2, sort_keys=True) + '\n')

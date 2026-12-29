@@ -515,6 +515,12 @@
     "canvas": "media",
     "plot": "media",
     "web-view": "media",
-    "responsive-layout": "layout"
+    "responsive-layout": "layout",
+    "tag-input": "choices",
+    "multi-select": "choices",
+    "range-slider": "scales",
+    "rating": "scales",
+    "segmented-control": "steps",
+    "stepper": "steps"
   }
 }

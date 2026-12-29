@@ -1,5 +1,16 @@
 # GPUI-C Benchmarks & Statistical Reports
 
+## Web · jumping within one million rows (#6)
+
+Median / p95 in milliseconds, Chromium 156 headless on Linux (EPYC 9V74), 760 × 320 canvas.
+
+| API | Scalar | SIMD128 |
+| --- | ---: | ---: |
+| scrollToRow | 1.5 / 5.0 | 1.7 / 6.2 |
+| setPropF32 | 1.3 / 7.5 | 1.4 / 6.4 |
+
+Run `python3 scripts/bench_list_actions.py` after building the site. One warm-up pair, then eight pairs of 16 jumps alternating API order. Timing includes synchronous drawing and DOM changes and excludes browser presentation. Row addressing costs more at the median here. Tail samples vary. This compares two GPUI-C APIs, with no Rust baseline. [Raw samples, destinations and WASM hashes](reports/benchmarks/list-actions.json).
+
 ## Linux desktop vs Zed GPUI 0.3.0
 
 **CPU software rendering on Mesa llvmpipe, with Xvfb for windows.** This host has no physical GPU. Both sides use the same CPU set. Values are medians of eight alternating round medians. Lower is better. Ratios divide GPUI by GPUI-C.

@@ -1,5 +1,9 @@
 # GPUI-C
 
+![Release stage — Alpha](docs/charts/alpha.svg)
+
+GPUI-C is in **alpha**. APIs, component contracts and layouts may change between revisions. Pin a tested revision before integrating.
+
 **GPUI-C** is a high-performance, data-oriented, cross-platform native & WebAssembly GUI framework written in **ISO C23**, clean-room redesigned after [Zed GPUI](https://github.com/zed-industries/gpui) and [GPUI-Kit](https://github.com/longbridge/gpui-kit) — with **zero Node.js**, **zero steady-state heap allocations**, optional pinned **GSAP-C** animation integration, and **116 verified AnTT Polyglot v2.1.1 obligations across core and pinned GSAP-C kernels**.
 
 **Live Interactive Docs & WASM SIMD128 Playground:** https://olgunozoktas.github.io/gpui-c/
@@ -175,3 +179,28 @@ Build updates against that same revision. For delayed work, retain the
 original revision with the batch. Use full frames for insertions, removals,
 reordering, built-in widgets and error recovery. Never mix a patch with
 emission in the same frame. [Measured tradeoffs](BENCHMARKS.md#sparse-updates-to-stable-custom-trees).
+
+### Browser components
+
+Try the [UI Kit gallery](https://olgunozoktas.github.io/gpui-c/ui-kit/) or
+[import a standalone control](ui-kit/README.md#reusable-browser-components).
+Tag input, multi-select, range slider, rating, segmented control and stepper
+are HTML modules with keyboard controls and agent metadata. They run
+independently of the native C and WASM renderers.
+
+The [million-row WASM list](https://olgunozoktas.github.io/gpui-c/components/virtual-list/)
+exposes a list and its visible rows. Use a decimal ID scoped to the mounted instance.
+
+```js
+const id = mirror.querySelector('[role="list"]').dataset.gpuiId
+if (instance.scrollToRow(id, 800000)) {
+  instance.stepNow(performance.now())
+  const {firstRow, endRow} = instance.inspect(id).state
+  console.log(firstRow, endRow) // zero-based, end excluded
+}
+```
+
+Use `scrollBy(id, pixels)` for relative motion. Read `getProp("scroll")`
+for the current double-precision offset. Inspection reports the last
+painted frame. Row IDs remain stable when rows reappear. Offscreen IDs
+cannot be inspected. HTML row positions are one-based.

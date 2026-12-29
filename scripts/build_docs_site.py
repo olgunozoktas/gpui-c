@@ -97,7 +97,7 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
-    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><script type="module" src="./demo.js"></script>'
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -116,7 +116,7 @@ def page_shell(
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
-      <a class="brand" href="{rp}index.html">GPUI-C <span class="brand-ver">v{html.escape(version)}</span></a>
+      <a class="brand" href="{rp}index.html">GPUI-C <span class="brand-ver">v{html.escape(version)}</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
       <span class="rev-pill" title="Source revision">rev {html.escape(rev)}</span>
     </div>
     <div class="topbar-right">
@@ -199,6 +199,7 @@ html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); f
 html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
 .brand { color: var(--text); font-weight: 700; font-size: 1.05rem; text-decoration: none; letter-spacing: -0.025em; }
+.release-stage { display:inline-block; vertical-align:middle; margin-left:3px; font:650 11px/1.5 var(--font-sans,system-ui); letter-spacing:.02em; padding:1px 7px; color:var(--accent); border:1px solid color-mix(in srgb,var(--accent) 40%,transparent); background:color-mix(in srgb,var(--accent) 9%,transparent); border-radius:6px; }
 .brand-ver { font-size: 0.78rem; color: var(--accent); font-weight: 600; }
 .rev-pill { font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
@@ -352,6 +353,11 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 .kit-demo { margin:20px 0; }
+#kit-gallery [id^=example-] { scroll-margin-top:112px; }
+#kit-gallery .kit-pair { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
+#kit-gallery [id^=example-]:target { outline:2px solid var(--accent); outline-offset:3px; }
+.kit-jumps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 22px; }
+.kit-jumps a { color:var(--accent); font-size:14px; }
 .studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }
 .studio-head,.studio-controls,.studio .ctrl-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
 .studio-head { padding:12px 18px; justify-content:space-between; border-bottom:1px solid var(--border); font-size:14px; }
@@ -1021,7 +1027,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
             "symbols": c["symbols"],
             "search": blob,
         })
-    write_file(os.path.join(out_dir, "assets", "search-index.json"), json.dumps(search_index, indent=2))
+
 
     all_urls = [f"https://olgunozoktas.github.io{base_path}"]
 
@@ -1033,6 +1039,12 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         layout_example = fragment.read()
     with open(os.path.join(root, "docs/component-map.json"), encoding="utf-8") as f:
         coverage = json.load(f)
+    for slug, module in coverage["browser_examples"].items():
+        name = slug.replace("-", " ").capitalize()
+        search_index.append({"id": "kit-" + slug, "name": name, "category": "UI Kit",
+                             "symbols": [module], "route": "ui-kit/#example-" + slug,
+                             "search": f"{name.lower()} {slug} {module} ui kit"})
+    write_file(os.path.join(out_dir, "assets", "search-index.json"), json.dumps(search_index, indent=2))
     write_file(os.path.join(out_dir, "ui-kit", "component-map.json"), json.dumps(coverage, indent=2))
     routes = {c["route"] for c in components if c["browser_capable"]}
     topic_links = []
@@ -1044,6 +1056,11 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
     kit_body = f"""
 <h1>UI Kit &amp; agents</h1>
 <p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
+<nav class="kit-jumps" aria-label="Featured browser controls">
+<a href="#example-tag-input">Tag input</a><a href="#example-multi-select">Multi-select</a>
+<a href="#example-range-slider">Range slider</a><a href="#example-rating">Rating</a>
+<a href="#example-segmented-control">Segmented control</a><a href="#example-stepper">Stepper</a>
+</nav>
 <details><summary>Browse all {len(topic_links)} NSH reference topics</summary>
 <p>Related examples across C/WASM and HTML. Each covers a subset of the upstream behavior. See the <a href="component-map.json">implementation map and limits</a>.</p>
 <div class="kit-topics">{"".join(topic_links)}</div></details>
@@ -1053,8 +1070,12 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <h2>Live component state</h2>
 <pre><code id="kit-state">Loading WebAssembly…</code></pre>
 <section id="kit-gallery" class="gk gk-stack gk-gap-4">
-<h2>Browser controls</h2>
+<h2>Browser controls · {len(coverage["browser_examples"])} examples</h2>
 <p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
+<div class="gk-grid gk-gap-4 kit-pair" id="choices"></div>
+<div class="gk-grid gk-gap-4 kit-pair" id="scales"></div>
+<div class="gk-grid gk-gap-4 kit-pair" id="steps"></div>
+<h2>Fields</h2>
 <div class="gk-grid gk-gap-4" id="fields"></div>
 <h2>Navigation and overlays</h2>
 <div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="navigation"></div>
@@ -1395,6 +1416,20 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
     shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
     perf_body += patch_table + '<p><a href="../agent-id/#patch">Patch API and raw samples</a></p>'
+    list_report = os.path.join(root, "reports/benchmarks/list-actions.json")
+    shutil.copyfile(list_report, os.path.join(out_dir, "performance/list-actions.json"))
+    with open(list_report, encoding="utf-8") as src:
+        variants = json.load(src)["variants"]
+    perf_body += """<h2 id="list">Jumping within one million rows</h2>
+<p>Chromium 156 on Linux · 128 jumps per API and build. Median / p95 in milliseconds, including synchronous drawing and DOM updates. Browser presentation is excluded.</p>
+<div class="table-wrap"><table><thead><tr><th>GPUI-C API</th><th>Scalar</th><th>SIMD128</th></tr></thead><tbody>"""
+    for method in ("scrollToRow", "setPropF32"):
+        perf_body += f"<tr><td>{method}</td>"
+        for variant in ("scalar", "simd128"):
+            sample = variants[variant]["methods"][method]
+            perf_body += f'<td>{sample["median_ms"]:.1f} / {sample["p95_ms"]:.1f}</td>'
+        perf_body += "</tr>"
+    perf_body += """</tbody></table></div><p><a href="../components/virtual-list/">Try the list</a> · <a href="list-actions.json">Raw timings and WASM hashes</a></p>"""
     perf_body += '<h2>Native control lookup</h2>' + agent_table
     perf_body += '<p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p>'
     perf_body += """<h2 id="agent">Agent control updates</h2>

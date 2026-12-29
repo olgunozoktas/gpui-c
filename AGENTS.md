@@ -40,3 +40,12 @@ Never treat a numeric ID as a permission or expose editable contents.
 4. Review ownership, overflow, allocation failure, invalid input, thread affinity, ABI and teardown. Test optimized and sanitized builds. Check supported platform variants, accessibility and public API examples. Use bounded TLA+/TLC models and AnTT Polyglot for applicable state transitions and verified kernels. Record their exact scope. Review dependency sources, licenses and hashes. Keep secrets, editable content and user data out of metadata, fixtures, logs and tickets.
 5. Each component must expose stable IDs, roles, geometry, non-sensitive state and supported operations by default on the actual control. Use decimal strings for 64-bit IDs on JS boundaries. Respect disabled, modal, private and read-only states. Revalidate before dispatch and verify the resulting state. Test missing and stale targets. Document unsupported operations per platform.
 6. Update the issue and docs/HANDOFF.md at each milestone and in every upgrade. Keep rationale, references, findings, rejected options, changed files, reproduction steps, failures, release status and the next concrete action current. Update API docs, examples, benchmarks and public pages when affected. Check the published revision. Close only after acceptance checks pass and evidence is linked. Leave unresolved items open with owner or required access, last known good revision and a precise restart command. Reopen on regression. Never mark pending work complete.
+
+Keep the Alpha badge visible on GitHub and Pages until a release decision
+changes the project stage. For browser additions, state whether a component
+is an HTML module or a C/WASM scene. Register gallery IDs in
+docs/component-map.json and include each module and stylesheet in the
+reviewed package exports. Test direct imports, teardown, keyboard operation
+and metadata on the individual controls. For virtualized collections expose
+only visible rows, preserve stable IDs across scrolling, document index
+bases and test boundaries, resizing, fractional positions and scene changes.

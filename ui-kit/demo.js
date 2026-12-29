@@ -48,6 +48,13 @@ mountDocuments(gallery.querySelector("#documents"));
 import {mountMedia} from "./media.js";
 mountMedia(gallery.querySelector("#media"));
 
+import { mountChoices } from "./choices.js";
+mountChoices(gallery.querySelector("#choices"));
+import { mountScales } from "./scales.js";
+mountScales(gallery.querySelector("#scales"));
+import { mountSteps } from "./steps.js";
+mountSteps(gallery.querySelector("#steps"));
+
 for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
   const target = "example-" + example.dataset.gpuiScope;
   if (!example.id) example.id = target;

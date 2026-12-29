@@ -46,3 +46,34 @@ Do not store credentials, arbitrary text or file paths in metadata.
 For custom markup call connectControls(host) from agent.js and destroy
 the binding on unmount. Call refresh() after programmatic changes that
 do not emit DOM events. The module never sends telemetry.
+
+### Reusable browser components
+
+Use a dedicated host inside a themed `.gk` container. Load `kit.css` and
+the stylesheet matching the module. The following mounts create HTML
+controls and require no WASM runtime.
+
+| Module | Mount | Configuration |
+|---|---|---|
+| choices.js | mountTagInput | label, initial value array, onChange |
+| choices.js | mountMultiSelect | label, options, selected value array, onChange |
+| scales.js | mountRangeSlider | min, max, lower, upper, scope, onChange |
+| scales.js | mountRating | value from 1 to 5, scope, onChange |
+| steps.js | mountSegmentedControl | title, labels, index, onChange |
+| steps.js | mountStepper | title, steps, index, onChange |
+
+```js
+import { mountRangeSlider } from "./scales.js"
+const price = mountRangeSlider(host, {
+  scope: "price", min: 10, max: 500, lower: 50, upper: 180,
+  onChange: ({lower, upper}) => filterProducts(lower, upper)
+})
+// Call price.destroy() before replacing the host.
+```
+
+Read `JSON.parse(price.root.dataset.gpuiState)` for the public interval.
+Find each thumb by its own `data-gpui-key`, use native keyboard or input
+events and read the root again. Individual mounts return a root and a
+destroy function. Callbacks receive current values for choices, a state
+object for scales or a zero-based index for steps. Scope agent queries
+to the mounted root. Keep user text out of automation logs.

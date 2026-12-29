@@ -8,6 +8,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
+from check_choices import check_choices
+from check_scales import check_scales
+from check_steps import check_steps
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -56,6 +60,13 @@ def check(browser, url, width, variant):
       } catch (e) { return e.message.includes("pinned WASM digest mismatch"); }
       return false;
     }""")
+    expect(page.locator(".release-stage")).to_have_text("Alpha")
+    for check_module in (check_choices, check_scales, check_steps):
+        check_module(page)
+    search = page.locator("#site-search")
+    search.fill("range slider")
+    expect(page.locator('#search-results a[href$="#example-range-slider"]')).to_have_count(1)
+    search.fill("")
     missing = page.locator("#kit-gallery").evaluate("""host => [...host.querySelectorAll(
         'button,input,select,summary,textarea,[contenteditable]:not([contenteditable=false]),a[href]')].filter(el => {
           const d=el.dataset;

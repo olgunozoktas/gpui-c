@@ -17,11 +17,19 @@
     "./overlays.css": "./overlays.css",
     "./overlays.js": "./overlays.js",
     "./workspace.css": "./workspace.css",
-    "./workspace.js": "./workspace.js"
+    "./workspace.js": "./workspace.js",
+    "./choices.css": "./choices.css",
+    "./choices.js": "./choices.js",
+    "./scales.css": "./scales.css",
+    "./scales.js": "./scales.js",
+    "./steps.css": "./steps.css",
+    "./steps.js": "./steps.js"
   },
   "files": [
     "LICENSE",
     "agent.js",
+    "choices.css",
+    "choices.js",
     "documents.css",
     "documents.js",
     "fields.js",
@@ -32,6 +40,10 @@
     "navigation.js",
     "overlays.css",
     "overlays.js",
+    "scales.css",
+    "scales.js",
+    "steps.css",
+    "steps.js",
     "workspace.css",
     "workspace.js"
   ]
