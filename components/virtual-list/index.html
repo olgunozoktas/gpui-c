@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
   <title>VirtualList (1M Rows) — GPUI-C Documentation</title>
-  <meta name="description" content="Scroll through a million activity records while rendering just the visible rows.">
+  <meta name="description" content="Scroll through a million activity records. Uniform rows need no per-row storage until the first height change.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/virtual-list/">
   <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-IxMbKIjY6ujK/UsAfywNlhI+UnCe9A318ztDbmw1RicoCTwRxZza1XTlHzBwvKTL">
@@ -74,7 +74,7 @@
     <main class="main-content" id="main-content" tabindex="-1">
       
 <h1>VirtualList (1M Rows)</h1>
-<p class="lead">Scroll through a million activity records while rendering just the visible rows.</p>
+<p class="lead">Scroll through a million activity records. Uniform rows need no per-row storage until the first height change.</p>
 
 
 <section class="studio" data-gpui-scope="virtual-list" aria-label="Live WebAssembly Demo">
@@ -107,30 +107,30 @@
   <span>Header: <code>include/gpui/kit.h</code> · Source: <code>wasm/gpui_wasm_exports.c</code></span>
   <button type="button" class="btn-ghost" data-copy-target="code-snippet">Copy C</button>
 </div>
-<pre id="code-snippet"><code>gpui_vlist_init(&amp;vl, 1000000U, 24.0, 260.0f, 3U, alloc);
+<pre id="code-snippet"><code>gpui_vlist_init_uniform(&amp;vl, 1000000U, 24.0, 260.0f, 3U, alloc);
 gpui_visible_range_t vr = gpui_vlist_visible_range(&amp;vl);</code></pre>
 
 <h2>API Surface &amp; Contract</h2>
 <table class="data-tbl">
   <tbody>
-    <tr><th>Public Symbols</th><td><code>gpui_vlist_init</code> <code>gpui_vlist_visible_range</code> <code>gpui_vlist_scroll_to</code> <code>gpui_vlist_set_item_height</code></td></tr>
+    <tr><th>Public Symbols</th><td><code>gpui_vlist_init</code> <code>gpui_vlist_init_uniform</code> <code>gpui_vlist_visible_range</code> <code>gpui_vlist_scroll_to</code> <code>gpui_vlist_set_item_height</code></td></tr>
     <tr><th>Required Flags</th><td><code>None (default build)</code></td></tr>
     <tr><th>Accessibility</th><td>The list exposes visible rows with stable IDs and one-based ARIA positions. Use Arrow keys, Page Up, Page Down, Home or End. Agent scrollToRow uses zero-based indices. Inspect firstRow and endRow for the visible half-open range.</td></tr>
   </tbody>
 </table>
 
 <div class="callout warn">
-  <strong>Common Mistake &amp; Fix:</strong> Iterating 0..item_count instead of vr.start_index..vr.end_index defeats O(log N) virtualization.
+  <strong>Common Mistake &amp; Fix:</strong> The first differing height needs two arrays and can fail. Check the edit result or use gpui_vlist_init to allocate up front.
 </div>
 
 <div class="pager"><a href="../../components/toast/">&larr; Toast</a><a href="../../components/data-table/">DataTable &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · c06f3f686a39 · Apache-2.0
+        GPUI-C v0.2.0 · ef3dc7af37e6 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js" integrity="sha384-6SFIWeD3QCv6UjgohVCY0DeJNcz5ufY51dja0aNRZUZKSoT0ziQ6FdVOxvtRkt3h"></script>
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-/d+COE+r4l/9kEEnMyxwVz5r/G2vIP1p7bg4/5J7FD5Km/Vw+CD3YdOCNLNDhZ7A"></script>
 </body>
 </html>

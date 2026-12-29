@@ -1,11 +1,11 @@
 {
-  "bytes": 272784,
+  "bytes": 277408,
   "custom_sections": [
     "name",
     "producers",
     "target_features"
   ],
-  "export_count": 347,
+  "export_count": 348,
   "exports": [
     "memory",
     "gpui_web_gsap_enabled",
@@ -27,7 +27,7 @@
     "gpui_kit_theme_dark",
     "gpui_kit_theme_light",
     "gpui_a11y_init",
-    "gpui_vlist_init",
+    "gpui_vlist_init_uniform",
     "gpui_gsap_bind",
     "gpui_table_init",
     "gpui_editor_init",
@@ -143,6 +143,7 @@
     "gpui_layout_compute",
     "gpui_layout_destroy",
     "gpui_wasm_bench_vlist_us",
+    "gpui_vlist_init",
     "gpui_vlist_visible_range",
     "gpui_wasm_self_test",
     "gpui_kit_dialog_overlay",
@@ -356,7 +357,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-scalar.wasm",
-  "function_count": 501,
+  "function_count": 503,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -396,7 +397,7 @@
       "shared": false
     }
   ],
-  "sha256": "3ef8786188446e0343a29b89c5403f38d37b4adef9c8f51a28828525245a2d20",
+  "sha256": "cd4834a617f96249e0b1a7f76aca51c8bc018a011e61876bc0b28f4effd0ef9c",
   "simd128_opcodes": 0,
   "version": 1
 }

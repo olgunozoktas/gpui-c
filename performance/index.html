@@ -158,7 +158,51 @@ move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and p
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody><tr><td>button</td><td>211</td><td>148</td><td>192</td><td>123</td></tr><tr><td>checkbox</td><td>217</td><td>131</td><td>156</td><td>103</td></tr><tr><td>switch</td><td>247</td><td>138</td><td>190</td><td>130</td></tr><tr><td>slider</td><td>218</td><td>148</td><td>238</td><td>210</td></tr><tr><td>progress</td><td>176</td><td>122</td><td>141</td><td>102</td></tr><tr><td>badge</td><td>286</td><td>210</td><td>220</td><td>168</td></tr><tr><td>tabs</td><td>200</td><td>140</td><td>144</td><td>107</td></tr><tr><td>accordion</td><td>248</td><td>165</td><td>185</td><td>130</td></tr><tr><td>dialog</td><td>3087</td><td>1538</td><td>981</td><td>884</td></tr><tr><td>toast</td><td>282</td><td>211</td><td>191</td><td>101</td></tr><tr><td>virtual-list</td><td>660</td><td>449</td><td>467</td><td>429</td></tr><tr><td>data-table</td><td>383</td><td>249</td><td>455</td><td>366</td></tr><tr><td>code-editor</td><td>403</td><td>323</td><td>330</td><td>257</td></tr><tr><td>dock</td><td>289</td><td>226</td><td>400</td><td>332</td></tr><tr><td>layout</td><td>395</td><td>262</td><td>324</td><td>228</td></tr><tr><td>text-engine</td><td>291</td><td>188</td><td>365</td><td>214</td></tr><tr><td>reactive</td><td>225</td><td>177</td><td>255</td><td>200</td></tr><tr><td>theme</td><td>231</td><td>168</td><td>276</td><td>214</td></tr><tr><td>accessibility</td><td>232</td><td>160</td><td>251</td><td>192</td></tr><tr><td>gsap-adapter</td><td>223</td><td>152</td><td>202</td><td>139</td></tr></tbody></table></div>
-<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="remount">Capacity after reopening dashboards</h2>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="uniform">A million rows in eight live dashboards</h2>
+<figure class="wasm-plot"><figcaption><strong>34.2% less linear memory</strong>
+<span>One 760 × 320 dashboard with GSAP · Chromium</span></figcaption>
+<div class="plot-group"><div class="plot-row"><span>Eager</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>43.125 MiB</span></div><div class="plot-row"><span>Uniform</span><svg aria-hidden="true" width="100%" height="10"><rect width="65.80%" height="10" rx="3"/></svg><span>28.375 MiB</span></div></div></figure>
+<p>Each dashboard starts with equal row heights. One height now describes the entire list.
+Within the same 256 MiB limit, live dashboards rose from five to eight with GSAP
+and from six to eight without it. All eight handle slots stayed available through
+ten reopen cycles on scalar and SIMD128. These figures measure WebAssembly memory size,
+not physical RAM.</p>
+<details><summary>Mount time, active frames and the cost of the first edit</summary>
+<p>GSAP · µs per operation · median of ten visit medians / pooled p95 across
+120 observations. Paired runs alternate process order. SIMD128 active redraw
+and idle steps measured slower in this run.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Dashboard timings">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Operation</th><th>Eager</th>
+<th>Uniform</th></tr></thead><tbody><tr><th>scalar</th><td>create</td><td>2475.000 / 5000.000</td><td>1100.000 / 2700.000</td></tr><tr><th>scalar</th><td>first render</td><td>400.000 / 800.000</td><td>400.000 / 700.000</td></tr><tr><th>scalar</th><td>active</td><td>375.000 / 650.000</td><td>375.000 / 800.000</td></tr><tr><th>scalar</th><td>idle</td><td>0.239 / 0.424</td><td>0.246 / 0.394</td></tr><tr><th>scalar</th><td>lifecycle</td><td>2850.000 / 5600.000</td><td>1500.000 / 3700.000</td></tr><tr><th>simd128</th><td>create</td><td>2225.000 / 5900.000</td><td>1025.000 / 3600.000</td></tr><tr><th>simd128</th><td>first render</td><td>375.000 / 800.000</td><td>325.000 / 800.000</td></tr><tr><th>simd128</th><td>active</td><td>300.000 / 537.500</td><td>312.500 / 700.000</td></tr><tr><th>simd128</th><td>idle</td><td>0.242 / 0.351</td><td>0.256 / 0.464</td></tr><tr><th>simd128</th><td>lifecycle</td><td>2500.000 / 4200.000</td><td>1325.000 / 3100.000</td></tr></tbody></table></div>
+<p>Native C · median µs across 40 pairs. The first different height builds both arrays
+and requests 16,000,008 bytes. Prefer eager initialization for immediate edits.
+The uniform jump batch also took longer here.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Native timings">
+<table class="data-tbl"><thead><tr><th>Mode</th><th>Init</th><th>4,096 jumps</th>
+<th>First change</th></tr></thead><tbody><tr><th>eager</th><td>13,144.800</td><td>90.579</td><td>1.252</td></tr><tr><th>uniform</th><td>0.160</td><td>101.410</td><td>12,782.752</td></tr></tbody></table></div></details><p>Raw JSON · <a href="uniform-native.json">native</a> · <a href="uniform-web.json">web</a> · <a href="uniform-plain.json">plain</a> · <a href="uniform-cycles.json">cycles</a> · <a href="uniform-profile.json">profile</a></p><h3>Release recheck · 7d326b9</h3>
+<p>The trial above isolates uniform lists at a4ec94a. This second run includes
+the renderer changes in 879073b. Both runs compare against c06f3f6. Other tests
+overlapped part of the recheck. Median of visit medians in µs with GSAP.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Release recheck">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Operation</th>
+<th>Baseline</th><th>Release</th></tr></thead><tbody><tr><th>scalar</th><td>create</td><td>2425.000</td><td>1175.000</td></tr><tr><th>scalar</th><td>first render</td><td>400.000</td><td>425.000</td></tr><tr><th>scalar</th><td>active</td><td>378.125</td><td>418.750</td></tr><tr><th>scalar</th><td>idle</td><td>0.236</td><td>0.259</td></tr><tr><th>scalar</th><td>lifecycle</td><td>2825.000</td><td>1575.000</td></tr><tr><th>simd128</th><td>create</td><td>2300.000</td><td>1050.000</td></tr><tr><th>simd128</th><td>first render</td><td>300.000</td><td>350.000</td></tr><tr><th>simd128</th><td>active</td><td>312.500</td><td>312.500</td></tr><tr><th>simd128</th><td>idle</td><td>0.239</td><td>0.265</td></tr><tr><th>simd128</th><td>lifecycle</td><td>2675.000</td><td>1350.000</td></tr></tbody></table></div><p>Raw JSON · <a href="release88-web.json">web</a> · <a href="release88-plain.json">plain</a> · <a href="release88-cycles.json">cycles</a> · <a href="release88-profile.json">profile</a></p><h2 id="dashboard-control">Did heap reuse slow down the dashboard?</h2>
+<p>The earlier SIMD128 slowdown did not repeat consistently. We measured identical
+binaries first, then compared the allocator in 8cab264 with efb580d. A separate
+instrumented run counted no allocation, release or free-list lookup during eight
+active frames. The timing trials use unmodified modules.</p>
+<details><summary>Paired deltas and execution order</summary>
+<p>Median paired change in µs, second label minus first. Negative means faster.
+The control compares two copies of efb580d. Ten pairs of fresh Chromium
+processes alternate launch order. Each visit includes four warmups and twelve samples.
+Active redraw averages eight frames. Lifecycle includes creation, a dashboard
+step and teardown. The two order columns each contain five pairs.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Paired changes">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Operation</th><th>Control</th>
+<th>Change</th><th>Old first</th><th>New first</th></tr></thead><tbody><tr><th>scalar</th><td>create</td><td>-25.00</td><td>+75.00</td><td>+200.00</td><td>+0.00</td></tr><tr><th>scalar</th><td>first render</td><td>+0.00</td><td>+0.00</td><td>+0.00</td><td>+0.00</td></tr><tr><th>scalar</th><td>active</td><td>-15.62</td><td>+9.38</td><td>+6.25</td><td>+12.50</td></tr><tr><th>scalar</th><td>lifecycle</td><td>-75.00</td><td>+0.00</td><td>-100.00</td><td>+0.00</td></tr><tr><th>simd128</th><td>create</td><td>+125.00</td><td>+50.00</td><td>-50.00</td><td>+150.00</td></tr><tr><th>simd128</th><td>first render</td><td>+100.00</td><td>-50.00</td><td>-50.00</td><td>-50.00</td></tr><tr><th>simd128</th><td>active</td><td>+3.12</td><td>-0.00</td><td>-6.25</td><td>+6.25</td></tr><tr><th>simd128</th><td>lifecycle</td><td>+225.00</td><td>-175.00</td><td>+0.00</td><td>-350.00</td></tr></tbody></table></div>
+<p>In the second experiment both SIMD128 modules share a page. Each of ten visits
+alternates sixteen measured blocks after four warmups. Each block runs 96 frames
+and eight additional lifecycles with one dashboard kept alive. Median paired
+block differences per visit, then median across visits.</p><ul><li>Active · control -4.17 µs · change +1.56 µs</li><li>Lifecycle · control +0.00 µs · change -15.62 µs</li></ul></details><p>Raw JSON · <a href="dashboard-control.json">control</a> · <a href="dashboard-change.json">change</a> · <a href="dashboard-same.json">same</a> · <a href="dashboard-paired.json">paired</a> · <a href="dashboard-profile.json">profile</a> · <a href="dashboard-heap.json">heap</a></p><h2 id="remount">Capacity after reopening dashboards · allocator trial</h2>
 <p>We opened as many 760 × 320 dashboards as would fit in one 256 MiB WebAssembly
 module. We then closed and reopened them ten times. Both scalar and SIMD128
 kept their original capacity with the new allocator.</p>
@@ -1039,11 +1083,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · c06f3f686a39 · Apache-2.0
+        GPUI-C v0.2.0 · ef3dc7af37e6 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-6SFIWeD3QCv6UjgohVCY0DeJNcz5ufY51dja0aNRZUZKSoT0ziQ6FdVOxvtRkt3h"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-/d+COE+r4l/9kEEnMyxwVz5r/G2vIP1p7bg4/5J7FD5Km/Vw+CD3YdOCNLNDhZ7A"></script>
 </body>
 </html>

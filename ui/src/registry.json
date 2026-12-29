@@ -818,6 +818,7 @@
           "route": "components/virtual-list/",
           "symbols": {
             "gpui_vlist_init": "include/gpui/kit.h",
+            "gpui_vlist_init_uniform": "include/gpui/kit.h",
             "gpui_vlist_visible_range": "include/gpui/kit.h",
             "gpui_vlist_scroll_to": "include/gpui/kit.h",
             "gpui_vlist_set_item_height": "include/gpui/kit.h"

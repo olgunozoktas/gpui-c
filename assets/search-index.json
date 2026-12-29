@@ -147,11 +147,12 @@
     "route": "components/virtual-list/",
     "symbols": [
       "gpui_vlist_init",
+      "gpui_vlist_init_uniform",
       "gpui_vlist_visible_range",
       "gpui_vlist_scroll_to",
       "gpui_vlist_set_item_height"
     ],
-    "search": "virtuallist (1m rows) virtual-list data & workspace scroll through a million activity records while rendering just the visible rows. gpui_vlist_init fenwick scroll gpui_vlist_init gpui_vlist_visible_range gpui_vlist_scroll_to gpui_vlist_set_item_height"
+    "search": "virtuallist (1m rows) virtual-list data & workspace scroll through a million activity records. uniform rows need no per-row storage until the first height change. gpui_vlist_init fenwick scroll gpui_vlist_init gpui_vlist_init_uniform gpui_vlist_visible_range gpui_vlist_scroll_to gpui_vlist_set_item_height"
   },
   {
     "id": "data-table",
