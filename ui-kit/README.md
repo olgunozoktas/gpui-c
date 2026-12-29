@@ -40,7 +40,7 @@ render("overview");
 
 Keys must be unique public application slugs matching `^[a-z][a-z0-9-]{0,63}$`.
 Never use personal data as keys. Destinations are copied at mount.
-Use page (default), grid, list, layers or menu icons. Set active to an
+Use page (default), grid, list, people, layers or menu icons. Set active to an
 enabled key or omit it to start at the first enabled item. Invalid options
 throw before mounting. The callback runs on changes only. Calling
 `shell.select("projects")` returns false for missing or disabled keys or
@@ -92,6 +92,40 @@ Inspect pane.root.dataset.gpuiState for phase and dirty. Each owned
 control has a per-mount ID and actions. Phases are clean, dirty, invalid,
 saving, rejected and saved. Metadata excludes typed names and callback
 errors. This does not restrict scripts that can read the input itself.
+
+## [Team invitations](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-invitations)
+
+Copy the invitations group. Load kit.css, shell.css and invitations.css in
+order. Mount in a gk container outside other forms. In a local module:
+
+```js
+import {mountInvitations} from "./invitations.js";
+const editor = mountInvitations(document.querySelector(".gk"));
+// Hide the containing view to preserve a draft.
+// Call editor.destroy() before permanently removing the view.
+```
+
+This editor previews a **count**. It has no delivery, storage or network
+API. Viewer and Editor choices do not grant permissions. Each recipient
+requires a single address using the browser email input syntax. This
+does not check whether a mailbox exists. The preview compares trimmed,
+lowercased strings including the local part and flags later occurrences.
+It intentionally treats case variants as duplicates. Plus aliases and
+different dot spellings stay distinct. The first error receives focus.
+
+The initial row cannot be removed until another is added. Add focuses
+the new address. Remove focuses the next address or the previous one at
+the end. Reset starts a fresh row. Editing revokes a successful preview.
+There is no fixed row cap. This is an interactive form with one DOM row
+per recipient, not a virtualized bulk importer.
+
+Read phase (editing, invalid or preview) and count from the form's
+data-gpui-state. Query email, role, remove, add, preview and reset parts
+on the live form. IDs are stable while a row survives. A row number is
+only a display label. Use enabled controls on a visible form, dispatch
+input or change after programmatic edits, and rediscover IDs after reset
+or remount. Controls expose filled state and selection index. Never log
+addresses. Scripts with DOM access can still read input values.
 
 ## Login and password recovery
 
