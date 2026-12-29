@@ -1723,3 +1723,26 @@ See #66 for a matched visible baseline. The tests exclude hardware latency.
 Both new variants passed 112 idle checks each. Scalar grew by 558 bytes
 and SIMD128 by 560. See reports/benchmarks/accordion-keys-before.json
 and reports/benchmarks/accordion-keys.json.
+
+## Dialog focus and rendering (#65)
+
+Run python3 scripts/bench_dialog_keys.py against the generated site.
+See reports/benchmarks/dialog-keys.json for Chromium version and samples.
+Each row has 16 warmups, 96 measured pairs and 24 four-pair bursts.
+Times below are medians in ms for separate dispatch and refresh calls.
+
+|Viewport and WASM|Open dispatch|Open refresh|Cancel dispatch|Cancel refresh|Four pairs|
+|---|---:|---:|---:|---:|---:|
+|1360 SIMD128|0.065|4.933|0.058|3.565|29.725|
+|390 scalar|0.070|4.558|0.065|3.538|25.295|
+
+One synchronous paint updated focus per transition. No follow-up paints
+or idle repaints across 248 probes per configuration. The previous demo
+needed a second paint to expose Cancel and failed the focus check, so
+there is no equivalent timing comparison. Burst p95 reached 119.355 ms
+on the wider viewport and 41.365 ms on the narrower one. Investigate the
+long tail before promising frame budgets. Use the isolated run after
+other browser suites finished. Shared cloud scheduling remains variable.
+These synthetic calls exclude display latency. Different widths prevent
+isolating SIMD effects. Scalar and SIMD128 packages grew by 947 and
+969 bytes respectively from the previous Pages build.

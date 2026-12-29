@@ -128,9 +128,16 @@ def check(browser, url, width, scalar):
         mirror.hidden = true;
         if (apps[0].focus("1020")) throw Error("Hidden focus");
         mirror.hidden = false;
-        mirror.querySelector("button").disabled = true;
+        // A hover paint may restore the C flags between mousemove and
+        // pointerdown. Apply the test override at the actual dispatch.
+        window.disabledProbe = false;
+        first.addEventListener("pointerdown", () => {
+            mirror.querySelector("button").disabled = true;
+            window.disabledProbe = true;
+        }, {capture:true, once:true});
     }""")
     click_header("1020")
+    assert page.evaluate("window.disabledProbe")
     page.evaluate('mirror.querySelector("button").disabled = false')
     verify(BOTH, UNDO_ONLY)
     page.evaluate("""() => {

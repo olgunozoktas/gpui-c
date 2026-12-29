@@ -340,12 +340,15 @@ def check(browser, url, width, variant):
             if os.getenv("CAPTURE"):
                 page.locator(".studio").screenshot(path=OUT / f'{width}-{c["scene_id"]}-{mode}.png')
         sid = c["scene_id"]
-        if sid in (101,102,108):
-            key = {101:"checked",102:"on",108:"open"}[sid]
+        if sid == 108:
+            layer = page.locator(".dialog-layer")
+            layer.get_by_role("button", name="Archive project", exact=True).click()
+            layer.get_by_role("button", name="Archive", exact=True).click()
+            expect(page.locator("#ctrl-open")).not_to_be_checked()
+        if sid in (101,102):
+            key = {101:"checked",102:"on"}[sid]
             x = canvas.evaluate("el=>el.width/2")
-            if sid == 108:
-                x = min(760,canvas.evaluate("el=>el.width"))/2 + min(x-32,220) - 44
-            canvas.click(position={"x":x, "y":208 if sid == 108 else 120})
+            canvas.click(position={"x":x, "y":120})
             expect(page.locator("#ctrl-"+key)).not_to_be_checked()
         if sid == 103:
             page.locator("#ctrl-max").fill("50")

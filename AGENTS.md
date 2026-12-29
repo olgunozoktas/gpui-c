@@ -444,3 +444,13 @@ group hit or a miss as a deferred coordinate click. Verify two instances,
 disabled and inert states, scene reuse, reset, resize and cleanup with
 scripts/test_accordion_keys.py and scripts/test_tab_keys.py.
 Count follow-up paints separately in scripts/bench_accordion_keys.py.
+
+### WASM confirmation dialogs (#65)
+
+Keep the opener, modal, explanation and action IDs in sync with the C
+snapshot and catalog. Default to the safe action. Verify forward and
+reverse Tab, Escape, backdrop clicks, opener restoration, reused IDs,
+batched transitions and cleanup in two live mounts. Test the default
+canvas and a separate mirror. A native dialog inside the canvas fallback
+has no visible box in Chromium. Use scripts/test_dialog_keys.py and
+scripts/bench_dialog_keys.py. Count synchronous and later paints separately.

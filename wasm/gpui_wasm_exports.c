@@ -47,6 +47,11 @@ static const char *const tab_text[4][3] = {
 #define ACCORDION_FIRST_ID 1020ULL
 static const char *const accordion_answers[] = {"Open Team and select Invite.", "Use Undo in the Edit menu."};
 #define COMP_DIALOG      108U
+#define DIALOG_OPENER    1030ULL
+#define DIALOG_CARD      1031ULL
+#define DIALOG_CANCEL    1032ULL
+#define DIALOG_CONFIRM   1033ULL
+static const char dialog_explanation[] = "You can restore it later.";
 #define COMP_TOAST       109U
 #define COMP_VLIST       110U
 #define VLIST_ID          11001ULL
@@ -337,6 +342,16 @@ static void demo_panel(gpui_widget_ctx_t *ctx, gpui_rect_f_t box) {
     (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &panel);
 }
 
+static void set_preview_dialog(web_instance_t *st, bool open) {
+    if (st->dialog_open == open) return;
+    st->dialog_open = open;
+    gpui_window_set_focus(st->win, open ? DIALOG_CANCEL : DIALOG_OPENER);
+}
+
+static bool dialog_target(const web_instance_t *st, uint64_t id) {
+    return st->dialog_open ? (id == DIALOG_CANCEL || id == DIALOG_CONFIRM) : id == DIALOG_OPENER;
+}
+
 static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, float w, float h) {
     const gpui_theme_t *th = ctx->theme;
     gpui_window_t *win = ctx->win;
@@ -471,23 +486,21 @@ static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, f
         }
         case COMP_DIALOG: {
             if (!st->dialog_open) {
-                if (gpui_kit_button(ctx, 1030ULL, (gpui_rect_f_t){w / 2 - 81, 140, 162, 40}, "Archive project",
-                                    GPUI_BTN_SECONDARY, false)) {
-                    st->dialog_open = true;
-                    gpui_window_invalidate(win);
-                }
+                demo_panel(ctx, (gpui_rect_f_t){x - 20, 58, width, 204});
+                demo_text(ctx, x, 85, "Project settings", 18, ink);
+                demo_text(ctx, x, 121, "Move this project to the archive.", 13, muted);
+                if (gpui_kit_button(ctx, DIALOG_OPENER, (gpui_rect_f_t){x, 182, 162, 40}, "Archive project",
+                                    GPUI_BTN_SECONDARY, false)) set_preview_dialog(st, true);
             } else {
                 gpui_rect_f_t mb = {x - 20, 74, width, 172};
-                gpui_kit_dialog_overlay(ctx, 1031ULL, (gpui_rect_f_t){0, 0, w, h}, mb, "Archive project?",
-                                        "You can restore it later.");
-                bool cancel = gpui_kit_button(ctx, 1032ULL, (gpui_rect_f_t){x + length - 180, 190, 84, 36}, "Cancel",
+                gpui_kit_dialog_overlay(ctx, DIALOG_CARD, (gpui_rect_f_t){0, 0, w, h}, mb, "Archive project?",
+                                        dialog_explanation);
+                bool cancel = gpui_kit_button(ctx, DIALOG_CANCEL, (gpui_rect_f_t){x + length - 180, 190, 84, 36}, "Cancel",
                                               GPUI_BTN_SECONDARY, false);
-                bool archive = gpui_kit_button(ctx, 1033ULL, (gpui_rect_f_t){x + length - 88, 190, 88, 36}, "Archive",
+                bool archive = gpui_kit_button(ctx, DIALOG_CONFIRM, (gpui_rect_f_t){x + length - 88, 190, 88, 36}, "Archive",
                                                GPUI_BTN_PRIMARY, false);
-                if (cancel || archive) {
-                    st->dialog_open = false;
-                    gpui_window_invalidate(win);
-                }
+                for (uint32_t i = 1; i < st->a11y.count; ++i) st->a11y.nodes[i].parent_id = DIALOG_CARD;
+                if (cancel || archive) set_preview_dialog(st, false);
             }
             break;
         }
@@ -1054,6 +1067,7 @@ WASM_EXPORT double gpui_web_list_info(uint32_t handle, uint32_t field);
 WASM_EXPORT int32_t gpui_web_list_focus(uint32_t handle, uint64_t id, uint32_t focused);
 WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index);
 WASM_EXPORT float gpui_web_a11y_bound(uint32_t handle, uint32_t index, uint32_t axis);
+WASM_EXPORT uint32_t gpui_web_dialog_description_ptr(void);
 WASM_EXPORT uint32_t gpui_web_accordion_answer_ptr(uint32_t index);
 WASM_EXPORT int32_t gpui_web_set_expanded(uint32_t handle, uint64_t id, uint32_t expanded);
 WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id);
@@ -1236,6 +1250,7 @@ WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
     if (st->scene_id != scene_id) {
+        if (st->scene_id == COMP_DIALOG || scene_id == COMP_DIALOG) st->dialog_open = false;
         gpui_window_set_focus(st->win, GPUI_FOCUS_NONE);
         gpui_a11y_begin_frame(&st->a11y);
         st->ptr_clicked = false;
@@ -1344,7 +1359,10 @@ WASM_EXPORT int32_t gpui_web_set_prop_i32(uint32_t handle, uint32_t prop_id, int
         }
         case PROP_UNDO_EXPANDED: st->undo_expanded = (val != 0); break;
         case PROP_ACCORDION_OPEN: st->accordion_open = (val != 0); break;
-        case PROP_DIALOG_OPEN: st->dialog_open = (val != 0); break;
+        case PROP_DIALOG_OPEN:
+            if (st->scene_id == COMP_DIALOG) set_preview_dialog(st, val != 0);
+            else st->dialog_open = (val != 0);
+            break;
         case PROP_BTN_VARIANT: st->btn_variant = (uint32_t)(val & 3); break;
         case PROP_REDUCED_MOTION:
             st->reduced_motion = (val != 0);
@@ -1454,7 +1472,10 @@ WASM_EXPORT int32_t gpui_web_action(uint32_t handle, uint32_t action_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
     switch (action_id) {
-        case ACT_RESET: reset_instance_props(st); break;
+        case ACT_RESET:
+            if (st->scene_id == COMP_DIALOG) set_preview_dialog(st, false);
+            reset_instance_props(st);
+            break;
         case ACT_DASH_TOGGLE_SB: gpui_dash_toggle_sidebar(&st->dash); break;
         case ACT_DASH_REVERSE_SB: gpui_dash_reverse_sidebar(&st->dash); break;
         case ACT_DASH_BARS:
@@ -1691,6 +1712,10 @@ static bool clickable_role(gpui_a11y_role_t role) {
            role == GPUI_A11Y_CHECKBOX || role == GPUI_A11Y_SWITCH;
 }
 
+WASM_EXPORT uint32_t gpui_web_dialog_description_ptr(void) {
+    return (uint32_t)(uintptr_t)dialog_explanation;
+}
+
 WASM_EXPORT uint32_t gpui_web_accordion_answer_ptr(uint32_t index) {
     return index < 2U ? (uint32_t)(uintptr_t)accordion_answers[index] : 0U;
 }
@@ -1718,15 +1743,16 @@ WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id)
     web_instance_t *st = lookup_inst(handle);
     if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE) return -1;
     /* Clicking the panel can blur a tab while the pointer is still down. */
-    if ((scene == COMP_TABS || scene == COMP_ACCORDION) && !id) {
+    if ((scene == COMP_TABS || scene == COMP_ACCORDION || (scene == COMP_DIALOG && !st->dialog_open)) && !id) {
         gpui_window_set_focus(st->win, GPUI_FOCUS_NONE);
         return 0;
     }
     if (st->ptr_clicked || st->ptr_down) return -1;
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
+    if (scene == COMP_DIALOG && !dialog_target(st, id)) return -3;
     if (!clickable_role(node->role) && node->role != GPUI_A11Y_SLIDER && !painted_list(st, id)) return -3;
-    gpui_window_set_focus(st->win, id);
+    if (gpui_window_focused_id(st->win) != id) gpui_window_set_focus(st->win, id);
     return 0;
 }
 
@@ -1738,6 +1764,11 @@ WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t 
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
     if (!clickable_role(node->role)) return -3;
+    if (scene == COMP_DIALOG) {
+        if (!dialog_target(st, id)) return -3;
+        set_preview_dialog(st, id == DIALOG_OPENER);
+        return 0;
+    }
     if (scene == COMP_ACCORDION) return update_accordion(st, id, true, false);
     /* Do not leave a synthetic click pending after keyboard focus leaves
      * the group. The next paint publishes both changes together. */

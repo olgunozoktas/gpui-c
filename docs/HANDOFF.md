@@ -1315,3 +1315,28 @@ not establish screen reader or hardware parity.
 Design reference open-design-rs 3df3dfb. See #66 for single-click costs,
 #65 for dialog lifecycle and #10 for the standalone repository. Keep
 the current kit export separate from the WASM demo.
+
+## #65 · Dialog focus and keyboard navigation
+
+At 93e1419 the catalog opened scene 108 on load, while the C demo started
+closed. Opening from closed required two paints and left Cancel unfocused.
+Align both defaults and use the C state transition before painting.
+Mirror 1031 as a native modal with a C description and two child buttons.
+Use document ownership for GPUI activation between dispatch and paint.
+Never dispatch a delayed action using only a reused number.
+
+Four agents covered TLC, independent browser checks, measurement and
+review. Review reproduced three failures fixed here. A canvas child
+dialog had no layout, a backdrop click lost focus and batched transitions
+could leave Archive focused instead of Cancel. The default mount now
+places the modal beside the canvas. The docs use an explicit mirror and
+align its controls to the C bounds. Inspect both paths after changes.
+Design reference open-design-rs 6dd7c91. Chromium viewport tests leave
+screen readers, device testing and embedding in host modals unverified.
+Continue with the matched accordion baseline in #66. Standalone kit
+publication still depends on #10.
+
+The disabled accordion test once failed during concurrent runs because
+a hover frame could replace the temporary disabled flag. Apply the flag
+in pointerdown capture before the app handler and verify capture ran.
+Track the dialog burst p95 and matched profiling in #67.

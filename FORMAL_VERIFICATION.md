@@ -427,3 +427,14 @@ explored 22,837 distinct states at depth 22. Focus, synthesized keyboard
 events, horizontal sizing, clipping and actual scheduling require separate
 tests. AnTT Polyglot completed the existing verified kernel subset. It
 does not verify the JS, the new WASM exports or assistive technology.
+
+## WASM dialog lifecycle (#65)
+
+DialogKeys models two mounts, two openings per mount, one active modal
+and one delayed activation. It assumes a mounted opener remains eligible.
+Leaving the scene is modeled as disposal. TLC visited 1,040 distinct
+states out of 8,805 generated at depth 11. Dropping the generation guard
+violated CorrectDispatch. The browser binding uses object identity to
+reject retired nodes. Numeric IDs by themselves have no generation.
+The model excludes layout, browser events and host callbacks. Exercise
+those independently with scripts/test_dialog_keys.py.

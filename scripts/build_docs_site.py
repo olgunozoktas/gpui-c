@@ -400,13 +400,19 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .studio .telemetry-bar { overflow-wrap:anywhere; }
 .studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
 .studio .a11y-mirror:empty { display:none; }
-.studio :is(.tab-layer,.accordion-layer) { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
-:is(.tab-layer [role=tab],.accordion-layer button) {
+.studio :is(.tab-layer,.accordion-layer,.dialog-layer) { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
+:is(.tab-layer [role=tab],.accordion-layer button,.dialog-layer button) {
   position:absolute; border:0; padding:0; background:transparent; color:transparent;
   border-radius:7px; cursor:pointer; pointer-events:auto; touch-action:pan-y;
 }
-:is(.tab-layer [role=tab],.accordion-layer button):hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
-:is(.tab-layer [role=tab],.accordion-layer button):focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+:is(.tab-layer [role=tab],.accordion-layer button,.dialog-layer button):hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
+:is(.tab-layer [role=tab],.accordion-layer button,.dialog-layer button):focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.dialog-layer dialog {
+  position:absolute; inset:auto; margin:0; padding:0; border:0; background:transparent;
+  color:transparent; max-width:none; max-height:none; pointer-events:auto; overflow:hidden;
+}
+.dialog-layer dialog::backdrop { background:transparent; }
+.dialog-layer :is(h2,p) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .accordion-layer h3 { position:absolute; margin:0; }
 .accordion-layer button:focus-visible { outline-offset:1px; border-radius:9px; }
 .accordion-layer button { inset:0; width:100%; height:100%; }
@@ -669,6 +675,21 @@ async function mountInteractiveDemo() {
             Object.assign(heading.style, {left:bound(0), top:bound(1), width:bound(2), height:bound(3)});
           });
         }
+      }
+      if (t.rendered && initialScene === 108 && a11yNodesEl) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = rect.width / canvas.width, sy = rect.height / canvas.height;
+        const bound = (i, axis) => activeRuntime.exports.gpui_web_a11y_bound(t.handle, i, axis);
+        // Top-layer absolute dialogs use the initial containing block.
+        a11yNodesEl.querySelectorAll("[data-gpui-mirror]").forEach((el, i) => {
+          const modal = el.tagName === "DIALOG";
+          const x = modal ? rect.left + scrollX : i ? -bound(0, 0)*sx : 0;
+          const y = modal ? rect.top + scrollY : i ? -bound(0, 1)*sy : 0;
+          Object.assign(el.style, {
+            left:x+bound(i,0)*sx+"px", top:y+bound(i,1)*sy+"px",
+            width:bound(i,2)*sx+"px", height:bound(i,3)*sy+"px"
+          });
+        });
       }
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
       if (list && t.rendered) {
@@ -995,7 +1016,7 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
         is_list = c["id"] == "virtual-list"
         is_tabs = c["id"] == "tabs"
         is_accordion = c["id"] == "accordion"
-        layer = "tab-layer" if is_tabs else "accordion-layer" if is_accordion else ""
+        layer = "tab-layer" if is_tabs else "accordion-layer" if is_accordion else "dialog-layer" if c["id"] == "dialog" else ""
         overlay = f'<div id="a11y-mirror-nodes" class="{layer}" data-gpui-part="controls"></div>' if layer else ""
         mirror = f"""<div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="group" aria-label="Canvas controls"></div>"""
         navigation = ("""
@@ -1004,6 +1025,9 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     <div id="a11y-mirror-nodes" data-gpui-part="controls"></div>
     <span><kbd>↑</kbd> <kbd>↓</kbd> Scroll &nbsp; <kbd>Home</kbd> <kbd>End</kbd> Jump</span>
   </div>""" if is_list else "")
+        if c["id"] == "dialog":
+            navigation = """<div class="list-navigation"><span><kbd>Enter</kbd> Open or confirm</span>
+    <span><kbd>Tab</kbd> Switch actions</span><span><kbd>Esc</kbd> Cancel</span></div>"""
         if is_accordion:
             navigation = """<div class="list-navigation"><span><kbd>Tab</kbd> Move between questions</span>
     <span><kbd>Enter</kbd> or <kbd>Space</kbd> Toggle answer</span></div>"""
@@ -1387,6 +1411,19 @@ when the background becomes interactive again. A change cancels queued agent inp
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
 Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
 A late overlay cannot reverse a callback.</p>
+<h3 id="dialog-actions">Confirm an action by ID</h3>
+<p>Scene 108 starts closed. Activate Archive project (1030), then wait for the rendered frame.
+The dialog (1031) describes the action. Its children are Cancel (1032) and Archive (1033).
+Cancel takes focus first. Escape and either choice return focus to the opener.
+This preview does not change any project data.</p>
+<pre><code>if (api.activate("1030")) {{
+  api.stepNow(performance.now());
+  const cancel = api.inspect("1032");
+  if (cancel?.parentId === "1031" &amp;&amp; cancel.state.focused) api.activate(cancel.id);
+}}</code></pre>
+<p>Use the current instance and query again after every transition. A new dialog can reuse
+the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
+<a href="../performance/#dialog-keys">See timings</a></p>
 <h3 id="accordion-actions">Open an answer by ID</h3>
 <p>Use Tab to move between questions. Enter or Space toggles just the focused answer.
 The <code>expanded</code> and <code>undo_expanded</code> properties are independent.
@@ -1735,7 +1772,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1811,6 +1848,26 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/dialog-keys.json"), encoding="utf-8") as src:
+        dialog_runs = json.load(src)["runs"]
+    kit_metrics += """<h2 id="dialog-keys">Dialog focus and rendering</h2>
+<p>How long does it take to open the confirmation and focus Cancel?
+Each cell shows median and p95 in milliseconds. Dispatch and synchronous refresh
+are measured separately in headless Chromium with the inspector closed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Viewport / WASM</th>
+<th>Open dispatch</th><th>Open refresh</th><th>Cancel dispatch</th><th>Cancel refresh</th>
+<th>4 cycles</th><th>Idle paints / probes</th></tr></thead><tbody>"""
+    for run in dialog_runs:
+        kit_metrics += f'<tr><td>{run["width"]} px / {html.escape(run["variant"])}</td>'
+        for key in ("openActivate", "openStepNow", "cancelActivate", "cancelStepNow", "burst"):
+            metric = run["metrics"][key]
+            kit_metrics += f'<td>{metric["median"]/1000:.3f} / {metric["p95"]/1000:.3f}</td>'
+        kit_metrics += f'<td>{run["idlePaints"]} / {run["idleChecks"]}</td></tr>'
+    kit_metrics += """</tbody></table></div>
+<p>Each configuration runs 16 warmups, 96 measured open and cancel pairs and 24 bursts
+of four pairs. Each transition checks browser and C focus. Times exclude display latency.
+Widths differ, so these results cannot isolate SIMD gains.
+<a href="dialog-keys.json">Raw samples</a> · <a href="../components/dialog/">Try the dialog</a></p>"""
     accordion_runs = []
     for filename in ("accordion-keys-before.json", "accordion-keys.json"):
         with open(os.path.join(root, "reports/benchmarks", filename), encoding="utf-8") as src:
