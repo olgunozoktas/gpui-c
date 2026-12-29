@@ -238,7 +238,7 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 }
 .nav-link:hover { background: var(--elevated); color: var(--text); }
 .nav-link.active { background: rgba(59, 130, 246, 0.14); color: var(--accent); font-weight: 600; }
-.tag-native { font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
+.tag-native { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .main-content { flex: 1 1 auto; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 32px 40px 64px; }
 
@@ -1173,6 +1173,18 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     <p><a href="upstream.json" download>Download samples and checksums (JSON)</a></p>
   </details>
 </figure>
+"""
+    with open(os.path.join(root, "reports", "benchmarks", "components.json"), encoding="utf-8") as f:
+        ui = json.load(f)
+    write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
+    perf_body += """<h2 id="components">Component redraws</h2>
+<p>Published 8e01541 vs redesigned f62c146, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 259,646 and 211,918 to 267,645 bytes.</p>
+<div style="overflow-x:auto"><table class="data-tbl">
+<thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
+    for cid, rows in ui["runs"].items():
+        perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
+    perf_body += f"""</tbody></table></div>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>
 <h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">
@@ -1187,7 +1199,7 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
 </section>
 
 <figure class="wasm-plot">
-  <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
+  <figcaption><span>Historical · 29e9860</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
   <div class="plot-group">
     <div class="plot-name">Scalar<b>1.31× speedup</b></div>

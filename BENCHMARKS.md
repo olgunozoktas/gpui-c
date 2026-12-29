@@ -38,7 +38,36 @@ The list uses fixed 24 px rows and compares GPUI-C's uniform shortcut with GPUI 
 
 [Method and reproduction](benchmarks/upstream/) · [Raw samples and checksums](reports/benchmarks/upstream.json) · [Performance Lab](https://olgunozoktas.github.io/gpui-c/performance/#upstream)
 
-## WebAssembly medians for 40-frame dashboard trace
+## Component redraws
+
+Published 8e01541 vs redesigned f62c146, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 259,646 and 211,918 to 267,645 bytes.
+
+|Component|Old scalar|Old SIMD128|New scalar|New SIMD128|
+|---|---:|---:|---:|---:|
+|button|194|138|160|123|
+|checkbox|184|126|154|106|
+|switch|192|127|155|123|
+|slider|207|147|226|197|
+|progress|180|123|144|107|
+|badge|248|172|240|165|
+|tabs|194|142|145|112|
+|accordion|214|149|168|119|
+|dialog|3189|1466|1047|847|
+|toast|303|230|143|91|
+|virtual-list|539|459|435|360|
+|data-table|378|273|423|296|
+|code-editor|337|260|284|217|
+|dock|313|208|404|341|
+|layout|311|258|251|186|
+|text-engine|231|190|251|230|
+|reactive|217|147|268|213|
+|theme|237|165|282|223|
+|accessibility|247|161|306|213|
+|gsap-adapter|231|151|199|149|
+
+Run `node benchmarks/components.mjs old-scalar.wasm old-simd128.wasm new-scalar.wasm new-simd128.wasm` with the published modules. [Samples, p95 and hashes](reports/benchmarks/components.json)
+
+## Historical WebAssembly dashboard trace (29e9860)
 
 Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.
 

@@ -39,3 +39,30 @@ Per Section 17, five independent read-only validation agents inspected the codeb
 - **Physical GPU Vulkan rendering & multi-monitor / 4K-8K 240–360 Hz display latency**: Not run (no physical GPU or display hardware in VM; Vulkan draw pipeline is planned).
 - **Multi-hour soak tests & automated mutation testing (`mull`/`mutmut`)**: Not run in this session (documented in `ROADMAP.md`).
 - **AnTT / `antt-polyglot` audit**: Not run (HTTP 403 private repo; see `ANTT_RESULTS.md`).
+
+## Local review with Alibaba Open Code Review
+
+Install the [official CLI](https://github.com/alibaba/open-code-review) separately
+(tested with 1.15.5). Put `ocr` on PATH or set OCR_BIN to its absolute path.
+Python 3.9+ and Git are required. No CLI is linked into the app or Pages build.
+
+```sh
+python3 scripts/review.py                 # working changes
+python3 scripts/review.py --base origin/main  # committed range
+python3 scripts/review.py --all           # current source tree
+```
+
+The last mode stages regular tracked and nonignored files in a temporary
+repository against an empty commit. It skips symlinks and does not inspect
+history. See build/review/{workspace,range,all}/preview.json for file selection
+and exclusions, and rules.json for batches of up to 50 paths. Delegate mode
+prepares inputs for a reviewer. It does not submit source to an inference
+provider or issue an automatic pass. Inspect the selected files and record
+findings and omissions separately. See [the initial review](reports/ocr-review.json).
+
+## Component regression checks
+
+After `cmake --build --preset web-scalar-gsap --target docs_verify`, run
+`CAPTURE=1 python3 scripts/test_component_previews.py` with Python Playwright
+and Chromium installed. Captures go to build/visual. The tests check interaction
+and layout. Inspect the captures for typography, color and composition.
