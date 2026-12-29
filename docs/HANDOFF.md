@@ -471,3 +471,39 @@ Twelve isolated repetitions and an unchanged full rerun passed on
 390 scalar and 1360 auto. Cause not established. Recheck under load.
 Next profile idle account input updates in scripts/check_account.py,
 preserving immediate validation, reset ordering and the pending guard.
+
+## [#25](https://github.com/olgunozoktas/gpui-c/issues/25) · account edits
+
+At cfcaed0, a second nonempty input event produced four mutations even
+when the form remained idle. Input capture already publishes filled.
+Keep the rendered phase in account.js, skip form work on idle input
+and revalidate active errors. If one clears while another remains,
+refresh the corrected field before returning. A message can change
+without changing validity. Keep full updates on submit, settlement and
+reset. See scripts/check_account_edit.py and TESTING.md for a regression
+that failed on the original password field and checks both correction
+orders, status messages, metadata, focus and keyboard editing.
+
+Four independent reviews covered events, model, fixtures and measurements.
+The initial timing harness mounted two versions with duplicate counters.
+Separate shadow roots now keep the label and alert references independent.
+The benchmark runs three fresh processes because single-run tails varied.
+See BENCHMARKS.md for paired samples, code size and limitations.
+AccountEdit TLC checked 35 distinct states. Removing the partial correction
+refresh failed Synchronized. AnTT Polyglot covers existing C kernels only.
+
+The intermittent #24 pending keyboard assertion recurred at 1360 px.
+All 16 isolated attempts left focus on BODY after disabling the field,
+though Tab then worked. A first fix checking only BODY missed browsers
+still reporting the disabled field at the time of update. Anchor focus
+on the named form during a callback if the prior control became disabled
+and focus has not moved elsewhere. Do not move focus back after a user
+navigates away. The revised isolated run showed FORM and then Recover
+16 times. This does not establish the original intermittent trigger.
+
+Final scalar and auto gallery checks, standalone export, AccountEdit,
+AccountVisibility and FormReset passed. The standalone account group
+is now 30,715 bytes uncompressed. Next, replace the static Projects
+definition list inside the gallery app shell. Start by capturing
+ui-kit/demo.js showStudio("projects") at mobile and desktop widths and
+checking the latest open-design-rs dashboard and board references.

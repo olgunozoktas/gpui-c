@@ -37,6 +37,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     form.dataset.gpuiScope = form.dataset.gpuiComponent = mode;
     form.dataset.gpuiId = id;
     form.noValidate = true;
+    if (callback) form.tabIndex = -1;
     form.autocomplete = callback ? "on" : "off";
     // Keep this guard even if an old form is reinserted after teardown.
     form.addEventListener("submit", event => event.preventDefault());
@@ -65,6 +66,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       return element;
     }
 
+    let phase;
     const fields = [];
     function field(type, text, autocomplete) {
       const group = append(form, "div", "field");
@@ -91,8 +93,12 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       }
       fields.push({input, validate, error});
       input.addEventListener("input", () => {
-        if (error.textContent) validate();
-        if (!submit.disabled) update(fields.some(f => f.input.ariaInvalid === "true") ? "invalid" : "idle");
+        // Capture already published the filled flag. Recheck only active errors.
+        if (submit.disabled || phase === "idle") return;
+        const cleared = error.textContent && validate();
+        const next = fields.some(f => f.input.ariaInvalid === "true") ? "invalid" : "idle";
+        if (next !== phase) update(next);
+        else if (cleared) binding.refreshSubtree(input);
       }, options);
       return input;
     }
@@ -131,6 +137,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
 
     const binding = connectControls(form);
     function update(status, message = "") {
+      phase = status;
       const busy = status === "pending";
       form.dataset.gpuiState = JSON.stringify({busy, status});
       form.setAttribute("aria-busy", String(busy));
@@ -176,11 +183,18 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
         if (document.activeElement !== invalid[0].input) invalid[0].input.focus();
         return;
       }
-      const previous = document.activeElement;
-      const restore = () => {
-        if (document.activeElement === document.body && form.contains(previous)) previous.focus();
-      };
+      const tree = form.getRootNode();
+      const previous = tree.activeElement;
       update("pending", login ? "Checking details…" : "Processing request…");
+      // Disabling the active field can leave focus on the document. Give
+      // Tab a stable starting point while a host callback is outstanding.
+      const lostFocus = () => !tree.activeElement || tree.activeElement === document.body;
+      const anchor = callback && previous?.disabled && form.contains(previous) &&
+        (tree.activeElement === previous || lostFocus());
+      if (anchor) form.focus({preventScroll:true});
+      const restore = () => {
+        if (form.contains(previous) && (anchor ? tree.activeElement === form : lostFocus())) previous.focus();
+      };
       try {
         if (callback) await callback(login ? {email:email.value, password:password.value} : {email:email.value});
       } catch {

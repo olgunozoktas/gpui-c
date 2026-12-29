@@ -1570,11 +1570,35 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
+    with open(os.path.join(root, "reports/benchmarks/account-edit.json"), encoding="utf-8") as src:
+        edits = json.load(src)
+    perf_body += """<h2 id="account-edit">Editing an email without changing form status</h2>
+<p>Replace a nonempty email with another while the form stays idle or the same
+validation error remains visible. The previous implementation rewrote the form
+and submit button on every edit. The new handler keeps the existing controls
+and updates individual errors when needed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Form</th><th>Status</th><th>Before p50 / p95 µs</th>
+<th>After p50 / p95 µs</th><th>DOM mutations per edit</th></tr></thead><tbody>"""
+    for case in edits["cases"]:
+        label = "Sign in" if case["mode"] == "login" else "Recovery"
+        perf_body += f'<tr><td>{label}</td><td>{html.escape(case["status"])}</td>'
+        for key in ("baseline", "candidate"):
+            row = case[key]
+            perf_body += f'<td>{row["medianUs"]:.1f} / {row["p95Us"]:.1f}</td>'
+        perf_body += (f'<td>{case["baseline"]["mutations"]} → '
+                      f'{case["candidate"]["mutations"]}</td></tr>')
+    perf_body += """</tbody></table></div>
+<p>Three Chromium 156 runs on Linux. Each case includes 60 paired blocks of 100
+synthetic input events with immediate agent checks and a microtask yield.
+Times are per edit within a block. Hidden forms exclude rendering and physical
+keyboard latency. Mutations were counted separately.
+<a href="account-edit.json">Samples and module hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/form-reset.json"), encoding="utf-8") as src:
         reset = json.load(src)
     perf_body += """<h2 id="form-reset">Updating agents after a form reset</h2>

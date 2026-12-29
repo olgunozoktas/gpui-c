@@ -225,12 +225,18 @@ def check_account(page):
             visibility(false, false, 'masked after rejection');
             check(state().status === 'error' && document.activeElement === part('submit') &&
                   part('password').value === sample, 'sign in retry');
+            part('email').dispatchEvent(new Event('input', {bubbles:true}));
+            check(state().status === 'idle' && !part('error').textContent &&
+                  [...form().querySelectorAll('[role=alert]')].every(e => !e.textContent),
+                  'edit clears rejection');
             reveal.click();
             visibility(true, false, 'reveal after rejection');
             part('submit').click();
             visibility(false, true, 'masked on retry');
+            part('recover').focus();
             resolve();
             await tick();
+            check(document.activeElement === part('recover'), 'completion stole focus');
             visibility(false, false, 'masked after success');
             check(state().status === 'success' && !part('password').value &&
                   !part('email').value && !state(part('submit')).disabled, 'completed sign in');
@@ -274,6 +280,7 @@ def check_account(page):
         expect(field).to_have_attribute("type", "text")
         field.press("Enter")
         expect(toggle).to_be_disabled()
+        assert keyboard.evaluate("host => document.activeElement === host.querySelector('form')"), "pending form focus"
         expect(field).to_have_attribute("type", "password")
         page.keyboard.press("Tab")
         expect(keyboard.locator('[data-gpui-part="recover"]')).to_be_focused()

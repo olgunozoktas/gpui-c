@@ -721,3 +721,35 @@ resolution limit interpretation of small differences. These timings
 exclude visible layout and display delivery. The shared agent module
 grew from 4,241 to 6,395 bytes uncompressed. The standalone account
 group grew from 26,895 to 29,926 bytes including shared modules.
+
+## Account input events
+
+[Raw samples and module hashes](reports/benchmarks/account-edit.json).
+Run `python3 scripts/bench_account_edit.py` with cfcaed0 in local Git
+history and the reviewed kit lock. The script compares that account.js
+with the working module and rejects changes in shared agent.js and
+shell.js. Separate shadow roots isolate the two module ID counters.
+Chromium 156.0.8078.79 on Linux ran three fresh processes. Each rotates
+the four cases and alternates baseline and candidate within each pair.
+Four warm-up pairs precede 20 measured pairs per case per process.
+The summaries pool 60 block means per version and case.
+
+| Email edit | Before p50 / p95 µs | After p50 / p95 µs | Mutations before → after |
+|---|---:|---:|---:|
+| Login, idle | 135.5 / 395.0 | 30.0 / 67.0 | 4 → 0 |
+| Login, invalid | 127.0 / 286.0 | 27.0 / 62.0 | 4 → 0 |
+| Recovery, idle | 96.0 / 308.0 | 23.5 / 67.0 | 4 → 0 |
+| Recovery, invalid | 100.5 / 253.0 | 28.5 / 136.0 | 4 → 0 |
+
+Each block alternates two nonempty synthetic email strings for 100
+input events. Invalid cases retain the same mismatch message after an
+invalid submit. Include value assignment, event creation, synchronous
+state checks and a microtask yield. Count DOM mutation records separately
+on one matching edit per process. The input value property itself still
+changes. Real transitions such as filling an empty field or correcting
+an error still require updates. Hidden fixtures exclude browser layout,
+paint, real typing and callbacks. Nearest-rank p95 is over block means.
+Scheduling variability was high in exploratory runs. No heap profiling
+was performed. The benchmark checks empty hosts after teardown.
+Account module size grew by 789 bytes, from 8,913 to 9,702 uncompressed,
+including the pending-focus change outside this timed path.

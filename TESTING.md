@@ -274,3 +274,21 @@ binding generations per owner. Changes in ownership abstract connection,
 containment and form association. Fair dispatch and timer execution are
 assumptions. DOM timing, controllers and individual field types are
 covered separately by Chromium tests.
+
+### Account input events (#25)
+
+Run scripts/test_ui_kit.py and scripts/test_kit_export.py. Both use
+scripts/check_account_edit.py with synthetic input in login and recovery.
+Verify focus, IDs, linked errors, filled and invalid flags immediately
+and after observer delivery. Change the message without changing status,
+correct two invalid fields in both orders, clear success and rejection,
+and check repeated nonempty idle and invalid edits for zero attribute,
+child-list and text mutations. Keep actual keyboard coverage alongside
+synthetic events. Existing checks cover submission, pending and reset.
+
+From specs/tla, run
+`java -cp "$TLA_JAR" tlc2.TLC -workers 1 AccountEdit`.
+Compare incremental publication against a full snapshot on one mounted
+form with missing, mismatched and valid email and optional password.
+The model includes submit, settlement and delivered reset. It abstracts
+focus, DOM events, scheduling, disabled synthetic input and teardown.

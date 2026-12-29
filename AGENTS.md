@@ -142,3 +142,8 @@ Read live state at delivery, respect cancellation and recheck binding
 identity, ownership and connection. Include nested radio groups, external
 form-associated controls, same-turn edits, pending work and disposal.
 Never synthesize input or change events just to update metadata.
+
+Optimize form edits separately from submit, reset and callback transitions.
+An unchanged form status can hide an individual validity change. Check
+per-control flags immediately after dispatch, including partial correction
+in both orders. Measure repeated edits separately from real transitions.
