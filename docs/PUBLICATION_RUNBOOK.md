@@ -21,6 +21,18 @@
 - **Linear-Memory View Safety**: `gpui_web_fb_ptr(handle)` returns a borrowed RGBA8 offset valid until the next `gpui_web_step` / `gpui_web_resize` / `gpui_web_destroy`. `wasm/gpui-c.js` recreates `Uint8ClampedArray` and `ImageData` on every present after checking `ptr + w * h * 4 <= memory.buffer.byteLength`, preventing detached-ArrayBuffer faults after `memory.grow`.
 - **Idle-Frame Sleep**: `gpui_web_step(handle, now_ms)` returns bit 0 (`rendered`) | bit 1 (`needs_next_frame`). When `needs_next_frame == 0`, the browser host stops `requestAnimationFrame` immediately (zero permanent rAF polling on static UI).
 
+### Passive pointer motion
+
+The button, checkbox and switch WASM scenes (100–102) compare membership
+in the last painted enabled bounds. Motion without a button transition
+within the same region updates coordinates but can leave the frame clean.
+The JavaScript host must still request a step and honor both result bits.
+Do not use synthetic moves as a force-redraw API. To force redraw of these
+examples, call gpui_web_select_scene with the current scene ID before
+stepping. Resizes, property updates, queued clicks, drag controls and
+animation work keep their normal paths. A clean step retains the current
+canvas and accessibility nodes. Native event delivery is unchanged.
+
 ## 3. Strict Delivery Headers (Self-Hosting vs. GitHub Pages)
 ### Self-Hosting (Nginx / Caddy / Apache)
 ```http

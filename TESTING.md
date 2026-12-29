@@ -84,3 +84,24 @@ The gallery loader checks WASM against build-time pins as well as the
 manifest. For an independent host, pass trustedSha256 with both variant
 digests from your trusted release record. Repository, OS, compiler, browser,
 HTML origin and imported module delivery remain trust boundaries.
+
+### Pointer idle checks
+
+After building the WASM packages, extract the pre-change GSAP modules from
+Pages revision 7dc3ff8 and run the paired tests from the project root.
+
+```sh
+mkdir -p build/idle-reference
+for variant in scalar simd128; do
+  git show "7dc3ff8:wasm/gpui-c-$variant.wasm" > "build/idle-reference/$variant.wasm"
+  node tests/test_pointer_idle.mjs "build/idle-reference/$variant.wasm" "dist/web-gsap/gpui-c-$variant.wasm"
+done
+```
+
+Compare plain builds against the corresponding baseline built at 9674fdd.
+The Node regression checks pixels and agent nodes after each step, including
+release before the next frame and the delayed click follow-up. Browser tests
+in scripts/test_component_previews.py check real DOM identity, temporary
+canvas hiding and pointer leave. PointerIdle.tla abstracts positions into
+hover classes. Run it with TLC from specs/tla. Its scope excludes concrete
+hit testing, pixel values and event queue delivery.

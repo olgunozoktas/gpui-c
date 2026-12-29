@@ -71,3 +71,9 @@ test_control_contrast and scripts/check_widget_pixels.py. Report changes
 against adjacent surfaces as well as inside controls. Preserve custom
 theme inputs, validate both actual WASM variants and record any intentional
 hash changes and the exact builds used for timing comparisons.
+
+When optimizing idle paths, compare framebuffer and semantic state at
+every step on equivalent traces. Retain always-redraw and no-savings
+workloads. New hover-only scenes require proof that enabled semantic
+bounds cover every pointer-dependent pixel and interaction. Preserve
+pending actions, release, animation and dirty-state handling.

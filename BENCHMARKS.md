@@ -151,6 +151,54 @@ The test in scripts/test_ui_kit.py alternates order for twelve rounds of
 This measures the DOM update only, excluding WASM painting, layout and GPU
 presentation. [Samples](reports/benchmarks/agent-dom.json)
 
+## Passive pointer motion · 9674fdd to f86ae2e
+
+Published baseline 7dc3ff8, Node 24.22.3, AMD EPYC 9V74 logical CPU 2.
+Scene 102 at 760 × 320, GSAP enabled. Each trace is 96 pointer calls and
+96 steps. Sweep crosses each switch once. Crossings jump directly between
+the three rows, requiring a new paint every time. All 96 framebuffers and
+semantic node sequences matched in the untimed parity pass for each case.
+
+| Trace | Theme | Paints | Scalar ms | SIMD128 ms | Paired change scalar / SIMD128 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Sweep | Light | 96 → 6 | 27.31 → 1.88 | 20.63 → 1.54 | −92.53% / −92.91% |
+| Sweep | Dark | 96 → 6 | 24.21 → 1.76 | 19.29 → 1.39 | −92.85% / −92.42% |
+| Crossings | Light | 96 → 96 | 22.60 → 22.38 | 18.39 → 16.78 | +2.70% / +1.10% |
+| Crossings | Dark | 96 → 96 | 23.71 → 26.04 | 18.69 → 19.80 | +4.17% / +3.17% |
+
+Four fresh processes alternated module startup order. Two warmup traces
+then 16 rotated and reversed rounds per case. Times are medians of process
+medians. Paired changes compute the percentage within a round before
+taking the within-process and across-process medians. The two estimators
+can disagree under noise. Positive is slower. Crossing timings varied by
+process and suggest a possible cost when everything must repaint.
+The limited sample cannot establish a general speedup. The first forward
+trial preceded the addition of --reverse and is marked reverse=false.
+The calls include status checks and allocation counter reads, excluding
+presentation, DOM synchronization and the initial frame. No measured
+step allocated. Each GSAP module grew 390 bytes.
+
+[Raw trace totals, paired changes and p95](reports/benchmarks/pointer-trace.json).
+[Forced redraws](reports/benchmarks/pointer-forced.json) separately measure
+steps after selecting the same scene before each update, outside timing.
+All 20 scenes agreed on the sampled final hashes. The forced switch
+workload uses the catalog defaults. Higher forced timings were observed
+for both variants of the switch, so the sweep benefit is from fewer paints.
+
+See TESTING.md for reference binaries. Run the following in Bash after
+building both web-gsap variants and extracting the baseline:
+
+```bash
+for i in 0 1 2 3; do
+  flags=()
+  if (( i % 2 )); then flags=(--reverse); fi
+  taskset -c 2 node benchmarks/pointer_trace.mjs "${flags[@]}" \
+    build/idle-reference/{scalar,simd128}.wasm \
+    dist/web-gsap/gpui-c-{scalar,simd128}.wasm > "build/run$i.json"
+done
+python3 benchmarks/summarize_pointer.py build/run{0..3}.json
+```
+
 ## Switch phase profile · 24 paired processes
 
 The large scalar median change in the earlier 40-round run did not persist.

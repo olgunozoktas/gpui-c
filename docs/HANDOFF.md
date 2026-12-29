@@ -155,6 +155,26 @@ pointer redraws in gpui_web_pointer and renderer dirty tiles. Compare
 identical input traces and verify clicks, animation and accessibility before
 considering changes. Keep full redraw and coalesced event timings distinct.
 
+## Issue 15 • passive hover in web scenes 100–102
+
+f86ae2e checks every emitted enabled rectangle before suppressing a passive
+move in a clean instance. The platform queue also dirties on poll, so the
+move is consumed before enqueue. Coordinates still update, and JS still
+requests a step to flush animation and reactive work. Never extend this
+allowlist to coordinate-sensitive controls or a scene whose mirror differs
+from its pointer regions. Keep full redraw measurements separate by using
+benchmarks/components.mjs and same-scene selection. See TESTING.md,
+PUBLICATION_RUNBOOK.md and BENCHMARKS.md for reproduction and scope.
+
+Four builds × two themes × 97 steps matched 7dc3ff8 (plain reference built
+at 9674fdd). Each skipped 25 steps. Browser checks covered DOM identity,
+pointer leave and temporary hiding. PointerIdle TLC explored 6,096 states.
+AnTT Polyglot checked existing C kernels only. Sweeps avoided 90 of 96
+paints. Crossing workloads saved none and showed variable higher paired
+times. Profile the always-redraw path before extending the optimization.
+The separate UI Kit branch is unaffected. Resume the application shell
+and responsive navigation work described under issues 8–10.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.

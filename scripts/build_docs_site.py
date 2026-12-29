@@ -1486,6 +1486,33 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
+    for filename in ("pointer-trace.json","pointer-forced.json"):
+        shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
+                        os.path.join(out_dir, "performance", filename))
+    with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
+        pointer = json.load(src)
+    perf_body += """<h2 id="pointer">When moving the pointer needs a redraw</h2>
+<p>Three switches, 96 pointer moves. Sweeping across the rows changed hover state six times.
+Jumping to a different row on every move required all 96 paints. Both traces matched the previous
+release on framebuffer and accessibility data after every move.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Trace</th><th>Paints</th><th>Scalar (ms)</th><th>SIMD128 (ms)</th></tr></thead><tbody>"""
+    for sample in pointer["summary"]:
+        label = html.escape(sample["trace"].capitalize() + " · " + sample["theme"])
+        old, _, new, _ = sample["rendered"]
+        a, b, c, d = sample["median_ms"]
+        perf_body += (f"<tr><td>{label}</td><td>{old} → {new}</td>"
+                      f"<td>{a:.2f} → {c:.2f}</td><td>{b:.2f} → {d:.2f}</td></tr>")
+    perf_body += """</tbody></table></div>
+<p>Whole trace time before and after, median of four process medians. Node 24, CPU 2 on an AMD EPYC 9V74,
+GSAP enabled at 760 × 320. Each process ran 2 warmups and 16 alternating rounds.
+Includes pointer dispatch and the WASM step. Excludes browser presentation.
+Paired sweep times fell by 92–93%. When every move changed rows, paired times increased by
+1.1–4.2% with substantial run-to-run variation. Paired percentages use within-round ratios,
+so they can differ from the ratio of the displayed medians.</p>
+<p><a href="pointer-trace.json">Raw trace samples and paired changes</a> ·
+<a href="pointer-forced.json">Forced redraws across all 20 scenes</a> ·
+<a href="../components/switch/">Try the switch</a></p>"""
     profile = os.path.join(root, "reports/benchmarks/switch-profile.json")
     shutil.copyfile(profile, os.path.join(out_dir, "performance/switch-profile.json"))
     with open(profile, encoding="utf-8") as src:

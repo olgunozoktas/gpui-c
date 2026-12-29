@@ -1,20 +1,20 @@
 {
   "artifacts": {
-    "gpui-c-scalar.wasm": "34546ccc03ad15023a8e0ee785fe509c60f34dccb850851faf6901e3e996f2b5",
-    "gpui-c-simd128.wasm": "5bdfa519728994480bf16fed5dac8c80598cfc38a022abdd7b04f5341f02f67d",
+    "gpui-c-scalar.wasm": "f7849dabb8e4efb0fda6ce91a48600109c8a96ababab9b2c472ca2d61f735674",
+    "gpui-c-simd128.wasm": "12564f65d702a9368cfaf4ffdaed8ef8e48b53a1d53313508b8cea7972d4b19c",
     "gpui-c.d.ts": "77bd5714d56d9751178e6ac040c26eee443e6ef38d1352443dc6312fa58d35b2",
     "gpui-c.js": "37bbd7ebb2d44ce1a94a5cb8bb3df86355f6f138f90dec57e457595459945c91",
-    "inspect-scalar.json": "7407634dc8cb37e6176bfdee968c31e7eb323e0cadc9d359903f73417a25e1dd",
-    "inspect-simd128.json": "47368848fb6d5668e2dee972f4138511c33a1a3b694b25f728d6ac1080468dea",
+    "inspect-scalar.json": "22069dfe8062b3b9f4306f525acd60dc86ad18471b96547accdd0f4d22fb1acd",
+    "inspect-simd128.json": "82e935c438cbc3514b0bbf6daf7466731482ce1396713954609e62025d262f20",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
   },
   "gsap_enabled": false,
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "ea0077142646e5ee3248af57d539796580333d6e",
+    "git_revision": "f86ae2e51ebde184bb60e9f55ad9e9cee9c3201e",
     "gsap_enabled": false,
-    "sha256": "34546ccc03ad15023a8e0ee785fe509c60f34dccb850851faf6901e3e996f2b5",
+    "sha256": "f7849dabb8e4efb0fda6ce91a48600109c8a96ababab9b2c472ca2d61f735674",
     "simd128": false,
     "variant": "gpui-c-scalar"
   },
@@ -22,14 +22,14 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "ea0077142646e5ee3248af57d539796580333d6e",
+    "git_revision": "f86ae2e51ebde184bb60e9f55ad9e9cee9c3201e",
     "gsap_enabled": false,
-    "sha256": "5bdfa519728994480bf16fed5dac8c80598cfc38a022abdd7b04f5341f02f67d",
+    "sha256": "12564f65d702a9368cfaf4ffdaed8ef8e48b53a1d53313508b8cea7972d4b19c",
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "ea0077142646e5ee3248af57d539796580333d6e",
+  "source_revision": "f86ae2e51ebde184bb60e9f55ad9e9cee9c3201e",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,

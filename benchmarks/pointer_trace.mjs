@@ -6,9 +6,13 @@ import {createHash} from "node:crypto";
 import {cpus} from "node:os";
 
 const names = ["old-scalar","old-simd128","new-scalar","new-simd128"];
-const files = process.argv.slice(2);
+const reverse = process.argv[2] === "--reverse";
+const files = process.argv.slice(reverse ? 3 : 2);
 assert.equal(files.length,4);
-const modules = files.map((file,i) => {
+const indices = reverse ? [3,2,1,0] : [0,1,2,3];
+const modules = [];
+for (const i of indices) {
+    const file = files[i];
     const bytes = readFileSync(file);
     const {exports:api} = new WebAssembly.Instance(new WebAssembly.Module(bytes),
         {env:{now_ms:()=>performance.now()}});
@@ -17,8 +21,8 @@ const modules = files.map((file,i) => {
     assert.equal(api.gpui_wasm_self_test(),0);
     const h = api.gpui_web_create(760,320,1);
     assert.ok(h);
-    return {api,h,sha256:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length};
-});
+    modules[i] = {api,h,sha256:createHash("sha256").update(bytes).digest("hex"),bytes:bytes.length};
+}
 
 const sequence = (n,fn) => Array.from({length:n},(_,i)=>fn(i));
 const traces = {
@@ -74,7 +78,7 @@ for (const [trace,points] of Object.entries(traces)) {
         });
         for(let r=-warmups;r<rounds;r++){
             const order=sequence(4,i=>(i+Math.floor(Math.abs(r)/2))%4);
-            if (r%2) order.reverse();
+            if (Boolean(r%2) !== reverse) order.reverse();
             for(const i of order){
                 const {ms,rendered}=run(modules[i],points,theme,false);
                 assert.equal(rendered,rows[i].rendered);
@@ -92,5 +96,5 @@ for (const [trace,points] of Object.entries(traces)) {
 }
 for (const {api,h} of modules) api.gpui_web_destroy(h);
 console.log(JSON.stringify({cpu:cpus()[0].model,node:process.version,scene:102,viewport:[760,320],
-    names,modules:modules.map(({sha256,bytes})=>({sha256,bytes})),rounds,warmups,traces,runs,
+    reverse,names,modules:modules.map(({sha256,bytes})=>({sha256,bytes})),rounds,warmups,traces,runs,
     methodology:"Whole trace in ms. One pointer and one step per point including status and allocation-counter reads. Initial frame and parity hashing outside timings. Rotating and reversing order. p95 is nearest rank over trace totals. No browser presentation."},null,2));
