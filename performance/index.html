@@ -288,7 +288,15 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="modal-focus">Native focus isolation · checkbox control</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="focus-ring">Keyboard focus after reordering</h2>
+<p>Each frame reverses the registration order. The previous build lost the
+selected ID in every measured frame. The updated ring kept it in every frame.</p>
+<p>Median / p95 in nanoseconds of thread CPU time per rebuild and lookup.
+Each sample averages a batch of frames. 20 alternating pairs per size.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Controls</th>
+<th>e986077 · lost focus</th><th>Stable focus</th></tr></thead><tbody><tr><th scope="row">16</th><td>46.1 / 66.2</td><td>50.3 / 76.6</td></tr><tr><th scope="row">64</th><td>161.6 / 200.1</td><td>179.4 / 278.5</td></tr><tr><th scope="row">256</th><td>697.6 / 1088.8</td><td>678.8 / 1069.2</td></tr></tbody></table></div><p>The smaller groups took more CPU time.
+The full ring retained all 256 slots. This native microbenchmark excludes
+painting, event dispatch and browser work. <a href="focus-ring.json">Raw samples</a></p><h2 id="modal-focus">Native focus isolation · checkbox control</h2>
 <p>Ordinary clicks with no dialog open. Each build ran 1,600 flips in 16 alternating
 pairs on Xvfb. Median / p95 in microseconds. Lower is faster.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Stage</th>
@@ -615,11 +623,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · e986077fd02d · Apache-2.0
+        GPUI-C vafter · 6e099b626453 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-j4RrvcJceUNuV3r2FECAa3MoD31R+EvLJER1WPQGN0BvhNx94vNpHbqUirgumRxj"></script>
 </body>
 </html>

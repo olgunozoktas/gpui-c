@@ -139,6 +139,19 @@ when the background becomes interactive again. A change cancels queued agent inp
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
 Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
 A late overlay cannot reverse a callback.</p>
+<h3 id="keyboard-order">Keep keyboard focus when controls move</h3>
+<p>Use one focus ring per active group of up to 256 controls. Rebuild it in
+keyboard order with stable, unique IDs. Skip disabled and hidden controls.</p>
+<pre><code>gpui_focus_ring_begin_frame(&amp;ring);
+for (uint32_t i = 0; i &lt; visible_count; ++i) {
+    gpui_status_t status = gpui_focus_ring_register(&amp;ring, visible_ids[i]);
+    if (status != GPUI_OK) return status;
+}
+uint64_t selected = gpui_focus_ring_current(&amp;ring);</code></pre>
+<p>Initialize the ring once with <code>gpui_focus_ring_init</code>. If the previous ID is
+missing, current returns zero. Next starts at the first entry and previous at
+the last. The host applies its choice to the window after declaring the layer.
+<a href="../performance/#focus-ring">See rebuild measurements</a>.</p>
 <h3 id="modal-focus">Return keyboard focus after dismissal</h3>
 <p>Save the active opener for each level. Declare the new layer before setting focus,
 even if its button uses the same numeric ID. Replacement keeps the parent opener.
@@ -198,11 +211,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · e986077fd02d · Apache-2.0
+        GPUI-C v0.2.0 · 6e099b626453 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-j4RrvcJceUNuV3r2FECAa3MoD31R+EvLJER1WPQGN0BvhNx94vNpHbqUirgumRxj"></script>
 </body>
 </html>

@@ -155,8 +155,8 @@
         { "id": 9, "key": "tab", "type": "select", "kind": "i32", "label": "Active Tab", "default": 0, "options": [{"v":0,"t":"Work"},{"v":1,"t":"Files"},{"v":2,"t":"Team"},{"v":3,"t":"Log"}] },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
-      "a11y": "Pushes GPUI_A11Y_TAB node per tab header.",
-      "mistake": "Allocating base_id ranges closer than tab_count apart causes ID overlap with subsequent widgets.",
+      "a11y": "Each tab has a stable ID. Activating the selected tab restores focus without changing the selection.",
+      "mistake": "Reserve consecutive nonzero IDs for every tab. Avoid overlapping ranges and unsigned wraparound.",
       "snippet": "static const char *const kTabs[] = {\"Overview\", \"Benchmarks\", \"Formal Proof\", \"ABI\"};\ngpui_kit_tabs(&ctx, 1010ULL, bounds, kTabs, 4U, &state->active_tab);"
     },
     {

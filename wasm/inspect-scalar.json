@@ -1,5 +1,5 @@
 {
-  "bytes": 264737,
+  "bytes": 264932,
   "custom_sections": [
     "name",
     "producers",
@@ -330,10 +330,10 @@
     "gpui_kit_fuzzy_score",
     "gpui_focus_ring_init",
     "gpui_focus_ring_begin_frame",
+    "gpui_focus_ring_current",
     "gpui_focus_ring_register",
     "gpui_focus_ring_next",
     "gpui_focus_ring_prev",
-    "gpui_focus_ring_current",
     "gpui_focus_ring_is_focused",
     "gpui_vlist_set_item_height",
     "gpui_vlist_logical_scroll_top",
@@ -389,7 +389,7 @@
       "shared": false
     }
   ],
-  "sha256": "1e29b49fd32f93817c5cb30f11baae56b957044a490e20d60314a6a4b11c6f0a",
+  "sha256": "87b252d83f878a3a50b0dad14395cf422c48daab8b6d64fc01184899480b17d0",
   "simd128_opcodes": 0,
   "version": 1
 }

@@ -108,22 +108,22 @@ gpui_kit_tabs(&amp;ctx, 1010ULL, bounds, kTabs, 4U, &amp;state-&gt;active_tab);<
   <tbody>
     <tr><th>Public Symbols</th><td><code>gpui_kit_tabs</code></td></tr>
     <tr><th>Required Flags</th><td><code>None (default build)</code></td></tr>
-    <tr><th>Accessibility</th><td>Pushes GPUI_A11Y_TAB node per tab header.</td></tr>
+    <tr><th>Accessibility</th><td>Each tab has a stable ID. Activating the selected tab restores focus without changing the selection.</td></tr>
   </tbody>
 </table>
 
 <div class="callout warn">
-  <strong>Common Mistake &amp; Fix:</strong> Allocating base_id ranges closer than tab_count apart causes ID overlap with subsequent widgets.
+  <strong>Common Mistake &amp; Fix:</strong> Reserve consecutive nonzero IDs for every tab. Avoid overlapping ranges and unsigned wraparound.
 </div>
 
 <div class="pager"><a href="../../components/badge/">&larr; Badge</a><a href="../../components/accordion/">Accordion &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C vafter · e986077fd02d · Apache-2.0
+        GPUI-C vafter · 6e099b626453 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-j4RrvcJceUNuV3r2FECAa3MoD31R+EvLJER1WPQGN0BvhNx94vNpHbqUirgumRxj"></script>
 </body>
 </html>
