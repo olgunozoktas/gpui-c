@@ -1,4 +1,7 @@
 #include "gpui/kit.h"
+#ifndef GPUI_WEB_BUILD
+#include "../app/agent_internal.h"
+#endif
 
 #include <math.h>
 #include <stdio.h>
@@ -117,6 +120,13 @@ void gpui_dock_paint(gpui_widget_ctx_t *ctx, const gpui_dock_tree_t *dock) {
         if (!n->is_leaf) {
             continue;
         }
+#ifndef GPUI_WEB_BUILD
+        gpui_a11y_node_t semantic = {
+            .id = UINT64_MAX - gpui_agent_pending_count(ctx->win), .role = GPUI_A11Y_GROUP,
+            .bounds = n->computed_rect, .label = "Dock panel",
+        };
+        (void)gpui_window_agent_emit(ctx->win, &semantic);
+#endif
         gpui_quad_t pane = {
             .bounds = n->computed_rect,
             .bg_rgba = th->bg_surface,

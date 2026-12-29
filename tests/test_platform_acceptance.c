@@ -87,6 +87,15 @@ int main(void) {
     CHECK(gpui_window_step_frame_timed(win, 1.016, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
     CHECK(rendered == false);
 
+    gpui_agent_snapshot_t initial;
+    CHECK(gpui_window_agent_snapshot(win, &initial) == GPUI_OK);
+    CHECK(initial.count == actx.dash.a11y.count && initial.count >= 5);
+    for (uint32_t i = 0; i < initial.count; ++i) {
+        const gpui_a11y_node_t *node = gpui_window_agent_find(win, actx.dash.a11y.nodes[i].id);
+        CHECK(node && strcmp(node->label, actx.dash.a11y.nodes[i].label) == 0);
+    }
+    CHECK(gpui_window_agent_find(win, 104U)->checked);
+
     /* 2. Theme toggle + multilingual editor insert + virtual list scroll */
     actx.dash.dark_mode = false;
     gpui_window_invalidate(win);
@@ -96,6 +105,11 @@ int main(void) {
     CHECK(vr.start_index >= 4990U && vr.end_index > vr.start_index);
     CHECK(gpui_window_step_frame_timed(win, 1.033, 0xFFF6F8FBU, &rendered, &needs_next) == GPUI_OK);
     CHECK(rendered == true);
+
+    gpui_agent_snapshot_t changed;
+    CHECK(gpui_window_agent_snapshot(win, &changed) == GPUI_OK);
+    CHECK(changed.previous_revision == initial.revision && changed.changed_count > 0);
+    CHECK(!gpui_window_agent_find(win, 104U)->checked);
 
     /* 3. Start sidebar animation, advance 3 frames, then SUSPEND for 5.0 seconds! */
     gpui_dash_toggle_sidebar(&actx.dash);

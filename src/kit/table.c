@@ -1,4 +1,7 @@
 #include "gpui/kit.h"
+#ifndef GPUI_WEB_BUILD
+#include "../app/agent_internal.h"
+#endif
 
 #include <math.h>
 #include <stdio.h>
@@ -155,6 +158,13 @@ void gpui_table_paint_chrome(gpui_widget_ctx_t *ctx, gpui_data_table_t *tbl, gpu
     if (ctx == nullptr || ctx->win == nullptr || ctx->theme == nullptr || tbl == nullptr) {
         return;
     }
+#ifndef GPUI_WEB_BUILD
+    gpui_a11y_node_t semantic = {
+        .id = UINT64_MAX - gpui_agent_pending_count(ctx->win), .role = GPUI_A11Y_TABLE,
+        .bounds = bounds, .label = "Table",
+    };
+    (void)gpui_window_agent_emit(ctx->win, &semantic);
+#endif
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
 

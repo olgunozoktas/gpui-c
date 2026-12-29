@@ -1,4 +1,7 @@
 #include "gpui/kit.h"
+#ifndef GPUI_WEB_BUILD
+#include "../app/agent_internal.h"
+#endif
 
 #include <math.h>
 #include <stdio.h>
@@ -89,9 +92,10 @@ static void emit_a11y(
     bool checked,
     bool expanded,
     float value_num) {
-    if (ctx == nullptr || ctx->a11y == nullptr) {
-        return;
-    }
+    if (ctx == nullptr || ctx->win == nullptr) return;
+#ifdef GPUI_WEB_BUILD
+    if (!ctx->a11y) return;
+#endif
     gpui_a11y_node_t n = {
         .id = id,
         .parent_id = 0U,
@@ -106,7 +110,10 @@ static void emit_a11y(
     if (label != nullptr) {
         snprintf(n.label, sizeof(n.label), "%s", label);
     }
-    (void)gpui_a11y_push(ctx->a11y, &n);
+    if (ctx->a11y) (void)gpui_a11y_push(ctx->a11y, &n);
+#ifndef GPUI_WEB_BUILD
+    (void)gpui_window_agent_emit(ctx->win, &n);
+#endif
 }
 
 bool gpui_kit_button(
@@ -321,9 +328,14 @@ void gpui_kit_badge(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *te
     gpui_quad_t q = {.bounds = bounds, .bg_rgba = bg_rgba, .corner_radius = bounds.h * 0.5f};
     (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &q);
     paint_label(ctx, bounds, text, ctx->theme->font_size_sm, fg_rgba, true);
+#ifdef GPUI_WEB_BUILD
     if (ctx->a11y) {
         emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, text, false, false, false, 0);
     }
+#else
+    emit_a11y(ctx, UINT64_MAX - gpui_agent_pending_count(ctx->win), GPUI_A11Y_LABEL,
+              bounds, text, false, false, false, 0);
+#endif
 }
 
 bool gpui_kit_tabs(
@@ -453,6 +465,12 @@ void gpui_kit_dialog_overlay(
         .corner_radius = th->radius_lg,
         .border_width = 1.0f,
     };
+#ifndef GPUI_WEB_BUILD
+    /* The modal occludes earlier controls in this window. */
+    agent_state_t *agents = gpui_agent_storage(ctx->win);
+    if (agents->collecting) gpui_agent_begin(agents);
+    gpui_a11y_begin_frame(ctx->a11y);
+#endif
     (void)gpui_scene_push_quad(scene, &scrim);
     (void)gpui_scene_push_hitbox(scene, id, viewport, true); /* Opaque scrim blocks click-through */
     (void)gpui_scene_push_shadow(scene, &sh);
@@ -488,9 +506,14 @@ void gpui_kit_toast(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *me
     };
     (void)gpui_scene_push_quad(scene, &dot);
     paint_label(ctx, label_area(bounds, 31, 10), message, th->font_size_md, th->text_primary, false);
+#ifdef GPUI_WEB_BUILD
     if (ctx->a11y) {
         emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, message, false, false, false, 0);
     }
+#else
+    emit_a11y(ctx, UINT64_MAX - gpui_agent_pending_count(ctx->win), GPUI_A11Y_LABEL,
+              bounds, message, false, false, false, 0);
+#endif
 }
 
 /* =========================================================================

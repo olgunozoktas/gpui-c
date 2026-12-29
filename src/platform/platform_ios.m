@@ -5,7 +5,7 @@
 #endif
 
 #if defined(__APPLE__) && TARGET_OS_IPHONE
-#  import <UIKit/UIKit.h>
+#  import "../../ports/ios/GpuiIosView.h"
 #  import <CoreGraphics/CoreGraphics.h>
 #  include <string.h>
 
@@ -21,14 +21,22 @@ struct ios_window_impl {
     uint32_t width;
     uint32_t height;
     float scale;
-    uint32_t *rgba_copy;
-    size_t rgba_cap_pixels;
+    gpui_ios_input_fn input;
+    void *input_context;
     gpui_event_t pending_evs[128];
     uint32_t pending_head;
     uint32_t pending_tail;
     uint32_t pending_count;
     gpui_allocator_t backing;
 };
+
+UIView *gpui_ios_bind_view(gpui_platform_window_t *window, gpui_ios_input_fn input, void *context) {
+    ios_window_impl_t *w = (ios_window_impl_t *)window;
+    if (w == nullptr) { return nil; }
+    w->input = input;
+    w->input_context = context;
+    return w->view;
+}
 
 static void ios_enqueue(ios_window_impl_t *w, const gpui_event_t *ev) {
     if (w == nullptr || ev == nullptr || w->pending_count >= 128U) { return; }
@@ -38,6 +46,20 @@ static void ios_enqueue(ios_window_impl_t *w, const gpui_event_t *ev) {
 }
 
 @implementation GpuiIosView
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    ios_window_impl_t *w = self.impl;
+    if (w == nullptr) { return; }
+    uint32_t width = (uint32_t)self.bounds.size.width;
+    uint32_t height = (uint32_t)self.bounds.size.height;
+    if (width && height && (width != w->width || height != w->height)) {
+        gpui_event_t ev = {.kind = GPUI_EVENT_WINDOW_RESIZE, .width = width, .height = height};
+        ios_enqueue(w, &ev);
+        w->width = width;
+        w->height = height;
+    }
+}
+
 - (void)drawRect:(CGRect)rect {
     (void)rect;
     if (self.currentImage == NULL) { return; }
@@ -85,6 +107,10 @@ static void ios_enqueue(ios_window_impl_t *w, const gpui_event_t *ev) {
 }
 @end
 
+/* app.c references both Apple backends. An iOS build excludes AppKit. */
+bool gpui_platform_macos_available(void) { return false; }
+const gpui_platform_vtable_t *gpui_platform_macos(void) { return gpui_platform_headless(); }
+
 bool gpui_platform_ios_available(void) {
     return true;
 }
@@ -106,6 +132,10 @@ static gpui_status_t ios_create(
     if (w->scale <= 0.0f) { w->scale = 2.0f; }
     w->backing = backing;
     w->view = [[GpuiIosView alloc] initWithFrame:CGRectMake(0, 0, w->width, w->height)];
+    if (w->view == nil) {
+        backing.free(backing.ctx, w, sizeof(*w));
+        return GPUI_ERR_OUT_OF_MEMORY;
+    }
     w->view.impl = w;
     *out_win = (gpui_platform_window_t *)w;
     return GPUI_OK;
@@ -119,10 +149,12 @@ static void ios_destroy(gpui_platform_window_t *win) {
         CGImageRelease(w->view.currentImage);
         w->view.currentImage = NULL;
     }
+    w->view.impl = nullptr;
+    [w->view removeFromSuperview];
+#if !__has_feature(objc_arc)
+    [w->view release];
+#endif
     w->view = nil;
-    if (w->rgba_copy != nullptr) {
-        b.free(b.ctx, w->rgba_copy, w->rgba_cap_pixels * sizeof(uint32_t));
-    }
     b.free(b.ctx, w, sizeof(ios_window_impl_t));
 }
 
@@ -134,6 +166,7 @@ static gpui_status_t ios_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
         gpui_event_t ev = w->pending_evs[w->pending_head & 127U];
         w->pending_head += 1U;
         w->pending_count -= 1U;
+        if (w->input != nullptr) { w->input(&ev, w->input_context); }
         (void)gpui_event_push(out_queue, &ev);
     }
     return GPUI_OK;
@@ -149,18 +182,19 @@ static gpui_status_t ios_present(gpui_platform_window_t *win, const uint32_t *pi
         gpui_ckd_mul_size(&bytes, n, sizeof(uint32_t))) {
         return GPUI_ERR_OVERFLOW;
     }
-    if (n > w->rgba_cap_pixels) {
-        uint32_t *fresh = (uint32_t *)w->backing.alloc(w->backing.ctx, bytes, GPUI_CACHE_LINE_SIZE);
-        if (fresh == nullptr) { return GPUI_ERR_OUT_OF_MEMORY; }
-        if (w->rgba_copy != nullptr) {
-            w->backing.free(w->backing.ctx, w->rgba_copy, w->rgba_cap_pixels * sizeof(uint32_t));
-        }
-        w->rgba_copy = fresh;
-        w->rgba_cap_pixels = n;
-    }
-    memcpy(w->rgba_copy, pixels, bytes);
+    /* UIKit can defer drawRect past a resize. Keep immutable frame storage
+       alive for as long as Core Graphics retains the image. */
+    if (bytes > (size_t)LONG_MAX) { return GPUI_ERR_OVERFLOW; }
+    CFDataRef data = CFDataCreate(NULL, (const UInt8 *)pixels, (CFIndex)bytes);
+    if (data == NULL) { return GPUI_ERR_OUT_OF_MEMORY; }
+    CGDataProviderRef prov = CGDataProviderCreateWithCFData(data);
+    CFRelease(data);
+    if (prov == NULL) { return GPUI_ERR_OUT_OF_MEMORY; }
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    CGDataProviderRef prov = CGDataProviderCreateWithData(NULL, w->rgba_copy, bytes, NULL);
+    if (cs == NULL) {
+        CGDataProviderRelease(prov);
+        return GPUI_ERR_OUT_OF_MEMORY;
+    }
     CGImageRef img = CGImageCreate(
         width, height, 8, 32, (size_t)width * 4U, cs,
         (CGBitmapInfo)(kCGBitmapByteOrder32Big | kCGImageAlphaPremultipliedLast),

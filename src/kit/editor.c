@@ -1,4 +1,7 @@
 #include "gpui/kit.h"
+#ifndef GPUI_WEB_BUILD
+#include "../app/agent_internal.h"
+#endif
 
 #include <math.h>
 #include <stdio.h>
@@ -71,6 +74,13 @@ void gpui_editor_paint(gpui_widget_ctx_t *ctx, gpui_code_editor_t *ed, gpui_rect
         !GPUI_ISFINITE(ed->line_height) || ed->line_height <= 1.0f) {
         return;
     }
+#ifndef GPUI_WEB_BUILD
+    gpui_a11y_node_t semantic = {
+        .id = UINT64_MAX - gpui_agent_pending_count(ctx->win), .role = GPUI_A11Y_TEXT_INPUT,
+        .bounds = bounds, .label = "Code editor",
+    };
+    (void)gpui_window_agent_emit(ctx->win, &semantic);
+#endif
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
 

@@ -125,6 +125,10 @@ static void mac_enqueue(macos_window_impl_t *w, const gpui_event_t *ev) {
 }
 @end
 
+/* Both Apple selectors exist in app.c, only one backend ships per SDK. */
+bool gpui_platform_ios_available(void) { return false; }
+const gpui_platform_vtable_t *gpui_platform_ios(void) { return gpui_platform_headless(); }
+
 bool gpui_platform_macos_available(void) {
     return true;
 }

@@ -21,7 +21,7 @@ mkdir -p "${OUT_DIR}"
 
 # 1. iphoneos arm64 slice (compile check / unsigned library; no distribution credentials required)
 cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build/ios-device" -G Ninja \
-    -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OBJC_FLAGS="-std=c2x" \
     -DCMAKE_OSX_SYSROOT=iphoneos \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
@@ -32,7 +32,7 @@ cmake --build "${ROOT_DIR}/build/ios-device" --target gpui_c_static --parallel
 
 # 2. iphonesimulator slice (arm64 + x86_64)
 cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build/ios-sim" -G Ninja \
-    -DCMAKE_SYSTEM_NAME=iOS \
+    -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OBJC_FLAGS="-std=c2x" \
     -DCMAKE_OSX_SYSROOT=iphonesimulator \
     -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
     -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
@@ -40,6 +40,13 @@ cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build/ios-sim" -G Ninja \
     -DGPUI_BUILD_SHARED=OFF -DGPUI_BUILD_TESTS=OFF -DGPUI_BUILD_BENCHMARKS=OFF -DGPUI_BUILD_EXAMPLES=OFF \
     -DGPUI_ENABLE_GSAP="${GSAP_OPT}"
 cmake --build "${ROOT_DIR}/build/ios-sim" --target gpui_c_static --parallel
+
+# The sample is outside the static library. Check its UIKit bridge with ARC.
+xcrun --sdk iphonesimulator clang -fsyntax-only -fobjc-arc -std=c2x \
+    -target "arm64-apple-ios${MIN_IOS}-simulator" \
+    -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+    -I"${ROOT_DIR}/include" -I"${ROOT_DIR}/examples" \
+    "${ROOT_DIR}/ports/ios/GpuiAppDelegate.m"
 
 # 3. Package XCFramework cleanly (device and simulator remain separate slices)
 xcodebuild -create-xcframework \

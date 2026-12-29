@@ -416,6 +416,9 @@ set(GPUI_CORE_SOURCES
     src/kit/a11y.c
 )
 
+if(NOT GPUI_WEB)
+    list(APPEND GPUI_CORE_SOURCES src/app/agent.c)
+endif()
 if(APPLE AND NOT GPUI_WEB)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         list(APPEND GPUI_CORE_SOURCES src/platform/platform_ios.m)
@@ -713,6 +716,7 @@ if(NOT GPUI_WEB)
             test_text
             test_scene_renderer
             test_concurrency
+            test_agent
             test_widgets_e2e
             test_property_fuzz
         )
@@ -741,6 +745,7 @@ if(NOT GPUI_WEB)
 
     if(GPUI_BUILD_BENCHMARKS)
         set(GPUI_BENCHMARKS
+            bench_agent
             bench_allocators
             bench_simd
             bench_layout

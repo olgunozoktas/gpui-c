@@ -41,7 +41,7 @@ static void render_dashboard(gpui_window_t *win, void *ctx_ptr) {
 }
 
 int main(int argc, char **argv) {
-    const char *out_png = (argc > 1) ? argv[1] : "/home/antigravity/gpui-c/reports/golden/dashboard_1280x720.png";
+    const char *out_png = (argc > 1) ? argv[1] : "dashboard_1280x720.png";
     gpui_app_config_t cfg = gpui_app_config_default();
     gpui_app_t *app = gpui_app_create(&cfg);
     gpui_window_desc_t wd = {
@@ -84,15 +84,16 @@ int main(int argc, char **argv) {
     gpui_window_set_render_cb(win, render_dashboard, &st);
     bool rendered = false;
     (void)gpui_window_step_frame(win, st.theme.bg_canvas, &rendered);
-    (void)gpui_renderer_save_png(gpui_window_renderer(win), out_png);
+    gpui_status_t saved = rendered ? gpui_renderer_save_png(gpui_window_renderer(win), out_png) : GPUI_ERR_IO;
 
     gpui_render_stats_t rs = gpui_renderer_stats(gpui_window_renderer(win));
-    printf("Rendered %s via %s in %.3f ms (tiles=%u, batches=%u)\n",
+    if (saved != GPUI_OK) fprintf(stderr, "Could not write %s\n", out_png);
+    else printf("Rendered %s via %s in %.3f ms (tiles=%u, batches=%u)\n",
            out_png, rs.backend_name, rs.last_render_ms, rs.last_tiles_drawn, rs.last_draw_calls);
 
     gpui_editor_destroy(&st.editor);
     gpui_table_destroy(&st.table);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
-    return 0;
+    return saved == GPUI_OK ? 0 : 1;
 }

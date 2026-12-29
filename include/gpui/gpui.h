@@ -19,5 +19,6 @@
 #include "gpui/plugin.h"
 #include "gpui/app.h"
 #include "gpui/kit.h"
+#include "gpui/agent.h"
 
 #endif /* GPUI_GPUI_H */

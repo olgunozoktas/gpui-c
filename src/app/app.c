@@ -1,4 +1,7 @@
 #include "gpui/app.h"
+#ifndef GPUI_WEB_BUILD
+#include "agent_internal.h"
+#endif
 
 #include <math.h>
 #include <string.h>
@@ -28,6 +31,9 @@ struct gpui_window {
     gpui_event_queue_t *events;
     gpui_keymap_t *keymap;
     gpui_scene_t scene;
+#ifndef GPUI_WEB_BUILD
+    agent_state_t agents;
+#endif
 
     gpui_render_callback_fn render_cb;
     void *render_ctx;
@@ -49,6 +55,11 @@ struct gpui_window {
     uint64_t frame_count;
     uint64_t last_reactive_epoch;
 };
+
+#ifndef GPUI_WEB_BUILD
+agent_state_t *gpui_agent_storage(gpui_window_t *win) { return &win->agents; }
+const agent_state_t *gpui_agent_read_storage(const gpui_window_t *win) { return &win->agents; }
+#endif
 
 gpui_app_t *gpui_app_create(const gpui_app_config_t *config) {
     gpui_app_config_t cfg = (config != nullptr) ? *config : gpui_app_config_default();
@@ -365,10 +376,16 @@ static gpui_status_t window_step_impl(
         return st;
     }
 
+#ifndef GPUI_WEB_BUILD
+    gpui_agent_begin(&win->agents);
+#endif
     if (win->render_cb != nullptr) {
         win->render_cb(win, win->render_ctx);
     }
 
+#ifndef GPUI_WEB_BUILD
+    win->agents.collecting = false;
+#endif
     gpui_scene_finish(&win->scene);
 
     uint32_t aw = 0U, ah = 0U;
@@ -387,6 +404,9 @@ static gpui_status_t window_step_impl(
     }
     if (st != GPUI_OK) return st;
 
+#ifndef GPUI_WEB_BUILD
+    gpui_agent_commit(&win->agents);
+#endif
     win->dirty = false;
     win->frame_count += 1U;
     if (out_rendered != nullptr) {
