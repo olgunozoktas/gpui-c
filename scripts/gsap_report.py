@@ -18,7 +18,7 @@ def gsap_report(data):
     out = ['''<h2 id="gsap-pair">Animation adapter · GSAP-C 2.0 vs 2.5</h2>
 <p>We kept the existing pin. With 512 active tweens the candidate reduced
 median step time on native and scalar WASM. SIMD128 took longer and both modules grew.</p>
-<figure class="wasm-plot"><figcaption>512 active tweens · median step in µs</figcaption>''']
+<figure class="wasm-plot"><figcaption><strong>512 active tweens</strong><span>Median step in µs · Lower is better</span></figcaption><div class="trace-grid">''']
     details = []
     for key, name in (("native", "Linux"), ("scalar", "Scalar"), ("simd128", "SIMD128")):
         cases = data["results"][key]
@@ -32,13 +32,13 @@ median step time on native and scalar WASM. SIMD128 took longer and both modules
             details.append(f"<tr><th scope='row'>{name} · {label}</th>{cells}<td>{wins}/6</td></tr>")
             if case == "dense":
                 out.append(f'<div class="plot-group"><strong>{name}</strong>')
-                for rev, value in (("f234a8d", left[0]), ("67721f0", right[0])):
+                for rev, value in (("2.0 pin", left[0]), ("2.5 test", right[0])):
                     out.append(f'<div class="plot-row"><span>{rev}</span>'
                                f'<svg aria-hidden="true" width="100%" height="10">'
                                f'<rect width="{100 * value / max(left[0],right[0]):.3f}%" height="10" rx="3"/>'
                                f'</svg><span>{value / 1000:.2f} µs</span></div>')
                 out.append("</div>")
-    out.append('''<p>Each pair has its own scale. Lower is better. The candidate used
+    out.append('''</div><p>Each pair has its own scale. The candidate used
 0.27–0.46% of a 240 Hz frame for this step alone.</p></figure>
 <p>The adapter requested 12,320 additional bytes at startup. Scalar grew from 270,132 to
 276,518 bytes and SIMD128 from 277,870 to 284,837 bytes. All four builds matched
@@ -52,8 +52,8 @@ creation, 512 bindings with immediate cancellations, one step, validation and te
 <th>2.0 p99</th><th>2.5 p50</th><th>2.5 p95</th><th>2.5 p99</th><th>2.5 wins</th></tr></thead><tbody>''')
     out.extend(details)
     out.append('''</tbody></table></div></details>
-<p>GPUI-C 0072186 · AMD EPYC 9V74 · GCC 14.2 · Clang 19 · Chromium 156.
+<p>GPUI-C 0072186 · f234a8d vs 67721f0 · AMD EPYC 9V74 · GCC 14.2 · Clang 19 · Chromium 156.
 The timed loop excludes painting and presentation. It uses GPUI-C’s adapter.
 The separate GSAP-C host API was not linked. <a href="gsap-pair.json">Download paired samples</a>
-· <a href="https://github.com/olgunozoktas/gpui-c/issues/79">Reproduction and decision</a></p>''')
+· Reproduction in BENCHMARKS.md (issue #79)</p>''')
     return "".join(out)
