@@ -11,6 +11,7 @@ from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
 from gsap_report import gsap_report
 from arena_report import arena_report
+from interner_report import interner_report
 from gsap_cache_report import cache_report
 from directory_report import directory_report, directory_pair_report
 import html
@@ -1592,6 +1593,12 @@ cmake --install build/release --prefix "$PWD/build/local"</code></pre>
 </section>
 
 <h2 id="platforms">Platform support</h2>
+<p>For desktop and mobile applications, GPUI-C provides native C controls and platform
+backends. Linux X11 and Wayland have run in virtual displays. Windows x64 has a
+cross-build. Windows execution, macOS AppKit, Android and iOS device tests remain open.</p>
+<p>The <a href="./ui/">standalone UI Kit</a> provides HTML, CSS and JavaScript modules.
+Native controls and browser examples have separate coverage. Test input, accessibility,
+fonts and layout on your target device.</p>
 <p>Check the <a href="./api/#targets">build and test status by operating system</a> before choosing a target. See <a href="./performance/">performance benchmarks</a> for rendering times, memory use and test conditions.</p>
 <details>
   <summary>Compare {len(components)} components</summary>
@@ -1783,6 +1790,11 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
     perf_body += """</tbody></table></div>
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
+    interner_trials = []
+    for suffix in ("", "-plain", "-cpu"):
+        with open(os.path.join(root, f"reports/benchmarks/interner{suffix}.json"), encoding="utf-8") as src:
+            interner_trials.append(json.load(src))
+    perf_body += interner_report(*interner_trials)
     with open(os.path.join(root, "reports/benchmarks/arena.json"), encoding="utf-8") as src:
         arena_data = json.load(src)
     with open(os.path.join(root, "reports/benchmarks/arena-eight.json"), encoding="utf-8") as src:
@@ -1791,7 +1803,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += cache_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/gsap-pair.json"), encoding="utf-8") as src:
         perf_body += gsap_report(json.load(src))
-    for file in ("arena.json", "arena-eight.json", "gsap-cache.json", "gsap-pair.json", "redraw-gsap.json", "redraw-plain.json", "redraw-controls.json",
+    for file in ("interner.json", "interner-isolated.json", "interner-plain.json", "interner-cpu.json",
+                 "arena.json", "arena-eight.json", "gsap-cache.json", "gsap-pair.json", "redraw-gsap.json", "redraw-plain.json", "redraw-controls.json",
                  "control-pixels.json", "control-contrast.txt"):
         shutil.copyfile(os.path.join(root, "reports", "benchmarks", file),
                         os.path.join(out_dir, "performance", file))

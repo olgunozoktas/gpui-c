@@ -2531,3 +2531,51 @@ p95 changed 487.5 → 512.5 µs scalar and 487.5 → 425 µs SIMD128. Lifecycle
 medians fell 2.775 → 2.700 ms scalar and 2.650 → 2.400 ms SIMD128.
 The memory reduction is deterministic for these builds. The timings do
 not establish a general speedup. The pre-merge pilot is excluded.
+
+## On-demand WASM interning (#82)
+
+The previous release is 161503d (Pages 4bb2a18). The isolated candidate
+9a4b332 predates the upstream SIMD change 401d078. Production 4a33d4b
+includes both. Linux x86-64, AMD EPYC 9V74, Clang 19 -O3, Chromium 156,
+760 × 320, scalar and SIMD128 with a 256 MiB ceiling. Read the profiles
+in [release](reports/benchmarks/interner.json) and
+[isolated](reports/benchmarks/interner-isolated.json) as stock = old,
+compact = candidate. Both already use the #81 compact GSAP configuration.
+
+| GSAP build | Before | After |
+|---|---:|---:|
+| First mount, linear memory | 107.125 MiB | 43.125 MiB |
+| Concurrent mounts, first and second pass | 2 / 2 | 5 / 5 |
+| Scalar module | 269,852 bytes | 270,177 bytes |
+| SIMD128 module | 277,625 bytes | 278,028 bytes |
+| Scalar active redraw median / p95 | 321.875 / 525 µs | 362.5 / 850 µs |
+| SIMD128 active redraw median / p95 | 215.625 / 300 µs | 268.75 / 475 µs |
+
+Six alternating fresh browser pairs per variant with the #81 sampling
+rules. Timings include the two changes together. The separate isolated
+run showed mixed timing results. Never attribute the full timing delta to
+either change alone. Both production snapshots matched the 48-step trace.
+The [plain build](reports/benchmarks/interner-plain.json) opened six then
+five instances after teardown versus two then two. See #85. A failed mount
+can grow linear memory. High water after destruction includes reusable pages,
+and does not indicate the live allocation count.
+
+[CPU samples](reports/benchmarks/interner-cpu.json) use Clang 19 on Linux.
+Six permutations of the old native, current native and forced chunked
+algorithms. Each fresh process inserts 100k unique 16-byte keys then performs
+ten lookup passes. Median insert rates were 10.16, 7.70 and 9.27 M/s.
+Duplicate throughput was 29.89, 33.00 and 37.71 M/s. All duplicate passes
+allocated zero and teardown released all tracked storage. The native virtual
+arena is accounted separately. This compares storage algorithms on one CPU.
+The chunked Linux measurement cannot predict browser throughput.
+
+To reproduce, build web-scalar, web-simd128 and the matching -gsap presets
+in separate checkouts at the listed revisions. Package using web_package.
+Keep historical JSON unchanged and compare results outside the repository.
+
+```sh
+python3 scripts/test_interner_wasm.py
+python3 scripts/bench_interner.py > /tmp/interner-cpu.json
+python3 scripts/bench_gsap_arena.py --stock ../previous/dist/web-gsap --compact dist/web-gsap > /tmp/interner.json
+python3 scripts/test_plain_mounts.py ../previous/dist/web dist/web > /tmp/interner-plain.json
+```

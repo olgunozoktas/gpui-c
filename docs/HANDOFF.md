@@ -1742,3 +1742,42 @@ virtual reservation uses sys_alloc on WASM. Preserve string pointers and
 capacity. Keep the 256 MiB ceiling. Treat the eight-mount report as an
 experiment. The allocator keeps acquired pages after destruction and can
 grow again on remount.
+
+## #10 · Standalone repository delivered
+
+The owner granted push access. Published the ui-kit history and exported
+ce3c8a6 to https://github.com/olgunozoktas/gpui-c-ui on main. All 133 files
+and 86 Pages files match the generated tree. Source edits still belong in
+gpui-c. Verify both remotes on every kit change. The docs directory ships
+in the repository. GitHub Pages activation via API returned HTTP 403. Keep
+the current /gpui-c/ui/ site live and follow #84 for independent Pages.
+Never overwrite unrelated commits if the two destinations diverge.
+
+## #82 · Stable interning on WASM
+
+Source 9a4b332, merged into 4a33d4b with upstream 401d078. At baseline the
+linked application creates and destroys a pool but no app or example calls
+gpui_intern. The 64 MiB reservation allocated that entire range in WASM.
+Use 16 KiB stable blocks from the backing allocator, allocate large strings
+exactly and preserve the larger unused tail. Never move published strings.
+The logical limit counts 64 MiB including terminators. Block headers and
+slack are extra. Native mappings remain unchanged. Probe before resizing
+so duplicates remain available under allocator failure. A failed new
+string can leave larger metadata tables, without publishing an ID.
+
+Four independent contributions covered tests, CPU benchmarking, formal
+model and review. The old code failed duplicate lookup at 30 entries under
+injected OOM. Added checks after exact-block and oversized inserts. Native
+release with and without GSAP passed 22 tests each, sanitizer 23. All four
+WASM libraries passed direct C tests including 64 MiB saturation. Chromium
+compared both GSAP and plain variants. X11 smoke under Xvfb rendered 23
+frames with zero tracked live bytes at shutdown. UI Kit and portable docs
+were tested before the SIMD merge. The final browser trace and component
+checks cover the merged renderer. TLC Interner explored 2,331 distinct
+states out of 15,086 generated. The bounded model abstracts byte copying,
+chunk sizes and arithmetic. AnTT passed the existing verified GPUI kernels
+only. See BENCHMARKS.md for throughput and slower redraws.
+
+Next #83 starts the shared native account UI with a Linux executable,
+mobile-width tests and separate real-device milestones (#4 and #11).
+#85 tracks the plain WASM sixth remount loss. Do not raise the memory cap.

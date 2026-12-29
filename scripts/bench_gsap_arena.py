@@ -13,7 +13,7 @@ IDLE = 32768
 TARGETS = ("scalar", "simd128")
 
 # memory.buffer can detach on growth. Read the current buffer after every mount.
-MEMORY = """([limit,simd,hash])=>{
+MEMORY = """([limit,simd,hash,requireSameCount=true])=>{
     const e=globalThis.scene, bytes=()=>e.memory.buffer.byteLength;
     if (e.gpui_web_has_simd128()!==simd) throw Error("wrong variant");
     const result={initial:bytes()}, stale=new Set();
@@ -26,7 +26,7 @@ MEMORY = """([limit,simd,hash])=>{
             live.add(h);
             sizes.push(bytes());
         }
-        if(!live.size || live.size!==result.mounted.length) throw Error("mount/reuse");
+        if(!live.size || (requireSameCount && live.size!==result.mounted.length)) throw Error("mount/reuse");
         if(live.size===8 && e.gpui_web_create(760,320,1)!==0) throw Error("ninth mount");
         if(limit===8) result[pass+"_rejected_at"]=live.size+1;
         result[pass+"_peak"]=bytes();

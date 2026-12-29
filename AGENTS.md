@@ -652,3 +652,16 @@ engine unit and adapter. Check both static link orders and reject mixed
 package profiles. Keep the 256 MiB shipping cap distinct from experimental
 memory limits. Record live handles, allocation failures, retained memory and
 the actual number of simultaneous mounts.
+
+### Standalone distribution and interning (#10, #82)
+
+After kit edits publish the same reviewed export to gpui-c/ui-kit and
+gpui-c-ui/main. Verify both with scripts/check_kit_release.py. Reject
+divergent history until reconciled. Keep the Pages activation status
+separate from the repository status. Distinguish native C, browser WASM
+and HTML modules. Record device and simulator evidence independently.
+
+Test the interner at entry and bucket growth boundaries under allocation
+failure. Check duplicate lookup, stable addresses, full pool and rollback
+in native and direct WASM fixtures. Report peak mounts and remounts
+separately. Preserve the default WASM ceiling and the previous raw trial.
