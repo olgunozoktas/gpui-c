@@ -15,7 +15,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
-      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
+      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">vafter</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
     </div>
     <div class="topbar-right">
       <div class="search-wrap" role="search">
@@ -283,7 +283,15 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-source">Loading one notification page at a time</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-binding">Agent metadata and page changes</h2>
+<p>Two Chromium 156 sessions compare the agent module from 9cc0d9e with the updated module.
+Each row shows medians in milliseconds over 40 alternating pairs after eight warmups.
+Refresh measures an unchanged inbox. Next includes an immediate host response and forced layout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Session</th><th>Rows</th>
+<th>Refresh before</th><th>Refresh after</th><th>Next before</th><th>Next after</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>0.1141</td><td>0.0979</td><td>4.8750</td><td>4.7400</td></tr><tr><td>1</td><td>50</td><td>0.4269</td><td>0.3520</td><td>9.6125</td><td>10.5125</td></tr><tr><td>2</td><td>10</td><td>0.1205</td><td>0.0959</td><td>4.1725</td><td>3.6575</td></tr><tr><td>2</td><td>50</td><td>0.3937</td><td>0.3284</td><td>8.6400</td><td>8.7775</td></tr></tbody></table></div>
+<p>Refresh improved in both sessions. Next was faster at ten rows and slower at fifty.
+The host reports 100,000 items. No network or paint timing is included.
+<a href="inbox-binding.json">Paired measurements and hashes</a></p><h2 id="inbox-source">Loading one notification page at a time</h2>
 <p>Compare the <a href="../ui/inbox.html">host page API</a> with a full local snapshot.
 The synthetic host produces ten items per request and reports the logical total.
 Each run opens two pages. Median milliseconds to ready include forced layout.</p>
@@ -435,7 +443,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 9cc0d9e3bfe3 · Apache-2.0
+        GPUI-C vafter · 6bced84d3c28 · Apache-2.0
       </footer>
     </main>
   </div>
