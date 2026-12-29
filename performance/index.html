@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 8a33083d1715</span>
+      <span class="rev-pill" title="Source revision">rev c6615fa78dc5</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -114,7 +114,20 @@
 <h2 id="patch">One million custom nodes</h2>
 <p>Four paired runs on one EPYC 9V74 CPU thread. Each path contributed 24 warm frames per workload. The caller already knows which records changed.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Headless frame</th><th>Full p50 / p95 ms</th><th>Patch p50 / p95 ms</th></tr></thead><tbody><tr><td>Unchanged</td><td>112.393 / 157.136</td><td>0.609 / 0.874</td></tr><tr><td>1,000 value changes</td><td>131.987 / 170.519</td><td>0.795 / 1.524</td></tr></tbody></table></div>
-<p>Median peak RSS before structural changes was 280,790 KiB with full emission and 159,872 KiB with patches. Both reserve the same virtual space. Removing 10,000 rows required full emission and took 147.6 ms after full updates and 288.6 ms after patches. The spare buffer can incur first-touch costs. No per-node drawing or platform delivery is timed.</p><p><a href="../agent-id/#patch">Patch API and raw samples</a></p><h2 id="forms">Forms and date ranges</h2>
+<p>Median peak RSS before structural changes was 280,790 KiB with full emission and 159,872 KiB with patches. Both reserve the same virtual space. In that earlier release, removing 10,000 rows required full emission and took 147.6 ms after full updates and 288.6 ms after patches. The spare buffer can incur first-touch costs. No per-node drawing or platform delivery is timed.</p><h2 id="truncate">Removing 10,000 of one million rows</h2>
+<p>After sparse updates, keeping the first 990,000 records in place avoided rebuilding their
+index and touching most of the spare buffer. The last row measures a different task,
+removing 10,000 records from the middle. Only an unchanged prefix qualifies for truncation.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>History → operation</th><th>p50 / p95 ms</th><th>Peak MiB before → after</th>
+<th>Minor faults</th><th>Next patch ms</th></tr></thead><tbody><tr><td>Full → rebuild</td><td>151.0175 / 233.273</td><td>274.2 → 274.4</td><td>20.0</td><td>1.246</td></tr><tr><td>Sparse → rebuild</td><td>241.2905 / 579.457</td><td>156.1 → 273.1</td><td>29,965.0</td><td>1.335</td></tr><tr><td>Sparse → truncate</td><td>0.7145 / 2.484</td><td>156.1 → 156.3</td><td>20.0</td><td>0.522</td></tr><tr><td>Sparse → middle deletion</td><td>248.4420 / 400.325</td><td>156.2 → 275.0</td><td>30,442.0</td><td>1.292</td></tr></tbody></table></div>
+<p>Eight processes per path on one EPYC 9V74 thread. The p95 is the maximum with this sample size.
+Other columns show medians. Linux peak RSS is a process high-water mark. Headless frames include
+presentation to the software backend, without per-node drawing or device transport.</p>
+<p>Call <code>gpui_window_agent_truncate(win, revision, keep)</code> once during paint to retain
+the first <code>keep</code> custom nodes unchanged. Keep their parents too. Use full emission for
+middle removal, reordering, widgets or recovery. Prefer visible rows when offscreen records are unnecessary.
+<a href="../agent-id/agent-truncate.json">Raw trials and index measurements</a></p><p><a href="../agent-id/#patch">Patch API and raw samples</a></p><h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="list">Jumping within one million rows</h2>
@@ -241,7 +254,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (8a33083d1715) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (c6615fa78dc5) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
