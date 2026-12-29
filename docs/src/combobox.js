@@ -4,6 +4,36 @@ const PAGE = 8;
 let serial = 0;
 const mounts = new WeakMap();
 
+// Keep the temporary key set outside the mounted closures. Store the search
+// column contiguously so filtering does not have to traverse row objects.
+function snapshotOptions(options, value) {
+  const keys = new Set();
+  let initial = -1;
+  // The iterator may yield a different number of entries from the declared length.
+  // Bound speculative allocation for sparse arrays, without limiting accepted rows.
+  const capacity = Math.min(options.length, 1 << 20);
+  const ids = new Array(capacity), labels = new Array(capacity), details = new Array(capacity);
+  const unavailable = new Array(capacity), texts = new Array(capacity);
+  let index = 0;
+  for (const item of options) {
+    const {key, label, detail = "", disabled = false} = item ?? {};
+    // A unique key increases the size by one. Avoid a second hash lookup.
+    if (typeof key !== "string" || !key || keys.add(key).size !== index + 1 || typeof label !== "string" ||
+        !label.trim() || typeof detail !== "string" || typeof disabled !== "boolean")
+      throw new TypeError("Expected unique string keys and nonempty option labels");
+    if (key === value && !disabled) initial = index;
+    ids[index] = key;
+    labels[index] = label;
+    details[index] = detail;
+    unavailable[index] = disabled;
+    texts[index] = (label + " " + detail).toLowerCase();
+    index++;
+  }
+  ids.length = labels.length = details.length = unavailable.length = texts.length = index;
+  if (value !== null && initial < 0) throw new RangeError("Initial option unavailable");
+  return {ids, labels, details, unavailable, texts, initial};
+}
+
 export function mountCombobox(host, {
   options, label = "Choose an option", hint = "Search by name or browse the list.",
   placeholder = "Search options", required = false, value = null, onChange
@@ -11,20 +41,7 @@ export function mountCombobox(host, {
   if (!Array.isArray(options) || (onChange != null && typeof onChange !== "function"))
     throw new TypeError("Expected an options array and an optional callback");
   if (mounts.has(host)) throw new Error("Destroy the previous combobox before mounting");
-  const keys = new Set();
-  let initial = -1;
-  const rows = Array.from(options, (item, index) => {
-    const {key, label, detail = "", disabled = false} = item ?? {};
-    if (typeof key !== "string" || !key || keys.has(key) || typeof label !== "string" ||
-        !label.trim() || typeof detail !== "string" || typeof disabled !== "boolean")
-      throw new TypeError("Expected unique string keys and nonempty option labels");
-    keys.add(key);
-    if (key === value && !disabled) initial = index;
-    return {key, label, detail, disabled, text:(label + " " + detail).toLowerCase()};
-  });
-  // Validation is complete. A retained picker must not keep the duplicate-key set.
-  keys.clear();
-  if (value !== null && initial < 0) throw new RangeError("Initial option unavailable");
+  const {ids, labels, details, unavailable, texts, initial} = snapshotOptions(options, value);
 
   const prefix = "gk-combo-" + ++serial;
   const controller = new AbortController();
@@ -107,10 +124,10 @@ export function mountCombobox(host, {
   next.setAttribute("aria-label","Next options");
   const binding = connectControls(root);
   let selected = initial, invalid = false, open = false, composing = false;
-  let count = rows.length, active = -1, start = 0, query = "", revision = 0;
-  let matches = new Uint32Array(rows.length);
+  let count = ids.length, active = -1, start = 0, query = "", revision = 0;
+  let matches = new Uint32Array(ids.length);
   const indexAt = i => query ? matches[i] : i;
-  const key = () => rows[selected]?.key ?? null;
+  const key = () => selected < 0 ? null : ids[selected];
   const visible = new Map();
 
   let pendingReset;
@@ -142,7 +159,7 @@ export function mountCombobox(host, {
     if (slot.action === "select") {
       snapshot.selected = slot.index === selected;
       snapshot.active = visible.get(active) === slot.el;
-      snapshot.disabled ||= rows[slot.index].disabled;
+      snapshot.disabled ||= unavailable[slot.index];
     }
     return snapshot;
   }
@@ -183,7 +200,7 @@ export function mountCombobox(host, {
     selected = index;
     composing = invalid = false;
     revision++;
-    input.value = rows[selected]?.label ?? "";
+    input.value = selected < 0 ? "" : labels[selected];
     close();
     if (changed) onChange?.(key());
   }
@@ -192,12 +209,12 @@ export function mountCombobox(host, {
     revision++;
     composing = invalid = false;
     selected = initial;
-    input.value = rows[initial]?.label ?? "";
+    input.value = initial < 0 ? "" : labels[initial];
     close();
   }
   function seek(from, direction, limit = count) {
     for (let i=from; i>=0 && i<count && limit-- > 0; i+=direction)
-      if (!rows[indexAt(i)].disabled) return i;
+      if (!unavailable[indexAt(i)]) return i;
     return -1;
   }
   function highlight(i) {
@@ -222,25 +239,25 @@ export function mountCombobox(host, {
     const end = Math.min(count,start+PAGE);
     const fragment = root.ownerDocument.createDocumentFragment();
     for (let i=start; i<end; i++) {
-      const index = indexAt(i), item = rows[index];
+      const index = indexAt(i);
       const el = part(fragment, "div", "option");
       el.id = prefix + "-option-" + index;
       el.tabIndex = -1;
       el.setAttribute("role","option");
       el.setAttribute("aria-selected",String(index === selected));
-      el.setAttribute("aria-disabled",String(item.disabled));
+      el.setAttribute("aria-disabled",String(unavailable[index]));
       el.setAttribute("aria-posinset",String(i+1));
       el.setAttribute("aria-setsize",String(count));
-      const name = part(el, "span", "name", item.label);
-      if (item.detail) part(name, "small", "detail", item.detail);
-      if (item.disabled) part(el, "small", "unavailable", "Unavailable");
+      const name = part(el, "span", "name", labels[index]);
+      if (details[index]) part(name, "small", "detail", details[index]);
+      if (unavailable[index]) part(el, "small", "unavailable", "Unavailable");
       visible.set(i, el);
     }
     list.append(fragment);
     for (const [i,el] of visible) {
       const index = indexAt(i);
       register(el, "option-"+index, "select", () => {
-        if (!rows[index].disabled && !composing && enabled(input)) commit(index);
+        if (!unavailable[index] && !composing && enabled(input)) commit(index);
       });
       optionIds.set(el,el.id);
       slots.get(el.id).index = index;
@@ -259,13 +276,13 @@ export function mountCombobox(host, {
     if (text !== query) {
       // A longer prefix can only narrow the previous matches. Compact in place.
       const narrow = query && text.startsWith(query);
-      const size = narrow ? count : rows.length;
+      const size = narrow ? count : ids.length;
       let n = 0;
       if (text) for (let i=0; i<size; i++) {
         const index = narrow ? matches[i] : i;
-        if (rows[index].text.includes(text)) matches[n++] = index;
+        if (texts[index].includes(text)) matches[n++] = index;
       }
-      count = text ? n : rows.length;
+      count = text ? n : ids.length;
       query = text;
     }
     open = true;
@@ -352,7 +369,7 @@ export function mountCombobox(host, {
     pendingReset = {event:e, before:revision};
     setTimeout(finishReset,0);
   }, {signal});
-  input.defaultValue = input.value = rows[initial]?.label ?? "";
+  input.defaultValue = input.value = initial < 0 ? "" : labels[initial];
   publish();
   return {root, inspect, reset, get value() { finishReset(); return key(); },
     errors() {
@@ -367,7 +384,7 @@ export function mountCombobox(host, {
       binding.destroy();
       retire();
       pendingReset = onChange = matches = null;
-      rows.length = count = 0;
+      ids.length = labels.length = details.length = unavailable.length = texts.length = count = 0;
       selected = active = -1;
       open = invalid = composing = false;
       input.value = input.defaultValue = query = "";
