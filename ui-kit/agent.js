@@ -201,7 +201,8 @@ export function inspectFormControl(root, slot, id, phase, options) {
   const {el, action} = slot;
   const state = inspectControl(root, el, id, action, options);
   if (!state) return null;
-  if ("pressed" in state) delete state.pressed;
+  if (action === "reveal") state.pressed ??= false;
+  else if ("pressed" in state) delete state.pressed;
   state.phase = phase;
   state.invalid = el.getAttribute("aria-invalid") === "true";
   if (action === "toggle") state.checked = el.checked;

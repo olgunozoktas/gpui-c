@@ -203,10 +203,13 @@ render('overview');""",
 
 const account = mountAccount(document.querySelector('#preview'), {
   mode: 'login'
-});""",
+});
+const submit = account.root.querySelector('[data-gpui-part="submit"]');
+const state = account.inspect(submit.dataset.gpuiId);""",
         "api": [
             ("mode", "Start in login or forgot-password mode. Without callbacks, both forms only validate locally."),
             ("onSignIn / onRecover", "Handlers receive (data, {signal}). Forward the signal to your request to cancel pending work on mode change or destroy. Reject on failure. The host manages sessions."),
+            ("account.inspect(id, options)", "Read phase, invalid, disabled and focused. Only the reveal button includes pressed. Request bounds or colors with true. Inactive IDs return null. Returning to a mode reuses its IDs for new controls."),
             ("account.setMode(mode)", "Switch forms and ignore late results from the prior view."),
             ("account.destroy()", "Clear input values and remove the layout."),
         ],

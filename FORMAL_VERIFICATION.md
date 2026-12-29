@@ -200,3 +200,20 @@ existing models bound the underlying transitions. They do not model DOM
 identity, content omission or eventual completion. The browser checks
 check_settings_inspect.py and check_invitation_inspect.py exercise actual
 reads across transitions and compare exact object fields.
+
+## Account control lookup (#49)
+
+TLC exhausted four existing model queues without errors. AccountView
+was missing from specs/tla/run_tlc.sh and now runs alongside the others.
+
+| Model | Generated | Distinct | Depth | Scope |
+| --- | ---: | ---: | ---: | --- |
+| AccountCancellation | 8837 | 4552 | 13 | Three attempts across three views |
+| AccountEdit | 217 | 35 | 6 | Validation classes for one mounted form |
+| AccountView | 172 | 60 | 9 | Four views |
+| AccountVisibility | 287 | 63 | 8 | Three renders |
+
+These models bound lifecycle transitions. Actual DOM ownership, snapshot
+keys, suppressed content reads and reentrant callbacks are covered in
+check_account_identity.py and check_account_inspect.py. The models
+establish no guarantee about the host authentication service.

@@ -12,6 +12,8 @@ from playwright.sync_api import sync_playwright
 from export_kit import export
 from test_ui_kit import Handler
 from check_account import check_account
+from check_account_inspect import check_account_inspect
+from check_account_identity import check_account_identity
 from check_account_edit import check_account_edit
 from check_form_reset import check_form_reset
 from check_agent_refresh import check_agent_refresh
@@ -89,6 +91,8 @@ def check(tmp):
             check_invitation_inspect(page)
             check_app_shell(page)
             check_account(page)
+            check_account_inspect(page)
+            check_account_identity(page)
             check_account_edit(page)
             check_form_reset(page)
             check_agent_refresh(page)

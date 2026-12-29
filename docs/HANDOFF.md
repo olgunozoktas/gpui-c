@@ -925,3 +925,27 @@ password visibility and recovery. Ensure snapshots never reveal password
 length or callback messages. Measure the index overhead on invitation row
 creation and retirement separately from lookup. Track standalone access
 under #10.
+
+## #49 · Account control inspection from ef5a3a0
+
+mountAccount now resolves inspect(id, options) inside the current view.
+The per-view map holds five login or three recovery controls. Switching
+back to a mode deliberately reuses its IDs. The lookup must resolve the
+fresh node even if an earlier form is reinserted first. Only reveal
+reports pressed. Phase follows the current status and invalid reflects
+published field errors. No callback or input data is needed.
+
+Four independent passes covered exact response fields, view identity,
+model runs and code review. Review reproduced an ownership mismatch
+when a submit button targeted another form without moving. Check el.form
+and regression-test reassignment, missing owners and restoration. The
+privacy check makes input value reads throw with the password visible.
+The standard TLC runner now includes AccountView. See BENCHMARKS.md for
+the --account command and FORMAL_VERIFICATION.md for the model limits.
+
+Verify the kit lock, rebuild the site, run test_ui_kit.py, test_kit_export.py
+and test_kit_docs.py. Reference open-design-rs revision 93f4b20. No new
+dependencies or C kernels for AnTT. Next extend native form ownership
+checks to settings and invitations while preserving inspection of the
+settings status span. Measure the cost of creating and retiring row slots.
+Keep tracking standalone repository access under #10.

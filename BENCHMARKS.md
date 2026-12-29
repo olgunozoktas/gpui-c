@@ -1239,3 +1239,24 @@ The index holds three extra entries per live recipient. At 100 recipients
 the selector took 2.28–2.63 times as long. Small-form differences vary
 between launches. These idle reads exclude setup, mutation, memory cost,
 optional bounds and colors, painting, native rendering and network work.
+
+## Account control lookup (#49)
+
+Run `python3 scripts/bench_form_inspect.py --account`. The
+[account samples](reports/benchmarks/account-inspect.json) use the #48
+method with empty fields and two new Chromium 156 launches. The login
+view has five controls and recovery has three. Both DOM baselines parse
+phase before timing and trust the intact fixture. The component checks
+the current layout, form, native owner and control path on each hit.
+Each cell lists median microseconds per ID in launch order.
+
+| View | inspect | CSS selector | Materialized scan |
+| --- | ---: | ---: | ---: |
+| Login | 4.39 / 6.68 | 4.95 / 6.73 | 8.20 / 13.26 |
+| Recovery | 3.37 / 2.83 | 3.82 / 3.17 | 6.00 / 4.47 |
+
+The second login pair differs by about 0.05 µs. Launch variation is
+larger than this difference. Prefer inspection for ownership checks and
+predictable output. No general selector speedup is established. These
+idle measurements exclude construction of the per-view map, submission,
+callback work, layout, rendering and all native targets.

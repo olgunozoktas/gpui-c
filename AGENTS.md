@@ -275,3 +275,12 @@ element is discarded. Allowlist state per control and test exact keys.
 Keep draft text, addresses, validation messages and callback data out of
 snapshots, traces and test failures. Exercise duplicate validation, deferred
 saves, reattached rows and optional layout reads in both browser suites.
+
+## Account controls (#49)
+
+Check native form ownership as well as DOM ancestry. The form attribute
+can redirect a control while leaving its parent intact. Treat a returned
+mode's public IDs as slots in its new view. Test mode changes from abort
+listeners and inspect during validation focus and callback entry. Only
+the reveal button may report pressed. Check exact response fields and
+block input value getters during inspection even for visible passwords.
