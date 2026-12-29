@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 9674fdd98a7f</span>
+      <span class="rev-pill" title="Source revision">rev 777e2221566c</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -144,7 +144,21 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
-<h2 id="switch-profile">Where switch redraw time goes</h2>
+<h2 id="pointer">When moving the pointer needs a redraw</h2>
+<p>Three switches, 96 pointer moves. Sweeping across the rows changed hover state six times.
+Jumping to a different row on every move required all 96 paints. Both traces matched the previous
+release on framebuffer and accessibility data after every move.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Trace</th><th>Paints</th><th>Scalar (ms)</th><th>SIMD128 (ms)</th></tr></thead><tbody><tr><td>Sweep · light</td><td>96 → 6</td><td>27.31 → 1.88</td><td>20.63 → 1.54</td></tr><tr><td>Sweep · dark</td><td>96 → 6</td><td>24.21 → 1.76</td><td>19.29 → 1.39</td></tr><tr><td>Crossings · light</td><td>96 → 96</td><td>22.60 → 22.38</td><td>18.39 → 16.78</td></tr><tr><td>Crossings · dark</td><td>96 → 96</td><td>23.71 → 26.04</td><td>18.69 → 19.80</td></tr></tbody></table></div>
+<p>Whole trace time before and after, median of four process medians. Node 24, CPU 2 on an AMD EPYC 9V74,
+GSAP enabled at 760 × 320. Each process ran 2 warmups and 16 alternating rounds.
+Includes pointer dispatch and the WASM step. Excludes browser presentation.
+Paired sweep times fell by 92–93%. When every move changed rows, paired times increased by
+1.1–4.2% with substantial run-to-run variation. Paired percentages use within-round ratios,
+so they can differ from the ratio of the displayed medians.</p>
+<p><a href="pointer-trace.json">Raw trace samples and paired changes</a> ·
+<a href="pointer-forced.json">Forced redraws across all 20 scenes</a> ·
+<a href="../components/switch/">Try the switch</a></p><h2 id="switch-profile">Where switch redraw time goes</h2>
 <p>The earlier scalar slowdown did not repeat consistently across 24 fresh Node processes.
 Software rendering accounts for most of the measured time. Each process ran both releases
 in rotated order on the same logical CPU. The switch loop includes labels and separators
@@ -207,12 +221,12 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (9674fdd98a7f) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (777e2221566c) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-Zh2Hfr+koV8W75QRO6WG3DywXao2CxIZFccCTtrMMguOznGO/EVzHhzzazpmDU0S"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-Sy5gbQs7h4EBdT/QIwGEHJbmzYuhI3b42Xyo4+0FNXv9/cS2uPrnq/hDkUpaSIdG"></script>
 </body>
 </html>

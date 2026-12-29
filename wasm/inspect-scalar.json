@@ -1,5 +1,5 @@
 {
-  "bytes": 264347,
+  "bytes": 264737,
   "custom_sections": [
     "name",
     "producers",
@@ -77,6 +77,7 @@
     "gpui_window_set_focus",
     "gpui_window_invalidate",
     "gpui_web_pointer",
+    "gpui_window_is_dirty",
     "gpui_window_platform_window",
     "gpui_platform_web_push_event",
     "gpui_web_wheel",
@@ -314,7 +315,6 @@
     "gpui_keymap_create",
     "gpui_keymap_destroy",
     "gpui_event_queue_destroy",
-    "gpui_window_is_dirty",
     "gpui_window_inject_event",
     "gpui_window_step_frame",
     "gpui_event_pop",
@@ -389,7 +389,7 @@
       "shared": false
     }
   ],
-  "sha256": "0933f4e4d2a1ef00a8a52892f2a09a857c67df16ae352fe60093a55e5cc61812",
+  "sha256": "1e29b49fd32f93817c5cb30f11baae56b957044a490e20d60314a6a4b11c6f0a",
   "simd128_opcodes": 0,
   "version": 1
 }
