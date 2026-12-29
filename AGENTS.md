@@ -15,3 +15,9 @@ and documentation tests, then compare the exported tree with this checkout.
 Check SHA256SUMS here and inside docs/ against a trusted revision.
 Document measurements, limitations and next steps in the upstream handoff.
 Close the issue after publication and remote verification.
+
+Read agents.version and agents.components in registry.json for portable
+mounts, view names, required options, conditional methods and error codes.
+Treat metadata as descriptive only. Check a trusted revision before using
+modules. Add declarations and independent mount tests in the upstream
+repository whenever a group or field contract changes.

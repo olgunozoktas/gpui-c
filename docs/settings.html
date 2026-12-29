@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="describedby" type="application/json" href="src/registry.json">
 <title>Workspace settings · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><link rel="stylesheet" href="src/kit.css" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/shell.css" integrity="sha384-qjkGHnhLY/fRLrF11v7NlL5G1OqbQM/4s0fLBOcGlx9XFxwAu/ZgWwpGyGas50Zf"><link rel="stylesheet" href="src/settings.css" integrity="sha384-fW1zx+IvYIHlyMzc6LDrBSkX5pH52WNI8838iD0sMiU1nb3yC/YaHLMQAp4OrisW"><script type="module" src="docs.js" integrity="sha384-mphi8D044y8+SO9OUUuc9DQFw3qyNejIimLo5uNnpEx5lCS8M1pByNTPAEbCuqVc"></script><script type="module" src="settings.js" integrity="sha384-n3jWqCsFfpTKxmwimUj1xQXYQO5qg/3MTCokYPEdeJGGIfYNJ9j+WQHo9za5WsI5"></script></head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -47,7 +48,10 @@ into <code>src/</code>. Load the stylesheets in order and run the example as a m
 <span class="size">32,983 bytes of component source</span></div>
 <h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
 <h2>API reference</h2><dl><dt>value</dt><dd>Set a nonblank name up to 80 characters, system, light or dark appearance and a notifications boolean.</dd><dt>onSave(next, { signal })</dt><dd>Return false or reject to keep the exact draft. Accept to save the trimmed name. The host applies preferences.</dd><dt>pane.errors()</dt><dd>Read published workspace name errors in fresh {id, code} pairs. Codes are required and too-long. Save failures are reported by phase, never as field messages.</dd><dt>pane.inspect(id, options)</dt><dd>Read phase, invalid, disabled and focus by control ID. The control must belong to this form. Selects include index and checkboxes include checked. Request bounds or colors with true. Stale IDs return null. Typed text is omitted.</dd><dt>pane.destroy()</dt><dd>Abort the save signal and remove the form.</dd></dl>
-<h2>Agent controls</h2><p>Read phase and dirty from the form’s data-gpui-state. Wait for saving to finish before retrying and keep the workspace name private.</p>
+<h2 id="agents">Agent controls</h2><p>Read phase and dirty from the form’s data-gpui-state. Wait for saving to finish before retrying and keep the workspace name private.</p>
+<dl><dt>Module</dt><dd><code>settings.js</code></dd><dt>Mount</dt><dd><code>mountSettings</code></dd><dt>Methods</dt><dd><code>inspect, errors, destroy</code></dd><dt>View</dt><dd><code>settings</code></dd><dt>name errors</dt><dd><code>required, too-long</code></dd></dl>
+<p class="verification"><a data-gpui-key="registry" href="src/registry.json">Component registry</a> ·
+<code>agents.components["settings"]</code></p>
 <p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
 <code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p><footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>
 <dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"
