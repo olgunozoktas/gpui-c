@@ -57,6 +57,42 @@ The shell does not inspect slot fields. Destroy child bindings before
 replacing content or calling shell.destroy(). This HTML module requires
 ResizeObserver and modern browsers. Native GPUI-C uses a separate renderer.
 
+## [Workspace settings](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-settings)
+
+Copy the settings group. Load kit.css, shell.css and settings.css in order.
+Mount inside a gk container outside any other form. For example, in a
+module with an existing shell and a local host callback:
+
+```js
+import {mountSettings} from "./settings.js";
+let preferences = {name:"Studio", appearance:"system", notifications:true};
+const pane = mountSettings(shell.main, {
+  value:preferences,
+  onSave(next, {signal}) {
+    if (!signal.aborted) preferences = next;
+  }
+});
+// When permanently removing the view, call pane.destroy() before shell.destroy().
+```
+
+Omit both options for an in-memory preview. Appearance is system, light
+or dark. Notifications is a boolean preference. The host applies these
+choices. The gallery previews the selected scheme in the studio at save
+time. It sends no email and reload clears changes.
+
+Use a single-line name of 1 to 80 UTF-16 code units with nonblank content.
+Saving trims outer whitespace. Return false, throw or reject to keep the
+exact draft for retry. Other fulfilled results commit the submitted
+snapshot. The callback receives a copy and a signal aborted on destroy.
+Handle cancellation in the host for any external work. Pending forms
+disable edits and duplicate submits. Discard restores the last accepted
+snapshot. Hide the pane when changing views to retain unsaved drafts.
+
+Inspect pane.root.dataset.gpuiState for phase and dirty. Each owned
+control has a per-mount ID and actions. Phases are clean, dirty, invalid,
+saving, rejected and saved. Metadata excludes typed names and callback
+errors. This does not restrict scripts that can read the input itself.
+
 ## Login and password recovery
 
 Copy kit.css, agent.js, shell.css, shell.js, account.css and account.js.

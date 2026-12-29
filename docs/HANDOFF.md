@@ -203,3 +203,27 @@ For publication export the reviewed group with scripts/export_kit.py and
 verify main, ui-kit and Pages together. Device evidence remains open in #11.
 A useful follow-up is a settings pane with dirty, saved, rejected and
 discard states. Open a separate issue before starting that work.
+
+## [#17](https://github.com/olgunozoktas/gpui-c/issues/17) · workspace preferences
+
+Based on ccd609b. Used the grouped rows and sidebar pattern in the latest
+[open-design-rs settings template at implementation time](https://github.com/olgunozoktas/open-design-rs/blob/bfb3dcffcaf8816de241d91723e92f25c8c4f2e5/crates/ods-core/templates/settings.xml).
+See ui-kit/settings.js and settings.css for the standalone module, demo.js
+for studio integration and ui-kit/README.md for the save contract. Keep
+one mounted form behind a hidden container. Rebuilding from a snapshot
+would require duplicating pending state and replacing control IDs.
+The gallery previews a saved color scheme locally. It neither persists
+settings across reloads nor sends notifications.
+
+Review reproduced disabled retry after rejection of a whitespace-padded
+name that normalized to the saved name. Keep a separate exact draft.
+Restore it on rejection and never expose exception messages. Independent
+tests cover two mounts, keyboard, privacy and stale completions. See
+TESTING.md and BENCHMARKS.md. TLC found 176 distinct states out of 591
+generated. A temporary model without the generation guard produced a
+six-state counterexample. AnTT Polyglot 2.1.1 checked existing C kernels
+only. No native code or new runtime dependency. Recheck distribution
+on main, ui-kit and Pages. Real device evidence remains open under #11.
+For the next form workflow consider a local invitation editor with
+per-row validation, removal and stable keyed controls. Start a new issue
+before implementation. Keep real delivery outside the demo.

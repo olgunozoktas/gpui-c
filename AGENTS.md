@@ -84,3 +84,10 @@ mounts with private slot fields, a removed control before teardown and a
 destroyed instance. Use public developer-defined keys only. Preserve IDs
 through resize and transfer focus before leaving a control hidden. Exercise
 container boundaries independently of the browser viewport and check RTL.
+
+For asynchronous forms preserve the exact rejected draft, including outer
+whitespace. Commit normalized values only after acceptance. Ignore late
+completions after teardown, abort host work where supported and never
+move focus away from another view on completion. Test rejection when the
+normalized value equals the saved value, retry, duplicate submission,
+discard to the latest accepted snapshot, and destruction during a save.

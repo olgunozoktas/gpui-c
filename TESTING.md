@@ -117,3 +117,17 @@ The gallery additionally verifies the Projects view. Run AppShell through
 specs/tla/run_tlc.sh. It models navigation inputs on the rail, settled
 resize and focus changes. Programmatic select, callback reentrancy, actual
 DOM, slot interactions and teardown are outside that finite model.
+
+### Workspace settings (#17)
+
+The gallery and standalone export suites both run scripts/check_settings.py.
+Exercise two independent mounts, RTL and long labels, invalid initial
+options, 0/whitespace/81-unit names, keyboard focus and linked errors.
+Verify rejected callbacks including synchronous throws, exact draft retention,
+retry, disabled duplicate submissions, native reset, discard after save
+and teardown with deferred completion. Use synthetic values. The tests
+monitor metadata, HTML, console and outgoing requests during the fixture.
+The gallery additionally checks same-hash navigation, preserved identity
+and the local theme preview. Run the Settings model via specs/tla/run_tlc.sh.
+It abstracts two valid snapshots and one invalid draft across two mounts,
+with out-of-order completions. It does not verify JS, DOM or host callbacks.

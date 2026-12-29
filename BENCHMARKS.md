@@ -449,3 +449,20 @@ after 100 mount/select/destroy cycles. This cannot detect detached heap
 retention. Additional JS and CSS total 8,347 bytes raw or 3,054 bytes
 when individually gzipped at level 9. Including the shared kit stylesheet
 and agent module, the standalone source group totals 16,961 raw bytes.
+
+## Workspace preferences (#17)
+
+Run `taskset -c 2,3 python3 scripts/bench_settings.py` on Linux with
+Playwright and system Chromium. [Samples and file sizes](reports/benchmarks/settings.json)
+were collected on a shared AMD EPYC 9V74, Chromium 156.0.8078.79,
+1360 × 900. Each cycle edits the name, dispatches input, forces layout,
+clicks Discard and forces layout again. Two warmup blocks preceded 20
+blocks of 50 cycles. Block means ranged from 814 to 1,588 µs, with median
+1,071 µs and nearest-rank p95 1,418 µs per cycle. These times exclude
+deferred observers, save callbacks and display presentation.
+
+There was one body descendant before mounting, 26 while mounted and one
+after 100 additional mount/edit/discard/destroy cycles. Detached nodes
+and heap retention were not measured. The settings module and stylesheet
+total 9,436 bytes raw and 3,244 individually gzipped at level 9. With
+shared dependencies the source group totals 26,201 raw bytes.
