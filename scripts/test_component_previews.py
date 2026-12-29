@@ -244,6 +244,31 @@ def check(browser, url, width, variant):
             nodes.nth(2).click()
             expect(nodes.nth(2)).to_have_attribute("aria-selected", "true")
             expect(page.locator("#ctrl-tab")).to_have_value("2")
+            assert page.evaluate("""ids => {
+                const api = window.__gpuiDocs.instance;
+                const step = () => api.stepNow(performance.now());
+                if (!api.focus(ids[0])) return false;
+                step();
+                if (!api.inspect(ids[0]).state.focused || !api.activate(ids[2])) return false;
+                step();
+                const tab = api.inspect(ids[2]).state;
+                const ownsFocus = id => document.activeElement?.dataset.gpuiId === id && api.inspect(id).state.focused;
+                if (!ownsFocus(ids[2]) || !tab.selected || api.inspect(ids[0]).state.focused) return false;
+                if (!api.focus(ids[0]) || !api.select(ids[2])) return false;
+                step();
+                if (!ownsFocus(ids[2]) || !api.inspect(ids[2]).state.selected) return false;
+                api.setPropI32(9, 2147483647);
+                step();
+                if (api.getPropI32(9) !== 3 || !api.inspect(ids[3]).state.selected) return false;
+                const scene = api.sceneId;
+                api.selectScene(0);
+                step();
+                if (api.getPropI32(9) !== 0) return false;
+                api.selectScene(scene);
+                api.setPropI32(9, 2);
+                step();
+                return api.inspect(ids[2]).state.selected && ids.every(id => !api.inspect(id).state.focused);
+            }""", ids)
         page.locator(".inspector summary").click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), c["id"]
         assert canvas.evaluate("el=>el.clientWidth <= el.parentElement.clientWidth")

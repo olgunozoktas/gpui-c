@@ -15,6 +15,95 @@ static int cmp_u32_rows(uint32_t row_a, uint32_t row_b, uint32_t col_idx, void *
     return 0;
 }
 
+static void test_focus_ring(void) {
+    gpui_focus_ring_init(nullptr);
+    gpui_focus_ring_begin_frame(nullptr);
+    SEC_CHECK(gpui_focus_ring_register(nullptr, 1U) == GPUI_ERR_INVALID_ARG);
+    SEC_CHECK(gpui_focus_ring_current(nullptr) == 0U);
+    SEC_CHECK(!gpui_focus_ring_is_focused(nullptr, 1U));
+    SEC_CHECK(gpui_focus_ring_next(nullptr) == 0U);
+    SEC_CHECK(gpui_focus_ring_prev(nullptr) == 0U);
+
+    gpui_focus_ring_t ring;
+    gpui_focus_ring_init(&ring);
+    const uint64_t target = UINT64_C(0x10000000A); /* Same low bits as 10. */
+    SEC_CHECK(gpui_focus_ring_register(&ring, 10U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 30U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == 10U);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == target);
+
+    /* Rebuild in place, then move the focused item to the end. */
+    gpui_focus_ring_begin_frame(&ring);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 10U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 0U) == GPUI_ERR_INVALID_ARG);
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 30U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_is_focused(&ring, target));
+    gpui_focus_ring_begin_frame(&ring);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 30U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 10U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == target);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == 30U);
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == target);
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == 10U);
+
+    /* Removing the target leaves no focused replacement. */
+    gpui_focus_ring_begin_frame(&ring);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 30U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(!gpui_focus_ring_is_focused(&ring, 10U));
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == target);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 10U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == target);
+
+    gpui_focus_ring_begin_frame(&ring);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(!gpui_focus_ring_is_focused(&ring, 0U));
+    SEC_CHECK(gpui_focus_ring_next(&ring) == 0U);
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == 0U);
+    gpui_focus_ring_begin_frame(&ring);
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == target);
+
+    /* The last slot must still be available when restoring focus. */
+    gpui_focus_ring_begin_frame(&ring);
+    for (uint64_t id = 1U; id < GPUI_FOCUS_RING_MAX; ++id) {
+        SEC_CHECK(gpui_focus_ring_register(&ring, id) == GPUI_OK);
+    }
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, GPUI_FOCUS_RING_MAX) == GPUI_ERR_CAPACITY_EXCEEDED);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == target);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == 1U);
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == target);
+
+    /* A full frame without the old target must reject its late return. */
+    gpui_focus_ring_begin_frame(&ring);
+    for (uint64_t id = 1U; id <= GPUI_FOCUS_RING_MAX; ++id) {
+        SEC_CHECK(gpui_focus_ring_register(&ring, id) == GPUI_OK);
+    }
+    SEC_CHECK(gpui_focus_ring_register(&ring, target) == GPUI_ERR_CAPACITY_EXCEEDED);
+    SEC_CHECK(gpui_focus_ring_current(&ring) == 0U);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == 1U);
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == GPUI_FOCUS_RING_MAX);
+
+    /* Repeated IDs restore the first occurrence and retain both stops. */
+    gpui_focus_ring_begin_frame(&ring);
+    SEC_CHECK(gpui_focus_ring_register(&ring, GPUI_FOCUS_RING_MAX) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 10U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, GPUI_FOCUS_RING_MAX) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_register(&ring, 30U) == GPUI_OK);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == 10U);
+    SEC_CHECK(gpui_focus_ring_next(&ring) == GPUI_FOCUS_RING_MAX);
+    SEC_CHECK(gpui_focus_ring_prev(&ring) == 10U);
+}
+
 int main(void) {
     gpui_allocator_t sys = gpui_allocator_system();
 
@@ -114,16 +203,7 @@ int main(void) {
     int32_t sc_miss = gpui_kit_fuzzy_score("zzz", "OpenDesignCanvas");
     SEC_CHECK(sc_good > sc_weak && sc_weak >= 0 && sc_miss == -1);
 
-    gpui_focus_ring_t ring;
-    gpui_focus_ring_init(&ring);
-    SEC_CHECK(gpui_focus_ring_register(&ring, 10U) == GPUI_OK);
-    SEC_CHECK(gpui_focus_ring_register(&ring, 20U) == GPUI_OK);
-    SEC_CHECK(gpui_focus_ring_register(&ring, 30U) == GPUI_OK);
-    SEC_CHECK(gpui_focus_ring_next(&ring) == 10U);
-    SEC_CHECK(gpui_focus_ring_next(&ring) == 20U);
-    SEC_CHECK(gpui_focus_ring_is_focused(&ring, 20U));
-    SEC_CHECK(gpui_focus_ring_prev(&ring) == 10U);
-    SEC_CHECK(gpui_focus_ring_prev(&ring) == 30U);
+    test_focus_ring();
 
     /* 8. Layout NaN/Inf sanitization safety */
     gpui_layout_engine_t *le = gpui_layout_create(8U, sys);

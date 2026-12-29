@@ -1650,3 +1650,24 @@ Median / p95 in µs from reports/benchmarks/agent-focus.json.
 Median submission differed by under 1 µs. Both presentation controls had
 worse tails. Large variance limits attribution. This ordinary checkbox
 workload measures neither modal transitions nor physical display latency.
+
+## Focus ring rebuild (#62)
+
+Run python3 scripts/bench_focus_ring.py OLD/libgpui_c.a NEW/libgpui_c.a
+using trusted GCC Release GSAP archives from e986077 and this change.
+The driver links one C fixture twice, pins each process to CPU 0 on this
+host and alternates the starting version across 20 pairs. After 256 warmup
+frames it reverses registration order every frame, tracking the middle ID.
+Each batch registers 2,097,152 IDs. Values are median / nearest-rank p95
+of batch averages in thread CPU nanoseconds per rebuild and lookup.
+
+| Stops | Frames per batch | Previous | Stable ID |
+|---|---:|---:|---:|
+| 16 | 131,072 | 46.1 / 66.2 | 50.3 / 76.6 |
+| 64 | 32,768 | 161.6 / 200.1 | 179.4 / 278.5 |
+| 256 | 8,192 | 697.6 / 1088.8 | 678.8 / 1069.2 |
+
+The baseline retained zero targets. The new code retained all 3,440,640.
+Small groups paid a median 4.2 and 17.8 ns respectively. The 256-stop
+difference is small relative to variation. This measures CPU only and
+excludes events and rendering. Samples in reports/benchmarks/focus-ring.json.

@@ -1338,6 +1338,19 @@ when the background becomes interactive again. A change cancels queued agent inp
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
 Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
 A late overlay cannot reverse a callback.</p>
+<h3 id="keyboard-order">Keep keyboard focus when controls move</h3>
+<p>Use one focus ring per active group of up to 256 controls. Rebuild it in
+keyboard order with stable, unique IDs. Skip disabled and hidden controls.</p>
+<pre><code>gpui_focus_ring_begin_frame(&amp;ring);
+for (uint32_t i = 0; i &lt; visible_count; ++i) {
+    gpui_status_t status = gpui_focus_ring_register(&amp;ring, visible_ids[i]);
+    if (status != GPUI_OK) return status;
+}
+uint64_t selected = gpui_focus_ring_current(&amp;ring);</code></pre>
+<p>Initialize the ring once with <code>gpui_focus_ring_init</code>. If the previous ID is
+missing, current returns zero. Next starts at the first entry and previous at
+the last. The host applies its choice to the window after declaring the layer.
+<a href="../performance/#focus-ring">See rebuild measurements</a>.</p>
 <h3 id="modal-focus">Return keyboard focus after dismissal</h3>
 <p>Save the active opener for each level. Declare the new layer before setting focus,
 even if its button uses the same numeric ID. Replacement keeps the parent opener.
@@ -1648,7 +1661,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1724,6 +1737,24 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/focus-ring.json"), encoding="utf-8") as src:
+        rings = json.load(src)
+    kit_metrics += """<h2 id="focus-ring">Keyboard focus after reordering</h2>
+<p>Each frame reverses the registration order. The previous build lost the
+selected ID in every measured frame. The updated ring kept it in every frame.</p>
+<p>Median / p95 in nanoseconds of thread CPU time per rebuild and lookup.
+Each sample averages a batch of frames. 20 alternating pairs per size.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Controls</th>
+<th>e986077 · lost focus</th><th>Stable focus</th></tr></thead><tbody>"""
+    for size in ("16", "64", "256"):
+        kit_metrics += f'<tr><th scope="row">{size}</th>'
+        for variant in ("baseline", "current"):
+            stat = rings[variant]["sizes"][size]
+            kit_metrics += f'<td>{stat["median"]:.1f} / {stat["p95"]:.1f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div><p>The smaller groups took more CPU time.
+The full ring retained all 256 slots. This native microbenchmark excludes
+painting, event dispatch and browser work. <a href="focus-ring.json">Raw samples</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/agent-focus.json"), encoding="utf-8") as src:
         focus = json.load(src)
     kit_metrics += """<h2 id="modal-focus">Native focus isolation · checkbox control</h2>

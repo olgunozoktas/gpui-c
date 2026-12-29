@@ -153,6 +153,8 @@ GPUI_API void gpui_kit_badge(
     uint32_t bg_rgba,
     uint32_t fg_rgba);
 
+/* Reserve tab_count consecutive nonzero IDs without wrapping. Clicking the
+ * selected tab focuses it. The result reports a selection change only. */
 GPUI_API bool gpui_kit_tabs(
     gpui_widget_ctx_t *ctx,
     uint64_t base_id,
@@ -324,6 +326,10 @@ GPUI_API int32_t gpui_kit_fuzzy_score(const char *query, const char *candidate);
 
 #define GPUI_FOCUS_RING_MAX 256U
 
+/* Register enabled, visible controls in traversal order after begin_frame.
+ * Use unique stable IDs. Only ids[0..count) are live. The previous focus
+ * returns when its ID is registered, unless traversal already chose a
+ * new target. An absent frame forgets it. Use current() to query focus. */
 typedef struct gpui_focus_ring {
     uint64_t ids[GPUI_FOCUS_RING_MAX];
     uint32_t count;

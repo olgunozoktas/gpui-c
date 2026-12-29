@@ -483,7 +483,8 @@ bool gpui_kit_tabs(
     uint32_t tab_count,
     uint32_t *active_index) {
     if (ctx == nullptr || ctx->win == nullptr || ctx->theme == nullptr ||
-        labels == nullptr || tab_count == 0U || active_index == nullptr) {
+        labels == nullptr || tab_count == 0U || active_index == nullptr ||
+        !base_id || UINT64_MAX - base_id < tab_count - 1U) {
         return false;
     }
     const gpui_theme_t *th = ctx->theme;
@@ -504,10 +505,10 @@ bool gpui_kit_tabs(
     if (ctx->pointer_just_clicked) {
         for (uint32_t i = 0U; i < tab_count; ++i) {
             gpui_rect_f_t tb = {bounds.x + (float)i * tab_w + 3.0f, bounds.y + 3.0f, tab_w - 6.0f, bounds.h - 6.0f};
-            if (pointer_over(ctx, tb) && *active_index != i) {
+            if (pointer_over(ctx, tb)) {
+                changed = *active_index != i;
                 *active_index = i;
                 gpui_window_set_focus(ctx->win, base_id + i);
-                changed = true;
                 break;
             }
         }
@@ -737,7 +738,13 @@ void gpui_focus_ring_begin_frame(gpui_focus_ring_t *ring) {
     if (ring == nullptr) {
         return;
     }
+    /* Only ids[0..count) are live. Until the final insertion, the last
+     * slot can hold the old identity without growing the public struct. */
+    const uint64_t old = gpui_focus_ring_current(ring);
     ring->count = 0U;
+    ring->has_focus = false;
+    ring->focused_idx = old ? GPUI_FOCUS_RING_MAX : 0U;
+    if (old) ring->ids[GPUI_FOCUS_RING_MAX - 1U] = old;
 }
 
 gpui_status_t gpui_focus_ring_register(gpui_focus_ring_t *ring, uint64_t id) {
@@ -747,10 +754,16 @@ gpui_status_t gpui_focus_ring_register(gpui_focus_ring_t *ring, uint64_t id) {
     if (ring->count >= GPUI_FOCUS_RING_MAX) {
         return GPUI_ERR_CAPACITY_EXCEEDED;
     }
-    ring->ids[ring->count++] = id;
-    if (ring->has_focus && ring->focused_idx >= ring->count) {
-        ring->focused_idx = 0U;
+    if (ring->focused_idx == GPUI_FOCUS_RING_MAX) {
+        const uint32_t last = GPUI_FOCUS_RING_MAX - 1U;
+        if (ring->ids[last] == id) {
+            ring->focused_idx = ring->count;
+            ring->has_focus = true;
+        } else if (ring->count == last) {
+            ring->focused_idx = 0U;
+        }
     }
+    ring->ids[ring->count++] = id;
     return GPUI_OK;
 }
 

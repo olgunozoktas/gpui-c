@@ -391,3 +391,15 @@ from Active violated ScopedFocus after 15 generated states in a temporary copy.
 This checks safety at transition boundaries. Painting order, scheduling,
 pointer dispatch and pixel output require implementation tests. AnTT Polyglot
 completed the existing verified C kernel checks. They exclude the modal code.
+
+## Focus ring rebuild (#62)
+
+FocusRing compares the C storage scheme against an independent sequence and
+cursor. Three slots and four IDs allow full replacement, repeated IDs,
+forward and reverse wrap and traversal during registration. TLC explored
+9,450 generated states, 2,045 distinct at depth 8. A temporary change
+restoring on the first registration violated StableFocus. Null and rejected
+calls are modeled as stuttering and checked separately in C. The model
+excludes window ownership, browser synchronization and pointer dispatch.
+AnTT Polyglot passed the existing verified kernel subset including the
+bounded focus-step arithmetic. It does not verify the widget implementation.

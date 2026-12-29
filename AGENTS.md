@@ -407,3 +407,14 @@ the current layout and enabled state at dismissal. Honor deliberate host
 changes and blur. On a snap close, clear caller-owned mirrors and consume
 the follow-up frame. Check that idle rendering then stops. Keep ModalFocus
 and the dashboard acceptance tests aligned with any policy changes.
+
+### Keyboard identity and tabs (#62)
+
+Register enabled visible stops in keyboard order, using unique stable
+nonzero IDs within each ring. Treat unused slots as private. Test rebuilds
+with high bits, reversal, removal, reappearance, intervening traversal and
+a full final slot. Preserve ABI and count focus hits alongside CPU timings.
+Keep FocusRing in sync with pending-ID storage. For tabs, test activation
+of the selected tab, selection without a second change, DOM focus, the
+painted C snapshot, overflow rejection and stale focus after scene changes.
+Test both WASM variants and package from a clean source revision.

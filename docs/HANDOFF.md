@@ -1246,3 +1246,28 @@ binaries matched the published inputs. See ModalFocus, BENCHMARKS.md and
 /performance/#modal-focus. Design reference open-design-rs aa4632d.
 Next address #62, stable keyboard traversal across registration order
 changes. Track separate UI repository publication in #10.
+
+## #62 · Stable keyboard traversal and selected tabs
+
+Baseline e986077 reset the second stop on the first registration even when
+the list was unchanged. begin_frame now saves the active 64-bit ID in the
+last unused slot. A sentinel marks a pending match. Compare before writing
+the final slot to keep all 256 entries, constant work per registration and
+the existing public layout. No heap allocation. A missing frame forgets the
+ID. Early traversal overrides pending restoration. Legacy duplicate stops
+are retained and the first matching ID restores. Use unique IDs in apps.
+The ring is per traversal group and independent of the large agent index.
+
+Pointer activation now focuses a selected tab without reporting a change.
+Native and browser tests check semantic state. Browser tests also compare
+document.activeElement and the painted state after activate and select.
+Scene changes clear stale C focus and switching to the three-tab gallery
+drops an invalid fourth selection. Clamp raw tab properties to the available
+range. Four independent reviews covered the failing baseline, edge tests,
+TLC and the patch. The last review identified stale DOM and scene focus.
+
+Use scripts/bench_focus_ring.py with the previous archive retained outside
+the tree. Read BENCHMARKS.md for small-group overhead. Validate the public
+downloads at /performance/#focus-ring, /agent-id/#keyboard-order and
+/components/tabs/. Design reference open-design-rs d1fbe81. Continue with
+#63 for horizontal keyboard navigation and keep #10 separate.

@@ -503,14 +503,15 @@ export class GpuiCanvasInstance {
     const state = info.state;
     if (action === "setChecked" && state.checked === value) return true;
     if (action === "setExpanded" && state.expanded === value) return true;
-    if (action === "select" && state.selected) return true;
+    // Selecting the active tab moves keyboard focus without queuing another click.
+    if (action === "select" && state.selected) action = "focus";
     if (action === "setValue") {
       if (!Number.isFinite(value) || value < state.min || value > state.max || this._down) return false;
       if (this.ex.gpui_web_set_prop_f32(this.handle, 5, value) !== 0) return false;
     } else {
       const run = action === "focus" ? this.ex.gpui_web_focus : this.ex.gpui_web_activate;
       if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
-      if (action === "focus") node.focus({preventScroll:true});
+      if (action === "focus" || info.role === "tab") node.focus({preventScroll:true});
     }
     this.requestFrame();
     return true;

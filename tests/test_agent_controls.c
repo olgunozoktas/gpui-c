@@ -8,7 +8,7 @@ typedef struct controls {
     uint64_t modal;
     bool declare, legacy_zero, opener, skip_overlay;
     uint32_t confirmations, paints;
-    bool nested, press;
+    bool nested, press, tab_changed, wrap_tabs;
     float press_y;
     bool checked, enabled, expanded, disabled, hide;
     gpui_a11y_tree_t *mirror;
@@ -46,7 +46,7 @@ static void paint(gpui_window_t *win, void *data) {
     (void)gpui_kit_slider(&ctx, 4, r, -10, 10, &c->slider);
     r.y += 32;
     const char *labels[] = {"First", "Second"};
-    (void)gpui_kit_tabs(&ctx, 5, r, labels, 2, &c->tab);
+    c->tab_changed = gpui_kit_tabs(&ctx, c->wrap_tabs ? UINT64_MAX : 5, r, labels, 2, &c->tab);
     r.y += 32;
     gpui_kit_progress(&ctx, 7, r, 0.4f);
     gpui_a11y_node_t custom = {.id=8, .role=GPUI_A11Y_BUTTON, .bounds=r};
@@ -276,6 +276,18 @@ static void control_contract(void) {
     c.modal = 0;
     gpui_window_agent_set_modal(win, 0);
     TEST_ASSERT(frame(win) && !gpui_window_agent_find(win, SAVE_ID)->focused);
+    c.press = true;
+    c.press_y = 176;
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win) && c.tab == 0 && c.tab_changed);
+    gpui_window_set_focus(win, 1);
+    TEST_ASSERT(frame(win) && c.tab == 0 && !c.tab_changed);
+    TEST_ASSERT(gpui_window_agent_find(win, 5)->focused && gpui_a11y_find(&mirror, 5)->focused);
+    TEST_ASSERT(!gpui_window_agent_find(win, 1)->focused && !gpui_a11y_find(&mirror, 1)->focused);
+    c.wrap_tabs = true;
+    gpui_window_set_focus(win, 1);
+    TEST_ASSERT(frame(win) && !c.tab_changed && gpui_window_focused_id(win) == 1);
+    TEST_ASSERT(!gpui_window_agent_find(win, UINT64_MAX) && !gpui_a11y_find(&mirror, UINT64_MAX));
     gpui_window_destroy(win);
     gpui_app_destroy(app);
 }

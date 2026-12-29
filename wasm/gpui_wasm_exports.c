@@ -1227,10 +1227,12 @@ WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
     if (st->scene_id != scene_id) {
-        if (st->scene_id == COMP_VLIST) gpui_window_set_focus(st->win, 0);
+        gpui_window_set_focus(st->win, GPUI_FOCUS_NONE);
         gpui_a11y_begin_frame(&st->a11y);
         st->ptr_clicked = false;
     }
+    /* The standalone example has a fourth tab absent from the gallery. */
+    if (scene_id == SCENE_GALLERY && st->active_tab >= 3U) st->active_tab = 0U;
     st->scene_id = scene_id;
     gpui_window_invalidate(st->win);
     return 0;
@@ -1326,7 +1328,11 @@ WASM_EXPORT int32_t gpui_web_set_prop_i32(uint32_t handle, uint32_t prop_id, int
         case PROP_DISABLED: st->disabled = (val != 0); break;
         case PROP_CHECKED: st->checked = (val != 0); break;
         case PROP_SWITCH_ON: st->switch_on = (val != 0); break;
-        case PROP_ACTIVE_TAB: st->active_tab = (uint32_t)(val < 0 ? 0 : val); break;
+        case PROP_ACTIVE_TAB: {
+            const int32_t last = st->scene_id == SCENE_GALLERY ? 2 : 3;
+            st->active_tab = (uint32_t)(val < 0 ? 0 : val > last ? last : val);
+            break;
+        }
         case PROP_ACCORDION_OPEN: st->accordion_open = (val != 0); break;
         case PROP_DIALOG_OPEN: st->dialog_open = (val != 0); break;
         case PROP_BTN_VARIANT: st->btn_variant = (uint32_t)(val & 3); break;
