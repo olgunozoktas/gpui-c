@@ -77,3 +77,10 @@ every step on equivalent traces. Retain always-redraw and no-savings
 workloads. New hover-only scenes require proof that enabled semantic
 bounds cover every pointer-dependent pixel and interaction. Preserve
 pending actions, release, animation and dirty-state handling.
+
+For composable HTML layouts bind agent observers to the controls the layout
+owns. Leave user-provided slots to their own components. Test two simultaneous
+mounts with private slot fields, a removed control before teardown and a
+destroyed instance. Use public developer-defined keys only. Preserve IDs
+through resize and transfer focus before leaving a control hidden. Exercise
+container boundaries independently of the browser viewport and check RTL.

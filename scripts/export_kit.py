@@ -8,6 +8,7 @@ from verify_kit import KIT, PUBLIC, verify
 
 BASE = ["kit.css", "agent.js"]
 GROUPS = {
+    "app-shell": BASE + ["app-shell.css", "app-shell.js"],
     "account": BASE + ["shell.css", "shell.js", "account.css", "account.js"],
     "split-layout": BASE + ["shell.css", "shell.js"],
     "date-range-picker": BASE + ["period.css", "period.js"],

@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright, expect
 from check_choices import check_choices
 from check_scales import check_scales
 from check_account import check_account
+from check_app_shell import check_app_shell
 from check_period import check_period
 from check_steps import check_steps
 from check_theme_web import check_theme_web
@@ -64,8 +65,15 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_app_shell):
         check_module(page)
+    shell = page.locator("#example-app-shell")
+    menu = shell.locator('[data-gpui-part="toggle"]')
+    if menu.is_visible():
+        menu.click()
+    shell.get_by_role("button", name="Projects", exact=True).click()
+    expect(shell.get_by_text("Atlas · Web")).to_be_visible()
+    assert shell.evaluate("el => el.scrollWidth <= el.clientWidth")
     buttons = page.locator("#buttons")
     expect(buttons.locator('[aria-busy=true]')).to_be_disabled()
     for button_kind in ("primary", "secondary", "quiet", "danger"):

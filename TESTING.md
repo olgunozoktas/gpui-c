@@ -105,3 +105,15 @@ in scripts/test_component_previews.py check real DOM identity, temporary
 canvas hiding and pointer leave. PointerIdle.tla abstracts positions into
 hover classes. Run it with TLC from specs/tla. Its scope excludes concrete
 hit testing, pixel values and event queue delivery.
+
+### HTML app shell
+
+Run `python3 scripts/test_kit_export.py` and, after generating the site,
+`python3 scripts/test_ui_kit.py`. Both run scripts/check_app_shell.py.
+Use 320, 599 and 600 CSS pixel hosts with two simultaneous mounts. Check
+disabled and invalid destinations, detached handles, caller-owned fields,
+long labels, RTL, theme, target height, keyboard and focus restoration.
+The gallery additionally verifies the Projects view. Run AppShell through
+specs/tla/run_tlc.sh. It models navigation inputs on the rail, settled
+resize and focus changes. Programmatic select, callback reentrancy, actual
+DOM, slot interactions and teardown are outside that finite model.

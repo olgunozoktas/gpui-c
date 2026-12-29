@@ -5,6 +5,8 @@
   "license": "Apache-2.0",
   "exports": {
     ".": "./kit.js",
+    "./app-shell.css": "./app-shell.css",
+    "./app-shell.js": "./app-shell.js",
     "./agent.js": "./agent.js",
     "./documents.css": "./documents.css",
     "./documents.js": "./documents.js",
@@ -36,6 +38,8 @@
     "account.css",
     "account.js",
     "agent.js",
+    "app-shell.css",
+    "app-shell.js",
     "choices.css",
     "choices.js",
     "documents.css",

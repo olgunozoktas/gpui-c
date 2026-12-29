@@ -16,6 +16,47 @@ cd gpui-c-ui
 sha256sum -c SHA256SUMS
 ```
 
+## [Responsive application shell](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-app-shell)
+
+Copy the app-shell group. Load kit.css and app-shell.css in that order.
+Create an empty div with class gk and use a local module.
+
+```js
+import {mountAppShell} from "./app-shell.js";
+const shell = mountAppShell(document.querySelector(".gk"), {
+  title: "Studio", menuLabel: "Menu",
+  items: [
+    {key:"overview", label:"Overview", icon:"grid"},
+    {key:"projects", label:"Projects", icon:"layers"},
+    {key:"archive", label:"Archive", disabled:true}
+  ],
+  onChange: render
+});
+function render(key) {
+  shell.main.textContent = key === "projects" ? "Project list" : "Welcome";
+}
+render("overview");
+```
+
+Keys must be unique public application slugs matching `^[a-z][a-z0-9-]{0,63}$`.
+Never use personal data as keys. Destinations are copied at mount.
+Use page (default), grid, list, layers or menu icons. Set active to an
+enabled key or omit it to start at the first enabled item. Invalid options
+throw before mounting. The callback runs on changes only. Calling
+`shell.select("projects")` returns false for missing or disabled keys or
+after destruction. There is no built-in routing or network access.
+
+Below 600 CSS pixels of shell border-box width the sidebar becomes an
+inline disclosure. Escape within navigation restores the menu button.
+Activating a destination focuses the heading on compact layouts and
+the current button on wide ones. Buttons persist across resizes. Read
+active, compact and expanded on shell.root via data-gpui-state. Discover
+the live control IDs on each mount. Only use visible enabled actions.
+Mount child components with their own agent bindings inside shell.main.
+The shell does not inspect slot fields. Destroy child bindings before
+replacing content or calling shell.destroy(). This HTML module requires
+ResizeObserver and modern browsers. Native GPUI-C uses a separate renderer.
+
 ## Login and password recovery
 
 Copy kit.css, agent.js, shell.css, shell.js, account.css and account.js.

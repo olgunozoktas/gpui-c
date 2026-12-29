@@ -1,0 +1,50 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "viewport": {
+    "width": 1360,
+    "height": 900
+  },
+  "warmup_blocks": 2,
+  "blocks": 20,
+  "switches_per_block": 50,
+  "remounts": 100,
+  "scope": "Headless desktop. Cycle three destinations via select, replace main text and force layout. Excludes presentation and deferred observers. Remount counts track attached elements only, excluding heap and detached nodes.",
+  "module_bytes": {
+    "app-shell.js": {
+      "raw": 6013,
+      "gzip_9": 2211
+    },
+    "app-shell.css": {
+      "raw": 2334,
+      "gzip_9": 843
+    }
+  },
+  "block_means_us": [
+    1050,
+    515.9999999403954,
+    446.00000001490116,
+    402.0000000298023,
+    401.9999999552965,
+    436.00000001490116,
+    463.99999998509884,
+    460,
+    542.0000000298023,
+    513.9999999850988,
+    271.9999999552965,
+    282.0000000298023,
+    271.9999999552965,
+    276.00000001490116,
+    292.0000000298023,
+    276.00000001490116,
+    272.0000000298023,
+    300,
+    270,
+    303.99999998509884
+  ],
+  "body_descendant_elements": {
+    "baseline": 1,
+    "mounted": 23,
+    "after_remounts": 1
+  }
+}

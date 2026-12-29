@@ -1,0 +1,37 @@
+.gk-app-root {
+  display:grid; grid-template-columns:clamp(172px, 26%, 232px) minmax(0,1fr);
+  background:var(--gk-bg); color:var(--gk-fg); overflow-wrap:anywhere;
+  border:1px solid var(--gk-line); border-radius:var(--gk-radius);
+}
+.gk-app-rail {
+  background:var(--gk-bg-canvas); padding:16px 12px; border-inline-end:1px solid var(--gk-line);
+  border-start-start-radius:inherit; border-end-start-radius:inherit;
+}
+.gk-app-bar, .gk-app-brand, .gk-app-navigation, .gk-app-destination, .gk-app-toggle {
+  display:flex; align-items:center; gap:10px;
+}
+.gk-app-bar { justify-content:space-between; flex-wrap:wrap; }
+.gk-app-brand { font-size:16px; padding:6px 8px; letter-spacing:-.03em; }
+.gk-app-rail svg { width:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }
+.gk-app-brand svg { background:var(--gk-accent-primary); color:var(--gk-accent-primary-fg); width:30px; padding:5px; border-radius:9px; }
+.gk-app-navigation { margin-block-start:16px; flex-direction:column; align-items:stretch; gap:5px; }
+.gk-app-navigation[hidden], .gk-app-toggle[hidden] { display:none; }
+.gk-app-toggle, .gk-app-destination {
+  background:transparent; padding:8px 12px; border-radius:var(--gk-radius-md); border:0;
+  min-height:44px; text-align:start; font:inherit; font-weight:530; color:var(--gk-text-secondary); cursor:pointer;
+}
+.gk-app-toggle { background:var(--gk-bg); border:1px solid var(--gk-line); }
+.gk-app-destination:enabled:hover, .gk-app-toggle:hover { background:var(--gk-bg-hover); }
+.gk .gk-app-destination[aria-current=page] {
+  background:color-mix(in srgb,var(--gk-accent) 12%,transparent);
+  color:var(--gk-fg); font-weight:650; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gk-accent) 24%,transparent);
+}
+.gk-app-destination[aria-current] svg { color:var(--gk-accent); }
+.gk-app-pane { padding:24px; }
+.gk .gk-app-heading { margin:0 0 16px; padding:0; font:650 22px/1.3 system-ui,sans-serif; letter-spacing:-.035em; border:0; }
+.gk-app-root[data-compact=true] { grid-template-columns:minmax(0,1fr); }
+.gk-app-root[data-compact=true] > .gk-app-rail {
+  padding:10px; border-inline-end:0; border-block-end:1px solid var(--gk-line);
+  border-end-start-radius:0; border-start-end-radius:inherit;
+}
+.gk-app-root[data-compact=true] > .gk-app-pane { padding:16px; }

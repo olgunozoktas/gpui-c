@@ -180,3 +180,26 @@ and responsive navigation work described under issues 8–10.
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
 2. [#5](https://github.com/olgunozoktas/gpui-c/issues/5) tracks full rebuild cost after sparse updates. Start with `taskset -c 2 python3 scripts/bench_agent_patch.py`. Measure page faults on removal and the first subsequent patch.
 3. [#4](https://github.com/olgunozoktas/gpui-c/issues/4) tracks real-device validation and richer operations on actual controls. Start with docs/component-map.json and tests/test_agent_controls.c. Record unsupported behavior and validate delayed actions across modal changes.
+
+## [#16](https://github.com/olgunozoktas/gpui-c/issues/16) · responsive application shell
+
+Started at 777e222 after #9, #10 and #12. See ui-kit/app-shell.js and
+app-shell.css, the usage example in ui-kit/README.md, and demo.js for
+a studio with three destinations. Used the dashboard template from
+[open-design-rs bfb3dcf](https://github.com/olgunozoktas/open-design-rs/blob/bfb3dcffcaf8816de241d91723e92f25c8c4f2e5/crates/ods-core/templates/dashboard.xml)
+as a layout reference. No new runtime dependencies. ResizeObserver measures
+the shell border box. An inline disclosure keeps navigation in flow and
+avoids a separate modal focus trap. At 600 px the sidebar resumes.
+Public developer keys persist across resize. Rediscover IDs after remount.
+
+Review found duplicate slot input IDs, numeric value exposure from observing
+the whole layout and activation after removing a button. Observe only the
+rail and heading. Keep connectedness and membership checks before dispatch.
+Callers mount and destroy their own slot controls. See TESTING.md and
+BENCHMARKS.md for reproduction. AppShell TLC covered 76 states and 668
+generated transitions/states including the initial cases. AnTT Polyglot
+2.1.1 checked the existing C kernels only. No native code changed.
+For publication export the reviewed group with scripts/export_kit.py and
+verify main, ui-kit and Pages together. Device evidence remains open in #11.
+A useful follow-up is a settings pane with dirty, saved, rejected and
+discard states. Open a separate issue before starting that work.

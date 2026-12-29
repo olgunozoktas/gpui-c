@@ -431,3 +431,21 @@ PGO (`release-pgo-use`) was trained on realistic app workloads (`dashboard_app` 
 - **`release-pgo-use` (PGO + LTO)** achieves the fastest 100K layout (`1613.83 µs`) and cuts dirty-rect render time by **13.3%** vs. `-O3` (`71.22 µs` vs `82.11 µs`) on independent test workloads.
 - **`release-native`** reduces dirty-rect render latency to **63.85 µs** by enabling native AVX-512/BMI2 codegen across non-SIMD translation units too.
 - **`release-os`** shrinks `libgpui_c.a` by **23.3%** (`240 KB` vs `313 KB`) while staying under 2.06 ms on 1080p full redraw.
+
+## HTML application shell (#16)
+
+Run `taskset -c 2,3 python3 scripts/bench_app_shell.py` on Linux with
+Playwright and system Chromium. [Raw samples](reports/benchmarks/app-shell.json)
+cover Chromium 156.0.8078.79 on AMD EPYC 9V74 in a shared environment.
+After two warmup blocks, 20 blocks of 50 switches cycled three destinations,
+changed slot text and forced layout in a 1360 × 900 viewport. Block means
+ranged from 270 to 1,050 µs per switch. Median 353 µs, nearest-rank p95
+542 µs. A preliminary unpinned run alongside the gallery suite had a wider
+range (388–1,868 µs). The harness excludes deferred observers, user input
+and presentation. This is a baseline for HTML, not a native renderer comparison.
+
+Body descendant element counts were 1 before mounting, 23 during use and 1
+after 100 mount/select/destroy cycles. This cannot detect detached heap
+retention. Additional JS and CSS total 8,347 bytes raw or 3,054 bytes
+when individually gzipped at level 9. Including the shared kit stylesheet
+and agent module, the standalone source group totals 16,961 raw bytes.

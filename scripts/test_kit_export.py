@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 from export_kit import export
 from test_ui_kit import Handler
 from check_account import check_account
+from check_app_shell import check_app_shell
 from check_period import check_period
 
 
@@ -45,6 +46,7 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_app_shell(page)
             check_account(page)
             check_period(page)
             print("Standalone groups passed", {name:sum((site/f).stat().st_size for f in group)
