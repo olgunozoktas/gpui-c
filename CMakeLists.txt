@@ -294,7 +294,7 @@ if(ANDROID)
 endif()
 
 if(GPUI_WEB)
-    list(APPEND GPUI_COMMON_COMPILE_FLAGS -nostdlib)
+    list(APPEND GPUI_COMMON_COMPILE_FLAGS -nostdlib -mbulk-memory)
     if(GPUI_ENABLE_SIMD128)
         list(APPEND GPUI_COMMON_COMPILE_FLAGS -msimd128)
     else()
@@ -559,8 +559,17 @@ if(GPUI_WEB)
     else()
         set(_simd_json "false")
     endif()
-    file(WRITE "${GPUI_WASM_META_FILE}"
+    file(GENERATE OUTPUT "${GPUI_WASM_META_FILE}.in" CONTENT
 "{\n  \"variant\": \"${GPUI_WASM_OUT_NAME}\",\n  \"git_revision\": \"${GPUI_GIT_REVISION}\",\n  \"gsap_enabled\": ${_gsap_json},\n  \"simd128\": ${_simd_json},\n  \"compiler\": \"${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}\"\n}\n")
+
+    # A configure-only run must never relabel an older binary.
+    set_property(TARGET gpui_web_module APPEND PROPERTY LINK_DEPENDS
+        "${GPUI_WASM_META_FILE}.in" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/wasm_metadata.cmake")
+    add_custom_command(TARGET gpui_web_module POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" "-DMODULE=$<TARGET_FILE:gpui_web_module>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/wasm_metadata.cmake"
+        BYPRODUCTS "${GPUI_WASM_META_FILE}"
+        VERBATIM)
 
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
@@ -602,6 +611,7 @@ if(GPUI_WEB)
 
     add_custom_target(web_test
         COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_supply_chain_failures.sh"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_wasm_package.py"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/package_web.py" verify
             --root "${CMAKE_CURRENT_SOURCE_DIR}"
             --out-dir "${GPUI_WEB_DIST_DIR}"

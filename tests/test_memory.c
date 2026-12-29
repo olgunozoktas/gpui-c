@@ -32,6 +32,37 @@ static void test_arena_vmem_and_rewind(void) {
     gpui_arena_destroy(&arena);
 }
 
+static void test_arena_fast_alignment_and_limits(void) {
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init_with_allocator(&arena, 128U, gpui_allocator_system()) == GPUI_OK);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 0U, 0U) == arena.base);
+    TEST_ASSERT_EQ_U64(arena.offset, 1U);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, SIZE_MAX, 16U) == nullptr);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 113U, 16U) == nullptr);
+    TEST_ASSERT_EQ_U64(arena.offset, 1U);
+    TEST_ASSERT_EQ_U64(arena.peak_offset, 1U);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 16U, 16U) == arena.base + 16U);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 96U, 16U) == arena.base + 32U);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 1U, 1U) == nullptr);
+    TEST_ASSERT_EQ_U64(arena.offset, 128U);
+    gpui_arena_reset_fast(&arena);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 16U, 16U) == arena.base);
+    TEST_ASSERT_EQ_U64(arena.peak_offset, 128U);
+    gpui_arena_destroy(&arena);
+
+    size_t page = gpui_vmem_page_size();
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * page, page) == GPUI_OK);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, page - 1U, 1U) == arena.base);
+    uint8_t *second = gpui_arena_alloc_fast(&arena, page, 16U);
+    TEST_ASSERT(second == arena.base + page);
+    second[page - 1U] = 0xABU;
+    TEST_ASSERT_EQ_U64(arena.committed, 2U * page);
+    TEST_ASSERT_EQ_U64(arena.peak_offset, 2U * page);
+    TEST_ASSERT(gpui_arena_alloc_fast(&arena, 1U, 1U) == nullptr);
+    TEST_ASSERT_EQ_U64(arena.offset, 2U * page);
+    gpui_arena_destroy(&arena);
+}
+
 static void test_double_buffered_frame_arena(void) {
     gpui_frame_arena_t fa;
     TEST_ASSERT(gpui_frame_arena_init(&fa, 1024U * 1024U, 16384U) == GPUI_OK);
@@ -133,6 +164,7 @@ static void test_string_interner(void) {
 int main(void) {
     printf("=== test_memory ===\n");
     RUN_TEST(test_arena_vmem_and_rewind);
+    RUN_TEST(test_arena_fast_alignment_and_limits);
     RUN_TEST(test_double_buffered_frame_arena);
     RUN_TEST(test_slab_and_double_free_guard);
     RUN_TEST(test_debug_allocator_fault_injection_and_limit);

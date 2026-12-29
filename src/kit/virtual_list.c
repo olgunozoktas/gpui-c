@@ -1,4 +1,5 @@
 #include "gpui/kit.h"
+#include "../core/fenwick_internal.h"
 
 #include <math.h>
 #include <string.h>
@@ -80,8 +81,9 @@ gpui_visible_range_t gpui_vlist_visible_range(const gpui_virtual_list_t *vl) {
     if (vl == nullptr || vl->heights.count == 0U) {
         return r;
     }
-    size_t first = gpui_fenwick_find_offset(&vl->heights, vl->scroll_offset);
-    size_t last = gpui_fenwick_find_offset(&vl->heights, vl->scroll_offset + (double)vl->viewport_height);
+    size_t first, last;
+    fenwick_find_range(&vl->heights, vl->scroll_offset,
+                       vl->scroll_offset + (double)vl->viewport_height, &first, &last);
 
     size_t start = (first > vl->overscan) ? (first - vl->overscan) : 0U;
     size_t end = last + 1U;

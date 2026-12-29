@@ -69,6 +69,10 @@ def cmd_package(args):
 
     scalar_meta = json.load(open(scalar_meta_p, "r", encoding="utf-8"))
     simd_meta = json.load(open(simd_meta_p, "r", encoding="utf-8"))
+    for path, meta in ((scalar_src, scalar_meta), (simd_src, simd_meta)):
+        if meta.get("sha256") != sha256_file(path):
+            sys.stderr.write(f"PACKAGE_FAIL: stale or missing build digest for {path}\n")
+            sys.exit(2)
     if scalar_meta.get("gsap_enabled") != simd_meta.get("gsap_enabled"):
         sys.stderr.write("PACKAGE_FAIL: scalar and SIMD128 builds disagree on GPUI_ENABLE_GSAP!\n")
         sys.exit(4)

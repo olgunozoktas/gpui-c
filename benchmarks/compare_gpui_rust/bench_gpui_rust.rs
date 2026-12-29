@@ -2,7 +2,7 @@
 //! Compiled with: rustc -C opt-level=3 -C lto=fat bench_gpui_rust.rs
 //!
 //! Includes:
-//!   1. Verbatim Zed GPUI `Arena` algorithm (from zed-industries/gpui crates/gpui/src/arena.rs:
+//!   1. GPUI-style `Arena` algorithm (from zed-industries/gpui crates/gpui/src/arena.rs:
 //!      chunked bump allocator + `ArenaElement` destructor vector + `Rc<Cell<bool>>` scope tracking)
 //!   2. Zed GPUI `EntityMap` pattern (`SlotMap` + `Box<dyn Any>` per entity + `RwLock` refcounts)
 //!   3. Rust `std::str::from_utf8` (1 MB UTF-8 validation)
@@ -40,7 +40,7 @@ fn print_stats(name: &str, samples: &mut [f64]) {
 }
 
 // =========================================================================
-// 1. Verbatim Zed GPUI Arena (crates/gpui/src/arena.rs)
+// 1. GPUI-style Arena (crates/gpui/src/arena.rs)
 // =========================================================================
 struct ArenaElement {
     value: *mut u8,
@@ -236,9 +236,9 @@ fn compute_layout_aos(nodes: &mut [LayoutNode], id: usize, ox: f32, oy: f32, aw:
 }
 
 fn main() {
-    println!("=== Zed GPUI / Rust Reference Benchmarks (rustc 1.100.0 -C opt-level=3) ===");
+    println!("=== Rust reference kernels modeled on GPUI ===");
 
-    // 1. Verbatim Zed GPUI Arena (10K * 64B + reset)
+    // 1. GPUI-style Arena (10K * 64B + reset)
     {
         let mut arena = GpuiArena::new(2 * 1024 * 1024);
         let mut samples = vec![0.0; 200];
@@ -259,6 +259,23 @@ fn main() {
             *s = t0.elapsed().as_nanos() as f64 / 1e3;
         }
         print_stats("Rust/GPUI Arena 10K*64B+reset", &mut samples);
+    }
+
+    // Same 64-byte, 8-byte-aligned allocation without initialization.
+    {
+        let mut arena = GpuiArena::new(2 * 1024 * 1024);
+        let mut samples = vec![0.0; 200];
+        for r in 0..210 {
+            let t0 = Instant::now();
+            arena.clear();
+            let mut last = ptr::null_mut();
+            for _ in 0..10_000 {
+                last = arena.alloc(std::mem::MaybeUninit::<[u64; 8]>::uninit);
+            }
+            black_box(last);
+            if r >= 10 { samples[r - 10] = t0.elapsed().as_nanos() as f64 / 1e3; }
+        }
+        print_stats("Rust raw arena 10K*64B+reset", &mut samples);
     }
 
     // 2. Zed GPUI EntityMap create+destroy 10K * 64B (Box<dyn Any> + RwLock)
@@ -378,6 +395,15 @@ fn main() {
             *s = t0.elapsed().as_nanos() as f64 / 1e3;
         }
         print_stats("Rust AoS Layout FULL 100K nodes", &mut samples);
+        let target = nodes[nodes[0].children[100]].children[250];
+        for r in 0usize..105 {
+            nodes[target].width = 24.0 + (r.saturating_sub(5usize) & 7) as f32;
+            let t0 = Instant::now();
+            compute_layout_aos(&mut nodes, 0, 0.0, 0.0, 1920.0, 1080.0);
+            black_box(nodes[target].out_w);
+            if r >= 5 { samples[r - 5] = t0.elapsed().as_nanos() as f64 / 1e3; }
+        }
+        print_stats("Rust AoS Layout INCR 1-node 100K nodes", &mut samples);
     }
 
     // 7. Rust Vec<f64> prefix-sum VirtualList (1M items: scroll vs height update)

@@ -77,8 +77,9 @@ static void test_dirty_rect_bit_exact_and_device_loss(void) {
     TEST_ASSERT(gpui_renderer_stats(r_dirty).last_tiles_skipped > 0U);
 
     uint32_t w = 0U, h = 0U;
+    const uint32_t *full = gpui_renderer_framebuffer(r_full, &w, &h);
     uint64_t diff = gpui_framebuffer_diff(
-        gpui_renderer_framebuffer(r_full, &w, &h),
+        full,
         gpui_renderer_framebuffer(r_dirty, nullptr, nullptr),
         w, h, 0U);
     TEST_ASSERT_EQ_U64(diff, 0U); /* Bit-exact match between full redraw & partial dirty-rect redraw! */
@@ -99,9 +100,68 @@ static void test_dirty_rect_bit_exact_and_device_loss(void) {
     gpui_debug_allocator_destroy(dbg);
 }
 
+static void test_rounded_quad_spans_match_transposed_edges(void) {
+    gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0U);
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, 164U, 164U,
+                                               gpui_debug_allocator_as_base(dbg));
+    TEST_ASSERT(r != nullptr);
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+    gpui_scene_t scene;
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, 164.0f, 164.0f, 16U, 16U) == GPUI_OK);
+
+    /* The long horizontal edges use spans across multiple tiles. The transposed
+       capsule has no flat horizontal span and samples the same edges vertically. */
+    gpui_quad_t q = {
+        .bounds = {27.5f, 1.25f, 133.75f, 20.5f},
+        .corner_radius = 10.25f, .border_width = 1.5f,
+        .bg_rgba = gpui_rgba8(239U, 68U, 68U, 220U),
+        .border_rgba = gpui_rgba8(60U, 135U, 246U, 190U),
+    };
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q) == GPUI_OK);
+    q.bounds = (gpui_rect_f_t){q.bounds.y, q.bounds.x, q.bounds.h, q.bounds.w};
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q) == GPUI_OK);
+    gpui_scene_finish(&scene);
+    uint32_t bg = gpui_rgba8(20U, 24U, 34U, 255U);
+    TEST_ASSERT(gpui_renderer_render(r, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    TEST_ASSERT(fb[164U + 64U] != bg);
+    for (size_t y = 0U; y < 24U; ++y) {
+        for (size_t x = 24U; x < 164U; ++x) {
+            TEST_ASSERT_EQ_U64(fb[y * 164U + x], fb[x * 164U + y]);
+        }
+    }
+
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+    gpui_debug_allocator_destroy(dbg);
+}
+
+static void test_clear_replaces_previous_pixels(void) {
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+    gpui_scene_t scene;
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, 67.0f, 2.0f, 8U, 8U) == GPUI_OK);
+    gpui_scene_finish(&scene);
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, 67U, 2U, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+    const uint32_t clears[] = {0xffffffffU, gpui_rgba8(40U, 80U, 160U, 128U), 0U};
+    for (size_t i = 0; i < 3U; ++i) {
+        TEST_ASSERT(gpui_renderer_render(r, &scene, clears[i], nullptr, 0U, 0U) == GPUI_OK);
+        const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+        for (size_t j = 0; j < 134U; ++j) {
+            TEST_ASSERT_EQ_U64(fb[j], gpui_rgba8_premultiply(clears[i]));
+        }
+    }
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
+    RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
     RUN_TEST(test_scene_culling_and_spatial_hit_test);
     RUN_TEST(test_dirty_rect_bit_exact_and_device_loss);
+    RUN_TEST(test_rounded_quad_spans_match_transposed_edges);
     TEST_SUMMARY();
 }

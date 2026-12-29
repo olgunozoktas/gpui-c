@@ -19,6 +19,10 @@
 #define LAYOUT_FLAG_SUBTREE_DIRTY ((uint8_t)(1U << 1U))
 #define LAYOUT_FLAG_HAS_CACHE     ((uint8_t)(1U << 2U))
 
+/* Start-justified flex children with fixed main sizes are independent of
+   the parent's available main size. Valid only with a clean layout cache. */
+#define LAYOUT_FLAG_FIXED_MAIN    ((uint8_t)(1U << 3U))
+
 #define HOT_FLAG_DISPLAY_NONE     ((uint8_t)(1U << 0U))
 #define HOT_FLAG_DISPLAY_GRID     ((uint8_t)(1U << 1U))
 #define HOT_FLAG_FLEX_ROW         ((uint8_t)(1U << 2U))
@@ -460,6 +464,7 @@ static void layout_node_recursive(
     if (content_w < 0.0f) { content_w = 0.0f; }
     if (content_h < 0.0f) { content_h = 0.0f; }
 
+    uint8_t cache_flags = LAYOUT_FLAG_HAS_CACHE;
     if (GPUI_UNLIKELY((h->hflags & HOT_FLAG_DISPLAY_GRID) != 0U)) {
         uint32_t vis_grid = 0U;
         for (uint32_t c = e->first_child[id]; c != GPUI_LAYOUT_INVALID; c = e->next_sibling[c]) {
@@ -494,6 +499,19 @@ static void layout_node_recursive(
         }
     } else {
         bool is_row = (h->hflags & HOT_FLAG_FLEX_ROW) != 0U;
+        /* A main-axis resize still updates this container's rectangle. Reuse
+           all child constraints only when the origin and cross axis match
+           exactly, avoiding drift across successive near-equal resizes. */
+        if (fl == (LAYOUT_FLAG_HAS_CACHE | LAYOUT_FLAG_FIXED_MAIN) &&
+            e->cached_ox[id] == ox && e->cached_oy[id] == oy &&
+            (is_row ? e->cached_avail_h[id] == avail_h : e->cached_avail_w[id] == avail_w)) {
+            e->stats.last_cache_hits += n_children;
+            e->stats.last_pruned_subtrees += n_children;
+            e->cached_avail_w[id] = avail_w;
+            e->cached_avail_h[id] = avail_h;
+            return;
+        }
+
         float main_avail = is_row ? content_w : content_h;
         float cross_avail = is_row ? content_h : content_w;
         float gap = is_row ? gap_x : gap_y;
@@ -525,6 +543,11 @@ static void layout_node_recursive(
                 fixed_sum += m_margin;
                 auto_count += 1U;
             }
+        }
+
+        if (h->justify_content == GPUI_JUSTIFY_START && vis_count == n_children &&
+            auto_count == 0U && total_grow == 0.0f) {
+            cache_flags |= LAYOUT_FLAG_FIXED_MAIN;
         }
 
         float total_gap = (vis_count > 1U) ? gap * (float)(vis_count - 1U) : 0.0f;
@@ -596,7 +619,7 @@ static void layout_node_recursive(
     e->cached_avail_h[id] = avail_h;
     e->cached_ox[id] = ox;
     e->cached_oy[id] = oy;
-    e->flags[id] = LAYOUT_FLAG_HAS_CACHE;
+    e->flags[id] = cache_flags;
 }
 
 gpui_status_t gpui_layout_compute(
@@ -608,6 +631,13 @@ gpui_status_t gpui_layout_compute(
         !GPUI_ISFINITE(available_w) || !GPUI_ISFINITE(available_h) ||
         available_w < 0.0f || available_h < 0.0f) {
         return GPUI_ERR_INVALID_ARG;
+    }
+    /* Computing a child as an independent root can replace the constraints
+       recorded by its parent. Revalidate on the next enclosing layout, even
+       if that layout has unchanged constraints. */
+    uint32_t parent = engine->parent[root];
+    if (parent != GPUI_LAYOUT_INVALID) {
+        propagate_dirty_up(engine, parent);
     }
     engine->stats.last_computed_nodes = 0U;
     engine->stats.last_cache_hits = 0U;

@@ -1252,6 +1252,10 @@ WASM_EXPORT double gpui_wasm_bench_blend_us(uint32_t pixels, uint32_t use_simd) 
 }
 
 WASM_EXPORT double gpui_wasm_bench_layout_us(uint32_t groups, uint32_t leaves_per_group) {
+    /* Keep public benchmark inputs bounded before allocating the tree. */
+    if (groups == 0U || groups > 100000U || leaves_per_group >= 100000U / groups) {
+        return -1.0;
+    }
     uint32_t total = 1U + groups + groups * leaves_per_group;
     gpui_allocator_t alloc = gpui_allocator_system();
     gpui_layout_engine_t *le = gpui_layout_create(total, alloc);
@@ -1272,12 +1276,24 @@ WASM_EXPORT double gpui_wasm_bench_layout_us(uint32_t groups, uint32_t leaves_pe
             (void)gpui_layout_add_node(le, grp, &ls, &leaf);
         }
     }
-    (void)gpui_layout_compute(le, root, 1280.0f, 720.0f);
+    if (gpui_layout_node_count(le) != total || gpui_layout_compute(le, root, 1280.0f, 720.0f) != GPUI_OK) {
+        gpui_layout_destroy(le);
+        return -1.0;
+    }
+    /* Batch computations above browser clock resolution. Each resize changes
+       the root constraint, so an unchanged root cannot satisfy the next run. */
+    uint32_t rounds = 1000000U / total;
+    if (rounds > 1024U) { rounds = 1024U; }
     uint64_t t0 = gpui_time_now_ns();
-    (void)gpui_layout_compute(le, root, 1281.0f, 720.0f);
+    for (uint32_t i = 0U; i < rounds; ++i) {
+        if (gpui_layout_compute(le, root, (i & 1U) ? 1280.0f : 1281.0f, 720.0f) != GPUI_OK) {
+            gpui_layout_destroy(le);
+            return -1.0;
+        }
+    }
     uint64_t t1 = gpui_time_now_ns();
     gpui_layout_destroy(le);
-    return (double)(t1 - t0) / 1e3;
+    return (double)(t1 - t0) / ((double)rounds * 1e3);
 }
 
 WASM_EXPORT double gpui_wasm_bench_vlist_us(uint32_t items) {
@@ -1286,7 +1302,8 @@ WASM_EXPORT double gpui_wasm_bench_vlist_us(uint32_t items) {
     if (gpui_vlist_init(&vl, items, 28.0, 900.0f, 5U, gpui_allocator_system()) != GPUI_OK) { return -1.0; }
     uint64_t t0 = gpui_time_now_ns();
     uint64_t acc = 0U;
-    for (uint32_t r = 0U; r < 200U; ++r) {
+    const uint32_t rounds = 4000U;
+    for (uint32_t r = 0U; r < rounds; ++r) {
         gpui_vlist_scroll_to(&vl, (double)((r * 19937U) % (items * 20U)));
         gpui_visible_range_t vr = gpui_vlist_visible_range(&vl);
         acc += vr.start_index + vr.end_index;
@@ -1295,7 +1312,7 @@ WASM_EXPORT double gpui_wasm_bench_vlist_us(uint32_t items) {
     volatile uint64_t sink = acc;
     (void)sink;
     gpui_vlist_destroy(&vl);
-    return (double)(t1 - t0) / (200.0 * 1e3);
+    return (double)(t1 - t0) / ((double)rounds * 1e3);
 }
 
 /* Self-contained in-WASM verification test (returns 0 on full PASS) */

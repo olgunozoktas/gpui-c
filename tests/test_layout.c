@@ -86,9 +86,85 @@ static void test_incremental_dirty_pruning_100k(void) {
     gpui_layout_destroy(le);
 }
 
+static void test_flex_resize_constraints(void) {
+    gpui_layout_engine_t *le = gpui_layout_create(4U, gpui_allocator_system());
+    TEST_ASSERT(le != nullptr);
+    gpui_layout_id_t root, first, second;
+    gpui_layout_style_t container = gpui_layout_style_default();
+    container.gap_x = 3.0f;
+    gpui_layout_style_t item = gpui_layout_style_default();
+    item.width = 25.0f;
+    TEST_ASSERT(gpui_layout_add_node(le, GPUI_LAYOUT_INVALID, &container, &root) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(le, root, &item, &first) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(le, root, &item, &second) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 100.0f, 40.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 30.0f, 40.0f) == GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_layout_stats(le).last_computed_nodes, 1U);
+    TEST_ASSERT_EQ_U64(gpui_layout_stats(le).last_cache_hits, 2U);
+    TEST_ASSERT_EQ_U64(gpui_layout_stats(le).last_pruned_subtrees, 2U);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, root).w, 30.0f, 0.001f);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).x, 28.0f, 0.001f);
+
+    /* Cross-axis stretch, independent layouts and dirty siblings invalidate reuse. */
+    TEST_ASSERT(gpui_layout_compute(le, root, 100.0f, 60.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).h, 60.0f, 0.001f);
+    TEST_ASSERT(gpui_layout_compute(le, second, 10.0f, 10.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 120.0f, 60.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).x, 28.0f, 0.001f);
+    item.width = 30.0f;
+    TEST_ASSERT(gpui_layout_set_style(le, first, &item) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 130.0f, 60.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).x, 33.0f, 0.001f);
+
+    container.justify_content = GPUI_JUSTIFY_END;
+    TEST_ASSERT(gpui_layout_set_style(le, root, &container) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 130.0f, 60.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 140.0f, 60.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).x, 115.0f, 0.001f);
+
+    /* In a column the main axis is height. An auto child needs the remaining space. */
+    container.flex_dir = GPUI_FLEX_COL;
+    container.justify_content = GPUI_JUSTIFY_START;
+    item.height = 10.0f;
+    TEST_ASSERT(gpui_layout_set_style(le, root, &container) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_set_style(le, first, &item) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 140.0f, 60.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 140.0f, 80.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).h, 70.0f, 0.001f);
+    TEST_ASSERT(gpui_layout_set_style(le, second, &item) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 140.0f, 80.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 140.0f, 100.0f) == GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_layout_stats(le).last_cache_hits, 2U);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).y, 10.0f, 0.001f);
+    gpui_layout_destroy(le);
+}
+
+static void test_independent_subtree_invalidates_ancestors(void) {
+    gpui_layout_engine_t *le = gpui_layout_create(4U, gpui_allocator_system());
+    TEST_ASSERT(le != nullptr);
+    gpui_layout_id_t root, group, first, second;
+    gpui_layout_style_t item = gpui_layout_style_default();
+    item.width = 25.0f;
+    TEST_ASSERT(gpui_layout_add_node(le, GPUI_LAYOUT_INVALID, nullptr, &root) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(le, root, nullptr, &group) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(le, group, &item, &first) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(le, group, &item, &second) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, root, 100.0f, 40.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(le, second, 25.0f, 10.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).x, 0.0f, 0.001f);
+    TEST_ASSERT(gpui_layout_compute(le, root, 100.0f, 40.0f) == GPUI_OK);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).x, 25.0f, 0.001f);
+    TEST_ASSERT_NEAR_F(gpui_layout_get_rect(le, second).h, 40.0f, 0.001f);
+    TEST_ASSERT(gpui_layout_compute(le, root, 100.0f, 40.0f) == GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_layout_stats(le).last_computed_nodes, 0U);
+    gpui_layout_destroy(le);
+}
+
 int main(void) {
     printf("=== test_layout ===\n");
     RUN_TEST(test_flexbox_and_grid);
     RUN_TEST(test_incremental_dirty_pruning_100k);
+    RUN_TEST(test_flex_resize_constraints);
+    RUN_TEST(test_independent_subtree_invalidates_ancestors);
     TEST_SUMMARY();
 }

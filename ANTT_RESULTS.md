@@ -1,4 +1,8 @@
-# AnTT Polyglot v2.0.0 Formal Verification Results
+# AnTT Polyglot formal verification
+
+The cloud verification run used AnTT Polyglot 2.1.1 at `f7ad188`. It proved all 12 GPUI-C contracts and 28 arithmetic guards, plus 26 contracts and 50 guards in the pinned GSAP-C dependency. The two runs assumed 12 and 26 preconditions respectively. Neither reported refusals, skips or toolchain failures. The threshold in `--min-obligations` counts contracts only. Run `scripts/run_antt_if_available.sh` with `ANTT_BIN` pointing to the built CLI for the [core SARIF report](reports/antt/gpui_verified.sarif).
+
+## Earlier verification with AnTT Polyglot 2.0.0
 
 `olgunozoktas/antt-polyglot` (`200ff8c1838629ce06019e3c53d438ccb528b489`, Apache-2.0) was attached to project resources, built locally (`antt 0.0.0`), and executed directly against both GPUI-C's verified core kernels and the pinned GSAP-C verified kernel.
 

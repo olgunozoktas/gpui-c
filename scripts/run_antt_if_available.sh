@@ -18,6 +18,10 @@ if [ -z "$ANTT_BIN" ] || [ ! -x "$ANTT_BIN" ]; then
     exit 0
 fi
 
-mkdir -p "$ROOT_DIR/reports/antt"
-echo "Running AnTT Polyglot ($ANTT_BIN) on src/core/gpui_verified.c ..."
-"$ANTT_BIN" verify "$ROOT_DIR/src/core/gpui_verified.c" --lang c --sarif "$ROOT_DIR/reports/antt/gpui_verified.sarif"
+cd "$ROOT_DIR"
+mkdir -p reports/antt
+report=$(mktemp reports/antt/gpui_verified.XXXXXX)
+trap 'rm -f "$report"' EXIT
+echo "Running AnTT Polyglot on GPUI-C core kernels..."
+"$ANTT_BIN" verify --lang c --only-antt --min-obligations 12 --sarif src/core/gpui_verified.c > "$report"
+mv "$report" reports/antt/gpui_verified.sarif

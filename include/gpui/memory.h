@@ -80,14 +80,21 @@ GPUI_INLINE void *gpui_arena_alloc_fast(gpui_arena_t *arena, size_t size, size_t
         return gpui_arena_alloc(arena, size, align);
     }
     size_t req = (size == 0U) ? 1U : size;
-    uintptr_t cur = (uintptr_t)arena->base + arena->offset;
+    size_t aligned_off = arena->offset;
     size_t mask = align - 1U;
-    size_t pad = (size_t)((0U - cur) & mask);
-    size_t aligned_off = 0U;
+    uintptr_t cur = (uintptr_t)arena->base + aligned_off;
+    /* Equal-size allocations often preserve alignment across the whole frame. */
+    if (GPUI_UNLIKELY((cur & mask) != 0U)) {
+        size_t pad = (size_t)((0U - cur) & mask);
+        if (gpui_ckd_add_size(&aligned_off, aligned_off, pad)) {
+            return nullptr;
+        }
+    }
     size_t next_off = 0U;
-    if (GPUI_UNLIKELY(gpui_ckd_add_size(&aligned_off, arena->offset, pad) ||
-                      gpui_ckd_add_size(&next_off, aligned_off, req) ||
-                      next_off > arena->committed)) {
+    if (GPUI_UNLIKELY(gpui_ckd_add_size(&next_off, aligned_off, req))) {
+        return nullptr;
+    }
+    if (GPUI_UNLIKELY(next_off > arena->committed)) {
         return gpui_arena_alloc(arena, size, align);
     }
     arena->offset = next_off;

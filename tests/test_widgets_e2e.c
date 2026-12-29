@@ -346,11 +346,49 @@ static void test_regression_audit_fixes(void) {
     gpui_debug_allocator_destroy(oom_dbg);
 }
 
+static void test_virtual_list_range_vs_linear(void) {
+    /* Include powers of two and truncated right subtrees. Quarter-pixel
+     * heights make exact boundary comparisons independent of rounding. */
+    const size_t counts[] = {1U, 31U, 32U, 33U, 257U};
+    const uint32_t overscans[] = {0U, 3U, UINT32_MAX};
+    for (size_t c = 0U; c < sizeof(counts) / sizeof(counts[0]); ++c) {
+        const size_t n = counts[c];
+        gpui_virtual_list_t vl;
+        TEST_ASSERT(gpui_vlist_init(&vl, n, 8.0, 7.5f, 0U, gpui_allocator_system()) == GPUI_OK);
+        double prefix[258];
+        for (size_t k = 0U; k < 500U; ++k) {
+            size_t row = (k * 53U) % n;
+            double height = (double)(1U + (k * 17U) % 127U) * 0.25;
+            TEST_ASSERT(gpui_vlist_set_item_height(&vl, row, height) == GPUI_OK);
+            prefix[0] = 0.0;
+            for (size_t i = 0U; i < n; ++i) {
+                prefix[i + 1U] = prefix[i] + gpui_fenwick_get(&vl.heights, i);
+            }
+            vl.overscan = overscans[k % 3U];
+            double offset = prefix[(k * 97U) % (n + 1U)] + (double)(k % 5U) * 0.25 - 0.5;
+            gpui_vlist_scroll_to(&vl, offset);
+            size_t start = 0U, end = 1U;
+            while (start + 1U < n && prefix[start + 1U] <= vl.scroll_offset) { ++start; }
+            while (end < n && prefix[end] <= vl.scroll_offset + (double)vl.viewport_height) { ++end; }
+            for (uint32_t i = 0U; i < vl.overscan && (start > 0U || end < n); ++i) {
+                if (start > 0U) { --start; }
+                if (end < n) { ++end; }
+            }
+            gpui_visible_range_t range = gpui_vlist_visible_range(&vl);
+            TEST_ASSERT_EQ_U64(range.start_index, start);
+            TEST_ASSERT_EQ_U64(range.end_index, end);
+            TEST_ASSERT(range.first_item_y == prefix[start] - vl.scroll_offset);
+        }
+        gpui_vlist_destroy(&vl);
+    }
+}
+
 int main(void) {
     printf("=== test_widgets_e2e ===\n");
     RUN_TEST(test_e2e_widgets_zero_steady_alloc_and_idle_skip);
     RUN_TEST(test_events_coalescing_and_keymap);
     RUN_TEST(test_animations_and_nan_guards);
     RUN_TEST(test_regression_audit_fixes);
+    RUN_TEST(test_virtual_list_range_vs_linear);
     TEST_SUMMARY();
 }

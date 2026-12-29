@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 OUT_DIR="$ROOT_DIR/reports/tla"
-TLA_JAR="${TLA_JAR:-/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar}"
+TLA_JAR="${TLA_JAR:-${TLA2TOOLS_JAR:-$HOME/.local/share/tla/tla2tools.jar}}"
 
 mkdir -p "$OUT_DIR"
 rm -f "$SCRIPT_DIR"/*_TTrace_*.tla "$SCRIPT_DIR"/*_TTrace_*.bin
@@ -17,6 +17,7 @@ SPECS=(
     SpscMpscQueue
     WindowResourceLifecycle
     GsapBridgeLifecycle
+    RoundedSpan
     NativePlatformLifecycle
 )
 

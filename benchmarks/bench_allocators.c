@@ -1,5 +1,6 @@
 #include "gpui/memory.h"
 #include "bench_common.h"
+#include <string.h>
 
 int main(void) {
     const size_t RUNS = 200U;
@@ -53,6 +54,24 @@ int main(void) {
         samples[r] = (double)(t1 - t0) / 1e3;
     }
     bench_print("Allocator: GPUI Arena Fast 10K*64B", bench_compute_stats(samples, RUNS));
+    /* Match the Rust [u64; 8] alignment and observe only the last pointer. */
+    for (unsigned zero = 0; zero < 2; ++zero) {
+        for (size_t r = 0; r < RUNS + 10U; ++r) {
+            uint64_t t0 = gpui_time_now_ns();
+            gpui_arena_reset_fast(&arena);
+            void *last = nullptr;
+            for (size_t i = 0; i < OBJECTS; ++i) {
+                last = gpui_arena_alloc_fast(&arena, 64U, 8U);
+                if (GPUI_UNLIKELY(!last)) { return EXIT_FAILURE; }
+                if (zero) { memset(last, 0, 64U); }
+            }
+            bench_do_not_optimize_ptr(last);
+            uint64_t t1 = gpui_time_now_ns();
+            if (r >= 10U) { samples[r - 10U] = (double)(t1 - t0) / 1e3; }
+        }
+        bench_print(zero ? "Arena initialized 10K*64B" : "Arena raw 10K*64B",
+                    bench_compute_stats(samples, RUNS));
+    }
     gpui_arena_destroy(&arena);
 
     /* 3. GPUI-C Slab Allocator */

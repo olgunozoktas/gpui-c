@@ -78,7 +78,8 @@
       "inherits": "release",
       "displayName": "Release Native (-march=native)",
       "cacheVariables": {
-        "GPUI_ENABLE_NATIVE": "ON"
+        "GPUI_ENABLE_NATIVE": "ON",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -funroll-loops"
       }
     },
     {

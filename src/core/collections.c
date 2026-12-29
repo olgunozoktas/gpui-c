@@ -1,4 +1,5 @@
 #include "gpui/collections.h"
+#include "fenwick_internal.h"
 
 #include <math.h>
 #include <stdatomic.h>
@@ -455,20 +456,7 @@ size_t gpui_fenwick_find_offset(const gpui_fenwick_t *ft, double target_offset) 
     if (target_offset >= ft->total_sum) {
         return ft->count - 1U;
     }
-    size_t idx = 0U;
-    size_t bit_mask = 1U;
-    while ((bit_mask << 1U) <= ft->count) {
-        bit_mask <<= 1U;
-    }
-    double acc = 0.0;
-    for (; bit_mask != 0U; bit_mask >>= 1U) {
-        size_t next = idx + bit_mask;
-        if (next <= ft->count && acc + ft->tree[next] <= target_offset) {
-            idx = next;
-            acc += ft->tree[next];
-        }
-    }
-    return (idx < ft->count) ? idx : (ft->count - 1U);
+    return fenwick_descend(ft, target_offset, 0U, 0.0, fenwick_top_bit(ft->count));
 }
 
 /* =========================================================================

@@ -176,15 +176,22 @@ const char *getenv(const char *name) {
  * String & Memory Primitives
  * ========================================================================= */
 void *memcpy(void *restrict dst, const void *restrict src, size_t n) {
+#ifdef __wasm_bulk_memory__
+    return __builtin_memcpy(dst, src, n);
+#else
     uint8_t *d = (uint8_t *)dst;
     const uint8_t *s = (const uint8_t *)src;
     for (size_t i = 0U; i < n; ++i) {
         d[i] = s[i];
     }
     return dst;
+#endif
 }
 
 void *memmove(void *dst, const void *src, size_t n) {
+#ifdef __wasm_bulk_memory__
+    return __builtin_memmove(dst, src, n);
+#else
     uint8_t *d = (uint8_t *)dst;
     const uint8_t *s = (const uint8_t *)src;
     if (d == s || n == 0U) {
@@ -200,15 +207,20 @@ void *memmove(void *dst, const void *src, size_t n) {
         }
     }
     return dst;
+#endif
 }
 
 void *memset(void *dst, int c, size_t n) {
+#ifdef __wasm_bulk_memory__
+    return __builtin_memset(dst, c, n);
+#else
     uint8_t *d = (uint8_t *)dst;
     uint8_t v = (uint8_t)c;
     for (size_t i = 0U; i < n; ++i) {
         d[i] = v;
     }
     return dst;
+#endif
 }
 
 int memcmp(const void *a, const void *b, size_t n) {

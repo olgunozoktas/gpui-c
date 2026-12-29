@@ -439,6 +439,34 @@ void gpui_arena_destroy(gpui_arena_t *arena) {
     memset(arena, 0, sizeof(*arena));
 }
 
+/* Keep OS calls and page rounding out of the steady-state allocation path. */
+static GPUI_NOINLINE void *arena_alloc_commit(gpui_arena_t *arena, size_t aligned_off, size_t next_off) {
+    if (!arena->uses_vmem) {
+        return nullptr;
+    }
+    size_t chunk = 64U * 1024U;
+    size_t ps = gpui_vmem_page_size();
+    if (chunk < ps) {
+        chunk = ps;
+    }
+    size_t target = 0U;
+    if (gpui_align_up_checked(&target, next_off, chunk)) {
+        target = arena->reserved;
+    }
+    if (target > arena->reserved) {
+        target = arena->reserved;
+    }
+    size_t delta = target - arena->committed;
+    if (!gpui_vmem_commit(arena->base + arena->committed, delta)) {
+        return nullptr;
+    }
+    arena->committed = target;
+    arena->offset = next_off;
+    /* The previous peak was within the old commitment. */
+    arena->peak_offset = next_off;
+    return arena->base + aligned_off;
+}
+
 void *gpui_arena_alloc(gpui_arena_t *arena, size_t size, size_t align) {
     if (arena == nullptr || arena->base == nullptr) {
         return nullptr;
@@ -455,8 +483,7 @@ void *gpui_arena_alloc(gpui_arena_t *arena, size_t size, size_t align) {
 
     uintptr_t cur_addr = (uintptr_t)arena->base + arena->offset;
     size_t align_mask = align - 1U;
-    size_t misalign = (size_t)(cur_addr & align_mask);
-    size_t pad = (misalign == 0U) ? 0U : (align - misalign);
+    size_t pad = (size_t)((0U - cur_addr) & align_mask);
     size_t aligned_off = 0U;
     if (gpui_ckd_add_size(&aligned_off, arena->offset, pad)) {
         return nullptr;
@@ -465,31 +492,11 @@ void *gpui_arena_alloc(gpui_arena_t *arena, size_t size, size_t align) {
     if (gpui_ckd_add_size(&next_off, aligned_off, size)) {
         return nullptr;
     }
-    if (next_off > arena->reserved) {
+    if (GPUI_UNLIKELY(next_off > arena->reserved)) {
         return nullptr;
     }
-
-    if (next_off > arena->committed) {
-        if (!arena->uses_vmem) {
-            return nullptr;
-        }
-        size_t chunk = 64U * 1024U;
-        size_t ps = gpui_vmem_page_size();
-        if (chunk < ps) {
-            chunk = ps;
-        }
-        size_t target = 0U;
-        if (gpui_align_up_checked(&target, next_off, chunk)) {
-            target = arena->reserved;
-        }
-        if (target > arena->reserved) {
-            target = arena->reserved;
-        }
-        size_t delta = target - arena->committed;
-        if (!gpui_vmem_commit(arena->base + arena->committed, delta)) {
-            return nullptr;
-        }
-        arena->committed = target;
+    if (GPUI_UNLIKELY(next_off > arena->committed)) {
+        return arena_alloc_commit(arena, aligned_off, next_off);
     }
 
     void *ptr = arena->base + aligned_off;

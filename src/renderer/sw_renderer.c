@@ -103,6 +103,14 @@ static bool rect_intersects_tile(gpui_rect_f_t r, int32_t tx0, int32_t ty0, int3
            (r.y + r.h > (float)ty0) && (r.y < (float)ty1);
 }
 
+GPUI_INLINE uint32_t quad_sdf_color(const gpui_quad_t *q, float d, float bw) {
+    if (!(d < 0.5f)) { return 0U; }
+    float cov = 0.5f - d;
+    if (cov > 1.0f) { cov = 1.0f; }
+    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
+    return scale_rgba_alpha(col, (uint32_t)(cov * 255.0f));
+}
+
 static void rasterize_quad_tile(
     gpui_renderer_t *r,
     const gpui_quad_t *q,
@@ -163,42 +171,39 @@ static void rasterize_quad_tile(
     int32_t inner_x0 = clamp_f_to_i32(q->bounds.x + bw + 1.0f, rx0, rx1, true);
     int32_t inner_x1 = clamp_f_to_i32(q->bounds.x + q->bounds.w - bw - 1.0f, rx0, rx1, false);
 
+    /* In the top and bottom bands, the SDF is constant wherever qx <= 0
+       and qx <= qy. Check the largest qx (at one of the span endpoints)
+       so fractional bounds, clipped tiles and thick borders stay exact. */
+    int32_t flat_x0 = clamp_f_to_i32(q->bounds.x + rad + bw + 1.0f, rx0, rx1, true);
+    int32_t flat_x1 = clamp_f_to_i32(q->bounds.x + q->bounds.w - rad - bw - 1.0f, rx0, rx1, false);
+    float left = fabsf((float)flat_x0 + 0.5f - cx);
+    float right = fabsf((float)flat_x1 - 0.5f - cx);
+    float max_qx = (left > right ? left : right) - (hx - rad);
+
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
-        bool in_mid_band = (y >= inner_y0 && y < inner_y1 && inner_x1 > inner_x0);
-        if (in_mid_band) {
-            for (int32_t x = rx0; x < inner_x0; ++x) {
-                float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
-                if (d < 0.5f) {
-                    float cov = 0.5f - d;
-                    if (cov > 1.0f) { cov = 1.0f; }
-                    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
-                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(col, (uint32_t)(cov * 255.0f)));
-                }
-            }
-            if ((bg_premul >> 24U) != 0U) {
-                simd->blend_solid_rgba8(row + inner_x0, bg_premul, (size_t)(inner_x1 - inner_x0));
-            }
-            for (int32_t x = inner_x1; x < rx1; ++x) {
-                float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
-                if (d < 0.5f) {
-                    float cov = 0.5f - d;
-                    if (cov > 1.0f) { cov = 1.0f; }
-                    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
-                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(col, (uint32_t)(cov * 255.0f)));
-                }
-            }
-        } else {
-            for (int32_t x = rx0; x < rx1; ++x) {
-                float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
-                if (d < 0.5f) {
-                    float cov = 0.5f - d;
-                    if (cov > 1.0f) { cov = 1.0f; }
-                    uint32_t col = (bw > 0.0f && d > -bw) ? q->border_rgba : q->bg_rgba;
-                    row[x] = blend_pixel_premul(row[x], scale_rgba_alpha(col, (uint32_t)(cov * 255.0f)));
-                }
-            }
+        int32_t span_x0 = rx0, span_x1 = rx0;
+        uint32_t color = bg_premul;
+        if (y >= inner_y0 && y < inner_y1 && inner_x1 > inner_x0) {
+            span_x0 = inner_x0;
+            span_x1 = inner_x1;
+        } else if (flat_x1 > flat_x0 && max_qx <= 0.0f && max_qx <= fabsf(py - cy) - (hy - rad)) {
+            span_x0 = flat_x0;
+            span_x1 = flat_x1;
+            float d = rounded_rect_sdf((float)flat_x0 + 0.5f, py, cx, cy, hx, hy, rad);
+            color = quad_sdf_color(q, d, bw);
+        }
+        for (int32_t x = rx0; x < span_x0; ++x) {
+            float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+            row[x] = blend_pixel_premul(row[x], quad_sdf_color(q, d, bw));
+        }
+        if (span_x1 > span_x0 && (color >> 24U) != 0U) {
+            simd->blend_solid_rgba8(row + span_x0, color, (size_t)(span_x1 - span_x0));
+        }
+        for (int32_t x = span_x1; x < rx1; ++x) {
+            float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
+            row[x] = blend_pixel_premul(row[x], quad_sdf_color(q, d, bw));
         }
     }
 }
@@ -656,7 +661,9 @@ gpui_status_t gpui_renderer_render(
 
             size_t tw = (size_t)(x1 - x0);
             for (int32_t y = y0; y < y1; ++y) {
-                simd->blend_solid_rgba8(r->framebuffer + ((size_t)y * r->width) + (size_t)x0, clear_premul, tw);
+                /* Clear replaces the old tile even for a translucent background. */
+                uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
+                for (size_t x = 0; x < tw; ++x) { row[x] = clear_premul; }
             }
 
             uint32_t tile_id = row_off + tx;

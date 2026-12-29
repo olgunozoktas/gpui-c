@@ -4,7 +4,7 @@
 
 ## 1. TLA+ / TLC Model Checking (`specs/tla/`)
 
-Executed with **TLC v1.8.0** (`OpenJDK 21`) via `./specs/tla/run_tlc.sh`. All 6 specifications pass with **0 invariant/temporal errors and 0 deadlocks**.
+Executed with **TLC v1.8.0** (`OpenJDK 21`) with the configurations in `specs/tla/`. All 9 specifications pass with **0 invariant/temporal errors and 0 deadlocks**.
 
 | Specification | Modeled Subsystem | Bounds (`CONSTANTS`) | States Generated | Distinct States | Verified Safety & Temporal Properties |
 |---|---|---|---:|---:|---|
@@ -14,6 +14,11 @@ Executed with **TLC v1.8.0** (`OpenJDK 21`) via `./specs/tla/run_tlc.sh`. All 6 
 | `ReactiveDependencyGraph.tla` | `reactive_graph.c` | `NumNodes=4, version<=3` | 6,733 | 1,645 | `TypeInvariant`, `AcyclicEdges`, `DirtyDownstreamClosed`, `TopologicalCleanOrder`, `AllDirtyEventuallyClean` |
 | `SpscMpscQueue.tla` | `collections.c` (SPSC/MPSC) | `Capacity=3, MaxItems=3` | 38 | 25 | `TypeInvariant`, `BoundedSize`, `FifoOrder`, `NoLostOrDuplicatedItems`, `AllProducedEventuallyConsumed` |
 | `WindowResourceLifecycle.tla` | `app.c`, `platform_*.c` | `MaxWindows=2` | 20 | 10 | `TypeInvariant`, `NoRenderOnDestroyedWindow`, `ShutdownClosesAllWindows` |
+| `GsapBridgeLifecycle.tla` | Animation bridge | 2 slots, 3 generations, 3 tokens, capacity 2 | 3,376 | 1,116 | Frame advancement, generation checks, bounded queue, shutdown and idle behavior |
+| `NativePlatformLifecycle.tla` | Platform surfaces | Finite lifecycle model | 124 | 32 | Suspension, surface loss, destruction and resume |
+| `RoundedSpan.tla` | Rounded rectangle scanlines | Half-pixel coordinates from −8 to 8 and half-width from 0 to 8 | 11,370 | 5,685 | Endpoint eligibility implies eligibility at every interior sample |
+
+The scanline model checks the geometric condition for reusing a single color. The renderer regression test compares actual pixel values across transposed edges, including fractional boundaries and tile crossings.
 
 ### Counterexamples Caught & Resolved During Development
 TLC caught **two real specification/design flaws** on the initial run (archived verbatim under `reports/tla/`):
