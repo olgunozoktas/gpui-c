@@ -27,6 +27,7 @@
 #define HOT_FLAG_DISPLAY_GRID     ((uint8_t)(1U << 1U))
 #define HOT_FLAG_FLEX_ROW         ((uint8_t)(1U << 2U))
 #define HOT_FLAG_HAS_EXTRAS       ((uint8_t)(1U << 3U))
+#define HOT_FLAG_CONTIG_LEAVES    ((uint8_t)(1U << 4U))
 
 typedef struct layout_hot {
     float width;
@@ -38,7 +39,15 @@ typedef struct layout_hot {
     uint8_t grid_cols;
 } layout_hot_t;
 
+typedef struct layout_cache {
+    float avail_w;
+    float avail_h;
+    float ox;
+    float oy;
+} layout_cache_t;
+
 static_assert(sizeof(layout_hot_t) == 16U, "layout_hot_t must stay 16 bytes (4 nodes per cache line)");
+static_assert(sizeof(layout_cache_t) == 16U, "layout_cache_t must stay 16 bytes (4 nodes per cache line)");
 
 struct gpui_layout_engine {
     uint32_t max_nodes;
@@ -60,12 +69,9 @@ struct gpui_layout_engine {
     /* Hot 16-byte split layout descriptor (4 nodes per 64B cache line) */
     layout_hot_t *hot;
 
-    /* Hot incremental cache & dirty bits */
+    /* Hot incremental cache & dirty bits (packed 16B per node -> 4x fewer cache misses) */
     uint8_t *flags;
-    float *cached_avail_w;
-    float *cached_avail_h;
-    float *cached_ox;
-    float *cached_oy;
+    layout_cache_t *cache;
 
     /* Cold full style array (only touched when HOT_FLAG_HAS_EXTRAS is set) */
     gpui_layout_style_t *styles;
@@ -151,10 +157,12 @@ gpui_layout_engine_t *gpui_layout_create(uint32_t max_nodes, gpui_allocator_t ba
     size_t u32_bytes = 0U;
     size_t f32_bytes = 0U;
     size_t hot_bytes = 0U;
+    size_t cache_bytes = 0U;
     size_t style_bytes = 0U;
     if (gpui_ckd_mul_size(&u32_bytes, n, sizeof(uint32_t)) ||
         gpui_ckd_mul_size(&f32_bytes, n, sizeof(float)) ||
         gpui_ckd_mul_size(&hot_bytes, n, sizeof(layout_hot_t)) ||
+        gpui_ckd_mul_size(&cache_bytes, n, sizeof(layout_cache_t)) ||
         gpui_ckd_mul_size(&style_bytes, n, sizeof(gpui_layout_style_t))) {
         backing.free(backing.ctx, e, sizeof(gpui_layout_engine_t));
         return nullptr;
@@ -173,18 +181,14 @@ gpui_layout_engine_t *gpui_layout_create(uint32_t max_nodes, gpui_allocator_t ba
     e->hot = (layout_hot_t *)backing.alloc(backing.ctx, hot_bytes, GPUI_CACHE_LINE_SIZE);
 
     e->flags = (uint8_t *)backing.alloc(backing.ctx, n, GPUI_CACHE_LINE_SIZE);
-    e->cached_avail_w = (float *)backing.alloc(backing.ctx, f32_bytes, GPUI_CACHE_LINE_SIZE);
-    e->cached_avail_h = (float *)backing.alloc(backing.ctx, f32_bytes, GPUI_CACHE_LINE_SIZE);
-    e->cached_ox = (float *)backing.alloc(backing.ctx, f32_bytes, GPUI_CACHE_LINE_SIZE);
-    e->cached_oy = (float *)backing.alloc(backing.ctx, f32_bytes, GPUI_CACHE_LINE_SIZE);
+    e->cache = (layout_cache_t *)backing.alloc(backing.ctx, cache_bytes, GPUI_CACHE_LINE_SIZE);
 
     e->styles = (gpui_layout_style_t *)backing.alloc(backing.ctx, style_bytes, GPUI_CACHE_LINE_SIZE);
 
     if (e->parent == nullptr || e->first_child == nullptr || e->last_child == nullptr ||
         e->next_sibling == nullptr || e->child_count == nullptr || e->out_x == nullptr ||
         e->out_y == nullptr || e->out_w == nullptr || e->out_h == nullptr || e->hot == nullptr ||
-        e->flags == nullptr || e->cached_avail_w == nullptr || e->cached_avail_h == nullptr ||
-        e->cached_ox == nullptr || e->cached_oy == nullptr || e->styles == nullptr) {
+        e->flags == nullptr || e->cache == nullptr || e->styles == nullptr) {
         gpui_layout_destroy(e);
         return nullptr;
     }
@@ -208,10 +212,7 @@ void gpui_layout_destroy(gpui_layout_engine_t *e) {
     if (e->out_h != nullptr) { b.free(b.ctx, e->out_h, n * sizeof(float)); }
     if (e->hot != nullptr) { b.free(b.ctx, e->hot, n * sizeof(layout_hot_t)); }
     if (e->flags != nullptr) { b.free(b.ctx, e->flags, n); }
-    if (e->cached_avail_w != nullptr) { b.free(b.ctx, e->cached_avail_w, n * sizeof(float)); }
-    if (e->cached_avail_h != nullptr) { b.free(b.ctx, e->cached_avail_h, n * sizeof(float)); }
-    if (e->cached_ox != nullptr) { b.free(b.ctx, e->cached_ox, n * sizeof(float)); }
-    if (e->cached_oy != nullptr) { b.free(b.ctx, e->cached_oy, n * sizeof(float)); }
+    if (e->cache != nullptr) { b.free(b.ctx, e->cache, n * sizeof(layout_cache_t)); }
     if (e->styles != nullptr) { b.free(b.ctx, e->styles, n * sizeof(gpui_layout_style_t)); }
     b.free(b.ctx, e, sizeof(gpui_layout_engine_t));
 }
@@ -260,17 +261,22 @@ gpui_status_t gpui_layout_add_node(
     engine->out_w[id] = 0.0f;
     engine->out_h[id] = 0.0f;
     engine->flags[id] = (uint8_t)(LAYOUT_FLAG_SELF_DIRTY | LAYOUT_FLAG_SUBTREE_DIRTY);
-    engine->cached_avail_w[id] = -1.0f;
-    engine->cached_avail_h[id] = -1.0f;
-    engine->cached_ox[id] = -1.0f;
-    engine->cached_oy[id] = -1.0f;
+    engine->cache[id] = (layout_cache_t){-1.0f, -1.0f, -1.0f, -1.0f};
     engine->styles[id] = sanitize_style((style != nullptr) ? *style : gpui_layout_style_default(), &engine->hot[id]);
+    engine->hot[id].hflags |= HOT_FLAG_CONTIG_LEAVES;
 
     if (parent != GPUI_LAYOUT_INVALID) {
+        uint32_t grandparent = engine->parent[parent];
+        if (grandparent != GPUI_LAYOUT_INVALID) {
+            engine->hot[grandparent].hflags &= (uint8_t)~HOT_FLAG_CONTIG_LEAVES;
+        }
         if (engine->first_child[parent] == GPUI_LAYOUT_INVALID) {
             engine->first_child[parent] = id;
             engine->last_child[parent] = id;
         } else {
+            if (id != engine->last_child[parent] + 1U) {
+                engine->hot[parent].hflags &= (uint8_t)~HOT_FLAG_CONTIG_LEAVES;
+            }
             engine->next_sibling[engine->last_child[parent]] = id;
             engine->last_child[parent] = id;
         }
@@ -290,7 +296,9 @@ gpui_status_t gpui_layout_set_style(
     if (engine == nullptr || style == nullptr || id >= engine->count) {
         return GPUI_ERR_INVALID_ARG;
     }
+    uint8_t keep_topo = (uint8_t)(engine->hot[id].hflags & HOT_FLAG_CONTIG_LEAVES);
     engine->styles[id] = sanitize_style(*style, &engine->hot[id]);
+    engine->hot[id].hflags |= keep_topo;
     propagate_dirty_up(engine, id);
     if (engine->parent[id] != GPUI_LAYOUT_INVALID) {
         engine->flags[engine->parent[id]] |= LAYOUT_FLAG_SELF_DIRTY;
@@ -308,6 +316,13 @@ gpui_status_t gpui_layout_mark_dirty(gpui_layout_engine_t *engine, gpui_layout_i
 
 #define MAX_LAYOUT_DEPTH 256U
 
+static inline bool layout_cache_eq(layout_cache_t c, float avail_w, float avail_h, float ox, float oy) {
+    return feq(c.avail_w, avail_w) &&
+           feq(c.avail_h, avail_h) &&
+           feq(c.ox, ox) &&
+           feq(c.oy, oy);
+}
+
 static inline void layout_leaf_inline(
     gpui_layout_engine_t *GPUI_RESTRICT e,
     uint32_t id,
@@ -319,10 +334,7 @@ static inline void layout_leaf_inline(
     uint8_t fl = e->flags[id];
     if ((fl & (LAYOUT_FLAG_SELF_DIRTY | LAYOUT_FLAG_SUBTREE_DIRTY)) == 0U &&
         (fl & LAYOUT_FLAG_HAS_CACHE) != 0U &&
-        feq(e->cached_avail_w[id], avail_w) &&
-        feq(e->cached_avail_h[id], avail_h) &&
-        feq(e->cached_ox[id], ox) &&
-        feq(e->cached_oy[id], oy)) {
+        layout_cache_eq(e->cache[id], avail_w, avail_h, ox, oy)) {
         e->stats.last_cache_hits += 1U;
         e->stats.last_pruned_subtrees += 1U;
         return;
@@ -351,10 +363,7 @@ static inline void layout_leaf_inline(
         e->out_w[id] = node_w;
         e->out_h[id] = node_h;
     }
-    e->cached_avail_w[id] = avail_w;
-    e->cached_avail_h[id] = avail_h;
-    e->cached_ox[id] = ox;
-    e->cached_oy[id] = oy;
+    e->cache[id] = (layout_cache_t){avail_w, avail_h, ox, oy};
     e->flags[id] = LAYOUT_FLAG_HAS_CACHE;
 }
 
@@ -370,11 +379,9 @@ static void layout_node_recursive(
         return;
     }
     uint8_t fl = e->flags[id];
+    layout_cache_t self_cache = e->cache[id];
     bool same_constraints = (fl & LAYOUT_FLAG_HAS_CACHE) != 0U &&
-                            feq(e->cached_avail_w[id], avail_w) &&
-                            feq(e->cached_avail_h[id], avail_h) &&
-                            feq(e->cached_ox[id], ox) &&
-                            feq(e->cached_oy[id], oy);
+                            layout_cache_eq(self_cache, avail_w, avail_h, ox, oy);
 
     if (same_constraints && (fl & (LAYOUT_FLAG_SELF_DIRTY | LAYOUT_FLAG_SUBTREE_DIRTY)) == 0U) {
         e->stats.last_cache_hits += 1U;
@@ -389,10 +396,7 @@ static void layout_node_recursive(
         e->out_w[id] = 0.0f;
         e->out_h[id] = 0.0f;
         e->flags[id] = LAYOUT_FLAG_HAS_CACHE;
-        e->cached_avail_w[id] = avail_w;
-        e->cached_avail_h[id] = avail_h;
-        e->cached_ox[id] = ox;
-        e->cached_oy[id] = oy;
+        e->cache[id] = (layout_cache_t){avail_w, avail_h, ox, oy};
         return;
     }
 
@@ -402,8 +406,8 @@ static void layout_node_recursive(
             uint8_t cfl = e->flags[c];
             if ((cfl & (LAYOUT_FLAG_SELF_DIRTY | LAYOUT_FLAG_SUBTREE_DIRTY)) != 0U &&
                 (cfl & LAYOUT_FLAG_HAS_CACHE) != 0U) {
-                layout_node_recursive(e, c, e->cached_ox[c], e->cached_oy[c],
-                                      e->cached_avail_w[c], e->cached_avail_h[c], depth + 1U);
+                layout_cache_t cc = e->cache[c];
+                layout_node_recursive(e, c, cc.ox, cc.oy, cc.avail_w, cc.avail_h, depth + 1U);
             } else {
                 e->stats.last_pruned_subtrees += 1U;
             }
@@ -449,10 +453,7 @@ static void layout_node_recursive(
 
     uint32_t n_children = e->child_count[id];
     if (n_children == 0U) {
-        e->cached_avail_w[id] = avail_w;
-        e->cached_avail_h[id] = avail_h;
-        e->cached_ox[id] = ox;
-        e->cached_oy[id] = oy;
+        e->cache[id] = (layout_cache_t){avail_w, avail_h, ox, oy};
         e->flags[id] = LAYOUT_FLAG_HAS_CACHE;
         return;
     }
@@ -503,12 +504,12 @@ static void layout_node_recursive(
            all child constraints only when the origin and cross axis match
            exactly, avoiding drift across successive near-equal resizes. */
         if (fl == (LAYOUT_FLAG_HAS_CACHE | LAYOUT_FLAG_FIXED_MAIN) &&
-            e->cached_ox[id] == ox && e->cached_oy[id] == oy &&
-            (is_row ? e->cached_avail_h[id] == avail_h : e->cached_avail_w[id] == avail_w)) {
+            self_cache.ox == ox && self_cache.oy == oy &&
+            (is_row ? self_cache.avail_h == avail_h : self_cache.avail_w == avail_w)) {
             e->stats.last_cache_hits += n_children;
             e->stats.last_pruned_subtrees += n_children;
-            e->cached_avail_w[id] = avail_w;
-            e->cached_avail_h[id] = avail_h;
+            e->cache[id].avail_w = avail_w;
+            e->cache[id].avail_h = avail_h;
             return;
         }
 
@@ -520,28 +521,63 @@ static void layout_node_recursive(
         float total_grow = 0.0f;
         uint32_t auto_count = 0U;
         uint32_t vis_count = 0U;
+        const bool contig_leaves = (h->hflags & HOT_FLAG_CONTIG_LEAVES) != 0U;
+        const uint32_t base = e->first_child[id];
+        uint8_t child_or_flags = 0U;
+        bool any_fixed_cross = false;
 
-        /* Pass 1: scans ONLY 16-byte hot[] array (6.25x less DRAM traffic!) */
-        for (uint32_t c = e->first_child[id]; c != GPUI_LAYOUT_INVALID; c = e->next_sibling[c]) {
-            const layout_hot_t *ch = &e->hot[c];
-            if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_DISPLAY_NONE) != 0U)) {
-                continue;
+        /* Pass 1: scans ONLY 16-byte hot[] array; zero pointer chasing when contiguous leaves */
+        if (GPUI_LIKELY(contig_leaves)) {
+            const layout_hot_t *GPUI_RESTRICT ch_arr = e->hot + base;
+            for (uint32_t i = 0U; i < n_children; ++i) {
+                const layout_hot_t ch = ch_arr[i];
+                child_or_flags |= ch.hflags;
+                if (GPUI_UNLIKELY((ch.hflags & HOT_FLAG_DISPLAY_NONE) != 0U)) {
+                    continue;
+                }
+                vis_count += 1U;
+                float m_margin = 0.0f;
+                if (GPUI_UNLIKELY((ch.hflags & HOT_FLAG_HAS_EXTRAS) != 0U)) {
+                    const gpui_layout_style_t *cs = &e->styles[base + i];
+                    m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
+                }
+                float basis = is_row ? ch.width : ch.height;
+                float cross_b = is_row ? ch.height : ch.width;
+                if (cross_b > 0.0f) {
+                    any_fixed_cross = true;
+                }
+                if (basis > 0.0f) {
+                    fixed_sum += basis + m_margin;
+                } else if (ch.flex_grow > 0.0f) {
+                    fixed_sum += m_margin;
+                    total_grow += ch.flex_grow;
+                } else {
+                    fixed_sum += m_margin;
+                    auto_count += 1U;
+                }
             }
-            vis_count += 1U;
-            float m_margin = 0.0f;
-            if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_HAS_EXTRAS) != 0U)) {
-                const gpui_layout_style_t *cs = &e->styles[c];
-                m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
-            }
-            float basis = is_row ? ch->width : ch->height;
-            if (basis > 0.0f) {
-                fixed_sum += basis + m_margin;
-            } else if (ch->flex_grow > 0.0f) {
-                fixed_sum += m_margin;
-                total_grow += ch->flex_grow;
-            } else {
-                fixed_sum += m_margin;
-                auto_count += 1U;
+        } else {
+            for (uint32_t c = base; c != GPUI_LAYOUT_INVALID; c = e->next_sibling[c]) {
+                const layout_hot_t *ch = &e->hot[c];
+                if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_DISPLAY_NONE) != 0U)) {
+                    continue;
+                }
+                vis_count += 1U;
+                float m_margin = 0.0f;
+                if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_HAS_EXTRAS) != 0U)) {
+                    const gpui_layout_style_t *cs = &e->styles[c];
+                    m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
+                }
+                float basis = is_row ? ch->width : ch->height;
+                if (basis > 0.0f) {
+                    fixed_sum += basis + m_margin;
+                } else if (ch->flex_grow > 0.0f) {
+                    fixed_sum += m_margin;
+                    total_grow += ch->flex_grow;
+                } else {
+                    fixed_sum += m_margin;
+                    auto_count += 1U;
+                }
             }
         }
 
@@ -572,53 +608,205 @@ static void layout_node_recursive(
             }
         }
 
-        /* Pass 2 (final): position & inline leaf layout touching ONLY hot[] for plain leaves */
-        for (uint32_t c = e->first_child[id]; c != GPUI_LAYOUT_INVALID; c = e->next_sibling[c]) {
-            const layout_hot_t *ch = &e->hot[c];
-            if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_DISPLAY_NONE) != 0U)) {
-                layout_node_recursive(e, c, content_x, content_y, 0.0f, 0.0f, depth + 1U);
-                continue;
-            }
-            float m_margin = 0.0f;
-            if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_HAS_EXTRAS) != 0U)) {
-                const gpui_layout_style_t *cs = &e->styles[c];
-                m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
-            }
-            float basis = is_row ? ch->width : ch->height;
-            float main_sz = (basis > 0.0f)
-                                ? basis
-                                : ((ch->flex_grow > 0.0f && total_grow > 0.0f)
-                                       ? (ch->flex_grow * inv_total_grow)
-                                       : auto_share);
-            float cross_basis = is_row ? ch->height : ch->width;
-            float cross_sz = (cross_basis > 0.0f) ? cross_basis : cross_avail;
-            float cross_off = 0.0f;
-            if (cross_sz < cross_avail) {
-                if (h->align_items == GPUI_ALIGN_CENTER) {
-                    cross_off = (cross_avail - cross_sz) * 0.5f;
-                } else if (h->align_items == GPUI_ALIGN_END) {
-                    cross_off = cross_avail - cross_sz;
+        /* Pass 2 (final): specialized sequential streaming loop for contiguous plain leaves */
+        if (GPUI_LIKELY(contig_leaves && (child_or_flags & (HOT_FLAG_DISPLAY_NONE | HOT_FLAG_HAS_EXTRAS)) == 0U)) {
+            const layout_hot_t *GPUI_RESTRICT ch_arr = e->hot + base;
+            float *GPUI_RESTRICT ox_arr = e->out_x + base;
+            float *GPUI_RESTRICT oy_arr = e->out_y + base;
+            float *GPUI_RESTRICT ow_arr = e->out_w + base;
+            float *GPUI_RESTRICT oh_arr = e->out_h + base;
+            layout_cache_t *GPUI_RESTRICT ca_arr = e->cache + base;
+            uint8_t *GPUI_RESTRICT fl_arr = e->flags + base;
+            const uint8_t align = h->align_items;
+            const float step_gap = gap + extra_gap;
+            uint64_t local_computed = 0U;
+            uint64_t local_hits = 0U;
+
+            /* Guaranteed-miss streaming fast-path: if parent cross-axis changed cleanly with no fixed-cross
+               children and no self-dirty style change, every leaf's cached cross_avail is stale -> zero reads! */
+            const bool parent_plain = (h->hflags & HOT_FLAG_HAS_EXTRAS) == 0U &&
+                                      (fl & LAYOUT_FLAG_SELF_DIRTY) == 0U &&
+                                      (fl & LAYOUT_FLAG_HAS_CACHE) != 0U;
+            const bool cross_invalidated = parent_plain && !any_fixed_cross &&
+                                           (is_row ? (h->height == 0.0f && !feq(self_cache.avail_h, avail_h))
+                                                   : (h->width == 0.0f && !feq(self_cache.avail_w, avail_w)));
+
+            if (is_row) {
+                if (GPUI_LIKELY(cross_invalidated)) {
+                    if (fixed_sum == 0.0f && auto_count == 0U && total_grow > 0.0f) {
+                        for (uint32_t i = 0U; i < n_children; ++i) {
+                            float main_sz = ch_arr[i].flex_grow * inv_total_grow;
+                            float child_ox = content_x + cursor;
+                            ox_arr[i] = child_ox;
+                            oy_arr[i] = content_y;
+                            ow_arr[i] = main_sz;
+                            oh_arr[i] = cross_avail;
+                            ca_arr[i] = (layout_cache_t){main_sz, cross_avail, child_ox, content_y};
+                            cursor += main_sz + step_gap;
+                        }
+                    } else {
+                        for (uint32_t i = 0U; i < n_children; ++i) {
+                            const layout_hot_t ch = ch_arr[i];
+                            float main_sz = (ch.width > 0.0f)
+                                                ? ch.width
+                                                : ((ch.flex_grow > 0.0f && total_grow > 0.0f)
+                                                       ? (ch.flex_grow * inv_total_grow)
+                                                       : auto_share);
+                            float child_ox = content_x + cursor;
+                            ox_arr[i] = child_ox;
+                            oy_arr[i] = content_y;
+                            ow_arr[i] = main_sz;
+                            oh_arr[i] = cross_avail;
+                            ca_arr[i] = (layout_cache_t){main_sz, cross_avail, child_ox, content_y};
+                            cursor += main_sz + step_gap;
+                        }
+                    }
+                    memset(fl_arr, LAYOUT_FLAG_HAS_CACHE, n_children);
+                    local_computed = n_children;
+                } else {
+                    for (uint32_t i = 0U; i < n_children; ++i) {
+                        const layout_hot_t ch = ch_arr[i];
+                        float main_sz = (ch.width > 0.0f)
+                                            ? ch.width
+                                            : ((ch.flex_grow > 0.0f && total_grow > 0.0f)
+                                                   ? (ch.flex_grow * inv_total_grow)
+                                                   : auto_share);
+                        float cross_sz = (ch.height > 0.0f) ? ch.height : cross_avail;
+                        float cross_off = 0.0f;
+                        if (cross_sz < cross_avail) {
+                            if (align == GPUI_ALIGN_CENTER) {
+                                cross_off = (cross_avail - cross_sz) * 0.5f;
+                            } else if (align == GPUI_ALIGN_END) {
+                                cross_off = cross_avail - cross_sz;
+                            }
+                        }
+                        float child_ox = content_x + cursor;
+                        float child_oy = content_y + cross_off;
+                        uint8_t cfl = fl_arr[i];
+                        if ((cfl & (LAYOUT_FLAG_SELF_DIRTY | LAYOUT_FLAG_SUBTREE_DIRTY)) == 0U &&
+                            (cfl & LAYOUT_FLAG_HAS_CACHE) != 0U &&
+                            layout_cache_eq(ca_arr[i], main_sz, cross_sz, child_ox, child_oy)) {
+                            local_hits += 1U;
+                        } else {
+                            local_computed += 1U;
+                            float nw = (ch.width > 0.0f) ? ch.width : main_sz;
+                            float nh = (ch.height > 0.0f) ? ch.height : cross_sz;
+                            ox_arr[i] = child_ox;
+                            oy_arr[i] = child_oy;
+                            ow_arr[i] = nw < 0.0f ? 0.0f : nw;
+                            oh_arr[i] = nh < 0.0f ? 0.0f : nh;
+                            ca_arr[i] = (layout_cache_t){main_sz, cross_sz, child_ox, child_oy};
+                            fl_arr[i] = LAYOUT_FLAG_HAS_CACHE;
+                        }
+                        cursor += main_sz + step_gap;
+                    }
+                }
+            } else {
+                if (GPUI_LIKELY(cross_invalidated)) {
+                    for (uint32_t i = 0U; i < n_children; ++i) {
+                        const layout_hot_t ch = ch_arr[i];
+                        float main_sz = (ch.height > 0.0f)
+                                            ? ch.height
+                                            : ((ch.flex_grow > 0.0f && total_grow > 0.0f)
+                                                   ? (ch.flex_grow * inv_total_grow)
+                                                   : auto_share);
+                        float child_oy = content_y + cursor;
+                        ox_arr[i] = content_x;
+                        oy_arr[i] = child_oy;
+                        ow_arr[i] = cross_avail;
+                        oh_arr[i] = main_sz;
+                        ca_arr[i] = (layout_cache_t){cross_avail, main_sz, content_x, child_oy};
+                        cursor += main_sz + step_gap;
+                    }
+                    memset(fl_arr, LAYOUT_FLAG_HAS_CACHE, n_children);
+                    local_computed = n_children;
+                } else {
+                    for (uint32_t i = 0U; i < n_children; ++i) {
+                        const layout_hot_t ch = ch_arr[i];
+                        float main_sz = (ch.height > 0.0f)
+                                            ? ch.height
+                                            : ((ch.flex_grow > 0.0f && total_grow > 0.0f)
+                                                   ? (ch.flex_grow * inv_total_grow)
+                                                   : auto_share);
+                        float cross_sz = (ch.width > 0.0f) ? ch.width : cross_avail;
+                        float cross_off = 0.0f;
+                        if (cross_sz < cross_avail) {
+                            if (align == GPUI_ALIGN_CENTER) {
+                                cross_off = (cross_avail - cross_sz) * 0.5f;
+                            } else if (align == GPUI_ALIGN_END) {
+                                cross_off = cross_avail - cross_sz;
+                            }
+                        }
+                        float child_ox = content_x + cross_off;
+                        float child_oy = content_y + cursor;
+                        uint8_t cfl = fl_arr[i];
+                        if ((cfl & (LAYOUT_FLAG_SELF_DIRTY | LAYOUT_FLAG_SUBTREE_DIRTY)) == 0U &&
+                            (cfl & LAYOUT_FLAG_HAS_CACHE) != 0U &&
+                            layout_cache_eq(ca_arr[i], cross_sz, main_sz, child_ox, child_oy)) {
+                            local_hits += 1U;
+                        } else {
+                            local_computed += 1U;
+                            float nw = (ch.width > 0.0f) ? ch.width : cross_sz;
+                            float nh = (ch.height > 0.0f) ? ch.height : main_sz;
+                            ox_arr[i] = child_ox;
+                            oy_arr[i] = child_oy;
+                            ow_arr[i] = nw < 0.0f ? 0.0f : nw;
+                            oh_arr[i] = nh < 0.0f ? 0.0f : nh;
+                            ca_arr[i] = (layout_cache_t){cross_sz, main_sz, child_ox, child_oy};
+                            fl_arr[i] = LAYOUT_FLAG_HAS_CACHE;
+                        }
+                        cursor += main_sz + step_gap;
+                    }
                 }
             }
+            e->stats.last_computed_nodes += local_computed;
+            e->stats.last_cache_hits += local_hits;
+            e->stats.last_pruned_subtrees += local_hits;
+        } else {
+            for (uint32_t c = base; c != GPUI_LAYOUT_INVALID; c = e->next_sibling[c]) {
+                const layout_hot_t *ch = &e->hot[c];
+                if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_DISPLAY_NONE) != 0U)) {
+                    layout_node_recursive(e, c, content_x, content_y, 0.0f, 0.0f, depth + 1U);
+                    continue;
+                }
+                float m_margin = 0.0f;
+                if (GPUI_UNLIKELY((ch->hflags & HOT_FLAG_HAS_EXTRAS) != 0U)) {
+                    const gpui_layout_style_t *cs = &e->styles[c];
+                    m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
+                }
+                float basis = is_row ? ch->width : ch->height;
+                float main_sz = (basis > 0.0f)
+                                    ? basis
+                                    : ((ch->flex_grow > 0.0f && total_grow > 0.0f)
+                                           ? (ch->flex_grow * inv_total_grow)
+                                           : auto_share);
+                float cross_basis = is_row ? ch->height : ch->width;
+                float cross_sz = (cross_basis > 0.0f) ? cross_basis : cross_avail;
+                float cross_off = 0.0f;
+                if (cross_sz < cross_avail) {
+                    if (h->align_items == GPUI_ALIGN_CENTER) {
+                        cross_off = (cross_avail - cross_sz) * 0.5f;
+                    } else if (h->align_items == GPUI_ALIGN_END) {
+                        cross_off = cross_avail - cross_sz;
+                    }
+                }
 
-            float child_ox = is_row ? (content_x + cursor) : (content_x + cross_off);
-            float child_oy = is_row ? (content_y + cross_off) : (content_y + cursor);
-            float child_aw = is_row ? (main_sz + m_margin) : cross_sz;
-            float child_ah = is_row ? cross_sz : (main_sz + m_margin);
+                float child_ox = is_row ? (content_x + cursor) : (content_x + cross_off);
+                float child_oy = is_row ? (content_y + cross_off) : (content_y + cursor);
+                float child_aw = is_row ? (main_sz + m_margin) : cross_sz;
+                float child_ah = is_row ? cross_sz : (main_sz + m_margin);
 
-            if (e->child_count[c] == 0U) {
-                layout_leaf_inline(e, c, ch, child_ox, child_oy, child_aw, child_ah);
-            } else {
-                layout_node_recursive(e, c, child_ox, child_oy, child_aw, child_ah, depth + 1U);
+                if (e->child_count[c] == 0U) {
+                    layout_leaf_inline(e, c, ch, child_ox, child_oy, child_aw, child_ah);
+                } else {
+                    layout_node_recursive(e, c, child_ox, child_oy, child_aw, child_ah, depth + 1U);
+                }
+                cursor += main_sz + m_margin + gap + extra_gap;
             }
-            cursor += main_sz + m_margin + gap + extra_gap;
         }
     }
 
-    e->cached_avail_w[id] = avail_w;
-    e->cached_avail_h[id] = avail_h;
-    e->cached_ox[id] = ox;
-    e->cached_oy[id] = oy;
+    e->cache[id] = (layout_cache_t){avail_w, avail_h, ox, oy};
     e->flags[id] = cache_flags;
 }
 
@@ -638,6 +826,7 @@ gpui_status_t gpui_layout_compute(
     uint32_t parent = engine->parent[root];
     if (parent != GPUI_LAYOUT_INVALID) {
         propagate_dirty_up(engine, parent);
+        engine->flags[parent] |= LAYOUT_FLAG_SELF_DIRTY;
     }
     engine->stats.last_computed_nodes = 0U;
     engine->stats.last_cache_hits = 0U;

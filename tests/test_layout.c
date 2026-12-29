@@ -160,11 +160,95 @@ static void test_independent_subtree_invalidates_ancestors(void) {
     gpui_layout_destroy(le);
 }
 
+static void test_contiguous_vs_interleaved_differential(void) {
+    /* Compare a contiguous-leaf tree (takes OPT-07 streaming fast path) against an
+       equivalent tree whose leaves are interleaved across two groups (non-contiguous
+       linked-list path) across multiple resizes, alignments, and late grandchild insertion. */
+    gpui_layout_engine_t *a = gpui_layout_create(64U, gpui_allocator_system());
+    gpui_layout_engine_t *b = gpui_layout_create(64U, gpui_allocator_system());
+    TEST_ASSERT(a != nullptr && b != nullptr);
+
+    gpui_layout_style_t col = gpui_layout_style_default();
+    col.flex_dir = GPUI_FLEX_COL;
+    gpui_layout_style_t row_grow = gpui_layout_style_default();
+    row_grow.flex_grow = 1.0f;
+
+    gpui_layout_id_t ra, rb, ga1, ga2, gb1, gb2;
+    TEST_ASSERT(gpui_layout_add_node(a, GPUI_LAYOUT_INVALID, &col, &ra) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(b, GPUI_LAYOUT_INVALID, &col, &rb) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(a, ra, &row_grow, &ga1) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(b, rb, &row_grow, &gb1) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(b, rb, &row_grow, &gb2) == GPUI_OK);
+
+    gpui_layout_id_t la1[6], la2[6], lb1[6], lb2[6];
+    for (uint32_t i = 0U; i < 6U; ++i) {
+        gpui_layout_style_t ls = gpui_layout_style_default();
+        ls.flex_grow = (float)(i + 1U);
+        TEST_ASSERT(gpui_layout_add_node(a, ga1, &ls, &la1[i]) == GPUI_OK);
+    }
+    TEST_ASSERT(gpui_layout_add_node(a, ra, &row_grow, &ga2) == GPUI_OK);
+    for (uint32_t i = 0U; i < 6U; ++i) {
+        gpui_layout_style_t ls = gpui_layout_style_default();
+        ls.flex_grow = (float)(6U - i);
+        TEST_ASSERT(gpui_layout_add_node(a, ga2, &ls, &la2[i]) == GPUI_OK);
+    }
+    /* Interleave children in B so neither gb1 nor gb2 has contiguous child IDs */
+    for (uint32_t i = 0U; i < 6U; ++i) {
+        gpui_layout_style_t ls1 = gpui_layout_style_default();
+        ls1.flex_grow = (float)(i + 1U);
+        gpui_layout_style_t ls2 = gpui_layout_style_default();
+        ls2.flex_grow = (float)(6U - i);
+        TEST_ASSERT(gpui_layout_add_node(b, gb1, &ls1, &lb1[i]) == GPUI_OK);
+        TEST_ASSERT(gpui_layout_add_node(b, gb2, &ls2, &lb2[i]) == GPUI_OK);
+    }
+
+    const float sizes[3][2] = {{1200.0f, 800.0f}, {1440.0f, 920.0f}, {960.0f, 640.0f}};
+    for (size_t s = 0U; s < 3U; ++s) {
+        TEST_ASSERT(gpui_layout_compute(a, ra, sizes[s][0], sizes[s][1]) == GPUI_OK);
+        TEST_ASSERT(gpui_layout_compute(b, rb, sizes[s][0], sizes[s][1]) == GPUI_OK);
+        TEST_ASSERT_EQ_U64(gpui_layout_stats(a).last_computed_nodes, gpui_layout_stats(b).last_computed_nodes);
+        for (uint32_t i = 0U; i < 6U; ++i) {
+            gpui_rect_f_t r1a = gpui_layout_get_rect(a, la1[i]);
+            gpui_rect_f_t r1b = gpui_layout_get_rect(b, lb1[i]);
+            gpui_rect_f_t r2a = gpui_layout_get_rect(a, la2[i]);
+            gpui_rect_f_t r2b = gpui_layout_get_rect(b, lb2[i]);
+            TEST_ASSERT_NEAR_F(r1a.x, r1b.x, 1e-4f);
+            TEST_ASSERT_NEAR_F(r1a.y, r1b.y, 1e-4f);
+            TEST_ASSERT_NEAR_F(r1a.w, r1b.w, 1e-4f);
+            TEST_ASSERT_NEAR_F(r1a.h, r1b.h, 1e-4f);
+            TEST_ASSERT_NEAR_F(r2a.x, r2b.x, 1e-4f);
+            TEST_ASSERT_NEAR_F(r2a.y, r2b.y, 1e-4f);
+            TEST_ASSERT_NEAR_F(r2a.w, r2b.w, 1e-4f);
+            TEST_ASSERT_NEAR_F(r2a.h, r2b.h, 1e-4f);
+        }
+    }
+
+    /* Late grandchild insertion into la1[2] must invalidate ga1's contiguous-leaf flag cleanly */
+    gpui_layout_id_t gca, gcb;
+    gpui_layout_style_t gcs = gpui_layout_style_default();
+    gcs.width = 40.0f;
+    gcs.height = 20.0f;
+    TEST_ASSERT(gpui_layout_add_node(a, la1[2], &gcs, &gca) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_add_node(b, lb1[2], &gcs, &gcb) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(a, ra, 1000.0f, 700.0f) == GPUI_OK);
+    TEST_ASSERT(gpui_layout_compute(b, rb, 1000.0f, 700.0f) == GPUI_OK);
+    gpui_rect_f_t rga = gpui_layout_get_rect(a, gca);
+    gpui_rect_f_t rgb = gpui_layout_get_rect(b, gcb);
+    TEST_ASSERT_NEAR_F(rga.x, rgb.x, 1e-4f);
+    TEST_ASSERT_NEAR_F(rga.y, rgb.y, 1e-4f);
+    TEST_ASSERT_NEAR_F(rga.w, 40.0f, 1e-4f);
+    TEST_ASSERT_NEAR_F(rga.h, 20.0f, 1e-4f);
+
+    gpui_layout_destroy(a);
+    gpui_layout_destroy(b);
+}
+
 int main(void) {
     printf("=== test_layout ===\n");
     RUN_TEST(test_flexbox_and_grid);
     RUN_TEST(test_incremental_dirty_pruning_100k);
     RUN_TEST(test_flex_resize_constraints);
     RUN_TEST(test_independent_subtree_invalidates_ancestors);
+    RUN_TEST(test_contiguous_vs_interleaved_differential);
     TEST_SUMMARY();
 }

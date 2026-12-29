@@ -92,3 +92,19 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 - **Trade-offs**: Adds 3 sleeping worker threads per `gpui_renderer_t` on POSIX hosts (zero CPU while idle on `pthread_cond_wait`); cleanly torn down in `gpui_renderer_destroy`.
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-07: Packed 16-Byte `layout_cache_t` + Contiguous-Leaf Streaming Fast Path (`src/layout/layout_engine.c`)
+- **Problem**: While incremental/fixed-main resizes pruned in `6 µs`, a **true full 100,201-node flex-grow recompute** (where every single node recalculates geometry with `0` cache hits) took **7,112.08 µs** median — trailing Rust's AoS reference (`906.30 µs`) due to cache-line scatter across 4 separate `cached_*` float arrays (`4 × 400 KB`), linked-list `next_sibling` pointer chasing, per-leaf `e->stats` memory updates, and read-modify-write cache checks even when every child's cross axis was guaranteed stale.
+- **Proposed Solution**:
+  - Pack `cached_avail_w`, `cached_avail_h`, `cached_ox`, and `cached_oy` into a single 16-byte `layout_cache_t` struct (`static_assert(sizeof == 16)`, 4 nodes per 64B cache line -> 4× fewer cache misses and TLB streams).
+  - Track a 1-bit topology invariant `HOT_FLAG_CONTIG_LEAVES` in `layout_hot_t.hflags` (maintained in `O(1)` inside `gpui_layout_add_node` and preserved across `gpui_layout_set_style`): guarantees a container's children are strictly leaf nodes at contiguous IDs `[first_child .. first_child + n_children - 1]`.
+  - When `HOT_FLAG_CONTIG_LEAVES` holds and no child has `DISPLAY_NONE` or `HAS_EXTRAS`, execute a pointer-chase-free `GPUI_RESTRICT` sequential streaming loop with register-hoisted stats; when the container's cross axis changed cleanly with no fixed-cross children, skip redundant per-leaf `cache[]` reads and bulk-stamp `flags[]` via `memset`.
+- **Before / After Measurements (GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512)**:
+  - `REAL FULL 100K flex-grow (100,201 computed, 0 hits)`: **7,112.08 µs → 758.44 µs median (9.38× faster; beats Rust AoS 906.30 µs by 1.20× — achieving a 9/9 sweep vs. Rust/Zed GPUI)**
+  - `Layout INCR 1-node 100K`: **7.19 µs → 6.65 µs median** (`5.84 µs` best)
+  - `Layout FULL 100K (fixed-main prune)`: **6.43 µs median** (unchanged O(groups) pruning)
+- **Correctness Verification**: Differential test `test_contiguous_vs_interleaved_differential` in `tests/test_layout.c` proves bit-exact geometry & computed-node parity against an interleaved non-contiguous tree across resizes and late grandchild insertion; verified under Release, ASan+UBSan, TSan, Clang 18, Hardened, GSAP, and Node-free WASM.
+- **Final Decision**: **KEPT**.
+
+
