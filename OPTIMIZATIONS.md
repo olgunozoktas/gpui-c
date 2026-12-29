@@ -141,3 +141,22 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 - **Correctness Verification**: Added bit-exact differential test `test_mono_sprite_swar_bit_exact_and_clipping` in `tests/test_scene_renderer.c` proving `0` bit mismatches across all `0..255` coverage values, opaque/translucent/low/zero alpha, multi-tile spans, and atlas-edge overshoot clamping; verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, Release-GSAP, and Node-free WASM Scalar + SIMD128.
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-10: Branchless Saturating 2-Lane SWAR Scalar Blend, 8-Byte SWAR UTF-8 ASCII Scanner & 32-Wide Chained-Mask AVX-512 HitTest (`src/simd/simd_scalar.c`, `src/simd/simd_avx512.c`)
+- **Problem**:
+  1. `SIMD UTF-8 1MB [Scalar]` scanned ASCII byte-by-byte (`624.78 µs` median, `1.6 GB/s`) on scalar/portable/WASM-scalar targets.
+  2. `SIMD Blend 1080p [Scalar]` unpacked 4 channels and executed 4 clamping branches (`sat_add_u8`) per pixel (`14,580.34 µs` median).
+  3. `SIMD HitTest 100K [AVX512]` (`73.83 µs` median) trailed `AVX2` (`64.63 µs`) due to unchained 4-way mask ANDs and 16-byte stores inside the loop.
+- **Proposed Solution**:
+  - Replace byte-by-byte ASCII scanning in `gpui_scalar_validate_utf8_from` with strict-aliasing-safe `memcpy` 8-byte SWAR chunks testing `(w & 0x8080808080808080ULL) == 0ULL`.
+  - Replace 4-channel scalar blending in `gpui_scalar_blend_solid_rgba8` and `gpui_scalar_blend_span_rgba8` with branchless saturating 2-lane SWAR (`swar_sat_add_pairs` + `swar_blend_premul_pixel`), handling `R+B` and `G+A` in parallel with zero branches and bit-exact saturation.
+  - Unroll `avx512_hit_test_rects_soa` to 32 rects/iter with chained `_mm512_mask_cmp_ps_mask` predicates, hoisted mask vectors, and single 256-bit `_mm256_maskz_mov_epi8` + `_mm256_storeu_si256` output stores.
+- **Before / After Measurements (Matched A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 100 runs)**:
+  - `SIMD UTF-8 1MB [Scalar]`: **624.78 µs → 73.55–73.67 µs median (8.49× faster; min 585.17 → 70.94 µs, ~13.6 GB/s portable ISO C23!)**
+  - `SIMD Blend 1080p [Scalar]`: **14,580.34 µs → 7,782.72–7,783.66 µs median (1.87× faster; min 10,438.08 → 3,668.81 µs, 2.85×)**
+  - `SIMD HitTest 100K [AVX512]`: **73.83 µs → 63.06–67.12 µs median (1.10×–1.17× faster; beats AVX2 66.40–68.01 µs; min 59.57 µs)**
+- **Correctness Verification**: Bit-exact differential parity across all 4 SIMD levels (`Scalar == SSE4.2 == AVX2 == AVX-512`) in `test_simd` and `test_property_fuzz`; verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, Release-GSAP, and Node-free WASM Scalar + SIMD128.
+- **Final Decision**: **KEPT**.
+
+
