@@ -373,6 +373,7 @@ set(GPUI_CORE_SOURCES
     src/core/memory.c
     src/core/handle.c
     src/core/collections.c
+    src/core/strbuf.c
     src/core/intern.c
     src/core/gpui_verified.c
     src/simd/simd_dispatch.c
@@ -396,6 +397,7 @@ set(GPUI_CORE_SOURCES
     src/app/app.c
     src/app/event.c
     src/app/animation.c
+    src/app/plugin.c
     src/kit/theme.c
     src/kit/widgets.c
     src/kit/virtual_list.c
@@ -692,6 +694,10 @@ if(NOT GPUI_WEB)
         if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_platform_acceptance.c")
             gpui_add_executable(test_platform_acceptance "tests/test_platform_acceptance.c" "examples/animated_dashboard_scene.c")
             add_test(NAME test_platform_acceptance COMMAND test_platform_acceptance)
+        endif()
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_extensions.c")
+            gpui_add_executable(test_extensions "tests/test_extensions.c")
+            add_test(NAME test_extensions COMMAND test_extensions)
         endif()
     endif()
 

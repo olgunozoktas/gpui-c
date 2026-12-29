@@ -191,37 +191,89 @@ static gpui_glyph_metrics_t rasterize_or_fetch_glyph(gpui_text_engine_t *te, uin
             {0x00,0x41,0x36,0x08,0x00}, {0x08,0x04,0x08,0x10,0x08},                             /* }~  */
         };
         float clamped_sz = font_size_px;
-        if (clamped_sz < 6.0f) { clamped_sz = 6.0f; }
+        if (clamped_sz < 7.0f) { clamped_sz = 7.0f; }
         if (clamped_sz > 64.0f) { clamped_sz = 64.0f; }
-        uint16_t scale = (uint16_t)(clamped_sz / 7.5f);
-        if (scale < 1U) { scale = 1U; }
-        uint16_t bw = (uint16_t)(5U * scale);
-        uint16_t bh = (uint16_t)(7U * scale);
+        /* Smooth bilinear anti-aliased rasterizer supporting ASCII + Turkish Latin & common symbols */
+        static const uint8_t kExtraGlyphs[16][5] = {
+            {0x3E,0x41,0xC1,0x41,0x22}, /* 0: Ç (U+00C7) */
+            {0x38,0x44,0xC4,0x44,0x20}, /* 1: ç (U+00E7) */
+            {0x3C,0x43,0x4A,0x4B,0x7A}, /* 2: Ğ (U+011E) */
+            {0x0C,0x53,0x52,0x53,0x3E}, /* 3: ğ (U+011F) */
+            {0x00,0x44,0x7D,0x44,0x00}, /* 4: İ (U+0130) */
+            {0x00,0x44,0x7C,0x40,0x00}, /* 5: ı (U+0131) */
+            {0x3C,0x43,0x42,0x43,0x3C}, /* 6: Ö (U+00D6) */
+            {0x38,0x45,0x44,0x45,0x38}, /* 7: ö (U+00F6) */
+            {0x46,0x49,0xC9,0x49,0x31}, /* 8: Ş (U+015E) */
+            {0x48,0x54,0xD4,0x54,0x20}, /* 9: ş (U+015F) */
+            {0x3C,0x41,0x40,0x41,0x3C}, /* 10: Ü (U+00DC) */
+            {0x3C,0x41,0x40,0x21,0x7C}, /* 11: ü (U+00FC) */
+            {0x00,0x00,0x18,0x18,0x00}, /* 12: · (U+00B7) */
+            {0x08,0x08,0x08,0x08,0x08}, /* 13: — (U+2014) */
+            {0x00,0x22,0x14,0x08,0x14}, /* 14: × (U+00D7) */
+            {0x7C,0x20,0x20,0x10,0x3C}, /* 15: µ (U+00B5) */
+        };
+        float scale_f = clamped_sz / 8.5f;
+        uint16_t bw = (uint16_t)lroundf(5.0f * scale_f);
+        uint16_t bh = (uint16_t)lroundf(8.0f * scale_f);
+        if (bw < 5U) { bw = 5U; }
+        if (bh < 7U) { bh = 7U; }
         m.bearing_x = 1;
         m.bearing_y = (int16_t)bh;
-        m.advance_x = (float)(bw + scale + 1U);
+        m.advance_x = (float)bw + scale_f * 1.15f + 0.5f;
         if (glyph_id == 32U) {
             m.width = 0U;
             m.height = 0U;
         } else {
             m.width = bw;
             m.height = bh;
-            uint32_t g_idx = (glyph_id >= 32U && glyph_id <= 126U) ? (glyph_id - 32U) : (uint32_t)('?' - 32);
+            const uint8_t *cols = nullptr;
+            if (glyph_id >= 32U && glyph_id <= 126U) {
+                cols = kFont5x7[glyph_id - 32U];
+            } else {
+                switch (glyph_id) {
+                    case 0x00C7U: cols = kExtraGlyphs[0]; break;
+                    case 0x00E7U: cols = kExtraGlyphs[1]; break;
+                    case 0x011EU: cols = kExtraGlyphs[2]; break;
+                    case 0x011FU: cols = kExtraGlyphs[3]; break;
+                    case 0x0130U: cols = kExtraGlyphs[4]; break;
+                    case 0x0131U: cols = kExtraGlyphs[5]; break;
+                    case 0x00D6U: cols = kExtraGlyphs[6]; break;
+                    case 0x00F6U: cols = kExtraGlyphs[7]; break;
+                    case 0x015EU: cols = kExtraGlyphs[8]; break;
+                    case 0x015FU: cols = kExtraGlyphs[9]; break;
+                    case 0x00DCU: cols = kExtraGlyphs[10]; break;
+                    case 0x00FCU: cols = kExtraGlyphs[11]; break;
+                    case 0x00B7U: cols = kExtraGlyphs[12]; break;
+                    case 0x2013U:
+                    case 0x2014U: cols = kExtraGlyphs[13]; break;
+                    case 0x00D7U: cols = kExtraGlyphs[14]; break;
+                    case 0x00B5U: cols = kExtraGlyphs[15]; break;
+                    default:      cols = kFont5x7['?' - 32]; break;
+                }
+            }
             uint16_t ax = 0U, ay = 0U;
             if (atlas_alloc_rect(te, bw, bh, &ax, &ay)) {
                 m.atlas_x = ax;
                 m.atlas_y = ay;
-                const uint8_t *cols = kFont5x7[g_idx];
-                for (uint32_t col = 0U; col < 5U; ++col) {
-                    uint8_t bits = cols[col];
-                    for (uint32_t row = 0U; row < 7U; ++row) {
-                        uint8_t alpha = (((uint32_t)bits >> row) & 1U) != 0U ? 255U : 0U;
-                        for (uint32_t sy = 0U; sy < scale; ++sy) {
-                            uint8_t *dst = te->atlas_pixels + ((size_t)(ay + row * scale + sy) * te->atlas_w) + ax + col * scale;
-                            for (uint32_t sx = 0U; sx < scale; ++sx) {
-                                dst[sx] = alpha;
-                            }
-                        }
+                for (uint32_t py = 0U; py < bh; ++py) {
+                    float gy = (((float)py + 0.5f) / (float)bh) * 8.0f - 0.5f;
+                    int y0 = (int)floorf(gy);
+                    float fy = gy - (float)y0;
+                    uint8_t *dst_row = te->atlas_pixels + ((size_t)(ay + py) * te->atlas_w) + ax;
+                    for (uint32_t px = 0U; px < bw; ++px) {
+                        float gx = (((float)px + 0.5f) / (float)bw) * 5.0f - 0.5f;
+                        int x0 = (int)floorf(gx);
+                        float fx = gx - (float)x0;
+                        float s00 = (x0 >= 0 && x0 < 5 && y0 >= 0 && y0 < 8 && (((uint32_t)cols[x0] >> (uint32_t)y0) & 1U)) ? 1.0f : 0.0f;
+                        float s10 = (x0 + 1 >= 0 && x0 + 1 < 5 && y0 >= 0 && y0 < 8 && (((uint32_t)cols[x0 + 1] >> (uint32_t)y0) & 1U)) ? 1.0f : 0.0f;
+                        float s01 = (x0 >= 0 && x0 < 5 && y0 + 1 >= 0 && y0 + 1 < 8 && (((uint32_t)cols[x0] >> (uint32_t)(y0 + 1)) & 1U)) ? 1.0f : 0.0f;
+                        float s11 = (x0 + 1 >= 0 && x0 + 1 < 5 && y0 + 1 >= 0 && y0 + 1 < 8 && (((uint32_t)cols[x0 + 1] >> (uint32_t)(y0 + 1)) & 1U)) ? 1.0f : 0.0f;
+                        float top = s00 + (s10 - s00) * fx;
+                        float bot = s01 + (s11 - s01) * fx;
+                        float cov = top + (bot - top) * fy;
+                        /* Gentle contrast curve for crisp anti-aliased strokes */
+                        cov = cov <= 0.15f ? 0.0f : (cov >= 0.65f ? 1.0f : (cov - 0.15f) * 2.0f);
+                        dst_row[px] = (uint8_t)(cov * 255.0f + 0.5f);
                     }
                 }
             }
