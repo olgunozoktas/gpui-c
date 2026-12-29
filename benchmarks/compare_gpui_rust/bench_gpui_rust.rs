@@ -358,13 +358,13 @@ fn main() {
         let py = 500.0f32;
         for _ in 0..5 {
             for (h, m) in hitboxes.iter().zip(mask.iter_mut()) {
-                *m = u8::from(px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h);
+                *m = u8::from(px >= h.x && px < h.x + h.w && py >= h.y && py < h.y + h.h);
             }
         }
         for s in &mut samples {
             let t0 = Instant::now();
             for (h, m) in hitboxes.iter().zip(mask.iter_mut()) {
-                *m = u8::from(px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h);
+                *m = u8::from(px >= h.x && px < h.x + h.w && py >= h.y && py < h.y + h.h);
             }
             black_box(mask[0]);
             *s = t0.elapsed().as_nanos() as f64 / 1e3;

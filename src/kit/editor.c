@@ -104,8 +104,13 @@ void gpui_editor_paint(gpui_widget_ctx_t *ctx, gpui_code_editor_t *ed, gpui_rect
             snprintf(gutter_buf, sizeof(gutter_buf), "%4zu", ln + 1U);
             (void)gpui_window_paint_text(ctx->win, bounds.x + 8.0f, y, gutter_buf, strlen(gutter_buf), th->font_size_sm, th->text_muted);
 
-            size_t n = gpui_piece_table_get_line(ed->doc, ln, line_buf, sizeof(line_buf) - 1U);
-            line_buf[n] = '\0';
+            /* Look one byte past the paint limit. If it continues a UTF-8
+               sequence, exclude the whole split character from this prefix. */
+            size_t n = gpui_piece_table_get_line(ed->doc, ln, line_buf, sizeof(line_buf));
+            if (n == sizeof(line_buf)) {
+                --n;
+                while (n > 0U && ((uint8_t)line_buf[n] & 0xC0U) == 0x80U) { --n; }
+            }
             if (n > 0U) {
                 (void)gpui_window_paint_text(ctx->win, bounds.x + 62.0f, y, line_buf, n, th->font_size_sm, th->text_primary);
             }

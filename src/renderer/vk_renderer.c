@@ -58,7 +58,8 @@ bool gpui_vulkan_is_available(char *out_device_name, size_t name_cap) {
     if (enum_devs != nullptr && enum_devs(inst, &dev_count, nullptr) == VK_SUCCESS && dev_count > 0U) {
         VkPhysicalDevice dev = VK_NULL_HANDLE;
         uint32_t one = 1U;
-        if (enum_devs(inst, &one, &dev) == VK_SUCCESS && dev != VK_NULL_HANDLE) {
+        VkResult result = enum_devs(inst, &one, &dev);
+        if ((result == VK_SUCCESS || result == VK_INCOMPLETE) && one && dev != VK_NULL_HANDLE) {
             found = true;
             if (get_props != nullptr && out_device_name != nullptr && name_cap > 0U) {
                 VkPhysicalDeviceProperties props;

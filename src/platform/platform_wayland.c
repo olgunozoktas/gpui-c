@@ -534,20 +534,20 @@ static gpui_status_t wl_present(gpui_platform_window_t *win, const uint32_t *pix
         return GPUI_ERR_INVALID_ARG;
     }
     wl_window_impl_t *w = (wl_window_impl_t *)win;
-    wl_display_dispatch_pending(w->display);
+    if (wl_display_dispatch_pending(w->display) < 0) return GPUI_ERR_IO;
 
+    /* A roundtrip alone never grants ownership. Only wl_buffer.release does. */
     wl_shm_slot_t *slot = nullptr;
-    for (uint32_t i = 0U; i < GPUI_WL_NUM_BUFFERS; ++i) {
-        if (!w->slots[i].busy) {
-            slot = &w->slots[i];
-            break;
+    for (unsigned attempt = 0; attempt < 2 && !slot; ++attempt) {
+        if (attempt && wl_display_roundtrip(w->display) < 0) return GPUI_ERR_IO;
+        for (uint32_t i = 0U; i < GPUI_WL_NUM_BUFFERS; ++i) {
+            if (!w->slots[i].busy) {
+                slot = &w->slots[i];
+                break;
+            }
         }
     }
-    if (slot == nullptr) {
-        /* Fallback to slot 0 after roundtrip if compositor has not released yet */
-        wl_display_roundtrip(w->display);
-        slot = &w->slots[0];
-    }
+    if (!slot) return GPUI_ERR_CAPACITY_EXCEEDED;
     if (!wl_slot_ensure(w, slot, width, height)) {
         return GPUI_ERR_OUT_OF_MEMORY;
     }

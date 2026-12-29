@@ -87,7 +87,12 @@ int main(int argc, char **argv) {
         .platform = req,
     };
     gpui_window_t *win = gpui_window_create(app, &wd);
-    if (win == nullptr) { return 5; }
+    if (win == nullptr || (require_exact && gpui_window_platform_kind(win) != req)) {
+        fprintf(stderr, "Could not open requested platform %s\n", req_name);
+        gpui_app_destroy(app);
+        gpui_debug_allocator_destroy(dbg);
+        return 5;
+    }
 
     gpui_dash_state_t dash = {0};
     if (gpui_dash_init(&dash, alloc) != GPUI_OK) { return 6; }

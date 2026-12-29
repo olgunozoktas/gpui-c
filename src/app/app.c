@@ -380,7 +380,12 @@ static gpui_status_t window_step_impl(
 
     uint32_t fbw = 0U, fbh = 0U;
     const uint32_t *fb = gpui_renderer_framebuffer(win->renderer, &fbw, &fbh);
-    (void)win->platform->present_rgba8(win->plat_win, fb, fbw, fbh);
+    st = win->platform->present_rgba8(win->plat_win, fb, fbw, fbh);
+    if (st == GPUI_ERR_CAPACITY_EXCEEDED) {
+        if (out_needs_next_frame != nullptr) *out_needs_next_frame = true;
+        return GPUI_OK; /* Keep dirty until a presentation buffer is released. */
+    }
+    if (st != GPUI_OK) return st;
 
     win->dirty = false;
     win->frame_count += 1U;
@@ -409,6 +414,9 @@ gpui_text_engine_t *gpui_window_text(gpui_window_t *win) { return win != nullptr
 gpui_scene_t *gpui_window_scene(gpui_window_t *win) { return win != nullptr ? &win->scene : nullptr; }
 gpui_renderer_t *gpui_window_renderer(gpui_window_t *win) { return win != nullptr ? win->renderer : nullptr; }
 gpui_keymap_t *gpui_window_keymap(gpui_window_t *win) { return win != nullptr ? win->keymap : nullptr; }
+gpui_platform_kind_t gpui_window_platform_kind(const gpui_window_t *win) {
+    return win ? win->platform->kind : GPUI_PLATFORM_AUTO;
+}
 gpui_platform_window_t *gpui_window_platform_window(gpui_window_t *win) { return win != nullptr ? win->plat_win : nullptr; }
 gpui_focus_id_t gpui_window_focused_id(const gpui_window_t *win) { return win != nullptr ? win->focused_id : GPUI_FOCUS_NONE; }
 void gpui_window_set_focus(gpui_window_t *win, gpui_focus_id_t id) { if (win != nullptr) { win->focused_id = id; win->dirty = true; } }

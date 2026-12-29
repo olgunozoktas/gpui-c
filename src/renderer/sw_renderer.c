@@ -659,16 +659,36 @@ gpui_status_t gpui_renderer_render(
             }
             drawn += 1U;
 
-            size_t tw = (size_t)(x1 - x0);
-            for (int32_t y = y0; y < y1; ++y) {
-                /* Clear replaces the old tile even for a translucent background. */
-                uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
-                for (size_t x = 0; x < tw; ++x) { row[x] = clear_premul; }
-            }
-
             uint32_t tile_id = row_off + tx;
             uint32_t start = r->tile_offsets[tile_id];
             uint32_t end = r->tile_offsets[tile_id + 1U];
+            uint32_t fill = clear_premul;
+            size_t tw = (size_t)(x1 - x0);
+            /* Fuse clear and the first fill only for a fully covered tile.
+               Stay inside the same flat band as rasterize_quad_tile. */
+            if (start < end) {
+                const gpui_scene_cmd_t *first = &scene->commands[r->tile_cmds[start]];
+                if (first->kind == GPUI_PRIM_QUAD) {
+                    const gpui_quad_t *q = &scene->quads[first->index];
+                    gpui_rect_f_t b = q->bounds, c = q->clip;
+                    float rad = q->corner_radius > 0 ? q->corner_radius : 0;
+                    float bw = q->border_width > 0 ? q->border_width : 0;
+                    if ((q->bg_rgba >> 24) == 255U &&
+                        c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
+                        c.y <= (float)y0 && c.y + c.h >= (float)y1 &&
+                        b.x + bw + 1 <= (float)x0 && b.x + b.w - bw - 1 >= (float)x1 &&
+                        b.y + rad + bw + 1 <= (float)y0 && b.y + b.h - rad - bw - 1 >= (float)y1) {
+                        fill = q->bg_rgba;
+                        pixels_shaded += tw * (size_t)(y1 - y0);
+                        ++start;
+                    }
+                }
+            }
+            for (int32_t y = y0; y < y1; ++y) {
+                uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
+                for (size_t x = 0; x < tw; ++x) { row[x] = fill; }
+            }
+
             for (uint32_t k = start; k < end; ++k) {
                 const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k]];
                 if (cmd->kind == GPUI_PRIM_QUAD) {

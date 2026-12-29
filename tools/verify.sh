@@ -94,17 +94,20 @@ case "${TARGET}" in
         write_report "blocked" 2 "Linux native target requires a Linux host (or run ./tools/verify.sh docker)." "./tools/verify.sh linux"
         exit 2
     fi
-    {
+    set +e
+    (
         set -euo pipefail
         echo "=== Offline dependency gate ==="
         GPUI_OFFLINE=1 "${ROOT_DIR}/scripts/prepare_deps.sh"
         "${ROOT_DIR}/scripts/verify_deps.sh"
         echo "=== Linux Release (GSAP=OFF & GSAP=ON) ==="
-        cmake --preset release && cmake --build --preset release --parallel
+        cmake --preset release
+        cmake --build --preset release --parallel
         ctest --test-dir "${ROOT_DIR}/build/release" --output-on-failure
-        cmake --preset release-gsap && cmake --build --preset release-gsap --parallel
+        cmake --preset release-gsap
+        cmake --build --preset release-gsap --parallel
         ctest --test-dir "${ROOT_DIR}/build/release-gsap" --output-on-failure
-        "${ROOT_DIR}/build/release-gsap/animated_dashboard" --out "${OUT_DIR}/native_dash_trace.json"
+        "${ROOT_DIR}/build/release-gsap/animated_dashboard" --trace-json >"${OUT_DIR}/native_dash_trace.json"
         "${ROOT_DIR}/scripts/verify_downstream_install.sh"
         if command -v xvfb-run >/dev/null 2>&1; then
             echo "=== X11 GUI Smoke (Xvfb) ==="
@@ -116,20 +119,26 @@ case "${TARGET}" in
             chmod 700 "${WL_RT}"
             env -u DISPLAY XDG_RUNTIME_DIR="${WL_RT}" weston --backend=headless --socket=gpui-wl-v --width=1024 --height=768 --no-config >"${OUT_DIR}/weston.log" 2>&1 &
             WPID=$!
+            trap 'kill "$WPID" 2>/dev/null || true; wait "$WPID" 2>/dev/null || true' EXIT
             for _ in $(seq 1 40); do [[ -S "${WL_RT}/gpui-wl-v" ]] && break; sleep 0.1; done
             env -u DISPLAY XDG_RUNTIME_DIR="${WL_RT}" WAYLAND_DISPLAY=gpui-wl-v \
                 "${ROOT_DIR}/build/release-gsap/gui_smoke_runner" --platform wayland --screenshot "${OUT_DIR}/wayland_smoke.ppm"
             kill "${WPID}" 2>/dev/null || true; wait "${WPID}" 2>/dev/null || true
+            trap - EXIT
             rm -rf "${WL_RT}"
         fi
         if command -v aarch64-linux-gnu-gcc >/dev/null 2>&1 && command -v qemu-aarch64-static >/dev/null 2>&1; then
             echo "=== Linux ARM64 + NEON (labeled QEMU user-mode execution) ==="
-            cmake --preset linux-arm64-gsap && cmake --build --preset linux-arm64-gsap --parallel
+            cmake --preset linux-arm64-gsap
+            cmake --build --preset linux-arm64-gsap --parallel
             QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static "${ROOT_DIR}/build/linux-arm64-gsap/test_simd"
             QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static "${ROOT_DIR}/build/linux-arm64-gsap/test_platform_acceptance"
-            QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static "${ROOT_DIR}/build/linux-arm64-gsap/animated_dashboard" --out "${OUT_DIR}/arm64_qemu_trace.json"
+            QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static "${ROOT_DIR}/build/linux-arm64-gsap/animated_dashboard" --trace-json >"${OUT_DIR}/arm64_qemu_trace.json"
         fi
-    } >"${LOG_FILE}" 2>&1 || { STATUS="failed"; RC=1; }
+    ) >"${LOG_FILE}" 2>&1
+    RC=$?
+    set -e
+    if ((RC != 0)); then STATUS="failed"; fi
     redact_file "${LOG_FILE}"
     NOTES="Linux native x86_64 CTest (GSAP=OFF/ON), downstream install, Xvfb X11, headless Weston Wayland, and ARM64 NEON (labeled QEMU)."
     write_report "${STATUS}" "${RC}" "${NOTES}" "./tools/verify.sh linux"
@@ -141,7 +150,8 @@ case "${TARGET}" in
         write_report "blocked" 2 "Docker Engine is not running or unavailable on this host." "./tools/verify.sh docker"
         exit 2
     fi
-    {
+    set +e
+    (
         set -euo pipefail
         cd "${ROOT_DIR}"
         docker compose config >/dev/null
@@ -150,7 +160,10 @@ case "${TARGET}" in
         docker compose run --rm desktop-test
         docker compose run --rm arm64-test
         docker compose run --rm web-test
-    } >"${LOG_FILE}" 2>&1 || { STATUS="failed"; RC=1; }
+    ) >"${LOG_FILE}" 2>&1
+    RC=$?
+    set -e
+    if ((RC != 0)); then STATUS="failed"; fi
     redact_file "${LOG_FILE}"
     NOTES="Docker multi-stage native-test, desktop-test (Xvfb + Weston Wayland), arm64-test (labeled QEMU), web-test (Node-free WASM + Pages), and preview image build."
     write_report "${STATUS}" "${RC}" "${NOTES}" "./tools/verify.sh docker"
@@ -162,12 +175,17 @@ case "${TARGET}" in
         write_report "blocked" 2 "macOS AppKit verification requires macOS + Xcode SDK (host is ${HOST_OS}/${HOST_ARCH}). Run ./tools/verify.sh macos on an Apple Silicon or Intel Mac." "./tools/verify.sh macos"
         exit 2
     fi
-    {
+    set +e
+    (
         set -euo pipefail
-        GPUI_OFFLINE=1 "${ROOT_DIR}/scripts/prepare_deps.sh" && "${ROOT_DIR}/scripts/verify_deps.sh"
+        GPUI_OFFLINE=1 "${ROOT_DIR}/scripts/prepare_deps.sh"
+        "${ROOT_DIR}/scripts/verify_deps.sh"
         "${ROOT_DIR}/ports/macos/build_universal_app.sh"
         "${ROOT_DIR}/build/macos-${HOST_ARCH}/test_platform_acceptance"
-    } >"${LOG_FILE}" 2>&1 || { STATUS="failed"; RC=1; }
+    ) >"${LOG_FILE}" 2>&1
+    RC=$?
+    set -e
+    if ((RC != 0)); then STATUS="failed"; fi
     redact_file "${LOG_FILE}"
     NOTES="macOS Universal 2 .app build + native execution (${HOST_ARCH})."
     write_report "${STATUS}" "${RC}" "${NOTES}" "./tools/verify.sh macos"
@@ -179,12 +197,17 @@ case "${TARGET}" in
         write_report "blocked" 2 "${TARGET} requires macOS + Xcode + iOS Simulator runtime (host is ${HOST_OS}/${HOST_ARCH})." "./tools/verify.sh ${TARGET}"
         exit 2
     fi
-    {
+    set +e
+    (
         set -euo pipefail
-        GPUI_OFFLINE=1 "${ROOT_DIR}/scripts/prepare_deps.sh" && "${ROOT_DIR}/scripts/verify_deps.sh"
+        GPUI_OFFLINE=1 "${ROOT_DIR}/scripts/prepare_deps.sh"
+        "${ROOT_DIR}/scripts/verify_deps.sh"
         "${ROOT_DIR}/ports/ios/build_xcframework.sh"
         xcrun simctl list devices available
-    } >"${LOG_FILE}" 2>&1 || { STATUS="failed"; RC=1; }
+    ) >"${LOG_FILE}" 2>&1
+    RC=$?
+    set -e
+    if ((RC != 0)); then STATUS="failed"; fi
     redact_file "${LOG_FILE}"
     NOTES="iOS/iPadOS XCFramework build (separate iphoneos + iphonesimulator slices) and simulator inventory."
     write_report "${STATUS}" "${RC}" "${NOTES}" "./tools/verify.sh ${TARGET}"
@@ -197,7 +220,8 @@ case "${TARGET}" in
         write_report "blocked" 2 "android-emulator requires locally provisioned licensed ANDROID_SDK_ROOT with NDK, platform-tools (adb), and emulator binary (see LOCAL_TESTING.md)." "./tools/verify.sh android-emulator"
         exit 2
     fi
-    {
+    set +e
+    (
         set -euo pipefail
         echo "Android SDK verified; building arm64-v8a & x86_64 native libraries..."
         NDK_DIR="$(find "${SDK_ROOT}/ndk" -mindepth 1 -maxdepth 1 -type d | sort | tail -n1)"
@@ -208,7 +232,10 @@ case "${TARGET}" in
                 -DGPUI_ENABLE_GSAP=ON -DGPUI_OFFLINE=ON
             cmake --build "${ROOT_DIR}/build/android-${ABI}" --parallel
         done
-    } >"${LOG_FILE}" 2>&1 || { STATUS="failed"; RC=1; }
+    ) >"${LOG_FILE}" 2>&1
+    RC=$?
+    set -e
+    if ((RC != 0)); then STATUS="failed"; fi
     redact_file "${LOG_FILE}"
     NOTES="Android NDK arm64-v8a + x86_64 native build with 16 KB page alignment."
     write_report "${STATUS}" "${RC}" "${NOTES}" "./tools/verify.sh android-emulator"

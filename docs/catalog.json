@@ -16,7 +16,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 100,
-      "summary": "Interactive action trigger supporting Primary, Secondary, Ghost, and Danger semantic variants plus disabled state and A11y button role.",
+      "summary": "Compare four button styles, then try each action with the controls enabled or disabled.",
       "props": [
         { "id": 12, "key": "variant", "type": "select", "kind": "i32", "label": "Variant", "default": 0, "options": [{"v":0,"t":"Primary"},{"v":1,"t":"Secondary"},{"v":2,"t":"Ghost"},{"v":3,"t":"Danger"}] },
         { "id": 2, "key": "disabled", "type": "bool", "kind": "i32", "label": "Disabled", "default": 0 },
@@ -39,7 +39,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 101,
-      "summary": "Boolean selection control with visual checkmark indicator, hit testing, and aria-checked A11y mirroring.",
+      "summary": "Select the updates you want to receive. Each option can change independently.",
       "props": [
         { "id": 3, "key": "checked", "type": "bool", "kind": "i32", "label": "Checked", "default": 1 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -61,7 +61,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 102,
-      "summary": "Instant on/off pill toggle switch for immediate boolean settings with theme-driven active track coloring.",
+      "summary": "Turn editor preferences on or off and see each change immediately.",
       "props": [
         { "id": 4, "key": "on", "type": "bool", "kind": "i32", "label": "Switch On", "default": 1 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -83,10 +83,10 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 103,
-      "summary": "Continuous range input supporting pointer dragging, bounded clamping, and synchronized progress output.",
+      "summary": "Drag the handle to adjust the audio level or change the range below.",
       "props": [
         { "id": 5, "key": "value", "type": "range", "kind": "f32", "label": "Value", "min": 0, "max": 100, "step": 1, "default": 64 },
-        { "id": 6, "key": "min", "type": "range", "kind": "f32", "label": "Min Bound", "min": 0, "max": 50, "step": 5, "default": 0 },
+        { "id": 6, "key": "min", "type": "range", "kind": "f32", "label": "Min Bound", "min": 0, "max": 45, "step": 5, "default": 0 },
         { "id": 7, "key": "max", "type": "range", "kind": "f32", "label": "Max Bound", "min": 50, "max": 200, "step": 10, "default": 100 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
@@ -107,9 +107,9 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 104,
-      "summary": "Deterministic horizontal completion bar clamping normalized fraction inputs cleanly to [0.0, 1.0].",
+      "summary": "Track a file import and adjust its completion from zero to 100%.",
       "props": [
-        { "id": 8, "key": "fraction", "type": "range", "kind": "f32", "label": "Fraction (0..1)", "min": 0, "max": 1, "step": 0.05, "default": 0.64 },
+        { "id": 8, "key": "fraction", "type": "range", "kind": "f32", "label": "Fraction (0..1)", "min": 0, "max": 1, "step": 0.01, "default": 0.64 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
       "a11y": "Pushes GPUI_A11Y_PROGRESS node mirrored to role=\"progressbar\".",
@@ -129,7 +129,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 105,
-      "summary": "Compact semantic status pill rendered via rounded quad + glyph atlas text with zero heap allocations.",
+      "summary": "Pair a short label with a color to show the state of each deployment.",
       "props": [
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
@@ -150,9 +150,9 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 106,
-      "summary": "Horizontal tab strip supporting click selection, active highlight border, and A11y tab roles.",
+      "summary": "Switch between views without leaving the workspace.",
       "props": [
-        { "id": 9, "key": "tab", "type": "select", "kind": "i32", "label": "Active Tab", "default": 0, "options": [{"v":0,"t":"0: Overview"},{"v":1,"t":"1: Benchmarks"},{"v":2,"t":"2: Formal Proof"},{"v":3,"t":"3: ABI"}] },
+        { "id": 9, "key": "tab", "type": "select", "kind": "i32", "label": "Active Tab", "default": 0, "options": [{"v":0,"t":"Work"},{"v":1,"t":"Files"},{"v":2,"t":"Team"},{"v":3,"t":"Log"}] },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
       "a11y": "Pushes GPUI_A11Y_TAB node per tab header.",
@@ -172,7 +172,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 107,
-      "summary": "Collapsible disclosure header with expanded boolean tracking and aria-expanded A11y synchronization.",
+      "summary": "Expand a question to reveal its answer. Multiple sections can stay open.",
       "props": [
         { "id": 10, "key": "expanded", "type": "bool", "kind": "i32", "label": "Expanded", "default": 1 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -194,7 +194,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 108,
-      "summary": "Modal backdrop scrim and elevated dialog card with focus trap/restoration pattern and role=\"dialog\".",
+      "summary": "Ask for confirmation before archiving a project. This example changes only the preview.",
       "props": [
         { "id": 11, "key": "open", "type": "bool", "kind": "i32", "label": "Dialog Open", "default": 1 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -216,7 +216,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 109,
-      "summary": "Non-blocking transient notification banner with left accent stripe and semantic elevated surface.",
+      "summary": "Compare success, update and error notifications in a shared layout.",
       "props": [
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
@@ -237,9 +237,9 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 110,
-      "summary": "O(log N) Fenwick-tree variable-height virtualized list handling 1,000,000+ logical rows while painting only visible rows.",
+      "summary": "Scroll through a million activity records while rendering just the visible rows.",
       "props": [
-        { "id": 14, "key": "scroll", "type": "range", "kind": "f32", "label": "Scroll Offset (px)", "min": 0, "max": 23000000, "step": 24000, "default": 0 },
+        { "id": 14, "key": "scroll", "type": "range", "kind": "f32", "label": "Scroll Offset (px)", "min": 0, "max": 23999784, "step": 1, "default": 0 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
       "a11y": "Bounds live A11y row count strictly to the visible overscan window.",
@@ -259,7 +259,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 111,
-      "summary": "Virtualized 100,000+ row tabular grid with resizable columns, header chrome, and wheel scrolling.",
+      "summary": "Browse a virtualized inventory of 100,000 records. Scroll inside the preview to see more rows.",
       "props": [
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
@@ -280,7 +280,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 112,
-      "summary": "Piece-table backed code editor supporting O(1)-amortized edits, backspace, line counting, and live keyboard input.",
+      "summary": "Edit a code sample with the keyboard or the buttons below.",
       "props": [
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
@@ -305,7 +305,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 113,
-      "summary": "Fixed-capacity binary split-pane workspace manager computing pixel-exact pane rectangles with zero heap allocations.",
+      "summary": "Adjust the split between navigation and a sessions chart.",
       "props": [
         { "id": 13, "key": "ratio", "type": "range", "kind": "f32", "label": "Split Ratio", "min": 0.15, "max": 0.85, "step": 0.05, "default": 0.34 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -327,7 +327,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 114,
-      "summary": "Cache-aligned Structure-of-Arrays (SoA) incremental Flexbox layout engine with constraint caching and dirty subtree pruning.",
+      "summary": "Change the space between four equal columns and compare their widths.",
       "props": [
         { "id": 16, "key": "gap", "type": "range", "kind": "f32", "label": "Flex Gap (px)", "min": 0, "max": 40, "step": 2, "default": 12 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -349,7 +349,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 115,
-      "summary": "Native builds shape via FreeType2 + HarfBuzz + FriBidi (RTL/Unicode). Freestanding WASM ships a zero-network deterministic embedded 5x7 ASCII glyph atlas (reduced text profile).",
+      "summary": "Compare five sizes of embedded Noto Sans. The WebAssembly subset includes Turkish characters and loads offline.",
       "props": [
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
@@ -370,7 +370,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 116,
-      "summary": "Generational entity handles and fine-grained topological reactive invalidation preserving idle-frame sleep when clean.",
+      "summary": "Change the quantity to see how a derived total follows its input.",
       "props": [
         { "id": 21, "key": "val", "type": "range", "kind": "i32", "label": "Entity Value", "min": 0, "max": 200, "step": 1, "default": 42 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -392,7 +392,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 117,
-      "summary": "Semantic dark and light design token structs covering surfaces, borders, typography scales, radii, and status accents.",
+      "summary": "Explore the surface, text and status colors used by both themes.",
       "props": [
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Mode", "default": 1 }
       ],
@@ -413,7 +413,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 118,
-      "summary": "Zero-allocation per-frame A11y tree pushed by GPUI-Kit widgets and mirrored live into a semantic ARIA DOM in WebAssembly.",
+      "summary": "Inspect the roles and state exposed by each control as you interact with it.",
       "props": [
         { "id": 3, "key": "checked", "type": "bool", "kind": "i32", "label": "Checkbox Checked", "default": 1 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
@@ -435,7 +435,7 @@
       "browser_capable": true,
       "required_flags": ["GPUI_ENABLE_GSAP=ON"],
       "scene_id": 119,
-      "summary": "Optional C23 adapter linking pinned GSAP-C directly into the same binary/WASM module with generation-checked slot recycling, single frame clock, and reduced-motion support.",
+      "summary": "Adjust easing, duration and repeats, then play or reverse the motion.",
       "props": [
         { "id": 17, "key": "duration", "type": "range", "kind": "f32", "label": "Duration (s)", "min": 0.1, "max": 2.5, "step": 0.05, "default": 0.65 },
         { "id": 18, "key": "ease", "type": "select", "kind": "i32", "label": "Easing", "default": 8, "options": [{"v":0,"t":"Linear"},{"v":5,"t":"Power2.out"},{"v":8,"t":"Power3.out"},{"v":17,"t":"Expo.out"},{"v":23,"t":"Back.out"},{"v":26,"t":"Elastic.out"},{"v":29,"t":"Bounce.out"}] },

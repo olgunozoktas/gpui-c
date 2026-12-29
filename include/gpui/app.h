@@ -110,6 +110,7 @@ GPUI_API gpui_text_engine_t *gpui_window_text(gpui_window_t *win);
 GPUI_API gpui_scene_t *gpui_window_scene(gpui_window_t *win);
 GPUI_API gpui_renderer_t *gpui_window_renderer(gpui_window_t *win);
 GPUI_API gpui_keymap_t *gpui_window_keymap(gpui_window_t *win);
+GPUI_API gpui_platform_kind_t gpui_window_platform_kind(const gpui_window_t *win);
 GPUI_API gpui_platform_window_t *gpui_window_platform_window(gpui_window_t *win);
 GPUI_API gpui_focus_id_t gpui_window_focused_id(const gpui_window_t *win);
 GPUI_API void gpui_window_set_focus(gpui_window_t *win, gpui_focus_id_t id);

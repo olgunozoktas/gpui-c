@@ -87,13 +87,15 @@ static uint32_t font_size_key(float px) {
 static bool atlas_alloc_rect(gpui_text_engine_t *te, uint16_t w, uint16_t h, uint16_t *ox, uint16_t *oy) {
     uint32_t pad_w = (uint32_t)w + 2U;
     uint32_t pad_h = (uint32_t)h + 2U;
-    if (te->shelf_x + pad_w > te->atlas_w) {
+    /* Keep the current shelf available for smaller glyphs on failure. */
+    if (1U + pad_w > te->atlas_w) { return false; }
+    bool wrap = te->shelf_x + pad_w > te->atlas_w;
+    uint32_t y = te->shelf_y + (wrap ? te->shelf_h + 1U : 0U);
+    if (y + pad_h > te->atlas_h) { return false; }
+    if (wrap) {
         te->shelf_x = 1U;
-        te->shelf_y += te->shelf_h + 1U;
+        te->shelf_y = y;
         te->shelf_h = 0U;
-    }
-    if (te->shelf_y + pad_h > te->atlas_h || pad_w > te->atlas_w) {
-        return false;
     }
     *ox = (uint16_t)te->shelf_x;
     *oy = (uint16_t)te->shelf_y;
@@ -103,6 +105,83 @@ static bool atlas_alloc_rect(gpui_text_engine_t *te, uint16_t w, uint16_t h, uin
     }
     return true;
 }
+
+/* The text has already passed UTF-8 validation. Cluster indices stay byte-based. */
+static uint32_t decode_codepoint(const char *text) {
+    const uint8_t *p = (const uint8_t *)text;
+    uint32_t first = p[0];
+    if (first < 128U) { return first; }
+    uint32_t n = first < 224U ? 2U : (first < 240U ? 3U : 4U);
+    uint32_t cp = first & (127U >> n);
+    for (uint32_t i = 1U; i < n; ++i) {
+        cp = (cp << 6U) | (p[i] & 63U);
+    }
+    return cp;
+}
+
+#if defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD
+typedef struct ui_glyph {
+    uint16_t offset, advance_64;
+    int8_t left, top;
+    uint8_t width, height;
+} ui_glyph_t;
+
+#include "ui_font.h"
+
+static size_t ui_index(uint32_t cp) {
+    if (cp >= 32U && cp <= 126U) { return cp - 32U; }
+    for (size_t i = 0U; i < sizeof(ui_extra) / sizeof(ui_extra[0]); ++i) {
+        if (ui_extra[i] == cp) { return 95U + i; }
+    }
+    return '?' - 32;
+}
+
+static uint8_t ui_sample(const ui_glyph_t *g, int x, int y) {
+    if (x < 0 || y < 0 || x >= g->width || y >= g->height) { return 0U; }
+    unsigned i = (unsigned)(y * g->width + x);
+    unsigned pair = ui_masks[g->offset + i / 2U];
+    return (uint8_t)(((pair >> (4U * (i & 1U))) & 15U) * 17U);
+}
+
+static void ui_rasterize(gpui_text_engine_t *te, gpui_glyph_metrics_t *m, float size) {
+    size_t strike = 0U;
+    while (strike + 1U < sizeof(ui_sizes) / sizeof(ui_sizes[0]) &&
+           size > 0.5f * (float)(ui_sizes[strike] + ui_sizes[strike + 1U])) {
+        ++strike;
+    }
+    const ui_glyph_t *g = &ui_glyphs[strike][ui_index(m->glyph_id)];
+    float scale = size / (float)ui_sizes[strike];
+    m->advance_x = ((float)g->advance_64 / 64.0f) * scale;
+    if (g->height == 0U || g->width == 0U) { return; }
+
+    uint16_t w = (uint16_t)lroundf((float)g->width * scale);
+    uint16_t h = (uint16_t)lroundf((float)g->height * scale);
+    if (!w || !h || !atlas_alloc_rect(te, w, h, &m->atlas_x, &m->atlas_y)) { return; }
+    m->width = w;
+    m->height = h;
+    m->bearing_x = (int16_t)lroundf((float)g->left * scale);
+    m->bearing_y = (int16_t)lroundf((float)g->top * scale);
+    for (int y = 0; y < h; ++y) {
+        uint8_t *row = te->atlas_pixels + ((size_t)m->atlas_y + (size_t)y) * te->atlas_w + m->atlas_x;
+        if (scale == 1.0f) {
+            for (int x = 0; x < w; ++x) { row[x] = ui_sample(g, x, y); }
+            continue;
+        }
+        /* Interpolate only for sizes without a baked strike. */
+        float v = ((float)y + 0.5f) * (float)g->height / (float)h - 0.5f;
+        int iy = (int)floorf(v);
+        float fy = v - (float)iy;
+        for (int x = 0; x < w; ++x) {
+            float u = ((float)x + 0.5f) * (float)g->width / (float)w - 0.5f;
+            int ix = (int)floorf(u);
+            float fx = u - (float)ix;
+            float top = (1.0f - fx) * ui_sample(g, ix, iy) + fx * ui_sample(g, ix + 1, iy);
+            float bottom = (1.0f - fx) * ui_sample(g, ix, iy + 1) + fx * ui_sample(g, ix + 1, iy + 1);
+            row[x] = (uint8_t)lroundf((1.0f - fy) * top + fy * bottom);
+        }
+    }
+}
+#endif
 
 static inline void remember_low_glyph(gpui_text_engine_t *te, uint32_t glyph_id,
                                       uint32_t sq, uint16_t index) {
@@ -142,21 +221,20 @@ static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t
             FT_GlyphSlot slot = te->ft_face->glyph;
             unsigned int bw = slot->bitmap.width;
             unsigned int bh = slot->bitmap.rows;
-            if (bw <= UINT16_MAX && bh <= UINT16_MAX) {
-                m.width = (uint16_t)bw;
-                m.height = (uint16_t)bh;
-            }
             m.bearing_x = (int16_t)slot->bitmap_left;
             m.bearing_y = (int16_t)slot->bitmap_top;
             m.advance_x = (float)slot->advance.x / 64.0f;
 
-            if (m.width > 0U && m.height > 0U && slot->bitmap.buffer != nullptr &&
+            if (bw > 0U && bh > 0U && bw <= UINT16_MAX && bh <= UINT16_MAX &&
+                slot->bitmap.buffer != nullptr &&
                 slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY) {
                 int pitch = slot->bitmap.pitch;
                 ptrdiff_t abs_pitch = pitch >= 0 ? (ptrdiff_t)pitch : -(ptrdiff_t)pitch;
-                if (abs_pitch >= (ptrdiff_t)m.width) {
+                if (abs_pitch >= (ptrdiff_t)bw) {
                     uint16_t ax = 0U, ay = 0U;
-                    if (atlas_alloc_rect(te, m.width, m.height, &ax, &ay)) {
+                    if (atlas_alloc_rect(te, (uint16_t)bw, (uint16_t)bh, &ax, &ay)) {
+                        m.width = (uint16_t)bw;
+                        m.height = (uint16_t)bh;
                         m.atlas_x = ax;
                         m.atlas_y = ay;
                         const uint8_t *base = slot->bitmap.buffer;
@@ -175,7 +253,10 @@ static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t
     } else
 #endif
     {
-        /* Crisp embedded 5x7 ASCII bitmap font (32..126) for zero-dependency / WebAssembly builds */
+#if defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD
+        ui_rasterize(te, &m, font_size_px);
+#else
+        /* Crisp embedded 5x7 ASCII bitmap font (32..126) for zero-dependency native builds */
         static const uint8_t kFont5x7[95][5] = {
             {0x00,0x00,0x00,0x00,0x00}, {0x00,0x00,0x5F,0x00,0x00}, {0x00,0x07,0x00,0x07,0x00}, /*  !" */
             {0x14,0x7F,0x14,0x7F,0x14}, {0x24,0x2A,0x7F,0x2A,0x12}, {0x23,0x13,0x08,0x64,0x62}, /* #$% */
@@ -240,12 +321,7 @@ static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t
         m.bearing_x = 1;
         m.bearing_y = (int16_t)bh;
         m.advance_x = (float)bw + scale_f * 1.15f + 0.5f;
-        if (glyph_id == 32U) {
-            m.width = 0U;
-            m.height = 0U;
-        } else {
-            m.width = bw;
-            m.height = bh;
+        if (glyph_id != 32U) {
             const uint8_t *cols = nullptr;
             if (glyph_id >= 32U && glyph_id <= 126U) {
                 cols = kFont5x7[glyph_id - 32U];
@@ -273,6 +349,8 @@ static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t
             }
             uint16_t ax = 0U, ay = 0U;
             if (atlas_alloc_rect(te, bw, bh, &ax, &ay)) {
+                m.width = bw;
+                m.height = bh;
                 m.atlas_x = ax;
                 m.atlas_y = ay;
                 for (uint32_t py = 0U; py < bh; ++py) {
@@ -298,6 +376,7 @@ static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t
                 }
             }
         }
+#endif
     }
 
     if (te->glyph_count < GLYPH_CACHE_CAP) {
@@ -663,7 +742,16 @@ gpui_status_t gpui_text_shape(
                     continue;
                 }
                 gpui_shaped_glyph_t *g = &run.glyphs[gcount++];
-                g->glyph_id = (uint32_t)b;
+                g->glyph_id = decode_codepoint(utf8 + i);
+#if defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD
+                if (g->glyph_id > 126U && ui_index(g->glyph_id) == '?' - 32) {
+                    g->glyph_id = '?';
+                }
+#elif GPUI_HAS_FREETYPE
+                if (te->ft_loaded) {
+                    g->glyph_id = FT_Get_Char_Index(te->ft_face, g->glyph_id);
+                }
+#endif
                 g->cluster = (uint32_t)i;
                 g->x_offset = 0.0f;
                 g->y_offset = 0.0f;

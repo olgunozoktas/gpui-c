@@ -8,6 +8,77 @@ static bool pt_in_rect(float px, float py, gpui_rect_f_t r) {
     return px >= r.x && px < (r.x + r.w) && py >= r.y && py < (r.y + r.h);
 }
 
+/* Center visible ink, including bearings, accents and descenders. Match the
+ * sprite renderer's pixel rounding before choosing the run's origin. */
+static void paint_label(gpui_widget_ctx_t *ctx, gpui_rect_f_t box, const char *text,
+                        float size, uint32_t color, bool center) {
+    if (!text || !*text || box.w <= 0.0f || box.h <= 0.0f) return;
+    size_t len = strlen(text);
+    const gpui_shaped_run_t *run = nullptr;
+    if (gpui_text_shape(gpui_window_text(ctx->win), text, len, size, &run) != GPUI_OK) return;
+    float left = INFINITY, top = INFINITY, right = -INFINITY, bottom = -INFINITY;
+    float pen = 0.0f;
+    for (uint32_t i = 0; i < run->glyph_count; ++i) {
+        const gpui_shaped_glyph_t *g = &run->glyphs[i];
+        const gpui_glyph_metrics_t *m = &g->atlas_entry;
+        if (m->width && m->height) {
+            float x = floorf(pen + g->x_offset + (float)m->bearing_x + 0.5f);
+            float y = floorf(-g->y_offset - (float)m->bearing_y + 0.5f);
+            left = fminf(left, x);
+            top = fminf(top, y);
+            right = fmaxf(right, x + (float)m->width);
+            bottom = fmaxf(bottom, y + (float)m->height);
+        }
+        pen += g->x_advance;
+    }
+    if (left >= right) return;
+    float x = box.x - left;
+    if (center) x += (box.w - (right - left)) * 0.5f;
+    float baseline = box.y + (box.h - top - bottom) * 0.5f;
+    gpui_scene_t *scene = gpui_window_scene(ctx->win);
+    if (scene->clip_depth == 0 || gpui_scene_push_clip(scene, box) != GPUI_OK) return;
+    (void)gpui_window_paint_text(ctx->win, floorf(x + 0.5f), floorf(baseline + 0.5f) - run->ascender,
+                                 text, len, size, color);
+    gpui_scene_pop_clip(scene);
+}
+
+static gpui_rect_f_t label_area(gpui_rect_f_t bounds, float indent, float end) {
+    bounds.x += indent;
+    bounds.w -= indent + end;
+    return bounds;
+}
+
+static void focus_outline(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t box, float radius) {
+    if (id == 0 || gpui_window_focused_id(ctx->win) != id) return;
+    gpui_quad_t ring = {
+        .bounds = {box.x - 3, box.y - 3, box.w + 6, box.h + 6},
+        .corner_radius = radius + 3,
+        .border_width = 2,
+        .border_rgba = ctx->theme->border_focus,
+    };
+    (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &ring);
+}
+
+/* Small diagonal strokes also work with the built-in ASCII fallback font. */
+static void stroke_point(gpui_scene_t *scene, float x, float y, uint32_t color) {
+    gpui_quad_t dot = {
+        .bounds = {x - 1.25f, y - 1.25f, 2.5f, 2.5f},
+        .corner_radius = 1.25f, .bg_rgba = color
+    };
+    (void)gpui_scene_push_quad(scene, &dot);
+}
+
+static uint32_t accent_state(uint32_t color, bool hovered, bool down) {
+    if (!hovered) return color;
+    uint32_t rgb = 0;
+    for (unsigned shift = 0; shift < 24; shift += 8) {
+        uint32_t channel = (color >> shift) & 255U;
+        channel = down ? channel * 4U / 5U : (channel * 15U + 255U) / 16U;
+        rgb |= channel << shift;
+    }
+    return rgb | (color & 0xFF000000U);
+}
+
 static void emit_a11y(
     gpui_widget_ctx_t *ctx,
     uint64_t id,
@@ -55,28 +126,23 @@ bool gpui_kit_button(
     if (clicked) {
         gpui_window_set_focus(ctx->win, id);
     }
-    bool focused = (gpui_window_focused_id(ctx->win) == id);
-
     uint32_t bg = th->bg_surface;
     uint32_t fg = th->text_primary;
-    uint32_t border = focused ? th->border_focus : th->border_subtle;
-    if (variant == GPUI_BTN_PRIMARY) {
-        bg = th->accent_primary;
-        fg = th->accent_primary_fg;
-        border = focused ? th->text_primary : th->accent_primary;
-    } else if (variant == GPUI_BTN_DANGER) {
-        bg = th->accent_danger;
-        fg = th->accent_primary_fg;
-        border = focused ? th->text_primary : th->accent_danger;
-    } else if (variant == GPUI_BTN_GHOST) {
-        bg = hovered ? th->bg_hover : gpui_rgba8(0U, 0U, 0U, 0U);
-        border = focused ? th->border_focus : gpui_rgba8(0U, 0U, 0U, 0U);
-    } else if (hovered) {
-        bg = th->bg_hover;
-    }
+    uint32_t border = th->border_subtle;
     if (disabled) {
         bg = th->bg_elevated;
         fg = th->text_muted;
+    } else if (variant == GPUI_BTN_PRIMARY || variant == GPUI_BTN_DANGER) {
+        bg = accent_state(variant == GPUI_BTN_PRIMARY ? th->accent_primary : th->accent_danger,
+                          hovered, ctx->pointer_down);
+        fg = th->accent_primary_fg;
+        border = 0;
+    } else {
+        if (variant == GPUI_BTN_GHOST) {
+            bg = border = 0;
+            fg = hovered ? th->text_primary : th->text_secondary;
+        }
+        if (hovered) bg = ctx->pointer_down ? th->bg_active : th->bg_hover;
     }
 
     gpui_quad_t q = {
@@ -84,19 +150,12 @@ bool gpui_kit_button(
         .bg_rgba = bg,
         .border_rgba = border,
         .corner_radius = th->radius_md,
-        .border_width = focused ? 2.0f : 1.0f,
+        .border_width = border ? 1.0f : 0.0f,
     };
     (void)gpui_scene_push_quad(scene, &q);
+    if (!disabled) focus_outline(ctx, id, bounds, th->radius_md);
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
-
-    if (label != nullptr) {
-        float tw = 0.0f, th_px = 0.0f;
-        size_t len = strlen(label);
-        (void)gpui_text_measure(gpui_window_text(ctx->win), label, len, th->font_size_md, &tw, &th_px);
-        float tx = bounds.x + (bounds.w - tw) * 0.5f;
-        float ty = bounds.y + (bounds.h - th_px) * 0.5f;
-        (void)gpui_window_paint_text(ctx->win, tx, ty, label, len, th->font_size_md, fg);
-    }
+    paint_label(ctx, bounds, label, th->font_size_md, fg, true);
 
     emit_a11y(ctx, id, GPUI_A11Y_BUTTON, bounds, label, disabled, false, false, 0.0f);
     return clicked;
@@ -113,35 +172,31 @@ bool gpui_kit_checkbox(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool toggled = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds) && ctx->pointer_just_clicked;
+    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool toggled = hovered && ctx->pointer_just_clicked;
     if (toggled) {
         *checked = !(*checked);
         gpui_window_set_focus(ctx->win, id);
     }
 
-    gpui_rect_f_t box = {bounds.x, bounds.y + (bounds.h - 18.0f) * 0.5f, 18.0f, 18.0f};
+    gpui_rect_f_t box = {bounds.x, bounds.y + (bounds.h - 18) * 0.5f, 18, 18};
     gpui_quad_t q = {
         .bounds = box,
-        .bg_rgba = *checked ? th->accent_primary : th->bg_surface,
-        .border_rgba = *checked ? th->accent_primary : th->border_subtle,
+        .bg_rgba = *checked ? accent_state(th->accent_primary, hovered, ctx->pointer_down)
+                            : (hovered ? th->bg_hover : th->bg_surface),
+        .border_rgba = hovered ? th->border_focus : th->text_muted,
         .corner_radius = th->radius_sm,
-        .border_width = 1.5f,
+        .border_width = *checked ? 0.0f : 1.0f,
     };
     (void)gpui_scene_push_quad(scene, &q);
+    focus_outline(ctx, id, box, th->radius_sm);
     if (*checked) {
-        gpui_quad_t inner = {
-            .bounds = {box.x + 5.0f, box.y + 5.0f, 8.0f, 8.0f},
-            .bg_rgba = th->accent_primary_fg,
-            .corner_radius = 2.0f,
-        };
-        (void)gpui_scene_push_quad(scene, &inner);
+        for (int i = -3; i <= 6; ++i) {
+            stroke_point(scene, box.x + 7.5f + (float)i, box.y + 12 - fabsf((float)i), th->accent_primary_fg);
+        }
     }
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
-    if (label != nullptr) {
-        (void)gpui_window_paint_text(
-            ctx->win, bounds.x + 26.0f, bounds.y + (bounds.h - th->font_size_md * 1.25f) * 0.5f,
-            label, strlen(label), th->font_size_md, th->text_primary);
-    }
+    paint_label(ctx, label_area(bounds, 27, 0), label, th->font_size_md, th->text_primary, false);
     emit_a11y(ctx, id, GPUI_A11Y_CHECKBOX, bounds, label, false, *checked, false, 0.0f);
     return toggled;
 }
@@ -157,35 +212,31 @@ bool gpui_kit_switch(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool toggled = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds) && ctx->pointer_just_clicked;
+    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool toggled = hovered && ctx->pointer_just_clicked;
     if (toggled) {
         *on = !(*on);
         gpui_window_set_focus(ctx->win, id);
     }
 
-    gpui_rect_f_t track = {bounds.x, bounds.y + (bounds.h - 22.0f) * 0.5f, 40.0f, 22.0f};
+    gpui_rect_f_t track = {bounds.x, bounds.y + (bounds.h - 22) * 0.5f, 40, 22};
     gpui_quad_t q = {
         .bounds = track,
-        .bg_rgba = *on ? th->accent_success : th->bg_elevated,
-        .border_rgba = th->border_subtle,
-        .corner_radius = 11.0f,
-        .border_width = 1.0f,
+        .bg_rgba = accent_state(*on ? th->accent_primary : th->text_muted, hovered, ctx->pointer_down),
+        .corner_radius = 11,
     };
     (void)gpui_scene_push_quad(scene, &q);
+    focus_outline(ctx, id, track, 11);
 
-    float thumb_x = *on ? (track.x + 20.0f) : (track.x + 3.0f);
+    float width = hovered && ctx->pointer_down ? 19.0f : 16.0f;
     gpui_quad_t thumb = {
-        .bounds = {thumb_x, track.y + 3.0f, 16.0f, 16.0f},
+        .bounds = {track.x + (*on ? track.w - width - 3 : 3), track.y + 3, width, 16},
         .bg_rgba = th->accent_primary_fg,
-        .corner_radius = 8.0f,
+        .corner_radius = 8,
     };
     (void)gpui_scene_push_quad(scene, &thumb);
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
-    if (label != nullptr) {
-        (void)gpui_window_paint_text(
-            ctx->win, bounds.x + 48.0f, bounds.y + (bounds.h - th->font_size_md * 1.25f) * 0.5f,
-            label, strlen(label), th->font_size_md, th->text_primary);
-    }
+    paint_label(ctx, label_area(bounds, 50, 0), label, th->font_size_md, th->text_primary, false);
     emit_a11y(ctx, id, GPUI_A11Y_SWITCH, bounds, label, false, *on, false, 0.0f);
     return toggled;
 }
@@ -205,7 +256,8 @@ bool gpui_kit_slider(
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     bool changed = false;
-    if (ctx->pointer_down && pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds)) {
+    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    if ((ctx->pointer_down || ctx->pointer_just_clicked) && hovered) {
         float frac = (ctx->pointer_x - bounds.x) / bounds.w;
         if (!GPUI_ISFINITE(frac) || frac < 0.0f) { frac = 0.0f; }
         if (frac > 1.0f) { frac = 1.0f; }
@@ -218,19 +270,26 @@ bool gpui_kit_slider(
     if (!GPUI_ISFINITE(norm) || norm < 0.0f) { norm = 0.0f; }
     if (norm > 1.0f) { norm = 1.0f; }
 
-    float ty = bounds.y + (bounds.h - 6.0f) * 0.5f;
-    gpui_quad_t track = {.bounds = {bounds.x, ty, bounds.w, 6.0f}, .bg_rgba = th->bg_elevated, .corner_radius = 3.0f};
-    gpui_quad_t fill = {.bounds = {bounds.x, ty, bounds.w * norm, 6.0f}, .bg_rgba = th->accent_primary, .corner_radius = 3.0f};
+    float cy = bounds.y + bounds.h * 0.5f;
+    float radius = hovered ? 8.0f : 7.0f;
+    float filled = bounds.w * norm;
+    gpui_quad_t track = {
+        .bounds = {bounds.x, cy - 2, bounds.w, 4}, .bg_rgba = th->border_subtle, .corner_radius = 2
+    };
+    gpui_quad_t fill = {
+        .bounds = {bounds.x, cy - 2, filled, 4}, .bg_rgba = th->accent_primary, .corner_radius = 2
+    };
     gpui_quad_t knob = {
-        .bounds = {bounds.x + bounds.w * norm - 8.0f, bounds.y + (bounds.h - 16.0f) * 0.5f, 16.0f, 16.0f},
+        .bounds = {bounds.x + filled - radius, cy - radius, radius * 2, radius * 2},
         .bg_rgba = th->accent_primary_fg,
         .border_rgba = th->accent_primary,
-        .corner_radius = 8.0f,
-        .border_width = 2.0f,
+        .corner_radius = radius,
+        .border_width = hovered && ctx->pointer_down ? 4.0f : 2.0f,
     };
     (void)gpui_scene_push_quad(scene, &track);
-    (void)gpui_scene_push_quad(scene, &fill);
+    if (filled > 0) (void)gpui_scene_push_quad(scene, &fill);
     (void)gpui_scene_push_quad(scene, &knob);
+    focus_outline(ctx, id, knob.bounds, radius);
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
     emit_a11y(ctx, id, GPUI_A11Y_SLIDER, bounds, "Slider", false, false, false, *value);
     return changed;
@@ -244,14 +303,14 @@ void gpui_kit_progress(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t bounds
     if (fraction > 1.0f) { fraction = 1.0f; }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    gpui_quad_t bg = {.bounds = bounds, .bg_rgba = th->bg_elevated, .corner_radius = bounds.h * 0.5f};
+    gpui_quad_t bg = {.bounds = bounds, .bg_rgba = th->border_subtle, .corner_radius = bounds.h * 0.5f};
     gpui_quad_t fg = {
         .bounds = {bounds.x, bounds.y, bounds.w * fraction, bounds.h},
         .bg_rgba = th->accent_primary,
         .corner_radius = bounds.h * 0.5f,
     };
     (void)gpui_scene_push_quad(scene, &bg);
-    (void)gpui_scene_push_quad(scene, &fg);
+    if (fraction > 0) (void)gpui_scene_push_quad(scene, &fg);
     emit_a11y(ctx, id, GPUI_A11Y_PROGRESS, bounds, "Progress", false, false, false, fraction);
 }
 
@@ -261,10 +320,7 @@ void gpui_kit_badge(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *te
     }
     gpui_quad_t q = {.bounds = bounds, .bg_rgba = bg_rgba, .corner_radius = bounds.h * 0.5f};
     (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &q);
-    if (text != nullptr) {
-        (void)gpui_window_paint_text(
-            ctx->win, bounds.x + 8.0f, bounds.y + 3.0f, text, strlen(text), ctx->theme->font_size_sm, fg_rgba);
-    }
+    paint_label(ctx, bounds, text, ctx->theme->font_size_sm, fg_rgba, true);
 }
 
 bool gpui_kit_tabs(
@@ -296,30 +352,34 @@ bool gpui_kit_tabs(
         }
     }
 
+    bool dark = th->mode == GPUI_THEME_DARK;
     gpui_quad_t bar = {
         .bounds = bounds,
-        .bg_rgba = th->bg_surface,
-        .border_rgba = th->border_subtle,
+        .bg_rgba = dark ? th->bg_canvas : th->bg_elevated,
         .corner_radius = th->radius_md,
-        .border_width = 1.0f,
     };
     (void)gpui_scene_push_quad(scene, &bar);
 
-    /* Pass 2: paint tabs with single authoritative active_index */
-    for (uint32_t i = 0U; i < tab_count; ++i) {
-        gpui_rect_f_t tb = {bounds.x + (float)i * tab_w + 3.0f, bounds.y + 3.0f, tab_w - 6.0f, bounds.h - 6.0f};
+    for (uint32_t i = 0; i < tab_count; ++i) {
+        gpui_rect_f_t tb = {bounds.x + (float)i * tab_w + 3, bounds.y + 3, tab_w - 6, bounds.h - 6};
         bool active = (*active_index == i);
-        if (active) {
-            gpui_quad_t pill = {.bounds = tb, .bg_rgba = th->accent_primary, .corner_radius = th->radius_sm};
+        bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, tb);
+        bool focused = base_id + i != 0 && gpui_window_focused_id(ctx->win) == base_id + i;
+        if (active || hovered || focused) {
+            uint32_t fill = active ? (dark ? th->bg_active : th->bg_surface) : th->bg_hover;
+            if (hovered && ctx->pointer_down) fill = th->bg_active;
+            gpui_quad_t pill = {
+                .bounds = tb,
+                .bg_rgba = fill,
+                .border_rgba = focused ? th->border_focus : th->border_subtle,
+                .corner_radius = th->radius_sm,
+                .border_width = active || focused ? 1.0f : 0.0f,
+            };
             (void)gpui_scene_push_quad(scene, &pill);
         }
         (void)gpui_scene_push_hitbox(scene, base_id + i, tb, true);
-        if (labels[i] != nullptr) {
-            (void)gpui_window_paint_text(
-                ctx->win, tb.x + 10.0f, tb.y + (tb.h - th->font_size_md * 1.25f) * 0.5f,
-                labels[i], strlen(labels[i]), th->font_size_md,
-                active ? th->accent_primary_fg : th->text_secondary);
-        }
+        paint_label(ctx, tb, labels[i], th->font_size_md,
+                    active || hovered ? th->text_primary : th->text_secondary, true);
         emit_a11y(ctx, base_id + i, GPUI_A11Y_TAB, tb, labels[i], false, active, active, (float)i);
     }
     return changed;
@@ -336,26 +396,28 @@ bool gpui_kit_accordion_header(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool toggled = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds) && ctx->pointer_just_clicked;
+    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool toggled = hovered && ctx->pointer_just_clicked;
     if (toggled) {
         *expanded = !(*expanded);
         gpui_window_set_focus(ctx->win, id);
     }
     gpui_quad_t hdr = {
         .bounds = bounds,
-        .bg_rgba = th->bg_elevated,
-        .border_rgba = th->border_subtle,
-        .corner_radius = th->radius_sm,
-        .border_width = 1.0f,
+        .bg_rgba = hovered ? (ctx->pointer_down ? th->bg_active : th->bg_hover) : th->bg_elevated,
+        .corner_radius = th->radius_md,
     };
     (void)gpui_scene_push_quad(scene, &hdr);
+    focus_outline(ctx, id, bounds, th->radius_md);
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
-    if (title != nullptr) {
-        char buf[96];
-        snprintf(buf, sizeof(buf), "%s %s", *expanded ? "v" : ">", title);
-        (void)gpui_window_paint_text(
-            ctx->win, bounds.x + 10.0f, bounds.y + 6.0f, buf, strlen(buf), th->font_size_md, th->text_primary);
+    float cx = bounds.x + bounds.w - 17;
+    float cy = bounds.y + bounds.h * 0.5f;
+    for (int i = -4; i <= 4; ++i) {
+        float d = 2 - fabsf((float)i);
+        stroke_point(scene, cx + (*expanded ? (float)i : d), cy + (*expanded ? d : (float)i),
+                     th->text_secondary);
     }
+    paint_label(ctx, label_area(bounds, 12, 32), title, th->font_size_md, th->text_primary, false);
     emit_a11y(ctx, id, GPUI_A11Y_BUTTON, bounds, title, false, false, *expanded, 0.0f);
     return toggled;
 }
@@ -373,10 +435,10 @@ void gpui_kit_dialog_overlay(
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
 
-    gpui_quad_t scrim = {.bounds = viewport, .bg_rgba = gpui_rgba8(0U, 0U, 0U, 150U)};
+    gpui_quad_t scrim = {.bounds = viewport, .bg_rgba = gpui_rgba8(8, 9, 16, th->mode == GPUI_THEME_DARK ? 160 : 84)};
     gpui_shadow_t sh = {
         .bounds = modal_bounds,
-        .color_rgba = gpui_rgba8(0U, 0U, 0U, 140U),
+        .color_rgba = gpui_rgba8(0, 0, 0, th->mode == GPUI_THEME_DARK ? 120 : 50),
         .corner_radius = th->radius_lg,
         .blur_radius = 16.0f,
         .offset_y = 6.0f,
@@ -392,16 +454,14 @@ void gpui_kit_dialog_overlay(
     (void)gpui_scene_push_hitbox(scene, id, viewport, true); /* Opaque scrim blocks click-through */
     (void)gpui_scene_push_shadow(scene, &sh);
     (void)gpui_scene_push_quad(scene, &card);
-    if (title != nullptr) {
-        (void)gpui_window_paint_text(
-            ctx->win, modal_bounds.x + 16.0f, modal_bounds.y + 14.0f,
-            title, strlen(title), th->font_size_lg, th->text_primary);
-    }
-    if (body != nullptr) {
-        (void)gpui_window_paint_text(
-            ctx->win, modal_bounds.x + 16.0f, modal_bounds.y + 46.0f,
-            body, strlen(body), th->font_size_md, th->text_secondary);
-    }
+    gpui_rect_f_t content = label_area(modal_bounds, 20, 20);
+    content.y += 16;
+    float bottom = modal_bounds.y + modal_bounds.h;
+    content.h = fminf(th->font_size_lg + 10, bottom - content.y);
+    paint_label(ctx, content, title, th->font_size_lg, th->text_primary, false);
+    if (title && *title) content.y += content.h + 4;
+    content.h = fminf(th->font_size_md + 8, bottom - content.y);
+    paint_label(ctx, content, body, th->font_size_md, th->text_secondary, false);
     emit_a11y(ctx, id, GPUI_A11Y_DIALOG, modal_bounds, title, false, false, true, 0.0f);
 }
 
@@ -413,17 +473,18 @@ void gpui_kit_toast(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *me
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     gpui_quad_t q = {
         .bounds = bounds,
-        .bg_rgba = th->bg_elevated,
-        .border_rgba = accent_rgba,
+        .bg_rgba = th->mode == GPUI_THEME_DARK ? th->bg_elevated : th->bg_surface,
+        .border_rgba = th->border_subtle,
         .corner_radius = th->radius_md,
-        .border_width = 1.5f,
+        .border_width = 1,
     };
     (void)gpui_scene_push_quad(scene, &q);
-    if (message != nullptr) {
-        (void)gpui_window_paint_text(
-            ctx->win, bounds.x + 12.0f, bounds.y + (bounds.h - th->font_size_md * 1.25f) * 0.5f,
-            message, strlen(message), th->font_size_md, th->text_primary);
-    }
+    gpui_quad_t dot = {
+        .bounds = {bounds.x + 13, bounds.y + bounds.h * 0.5f - 4, 8, 8},
+        .bg_rgba = accent_rgba, .corner_radius = 4,
+    };
+    (void)gpui_scene_push_quad(scene, &dot);
+    paint_label(ctx, label_area(bounds, 31, 10), message, th->font_size_md, th->text_primary, false);
 }
 
 /* =========================================================================

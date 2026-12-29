@@ -1,4 +1,5 @@
 #include "gpui/text.h"
+#include "gpui/kit.h"
 #include "test_framework.h"
 
 static void test_piece_table_edits_and_undo(void) {
@@ -145,11 +146,74 @@ static void test_shape_cache_edits_and_font_changes(void) {
     gpui_text_engine_destroy(te);
 }
 
+static void test_character_mapping_and_atlas_exhaustion(void) {
+    gpui_text_engine_t *te = gpui_text_engine_create(64U, 64U, gpui_allocator_system());
+    TEST_ASSERT(te != nullptr);
+    (void)gpui_text_load_font(te, nullptr, 16.0f);
+    const gpui_shaped_run_t *run = nullptr;
+    const char *sample = " Çç";
+    TEST_ASSERT(gpui_text_shape(te, sample, strlen(sample), 16.0f, &run) == GPUI_OK);
+    TEST_ASSERT_EQ_U64(run->glyph_count, 3U);
+    TEST_ASSERT_EQ_U64(run->glyphs[0].atlas_entry.width, 0U);
+    TEST_ASSERT(run->glyphs[0].x_advance > 0.0f);
+    TEST_ASSERT(run->glyphs[1].glyph_id != run->glyphs[2].glyph_id);
+    TEST_ASSERT_EQ_U64(run->glyphs[2].cluster, 3U);
+
+    /* Every large glyph that cannot fit must retain its advance without
+       exposing another glyph's pixels from the atlas origin. */
+    TEST_ASSERT(gpui_text_shape(te, "MWAB", 4U, 64.0f, &run) == GPUI_OK);
+    bool exhausted = false;
+    for (uint32_t i = 0U; i < run->glyph_count; ++i) {
+        const gpui_glyph_metrics_t *m = &run->glyphs[i].atlas_entry;
+        TEST_ASSERT(run->glyphs[i].x_advance > 0.0f);
+        if (m->width == 0U) {
+            TEST_ASSERT_EQ_U64(m->height, 0U);
+            exhausted = true;
+        } else {
+            TEST_ASSERT(m->atlas_x > 0U && m->atlas_y > 0U);
+            TEST_ASSERT(m->atlas_x + m->width <= 64U && m->atlas_y + m->height <= 64U);
+        }
+    }
+    TEST_ASSERT(exhausted);
+    gpui_text_engine_destroy(te);
+}
+
+static void paint_split_line(gpui_window_t *win, void *ctx) {
+    gpui_theme_t theme = gpui_kit_theme_dark();
+    gpui_widget_ctx_t widget = {.win = win, .theme = &theme};
+    gpui_editor_paint(&widget, ctx, (gpui_rect_f_t){0, 0, 320, 60});
+}
+
+static void test_editor_split_utf8_prefix(void) {
+    char line[257];
+    memset(line, 'x', 254U);
+    memcpy(line + 254U, "€", 3U);
+    gpui_code_editor_t editor;
+    TEST_ASSERT(gpui_editor_init(&editor, line, sizeof(line), gpui_allocator_system()) == GPUI_OK);
+    gpui_app_config_t cfg = gpui_app_config_default();
+    cfg.max_entities = 64U;
+    cfg.max_layout_nodes = 64U;
+    gpui_app_t *app = gpui_app_create(&cfg);
+    TEST_ASSERT(app != nullptr);
+    gpui_window_desc_t desc = {.platform = GPUI_PLATFORM_HEADLESS, .width = 320U, .height = 60U};
+    gpui_window_t *win = gpui_window_create(app, &desc);
+    TEST_ASSERT(win != nullptr);
+    gpui_window_set_render_cb(win, paint_split_line, &editor);
+    TEST_ASSERT(gpui_window_step_frame(win, 0U, nullptr) == GPUI_OK);
+    /* The four-character gutter alone cannot account for these sprites. */
+    TEST_ASSERT(gpui_window_scene(win)->sprite_count > 4U);
+    gpui_window_destroy(win);
+    gpui_app_destroy(app);
+    gpui_editor_destroy(&editor);
+}
+
 int main(void) {
     printf("=== test_text ===\n");
     RUN_TEST(test_piece_table_edits_and_undo);
     RUN_TEST(test_piece_table_1m_lines);
     RUN_TEST(test_harfbuzz_freetype_fribidi_shaping);
     RUN_TEST(test_shape_cache_edits_and_font_changes);
+    RUN_TEST(test_character_mapping_and_atlas_exhaustion);
+    RUN_TEST(test_editor_split_utf8_prefix);
     TEST_SUMMARY();
 }

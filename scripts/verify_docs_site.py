@@ -44,12 +44,16 @@ def main():
     kit_h = open(os.path.join(root, "include", "gpui", "kit.h"), "r", encoding="utf-8").read()
     discovered_kit_syms = sorted(set(re.findall(r"\b(gpui_kit_[a-z0-9_]+)\s*\(", kit_h)))
     catalog_syms = set()
+    failed_pages = set()
+    duplicate_ids = set()
     ids_seen = set()
     routes_seen = set()
 
     for c in comps:
+        before = len(errors)
         cid = c["id"]
         if cid in ids_seen:
+            duplicate_ids.add(cid)
             errors.append(f"Duplicate catalog ID: {cid}")
         ids_seen.add(cid)
 
@@ -71,6 +75,9 @@ def main():
         page_path = os.path.join(site_dir, route, "index.html")
         if not os.path.isfile(page_path):
             errors.append(f"Missing generated HTML page for {cid}: {page_path}")
+
+        if len(errors) != before:
+            failed_pages.add(os.path.normpath(page_path))
 
     missing_kit = [s for s in discovered_kit_syms if s not in catalog_syms]
     if missing_kit:
@@ -111,6 +118,7 @@ def main():
         for fn in filenames:
             if not fn.endswith(".html"):
                 continue
+            before = len(errors)
             html_count += 1
             full = os.path.join(dirpath, fn)
             rel_html = os.path.relpath(full, site_dir)
@@ -138,6 +146,9 @@ def main():
                     target = os.path.join(target, "index.html")
                 if not os.path.isfile(target):
                     errors.append(f"Broken local link in {rel_html}: {ref} -> {target}")
+
+            if len(errors) != before:
+                failed_pages.add(os.path.normpath(full))
 
     # 5. Verify zero unsafe DOM/code sinks in docs-app.js and gpui-c.js
     unsafe_sinks = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function")
@@ -171,7 +182,10 @@ def main():
                 "browser_capable": c["browser_capable"],
                 "scene_id": c["scene_id"],
                 "platforms": c["platforms"],
-                "static_verified": True,
+                "static_verified": (
+                    c["id"] not in duplicate_ids and
+                    os.path.normpath(os.path.join(site_dir, c["route"], "index.html")) not in failed_pages
+                ),
             }
             for c in comps
         ],

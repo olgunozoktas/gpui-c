@@ -49,7 +49,8 @@ if [[ -f "$TMP_DIR/prefix_nogsap/include/gpui/gsap.h" ]]; then
     echo "FAIL: gsap.h leaked into GSAP=OFF install prefix" >&2
     exit 1
 fi
-if PKG_CONFIG_PATH="$TMP_DIR/prefix_nogsap/lib/pkgconfig" pkg-config --cflags gpui-c | grep -q "GPUI_HAS_GSAP"; then
+nogsap_flags=$(PKG_CONFIG_LIBDIR="$TMP_DIR/prefix_nogsap/lib/pkgconfig" PKG_CONFIG_PATH= pkg-config --cflags gpui-c)
+if [[ "$nogsap_flags" == *GPUI_HAS_GSAP* ]]; then
     echo "FAIL: GPUI_HAS_GSAP leaked into GSAP=OFF gpui-c.pc" >&2
     exit 1
 fi

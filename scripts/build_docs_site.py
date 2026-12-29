@@ -267,7 +267,7 @@ p.lead { color: var(--text-muted); font-size: 1.02rem; margin: 0 0 22px; max-wid
 }
 canvas.gpui-canvas {
   display: block; width: auto; max-width: 100%; height: auto; cursor: pointer;
-  touch-action: pan-y; border-radius: 6px; image-rendering: crisp-edges;
+  touch-action: pan-y; border-radius: 6px; image-rendering: auto;
 }
 .canvas-error { padding: 14px; color: var(--danger); font-family: var(--font-mono); font-size: 0.84rem; }
 
@@ -335,7 +335,45 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
   table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
 }
 
-/* Open Design RS 0.6.0, 900b171. Use the site's theme tokens for both modes. */
+/* Component studio */
+:root { --bg:#101114; --surface:#191a1f; --elevated:#23252c; --border:#33353e; --text:#f4f4f6; --text-muted:#acafbf; --accent:#b5adff; --code-bg:#141519; --action:#6259d9; color-scheme:dark; }
+html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --border:#d6d8e0; --text:#1b1c22; --text-muted:#505362; --accent:#574cc9; --action:#574cc9; --code-bg:#fafafd; --success:#10694f; color-scheme:light; }
+.topbar { background:color-mix(in srgb, var(--bg) 92%,transparent); }
+.nav-link.active { background:color-mix(in srgb, var(--accent) 12%,transparent); }
+.btn-primary { background:var(--action); color:white; }
+.studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }
+.studio-head,.studio-controls,.studio .ctrl-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.studio-head { padding:12px 18px; justify-content:space-between; border-bottom:1px solid var(--border); font-size:14px; }
+.studio-head strong::before { content:""; display:inline-block; width:7px; height:7px; margin:0 9px 2px 0; background:var(--success); border-radius:50%; }
+.studio .ctrl-actions { margin:0; gap:6px; }
+.studio .canvas-frame { background:var(--bg); border:none; border-radius:0; padding:0; justify-content:start; }
+.studio canvas.gpui-canvas { margin:auto; flex:none; max-width:none; border-radius:0; image-rendering:auto; }
+.studio canvas:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+.studio-controls { border-top:1px solid var(--border); padding:16px 18px; gap:16px 28px; }
+.studio .ctrl-row { min-width:126px; gap:8px; }
+.studio .ctrl-row.check { gap:10px; min-width:0; }
+.studio .ctrl-row label { color:var(--text); align-items:center; }
+.studio select { padding:6px 10px; border:1px solid var(--border); background:var(--bg); border-radius:7px; }
+.studio input { accent-color:var(--action); margin:0; cursor:pointer; }
+.studio input[type=checkbox] { appearance:none; background:var(--text-muted); width:34px; height:20px; border-radius:12px; padding:3px; }
+.studio input[type=checkbox]::after { content:""; display:block; width:14px; height:14px; border-radius:50%; background:white; }
+.studio input[type=checkbox]:checked { background:var(--action); }
+.studio input[type=checkbox]:checked::after { transform:translateX(14px); }
+.studio .inspector { background:var(--code-bg); padding:12px 18px; border-top:1px solid var(--border); font-size:13px; color:var(--text-muted); }
+.inspector summary { cursor:pointer; }
+.inspector .badge-row { margin:12px 0; }
+.studio .telemetry-bar { overflow-wrap:anywhere; }
+.studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
+.studio .a11y-mirror:empty { display:none; }
+@media(max-width:900px) {
+  .studio-head,.studio-controls { padding:12px; gap:10px; }
+  .studio .ctrl-row:not(.check) { flex:1 1 140px; }
+  .search-results { right:auto; left:0; max-width:90vw; }
+  .code-head { flex-wrap:wrap; overflow-wrap:anywhere; }
+  .sidebar { height:calc(100dvh - 92px); }
+}
+
+/* Open Design RS 0.6.0, 5d7e787. Use the site's theme tokens for both modes. */
 .trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
 .trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
@@ -377,6 +415,7 @@ import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
 const rootPrefix = document.body.dataset.root || "./";
 const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");
 
+let canvasObserver;
 let activeRuntime = null;
 let activeInstance = null;
 let forceScalar = new URLSearchParams(window.location.search).get("variant") === "scalar";
@@ -386,7 +425,11 @@ function setTheme(mode) {
   const btn = document.getElementById("theme-toggle");
   if (btn) btn.textContent = mode === "dark" ? "Light" : "Dark";
   if (activeInstance) {
-    activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
+    const dark = document.getElementById("ctrl-dark");
+    if (dark) {
+      dark.checked = mode === "dark";
+      dark.dispatchEvent(new Event("input"));
+    } else activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
   }
 }
 
@@ -518,13 +561,21 @@ async function mountInteractiveDemo() {
   const selfRc = activeRuntime.exports.gpui_wasm_self_test();
   const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
 
+  canvasObserver?.disconnect();
+  const fluid = initialScene >= 100 && initialScene <= 119;
+  const fit = () => Math.max(280, Math.min(760, canvas.parentElement.clientWidth));
+  const inspector = document.querySelector(".studio .inspector");
+  canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
+  let syncProps;
   activeInstance = activeRuntime.mountCanvas(canvas, {
-    width: pageConfig.width || 760,
+    width: fluid ? fit() : pageConfig.width || 760,
     height: pageConfig.height || 360,
     sceneId: initialScene,
+    measureHash: !inspector || inspector.open,
     a11yRoot: a11yNodesEl,
     onFrame(t) {
-      if (telEl) {
+      syncProps?.();
+      if (telEl && (!inspector || inspector.open)) {
         const gsapInfo = activeRuntime.meta.hasGsap
           ? ` | GSAP-C: ON (bindings=${activeRuntime.exports.gpui_web_gsap_live_bindings(t.handle)}, active=${activeRuntime.exports.gpui_web_gsap_active_tweens(t.handle)})`
           : " | GSAP-C: OFF (built-in spring)";
@@ -542,10 +593,21 @@ async function mountInteractiveDemo() {
     statusEl.textContent = `Live C23 WASM ready · ${activeRuntime.meta.variant.toUpperCase()} · GSAP-C ${activeRuntime.meta.hasGsap ? "ENABLED" : "DISABLED"}`;
   }
 
+  if (inspector) inspector.ontoggle = () => {
+    if (!activeInstance) return;
+    activeInstance.measureHash = inspector.open;
+    if (inspector.open) activeInstance.requestFrame();
+  };
+  if (fluid) {
+    canvasObserver = new ResizeObserver(() => activeInstance?.resize(fit(), pageConfig.height));
+    canvasObserver.observe(canvas.parentElement);
+  }
   /* Apply URL hash config for non-sensitive typed controls */
   const hashCfg = parseHashConfig();
   const currentValues = {};
-  const ctrlInputs = document.querySelectorAll("[data-prop-id]");
+  const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
+  // Set bounds before the value when restoring a shared slider.
+  ctrlInputs.sort((a,b) => Number(a.dataset.propKey === "value") - Number(b.dataset.propKey === "value"));
 
   for (const el of ctrlInputs) {
     const propId = Number(el.dataset.propId);
@@ -560,43 +622,58 @@ async function mountInteractiveDemo() {
 
     const applyValue = () => {
       const num = el.type === "checkbox" ? (el.checked ? 1 : 0) : Number(el.value);
+      if (key === "min" || key === "max") {
+        document.getElementById("ctrl-value")[key] = num;
+      }
       currentValues[key] = num;
       if (valEl) valEl.textContent = String(num);
       if (kind === "f32") activeInstance.setPropF32(propId, num);
       else activeInstance.setPropI32(propId, num);
     };
     applyValue();
-    el.addEventListener("input", applyValue);
-    el.addEventListener("change", applyValue);
+    el.oninput = applyValue;
+    el.onchange = applyValue;
   }
 
+  syncProps = () => {
+    for (const el of ctrlInputs) {
+      const key = el.dataset.propKey;
+      if (!["tab","expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
+      const id = Number(el.dataset.propId);
+      const n = el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
+      if (n === currentValues[key]) continue;
+      currentValues[key] = n;
+      if (el.type === "checkbox") el.checked = !!n;
+      else el.value = String(n);
+      const label = document.getElementById("val-" + key);
+      if (label) label.textContent = String(n);
+    }
+  };
   for (const btn of document.querySelectorAll("[data-action-id]")) {
-    btn.addEventListener("click", () => {
-      activeInstance.triggerAction(Number(btn.dataset.actionId));
-    });
+    btn.onclick = () => activeInstance.triggerAction(Number(btn.dataset.actionId));
   }
 
   const resetBtn = document.getElementById("btn-reset-demo");
   if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
+    resetBtn.onclick = () => {
       activeInstance.triggerAction(1);
       for (const el of ctrlInputs) {
         const defVal = el.dataset.defaultVal;
-        if (el.type === "checkbox") el.checked = defVal === "1";
+        if (el.type === "checkbox") el.checked = el.dataset.propKey === "dark" ? document.documentElement.dataset.theme === "dark" : defVal === "1";
         else el.value = defVal;
         el.dispatchEvent(new Event("input"));
       }
       history.replaceState(null, "", window.location.pathname + window.location.search);
-    });
+    };
   }
 
   const shareBtn = document.getElementById("btn-share-demo");
   if (shareBtn) {
-    shareBtn.addEventListener("click", () => {
+    shareBtn.onclick = () => {
       writeHashConfig(currentValues);
       shareBtn.textContent = "URL Updated!";
       setTimeout(() => { shareBtn.textContent = "Share Config"; }, 1200);
-    });
+    };
   }
 
   /* 6-scene switcher on Showcase page */
@@ -709,7 +786,7 @@ window.addEventListener("pagehide", () => {
 """
 
 
-def render_prop_controls(props: list, actions: list) -> str:
+def render_prop_controls(props: list, actions: list) -> tuple[str, str]:
     parts = []
     for p in props:
         pid = p["id"]
@@ -749,13 +826,13 @@ def render_prop_controls(props: list, actions: list) -> str:
         act_btns = [f'<button type="button" class="btn-primary" data-action-id="{a["id"]}">{html.escape(a["label"])}</button>' for a in actions]
         parts.append(f'<div class="ctrl-actions">{"".join(act_btns)}</div>')
 
-    parts.append(
+    tools = (
         '<div class="ctrl-actions">'
         '<button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button>'
         '<button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button>'
         '</div>'
     )
-    return "\n".join(parts)
+    return "\n".join(parts), tools
 
 
 def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
@@ -768,30 +845,24 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     )
 
     if c["browser_capable"]:
-        ctrl_html = render_prop_controls(c.get("props", []), c.get("actions", []))
+        ctrl_html, tools_html = render_prop_controls(c.get("props", []), c.get("actions", []))
         preview = f"""
-<section class="demo-card" aria-label="Live WebAssembly Demo">
-  <div class="demo-toolbar">
-    <strong id="demo-status">Initializing GPUI-C WebAssembly...</strong>
-    <span class="pill info">Rendered in ISO C23 WASM</span>
+<section class="studio" aria-label="Live WebAssembly Demo">
+  <div class="studio-head"><strong>Preview</strong>{tools_html}</div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
   </div>
-  <div class="demo-grid">
-    <div>
-      <div class="canvas-frame">
-        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
-        <div id="demo-error" class="canvas-error" hidden></div>
-      </div>
-      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-      <div class="a11y-mirror">
-        <strong>Live Semantic A11y DOM Mirror</strong> (synced from <code>gpui_a11y_tree_t</code>)
-        <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
-      </div>
-    </div>
-    <div class="controls-panel" aria-label="Typed Property Controls">
-      {ctrl_html}
-    </div>
-  </div>
+  <div class="studio-controls" aria-label="Typed Property Controls">{ctrl_html}</div>
+  <details class="inspector">
+    <summary>Developer inspector</summary>
+    <div class="badge-row">{plat_badges}</div>
+    <strong id="demo-status">Loading WebAssembly...</strong>
+    <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  </details>
+  <div class="a11y-mirror-nodes sr-only" id="a11y-mirror-nodes" aria-live="polite"></div>
 </section>
+
 """
     else:
         preview = f"""
@@ -807,7 +878,7 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     return f"""
 <h1>{html.escape(c["name"])}</h1>
 <p class="lead">{html.escape(c["summary"])}</p>
-<div class="badge-row">{plat_badges}</div>
+{"" if c["browser_capable"] else '<div class="badge-row">' + plat_badges + '</div>'}
 {preview}
 <h2>C23 Usage Example</h2>
 <div class="code-head">
@@ -852,8 +923,14 @@ def main():
     version = catalog_doc["version"]
     rev = git_rev(root)
 
-    if os.path.isdir(out_dir):
-        shutil.rmtree(out_dir)
+    from package_web import staged_output
+
+    with staged_output(out_dir, root, [web_dist], site=True) as stage:
+        count = generate_site(root, web_dist, stage, base_path, catalog_path, components, version, rev)
+    print(f"[docs_site] Generated {count} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
+
+
+def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, version, rev):
     os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
     os.makedirs(os.path.join(out_dir, "wasm"), exist_ok=True)
 
@@ -1247,7 +1324,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm_entries}\n</urlset>\n',
     )
 
-    print(f"[docs_site] Generated {len(all_urls)} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
+    return len(all_urls)
 
 
 if __name__ == "__main__":

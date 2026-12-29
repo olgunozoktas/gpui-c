@@ -316,6 +316,11 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
         .pointer_just_clicked = st->ptr_clicked,
     };
 
+    gpui_widget_ctx_t modal_ctx = ctx;
+    if (st->dialog_open || st->dialog_opacity > 0.02) {
+        ctx.pointer_x = ctx.pointer_y = -1.0f;
+        ctx.pointer_down = ctx.pointer_just_clicked = false;
+    }
     float sw = (float)st->sidebar_w;
     if (sw < 64.0f) { sw = 64.0f; }
     if (sw > (float)w * 0.45f) { sw = (float)w * 0.45f; }
@@ -448,8 +453,8 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
     if (st->dialog_opacity > 0.02) {
         gpui_rect_f_t vp = {0.0f, 0.0f, (float)w, (float)h};
         gpui_rect_f_t mb = {(float)w * 0.5f - 170.0f, (float)h * 0.5f - 75.0f + (float)st->dialog_y, 340.0f, 150.0f};
-        gpui_kit_dialog_overlay(&ctx, 900ULL, vp, mb, "Animated Modal", "Focus restores to prior control on dismiss.");
-        if (gpui_kit_button(&ctx, 901ULL, (gpui_rect_f_t){mb.x + mb.w - 104.0f, mb.y + mb.h - 42.0f, 88.0f, 28.0f}, "Close", GPUI_BTN_PRIMARY, false)) {
+        gpui_kit_dialog_overlay(&modal_ctx, 900ULL, vp, mb, "Animated Modal", "Focus restores to prior control on dismiss.");
+        if (gpui_kit_button(&modal_ctx, 901ULL, (gpui_rect_f_t){mb.x + mb.w - 104.0f, mb.y + mb.h - 42.0f, 88.0f, 28.0f}, "Close", GPUI_BTN_PRIMARY, false)) {
             gpui_dash_set_dialog(st, win, false);
         }
     }

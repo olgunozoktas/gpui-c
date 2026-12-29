@@ -50,7 +50,7 @@ CMD ["bash", "-lc", "\
     ctest --test-dir build/release --output-on-failure && \
     cmake --preset release-gsap && cmake --build --preset release-gsap --parallel && \
     ctest --test-dir build/release-gsap --output-on-failure && \
-    ./build/release-gsap/animated_dashboard --out /tmp/docker_native_dash.json && \
+    ./build/release-gsap/animated_dashboard --trace-json > /tmp/docker_native_dash.json && \
     ./scripts/verify_downstream_install.sh && \
     echo '[native-test] PASS'"]
 
@@ -89,7 +89,7 @@ CMD ["bash", "-lc", "\
     QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static build/linux-arm64-gsap/test_simd && \
     QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static build/linux-arm64-gsap/test_platform_acceptance && \
     QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static build/linux-arm64-gsap/test_gsap_adapter && \
-    QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static build/linux-arm64-gsap/animated_dashboard --out /tmp/arm64_dash.json && \
+    QEMU_LD_PREFIX=/usr/aarch64-linux-gnu qemu-aarch64-static build/linux-arm64-gsap/animated_dashboard --trace-json > /tmp/arm64_dash.json && \
     echo '[arm64-test] PASS (ELF aarch64 + NEON verified under labeled QEMU)'"]
 
 # ---------------------------------------------------------------------------

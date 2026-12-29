@@ -107,6 +107,8 @@ typedef struct web_instance {
     bool dark_mode;
     bool disabled;
     bool checked;
+    bool extra_options[2];
+    uint32_t last_action;
     bool switch_on;
     bool accordion_open;
     bool dialog_open;
@@ -115,6 +117,8 @@ typedef struct web_instance {
     uint32_t active_tab;
     uint32_t click_count;
     uint32_t reactive_val;
+    gpui_node_id_t quantity_node;
+    uint64_t order_total;
     float slider_min;
     float slider_max;
     float slider_val;
@@ -141,6 +145,7 @@ typedef struct web_instance {
     float ptr_y;
     bool ptr_down;
     bool ptr_clicked;
+    float click_x, click_y;
     double last_frame_ms;
     uint64_t last_frame_allocs;
     uint32_t last_rendered_flag;
@@ -167,6 +172,8 @@ static void reset_instance_props(web_instance_t *st) {
     st->dark_mode = true;
     st->disabled = false;
     st->checked = true;
+    st->extra_options[0] = false;
+    st->extra_options[1] = true;
     st->switch_on = true;
     st->accordion_open = true;
     st->dialog_open = false;
@@ -284,245 +291,545 @@ static void web_anim_cb(
     if (out_needs_next_frame != nullptr) { *out_needs_next_frame = needs; }
 }
 
+static void update_total(gpui_node_id_t node, void *user) {
+    (void)node;
+    web_instance_t *st = user;
+    st->order_total = 2ULL * st->reactive_val;
+}
+
+static void demo_text(gpui_widget_ctx_t *ctx, float x, float y, const char *label, float px, uint32_t color) {
+    (void)gpui_window_paint_text(ctx->win, x, y, label, strlen(label), px, color);
+}
+
+static void demo_rect(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, float radius, uint32_t color) {
+    gpui_quad_t q = {.bounds = bounds, .bg_rgba = color, .corner_radius = radius};
+    (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &q);
+}
+
+static void demo_panel(gpui_widget_ctx_t *ctx, gpui_rect_f_t box) {
+    const gpui_theme_t *th = ctx->theme;
+    /* One opaque pass avoids blending an invisible full-size shadow. */
+    gpui_quad_t panel = {
+        .bounds = box,
+        .bg_rgba = th->bg_surface,
+        .border_width = 1,
+        .border_rgba = th->border_subtle,
+        .corner_radius = th->radius_lg,
+    };
+    (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &panel);
+}
+
 static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, float w, float h) {
     const gpui_theme_t *th = ctx->theme;
     gpui_window_t *win = ctx->win;
-    gpui_quad_t card = {
-        .bounds = {16.0f, 16.0f, w - 32.0f, h - 32.0f},
-        .bg_rgba = th->bg_surface,
-        .border_rgba = th->border_subtle,
-        .border_width = 1.0f,
-        .corner_radius = th->radius_lg,
-    };
-    (void)gpui_scene_push_quad(gpui_window_scene(win), &card);
-
+    const float width = w > 520 ? 480 : w - 24;
+    const float x = floorf((w - width) / 2) + 20, length = width - 40;
+    const uint32_t ink = th->text_primary, muted = th->text_secondary;
+    if (st->scene_id >= COMP_VLIST) {
+        demo_panel(ctx, (gpui_rect_f_t){16, 16, w - 32, h - 32});
+    } else if (st->scene_id != COMP_TOAST && st->scene_id != COMP_DIALOG) {
+        demo_panel(ctx, (gpui_rect_f_t){x - 20, 38, width, 244});
+    }
     switch (st->scene_id) {
         case COMP_BUTTON: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Button (Live ISO C23 WASM)", 35U, th->font_size_md, th->text_primary);
-            if (gpui_kit_button(ctx, 1001ULL, (gpui_rect_f_t){36.0f, 76.0f, 220.0f, 40.0f},
-                                "Click GPUI Button", (gpui_button_variant_t)(st->btn_variant % 4U), st->disabled)) {
-                st->click_count += 1U;
+            demo_text(ctx, x, 60, "Project actions", 18, ink);
+            demo_text(ctx, x, 89, "Choose a style or try an action.", 13, muted);
+            static const char *const actions[] = {"Publish", "Save draft", "Cancel", "Delete"};
+            for (uint32_t i = 0; i < 4; ++i) {
+                uint32_t variant = (st->btn_variant + i) % 4U;
+                float col = (length - 12) * 0.5f;
+                gpui_rect_f_t b = {x + (i % 2U ? col + 12 : 0), 122 + (i >= 2U ? 50 : 0), col, 38};
+                if (gpui_kit_button(ctx, 1001ULL + variant, b, actions[variant], (gpui_button_variant_t)variant,
+                                    st->disabled)) {
+                    st->click_count++;
+                    st->last_action = variant;
+                }
             }
             char buf[64];
-            snprintf(buf, sizeof(buf), "Clicks: %u | Variant: %u | Disabled: %u", st->click_count, st->btn_variant, st->disabled ? 1U : 0U);
-            (void)gpui_window_paint_text(win, 36.0f, 134.0f, buf, strlen(buf), th->font_size_sm, th->text_secondary);
+            snprintf(buf, sizeof(buf), "%s  /  %u clicks", actions[st->last_action], st->click_count);
+            demo_text(ctx, x, 237,
+                      st->disabled      ? "Actions disabled"
+                      : st->click_count ? buf
+                                        : "No action selected",
+                      13, muted);
             break;
         }
-        case COMP_CHECKBOX: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Checkbox", 17U, th->font_size_md, th->text_primary);
-            if (gpui_kit_checkbox(ctx, 1002ULL, (gpui_rect_f_t){36.0f, 78.0f, 260.0f, 32.0f}, "Enable Tile CSR Binning", &st->checked)) {
-                st->click_count += 1U;
-            }
-            char buf[64];
-            snprintf(buf, sizeof(buf), "checked=%s | toggles=%u", st->checked ? "true" : "false", st->click_count);
-            (void)gpui_window_paint_text(win, 36.0f, 128.0f, buf, strlen(buf), th->font_size_sm, th->text_secondary);
-            break;
-        }
+        case COMP_CHECKBOX:
         case COMP_SWITCH: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Switch", 15U, th->font_size_md, th->text_primary);
-            if (gpui_kit_switch(ctx, 1003ULL, (gpui_rect_f_t){36.0f, 78.0f, 260.0f, 32.0f}, "Zero-Copy Present", &st->switch_on)) {
-                st->click_count += 1U;
+            bool toggle = st->scene_id == COMP_SWITCH;
+            demo_text(ctx, x, 60, toggle ? "Editor preferences" : "Email notifications", 18, ink);
+            static const char *const options[] = {"Direct mentions", "New comments", "Weekly digest"};
+            static const char *const settings[] = {"Save automatically", "Show line numbers", "Wrap long lines"};
+            for (unsigned i = 0; i < 3; ++i) {
+                bool *state = i ? &st->extra_options[i - 1] : toggle ? &st->switch_on : &st->checked;
+                float y = 100 + 54 * (float)i;
+                gpui_rect_f_t b = {x, y, length, 44};
+                if (i)
+                    demo_rect(ctx, (gpui_rect_f_t){x, y - 5, length, 1}, 0, th->border_subtle);
+                if (toggle ? gpui_kit_switch(ctx, 1003ULL + i, b, settings[i], state)
+                           : gpui_kit_checkbox(ctx, 1002ULL + i, b, options[i], state))
+                    st->click_count++;
             }
-            char buf[64];
-            snprintf(buf, sizeof(buf), "on=%s | toggles=%u", st->switch_on ? "true" : "false", st->click_count);
-            (void)gpui_window_paint_text(win, 36.0f, 128.0f, buf, strlen(buf), th->font_size_sm, th->text_secondary);
             break;
         }
         case COMP_SLIDER: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Slider (Drag or Use Controls)", 38U, th->font_size_md, th->text_primary);
-            (void)gpui_kit_slider(ctx, 1004ULL, (gpui_rect_f_t){36.0f, 84.0f, w - 72.0f, 28.0f}, st->slider_min, st->slider_max, &st->slider_val);
-            float frac = (st->slider_max > st->slider_min) ? (st->slider_val - st->slider_min) / (st->slider_max - st->slider_min) : 0.0f;
-            gpui_kit_progress(ctx, 1005ULL, (gpui_rect_f_t){36.0f, 126.0f, w - 72.0f, 10.0f}, frac);
-            char buf[64];
-            snprintf(buf, sizeof(buf), "value=%.1f (range %.0f..%.0f)", (double)st->slider_val, (double)st->slider_min, (double)st->slider_max);
-            (void)gpui_window_paint_text(win, 36.0f, 152.0f, buf, strlen(buf), th->font_size_sm, th->text_secondary);
+            demo_text(ctx, x, 62, "Audio level", 18, ink);
+            (void)gpui_kit_slider(ctx, 1004ULL, (gpui_rect_f_t){x, 187, length, 32}, st->slider_min, st->slider_max,
+                                  &st->slider_val);
+            float frac = (st->slider_val - st->slider_min) / (st->slider_max - st->slider_min);
+            unsigned bars = (unsigned)(length / 6);
+            for (unsigned i = 0; i < bars; ++i) {
+                float height = 8 + (float)((i * 37U + i * i * 7U) % 54U);
+                demo_rect(ctx, (gpui_rect_f_t){x + 6 * (float)i, 139 - floorf(height / 2), 3, height}, 1,
+                          (float)i < frac * (float)bars ? th->border_focus : th->bg_hover);
+            }
+            char buf[48];
+            snprintf(buf, sizeof(buf), "%.0f", (double)st->slider_val);
+            gpui_kit_badge(ctx, (gpui_rect_f_t){x + length - 50, 60, 50, 26}, buf, th->bg_elevated, ink);
+            demo_text(ctx, x, 234, "Quiet", 12, muted);
+            demo_text(ctx, x + length - 30, 234, "Loud", 12, muted);
             break;
         }
         case COMP_PROGRESS: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Progress Bar", 21U, th->font_size_md, th->text_primary);
-            gpui_kit_progress(ctx, 1006ULL, (gpui_rect_f_t){36.0f, 84.0f, w - 72.0f, 16.0f}, st->progress_frac);
+            demo_text(ctx, x, 62, "Import files", 18, ink);
             char buf[64];
-            snprintf(buf, sizeof(buf), "Completion: %.0f%%", (double)(st->progress_frac * 100.0f));
-            (void)gpui_window_paint_text(win, 36.0f, 118.0f, buf, strlen(buf), th->font_size_sm, th->text_secondary);
+            snprintf(buf, sizeof(buf), "%.0f%%", (double)st->progress_frac * 100);
+            gpui_kit_badge(ctx, (gpui_rect_f_t){x + length - 60, 60, 60, 26}, buf, th->bg_elevated, ink);
+            demo_text(ctx, x, 128, "Design assets.zip", 14, ink);
+            gpui_kit_progress(ctx, 1006ULL, (gpui_rect_f_t){x, 162, length, 9}, st->progress_frac);
+            snprintf(buf, sizeof(buf), "%.1f of 128 MB", (double)st->progress_frac * 128);
+            demo_text(ctx, x, 190, buf, 13, muted);
+            demo_text(ctx, x, 236, st->progress_frac >= 1 ? "Import complete" : "Importing to workspace...", 13,
+                      muted);
             break;
         }
         case COMP_BADGE: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Semantic Badges", 24U, th->font_size_md, th->text_primary);
-            gpui_kit_badge(ctx, (gpui_rect_f_t){36.0f, 80.0f, 140.0f, 28.0f}, "ISO C23 Core", th->accent_primary, th->accent_primary_fg);
-            gpui_kit_badge(ctx, (gpui_rect_f_t){188.0f, 80.0f, 140.0f, 28.0f}, "0 Heap/Frame", th->accent_success, th->accent_primary_fg);
-            gpui_kit_badge(ctx, (gpui_rect_f_t){340.0f, 80.0f, 140.0f, 28.0f}, "Bounded OOM", th->accent_warning, th->accent_primary_fg);
-            gpui_kit_badge(ctx, (gpui_rect_f_t){492.0f, 80.0f, 120.0f, 28.0f}, "Alert Badge", th->accent_danger, th->accent_primary_fg);
+            static const char *const names[] = {"Production", "Preview", "Staging", "Local"};
+            static const char *const states[] = {"Ready", "Building", "Queued", "Failed"};
+            const uint32_t tones[] = {th->accent_success, th->accent_primary, th->accent_warning, th->accent_danger};
+            const uint32_t lights[] = {gpui_rgba8(112, 229, 181, 255), gpui_rgba8(187, 176, 255, 255),
+                                       gpui_rgba8(255, 206, 110, 255), gpui_rgba8(255, 144, 158, 255)};
+            const uint32_t darks[] = {gpui_rgba8(9, 101, 68, 255), gpui_rgba8(76, 55, 169, 255),
+                                      gpui_rgba8(129, 75, 5, 255), gpui_rgba8(169, 32, 52, 255)};
+            demo_text(ctx, x, 59, "Deployments", 18, ink);
+            for (unsigned i = 0; i < 4; ++i) {
+                float y = 100 + 42 * (float)i;
+                if (i)
+                    demo_rect(ctx, (gpui_rect_f_t){x, y - 8, length, 1}, 0, th->border_subtle);
+                uint32_t fg = st->dark_mode ? lights[i] : darks[i];
+                demo_rect(ctx, (gpui_rect_f_t){x, y + 9, 8, 8}, 4, fg);
+                demo_text(ctx, x + 20, y + 4, names[i], 14, ink);
+                gpui_kit_badge(ctx, (gpui_rect_f_t){x + length - 82, y, 82, 26}, states[i],
+                               (tones[i] & 0xffffffU) | (st->dark_mode ? 0x38000000U : 0x1b000000U), fg);
+            }
             break;
         }
         case COMP_TABS: {
-            static const char *const kTabLabels[] = {"Overview", "Benchmarks", "Formal Proof", "ABI"};
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Tabs", 13U, th->font_size_md, th->text_primary);
-            (void)gpui_kit_tabs(ctx, 1010ULL, (gpui_rect_f_t){36.0f, 74.0f, w - 72.0f, 36.0f}, kTabLabels, 4U, &st->active_tab);
-            char buf[64];
-            snprintf(buf, sizeof(buf), "Active Tab #%u: %s", st->active_tab, kTabLabels[st->active_tab % 4U]);
-            (void)gpui_window_paint_text(win, 36.0f, 134.0f, buf, strlen(buf), th->font_size_sm, th->text_secondary);
+            static const char *const labels[] = {"Work", "Files", "Team", "Log"};
+            static const char *const titles[] = {"My tasks", "Recent files", "Members", "Activity"};
+            static const char *const rows[][2] = {{"Review typography", "Update color tokens"},
+                                                  {"Styles.json", "Cover.png"},
+                                                  {"Alex Chen", "Sam Rivera"},
+                                                  {"Project created", "Invite accepted"}};
+            (void)gpui_kit_tabs(ctx, 1010ULL, (gpui_rect_f_t){x, 58, length, 38}, labels, 4U, &st->active_tab);
+            unsigned k = st->active_tab % 4U;
+            demo_text(ctx, x, 122, titles[k], 16, ink);
+            for (unsigned i = 0; i < 2; ++i) {
+                float y = 169 + 44 * (float)i;
+                demo_rect(ctx, (gpui_rect_f_t){x, y, 26, 26}, 7, th->bg_elevated);
+                demo_text(ctx, x + 9, y + 4, i ? "2" : "1", 13, muted);
+                demo_text(ctx, x + 38, y + 4, rows[k][i], 14, ink);
+            }
             break;
         }
         case COMP_ACCORDION: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Accordion", 18U, th->font_size_md, th->text_primary);
-            (void)gpui_kit_accordion_header(ctx, 1020ULL, (gpui_rect_f_t){36.0f, 74.0f, w - 72.0f, 36.0f}, "Frame Arena Details", &st->accordion_open);
-            if (st->accordion_open) {
-                (void)gpui_window_paint_text(win, 48.0f, 124.0f, "Double-buffered arena flips per frame with 0 heap allocations.", 62U, th->font_size_sm, th->text_secondary);
+            demo_text(ctx, x, 60, "Workspace help", 18, ink);
+            static const char *const questions[] = {"How do I invite people?", "Can I undo an edit?"};
+            static const char *const answers[] = {"Open Team and select Invite.", "Use Undo in the Edit menu."};
+            float y = 98;
+            for (unsigned i = 0; i < 2; ++i) {
+                bool *open = i ? &st->extra_options[0] : &st->accordion_open;
+                (void)gpui_kit_accordion_header(ctx, 1020ULL + i, (gpui_rect_f_t){x, y, length, 40}, questions[i],
+                                                open);
+                if (*open)
+                    demo_text(ctx, x + 8, y + 49, answers[i], 13, muted);
+                y += *open ? 84 : 48;
             }
             break;
         }
         case COMP_DIALOG: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Dialog Overlay", 23U, th->font_size_md, th->text_primary);
-            if (gpui_kit_button(ctx, 1030ULL, (gpui_rect_f_t){36.0f, 76.0f, 180.0f, 34.0f},
-                                st->dialog_open ? "Close Dialog" : "Open Dialog", GPUI_BTN_PRIMARY, false)) {
-                st->dialog_open = !st->dialog_open;
-                st->click_count += 1U;
-            }
-            if (st->dialog_open) {
-                gpui_rect_f_t mb = {w * 0.5f - 165.0f, h * 0.5f - 65.0f, 330.0f, 130.0f};
-                gpui_kit_dialog_overlay(ctx, 1031ULL, (gpui_rect_f_t){0.0f, 0.0f, w, h}, mb, "Confirm Build", "Offline verified WASM build ready.");
-                if (gpui_kit_button(ctx, 1032ULL, (gpui_rect_f_t){mb.x + mb.w - 96.0f, mb.y + mb.h - 38.0f, 80.0f, 26.0f}, "Dismiss", GPUI_BTN_PRIMARY, false)) {
+            if (!st->dialog_open) {
+                if (gpui_kit_button(ctx, 1030ULL, (gpui_rect_f_t){w / 2 - 81, 140, 162, 40}, "Archive project",
+                                    GPUI_BTN_SECONDARY, false)) {
+                    st->dialog_open = true;
+                    gpui_window_invalidate(win);
+                }
+            } else {
+                gpui_rect_f_t mb = {x - 20, 74, width, 172};
+                gpui_kit_dialog_overlay(ctx, 1031ULL, (gpui_rect_f_t){0, 0, w, h}, mb, "Archive project?",
+                                        "You can restore it later.");
+                bool cancel = gpui_kit_button(ctx, 1032ULL, (gpui_rect_f_t){x + length - 180, 190, 84, 36}, "Cancel",
+                                              GPUI_BTN_SECONDARY, false);
+                bool archive = gpui_kit_button(ctx, 1033ULL, (gpui_rect_f_t){x + length - 88, 190, 88, 36}, "Archive",
+                                               GPUI_BTN_PRIMARY, false);
+                if (cancel || archive) {
                     st->dialog_open = false;
+                    gpui_window_invalidate(win);
                 }
             }
             break;
         }
         case COMP_TOAST: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "GPUI-Kit Toast Notification", 27U, th->font_size_md, th->text_primary);
-            gpui_kit_toast(ctx, (gpui_rect_f_t){36.0f, 80.0f, 320.0f, 44.0f}, "SHA-256 Verified Offline Package", th->accent_success);
-            gpui_kit_toast(ctx, (gpui_rect_f_t){36.0f, 138.0f, 320.0f, 44.0f}, "Idle-frame sleep active (0 wakeups)", th->accent_primary);
+            gpui_kit_toast(ctx, (gpui_rect_f_t){x - 20, 58, width, 56}, "Changes saved", th->accent_success);
+            gpui_kit_toast(ctx, (gpui_rect_f_t){x - 20, 132, width, 56}, "New version available", th->accent_primary);
+            gpui_kit_toast(ctx, (gpui_rect_f_t){x - 20, 206, width, 56}, "Could not sync files", th->accent_danger);
             break;
         }
         case COMP_VLIST: {
-            gpui_visible_range_t vr = gpui_vlist_visible_range(&st->vlist_1m);
-            char hdr[96];
-            snprintf(hdr, sizeof(hdr), "VirtualList: 1,000,000 logical rows | visible [%zu..%zu]", vr.start_index, vr.end_index);
-            (void)gpui_window_paint_text(win, 30.0f, 28.0f, hdr, strlen(hdr), th->font_size_sm, th->text_primary);
-            float y = 56.0f;
-            for (size_t idx = vr.start_index; idx < vr.end_index && y + 24.0f < h - 22.0f; ++idx) {
-                gpui_quad_t r = {
-                    .bounds = {30.0f, y, w - 60.0f, 22.0f},
-                    .bg_rgba = (idx % 2U == 0U) ? th->bg_elevated : th->bg_canvas,
-                    .border_rgba = th->border_subtle,
-                    .border_width = 1.0f,
-                    .corner_radius = 3.0f,
-                };
-                (void)gpui_scene_push_quad(gpui_window_scene(win), &r);
-                char row_t[64];
-                snprintf(row_t, sizeof(row_t), "Item #%zu  (O(log N) Fenwick prefix offset)", idx);
-                (void)gpui_window_paint_text(win, 40.0f, y + 5.0f, row_t, strlen(row_t), th->font_size_sm, th->text_secondary);
-                y += 24.0f;
+            gpui_virtual_list_t *list = &st->vlist_1m;
+            list->viewport_height = h > 104 ? h - 104 : 1;
+            gpui_vlist_scroll_by(list, 0.0);
+            gpui_visible_range_t vr = gpui_vlist_visible_range(list);
+            demo_text(ctx, 40, 36, "Build activity", 18, th->text_primary);
+            if (w >= 360)
+                demo_text(ctx, w - 169, 40, "1,000,000 events", 13, th->text_secondary);
+            const char *events[] = {"Compiled shaders",  "Linked application",  "Ran unit tests",
+                                    "Built web package", "Published artifacts", "Updated index"};
+            const char *jobs[] = {"Renderer", "Desktop", "Core", "Web", "Release", "Search"};
+            gpui_scene_t *scene = gpui_window_scene(win);
+            if (gpui_scene_push_clip(scene, (gpui_rect_f_t){36, 68, w - 84, list->viewport_height}) == GPUI_OK) {
+                float y = 68.0f + (float)vr.first_item_y;
+                for (size_t i = vr.start_index; i < vr.end_index; ++i) {
+                    float rh = (float)gpui_fenwick_get(&list->heights, i);
+                    if (i % 2U == 0U)
+                        demo_rect(ctx, (gpui_rect_f_t){36, y, w - 84, rh}, 3, th->bg_elevated);
+                    char label[32];
+                    snprintf(label, sizeof(label), "#%07zu", i + 1U);
+                    demo_text(ctx, 46, y + 5, label, 13, th->text_secondary);
+                    float event_x = w < 360 ? 127 : 166;
+                    demo_rect(ctx, (gpui_rect_f_t){event_x - 15, y + 9, 6, 6}, 3, th->accent_success);
+                    demo_text(ctx, event_x, y + 5, w < 360 ? jobs[i % 6U] : events[i % 6U], 13, th->text_primary);
+                    if (w >= 610)
+                        demo_text(ctx, 410, y + 5, jobs[i % 6U], 13, th->text_secondary);
+                    if (w >= 440) {
+                        snprintf(label, sizeof(label), "%zu ms", 24U + i * 79U % 637U);
+                        demo_text(ctx, w - 114, y + 5, label, 13, th->text_secondary);
+                    }
+                    y += rh;
+                }
+                gpui_scene_pop_clip(scene);
             }
+            float fraction = (float)(list->scroll_offset / gpui_fenwick_total(&list->heights));
+            demo_rect(ctx, (gpui_rect_f_t){w - 40, 68, 4, list->viewport_height}, 2, th->bg_elevated);
+            demo_rect(ctx, (gpui_rect_f_t){w - 40, 68 + fraction * (list->viewport_height - 24), 4, 24}, 2,
+                      th->border_focus);
             break;
         }
         case COMP_TABLE: {
-            gpui_table_paint_chrome(ctx, &st->table, (gpui_rect_f_t){28.0f, 28.0f, w - 56.0f, h - 56.0f});
+            demo_text(ctx, 40, 36, "System inventory", 18, th->text_primary);
+            if (w >= 380)
+                demo_text(ctx, w - 153, 40, "100,000 rows", 13, th->text_secondary);
+            gpui_data_table_t *table = &st->table;
+            gpui_rect_f_t frame = {36, 68, w - 72, h - 102};
+            gpui_rect_f_t body = {37, 99, w - 74, frame.h - 32};
+            gpui_table_column_t columns[] = {{.title = "Record", .width = 142},
+                                             {.title = "Subsystem", .width = 160},
+                                             {.title = "Algorithm", .width = 213},
+                                             {.title = "Status", .width = 140}};
+            table->vlist.viewport_height = body.h > 0 ? body.h : 1;
+            gpui_vlist_scroll_by(&table->vlist, 0.0);
+            gpui_data_table_t view = *table;
+            view.columns = columns;
+            view.col_count = w >= 680 ? 4U : w >= 500 ? 3U : 2U;
+            if (view.col_count == 2U)
+                columns[0].width = frame.w * 0.5f;
+            gpui_table_paint_chrome(ctx, &view, frame);
+            gpui_scene_t *scene = gpui_window_scene(win);
+            if (gpui_scene_push_clip(scene, body) == GPUI_OK) {
+                const char *names[] = {"Layout", "Virtual list", "Editor", "Rendering", "Text", "Storage"};
+                const char *algorithms[] = {"Flexbox",       "Fenwick tree", "Piece table",
+                                            "Scanline fill", "Glyph atlas",  "Hash map"};
+                gpui_visible_range_t vr = gpui_vlist_visible_range(&view.vlist);
+                float y = body.y + (float)vr.first_item_y;
+                for (size_t i = vr.start_index; i < vr.end_index; ++i) {
+                    demo_text(ctx, 44 + columns[0].width, y + 4, names[i % 6U], th->font_size_sm, th->text_primary);
+                    if (view.col_count >= 3U)
+                        demo_text(ctx, 346, y + 4, algorithms[i % 6U], th->font_size_sm, th->text_secondary);
+                    if (view.col_count == 4U) {
+                        bool review = i % 7U == 3U;
+                        demo_rect(ctx, (gpui_rect_f_t){559, y + 8, 7, 7}, 3.5f,
+                                  review ? th->accent_warning : th->accent_success);
+                        demo_text(ctx, 575, y + 4, review ? "In review" : "Verified", th->font_size_sm,
+                                  th->text_primary);
+                    }
+                    y += (float)gpui_fenwick_get(&view.vlist.heights, i);
+                }
+                gpui_scene_pop_clip(scene);
+            }
             break;
         }
         case COMP_EDITOR: {
-            gpui_editor_paint(ctx, &st->editor, (gpui_rect_f_t){28.0f, 28.0f, w - 56.0f, h - 56.0f});
+            demo_rect(ctx, (gpui_rect_f_t){42, 41, 8, 8}, 4, th->accent_primary);
+            demo_text(ctx, 61, 37, "render.c", 16, th->text_primary);
+            if (w >= 360)
+                demo_text(ctx, w - 170, 39, "C23     /     UTF-8", 13, th->text_secondary);
+            gpui_editor_paint(ctx, &st->editor, (gpui_rect_f_t){36, 66, w - 72, h - 136});
+            char info[64];
+            snprintf(info, sizeof(info),
+                     w < 400 ? "%zu lines  /  Byte %zu" : "%zu lines     /     Cursor at byte %zu",
+                     gpui_piece_table_line_count(st->editor.doc), st->editor.cursor_offset);
+            demo_text(ctx, 42, h - 54, info, 13, th->text_secondary);
             break;
         }
         case COMP_DOCK: {
-            st->dock.nodes[0].ratio = st->dock_ratio;
-            gpui_dock_layout(&st->dock, (gpui_rect_f_t){24.0f, 24.0f, w - 48.0f, h - 48.0f});
-            gpui_dock_paint(ctx, &st->dock);
+            gpui_dock_tree_t dock = st->dock;
+            gpui_dock_node_t *root = &dock.nodes[dock.root];
+            /* Reserve room for both pane titles and their contents. */
+            float minimum = 92 / (w - 72);
+            root->ratio = st->dock_ratio;
+            if (root->ratio < minimum)
+                root->ratio = minimum;
+            if (root->ratio > 1 - minimum)
+                root->ratio = 1 - minimum;
+            gpui_dock_node_t *files = &dock.nodes[root->first_child];
+            gpui_dock_node_t *chart = &dock.nodes[root->second_child];
+            memcpy(files->title, "Reports", sizeof("Reports"));
+            memcpy(chart->title, "Sessions", sizeof("Sessions"));
+            gpui_dock_layout(&dock, (gpui_rect_f_t){34, 36, w - 68, h - 72});
+            gpui_dock_paint(ctx, &dock);
+            const char *sections[] = {"Overview", "Sources", "Devices", "Regions", "Retention"};
+            gpui_rect_f_t left = files->computed_rect;
+            for (unsigned i = 0; i < 5; ++i) {
+                float y = left.y + 38 + 39 * (float)i;
+                if (i == 0)
+                    demo_rect(ctx, (gpui_rect_f_t){left.x + 6, y, left.w - 12, 32}, 5, th->bg_hover);
+                demo_text(ctx, left.x + 13, y + 9, sections[i], 13, i ? th->text_secondary : th->border_focus);
+            }
+            gpui_rect_f_t right = chart->computed_rect;
+            demo_text(ctx, right.x + 12, 87, "12,840", 18, th->text_primary);
+            if (right.w > 210)
+                demo_text(ctx, right.x + 92, 91, "Last 14 days", 13, th->text_secondary);
+            float step = (right.w - 24) / 14;
+            const float bars[] = {38, 58, 46, 71, 60, 94, 86, 78, 100, 116, 81, 93, 110, 132};
+            for (unsigned i = 0; i < 14; ++i) {
+                demo_rect(ctx,
+                          (gpui_rect_f_t){right.x + 12 + (float)i * step, h - 60 - bars[i], step * 0.72f, bars[i]}, 2,
+                          i < 7 ? th->bg_active : th->accent_primary);
+            }
             break;
         }
         case COMP_LAYOUT: {
-            (void)gpui_window_paint_text(win, 36.0f, 30.0f, "SoA Flexbox Layout Engine (Live Gap & Constraints)", 50U, th->font_size_sm, th->text_primary);
             float gap = st->layout_gap;
-            float bx = 36.0f;
-            float bw = (w - 72.0f - gap * 3.0f) / 4.0f;
-            for (uint32_t i = 0U; i < 4U; ++i) {
-                gpui_quad_t q = {
-                    .bounds = {bx + (float)i * (bw + gap), 68.0f, bw, h - 110.0f},
-                    .bg_rgba = (i % 2U == 0U) ? th->accent_primary : th->bg_elevated,
-                    .border_rgba = th->border_focus,
-                    .border_width = 1.0f,
-                    .corner_radius = 6.0f,
-                };
-                (void)gpui_scene_push_quad(gpui_window_scene(win), &q);
-                char btxt[32];
-                snprintf(btxt, sizeof(btxt), "Flex #%u", i + 1U);
-                (void)gpui_window_paint_text(win, bx + (float)i * (bw + gap) + 10.0f, 82.0f, btxt, strlen(btxt), th->font_size_sm, th->text_primary);
+            bool stacked = w < 630;
+            gpui_layout_engine_t *layout = gpui_window_layout(win);
+            gpui_layout_clear(layout);
+            gpui_layout_style_t grid = gpui_layout_style_default();
+            grid.display = GPUI_DISPLAY_GRID;
+            grid.grid_cols = stacked ? 2 : 4;
+            grid.gap_x = gap;
+            grid.gap_y = 10;
+            gpui_layout_id_t root, cells[4];
+            gpui_layout_style_t leaf = gpui_layout_style_default();
+            if (gpui_layout_add_node(layout, GPUI_LAYOUT_INVALID, &grid, &root) != GPUI_OK)
+                return;
+            for (unsigned i = 0; i < 4; ++i) {
+                if (gpui_layout_add_node(layout, root, &leaf, &cells[i]) != GPUI_OK)
+                    return;
             }
+            if (gpui_layout_compute(layout, root, w - 80, stacked ? 146 : 143) != GPUI_OK)
+                return;
+            float bw = gpui_layout_get_rect(layout, cells[0]).w;
+            char info[48];
+            snprintf(info, sizeof(info), "Column gap    %.1f px", (double)gap);
+            demo_text(ctx, 40, 34, stacked ? "Two equal columns" : "Four equal columns", 18, th->text_primary);
+            demo_text(ctx, stacked ? 40 : w - 204, stacked ? 59 : 38, info, 13, th->text_secondary);
+            snprintf(info, sizeof(info), "%.1f px", (double)bw);
+            for (uint32_t i = 0; i < 4; ++i) {
+                gpui_rect_f_t cell = gpui_layout_get_rect(layout, cells[i]);
+                float left = 40 + cell.x;
+                float top = 88 + cell.y;
+                demo_rect(ctx, (gpui_rect_f_t){left, top, bw, stacked ? 68 : 143}, 6, th->bg_elevated);
+                demo_rect(ctx, (gpui_rect_f_t){left, top, bw, 4}, 2, th->accent_primary);
+                char label[24];
+                snprintf(label, sizeof(label), stacked ? "Item %u" : "Column %u", i + 1U);
+                float pad = stacked ? 8 : 16;
+                demo_text(ctx, left + pad, top + (stacked ? 12 : 27), label, 13, th->text_secondary);
+                demo_text(ctx, left + pad, top + (stacked ? 37 : 86), info, stacked ? 13 : 18, th->text_primary);
+            }
+            demo_rect(ctx, (gpui_rect_f_t){40, 252, w - 80, 1}, 0, th->border_subtle);
+            snprintf(info, sizeof(info), "Available width    %.1f px", (double)w - 80);
+            demo_text(ctx, 40, 266, info, 13, th->text_secondary);
             break;
         }
         case COMP_TEXT: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "Deterministic Glyph Atlas & Text Shaping", 40U, th->font_size_md, th->text_primary);
-            (void)gpui_window_paint_text(win, 36.0f, 76.0f, "ASCII 0x20..0x7E embedded 5x7 crisp bitmap atlas (0 network fonts)", 66U, th->font_size_sm, th->text_secondary);
-            (void)gpui_window_paint_text(win, 36.0f, 108.0f, "Native profile adds FreeType2 + HarfBuzz + FriBidi RTL/Unicode.", 63U, th->font_size_sm, th->text_secondary);
+            demo_text(ctx, 40, 38, "Type specimen", 18, th->text_primary);
+            if (w >= 440)
+                demo_text(ctx, w - 213, 42, "Embedded UI font", 13, th->text_secondary);
+            const float sizes[] = {18, 16, 14, 13, 12};
+            const char *samples[] = {
+                "The quick brown fox jumps over the lazy dog.", "İstanbul'da güneşli bir öğleden sonra.",
+                "Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz", "0123456789     $45.90     67%     09:41 AM",
+                "File / Edit / View      [Ctrl + K]      @workspace"};
+            const char *short_samples[] = {"Quick brown fox", "Güneşli bir gün", "Çç Ğğ İı Öö Şş Üü", "$45.90    67%",
+                                           "File / Edit / View"};
+            for (unsigned i = 0; i < 5; ++i) {
+                float y = 76 + 43 * (float)i;
+                demo_rect(ctx, (gpui_rect_f_t){40, y, w - 80, 1}, 0, th->border_subtle);
+                char size[16];
+                snprintf(size, sizeof(size), "%u px", (unsigned)sizes[i]);
+                demo_text(ctx, 40, y + 14, size, 13, th->text_secondary);
+                demo_text(ctx, w < 590 ? 94 : 144, y + 12, w < 590 ? short_samples[i] : samples[i], sizes[i],
+                          th->text_primary);
+            }
             break;
         }
         case COMP_REACTIVE: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "Reactive Entity DAG & Fine-Grained Epoch Flush", 46U, th->font_size_sm, th->text_primary);
-            if (gpui_kit_button(ctx, 1040ULL, (gpui_rect_f_t){36.0f, 72.0f, 180.0f, 34.0f}, "Notify Entity (+1)", GPUI_BTN_PRIMARY, false)) {
-                st->reactive_val += 1U;
+            demo_text(ctx, 40, 40, "Order summary", 18, th->text_primary);
+            bool compact = w < 590;
+            gpui_rect_f_t action =
+                compact ? (gpui_rect_f_t){34, 238, w - 68, 38} : (gpui_rect_f_t){w - 192, 33, 152, 36};
+            if (gpui_kit_button(ctx, 1040ULL, action, "Add one item", GPUI_BTN_PRIMARY, false)) {
+                if (st->reactive_val < 200U)
+                    ++st->reactive_val;
             }
-            char rbuf[96];
-            snprintf(rbuf, sizeof(rbuf), "Entity Value: %u | Derived (x2): %u | Idle skips: %u", st->reactive_val, st->reactive_val * 2U, st->idle_skips);
-            (void)gpui_window_paint_text(win, 36.0f, 126.0f, rbuf, strlen(rbuf), th->font_size_sm, th->text_secondary);
+            if (st->order_total / 2U != st->reactive_val) {
+                gpui_reactive_graph_t *graph = gpui_app_reactive(st->app);
+                (void)gpui_reactive_mark_dirty(graph, st->quantity_node);
+                (void)gpui_reactive_flush(graph);
+            }
+            const char *names[] = {"Quantity", "Unit price", "Order total"};
+            char quantity[24], total[32];
+            snprintf(quantity, sizeof(quantity), "%u", st->reactive_val);
+            snprintf(total, sizeof(total), "$%llu.00", (unsigned long long)st->order_total);
+            const char *values[] = {quantity, "$2.00", total};
+            float tile = (w - 116) / 3;
+            for (unsigned i = 0; i < 3; ++i) {
+                if (compact) {
+                    float y = 78 + (float)i * 48;
+                    demo_rect(ctx, (gpui_rect_f_t){34, y, w - 68, 42}, 6, th->bg_elevated);
+                    demo_text(ctx, 44, y + 14, names[i], 13, muted);
+                    demo_text(ctx, 128, y + 14, values[i], 13, i == 2 ? th->border_focus : ink);
+                    continue;
+                }
+                float left = 40 + (float)i * (tile + 18);
+                demo_rect(ctx, (gpui_rect_f_t){left, 94, tile, 115}, 8, th->bg_elevated);
+                demo_text(ctx, left + 18, 116, names[i], 14, th->text_secondary);
+                demo_text(ctx, left + 18, 157, values[i], tile < 176 ? 16 : 18,
+                          i == 2 ? th->border_focus : th->text_primary);
+            }
+            if (!compact)
+                demo_text(ctx, 40, 244, "The total updates whenever the quantity changes.", 14, th->text_secondary);
             break;
         }
         case COMP_THEME: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "Semantic Design Tokens (Dark / Light)", 37U, th->font_size_md, th->text_primary);
-            (void)gpui_kit_switch(ctx, 1050ULL, (gpui_rect_f_t){36.0f, 72.0f, 220.0f, 28.0f}, "Dark Mode Token Set", &st->dark_mode);
-            uint32_t swatches[5] = {th->accent_primary, th->accent_success, th->accent_warning, th->accent_danger, th->bg_elevated};
-            for (uint32_t i = 0U; i < 5U; ++i) {
-                gpui_quad_t sw = {
-                    .bounds = {36.0f + (float)i * 76.0f, 118.0f, 64.0f, 44.0f},
-                    .bg_rgba = swatches[i],
-                    .border_rgba = th->border_subtle,
-                    .border_width = 1.0f,
-                    .corner_radius = 6.0f,
-                };
-                (void)gpui_scene_push_quad(gpui_window_scene(win), &sw);
+            bool compact = w < 400;
+            demo_text(ctx, compact ? 30 : 40, 40, compact ? "Palette" : "Color palette", 18, th->text_primary);
+            (void)gpui_kit_switch(ctx, 1050ULL, (gpui_rect_f_t){w - 162, 35, 136, 28}, "Dark mode", &st->dark_mode);
+            const uint32_t colors[] = {th->accent_primary, th->accent_success, th->accent_warning, th->accent_danger,
+                                       th->bg_canvas,      th->bg_elevated,    th->border_subtle,  th->text_primary};
+            const char *labels[] = {"Primary", "Success",  "Warning", "Danger",
+                                    "Canvas",  "Elevated", "Border",  "Text"};
+            float step = (w - 64) / 4;
+            for (unsigned i = 0; i < 8; ++i) {
+                if (compact) {
+                    float col = 30 + (float)(i % 2U) * ((w - 60) / 2);
+                    float row = 83 + (float)(i / 2U) * 53;
+                    demo_rect(ctx, (gpui_rect_f_t){col, row, 26, 35}, 5, colors[i]);
+                    demo_text(ctx, col + 34, row + 10, labels[i], 13, ink);
+                    continue;
+                }
+                float left = 40 + (float)(i % 4U) * step;
+                float y = i < 4 ? 86 : 192;
+                uint32_t color = colors[i];
+                char code[16];
+                snprintf(code, sizeof(code), "#%02X%02X%02X", color & 255U, (color >> 8U) & 255U,
+                         (color >> 16U) & 255U);
+                demo_rect(ctx, (gpui_rect_f_t){left, y, step - 16, 55}, 7, color);
+                demo_text(ctx, left, y + 65, labels[i], 13, th->text_primary);
+                if (step >= 162)
+                    demo_text(ctx, left + 85, y + 65, code, 12, th->text_secondary);
             }
             break;
         }
         case COMP_A11Y: {
-            (void)gpui_window_paint_text(win, 36.0f, 34.0f, "Accessibility Tree (Mirrored to Semantic DOM)", 45U, th->font_size_sm, th->text_primary);
-            if (gpui_kit_button(ctx, 1060ULL, (gpui_rect_f_t){36.0f, 74.0f, 190.0f, 34.0f}, "Accessible Action", GPUI_BTN_PRIMARY, false)) {
+            bool compact = w < 650;
+            demo_text(ctx, 38, compact ? 34 : 45, "Notification settings", 18, th->text_primary);
+            (void)gpui_kit_checkbox(ctx, 1061ULL, (gpui_rect_f_t){38, compact ? 67 : 110, 200, 28}, "Weekly summary",
+                                    &st->checked);
+            if (gpui_kit_button(ctx, 1060ULL, (gpui_rect_f_t){38, compact ? 107 : 171, 174, 38}, "Save settings",
+                                GPUI_BTN_PRIMARY, false)) {
                 st->click_count += 1U;
             }
-            (void)gpui_kit_checkbox(ctx, 1061ULL, (gpui_rect_f_t){240.0f, 78.0f, 200.0f, 28.0f}, "Screen Reader Live", &st->checked);
-            char abuf[64];
-            snprintf(abuf, sizeof(abuf), "A11y nodes pushed this frame: %u", st->a11y.count);
-            (void)gpui_window_paint_text(win, 36.0f, 130.0f, abuf, strlen(abuf), th->font_size_sm, th->text_secondary);
+            if (compact) {
+                demo_rect(ctx, (gpui_rect_f_t){30, 164, w - 60, 122}, 8, th->bg_canvas);
+                demo_text(ctx, 42, 178, "Accessibility tree", 14, ink);
+                for (uint32_t i = 0; i < st->a11y.count && i < 2U; ++i) {
+                    const gpui_a11y_node_t *node = &st->a11y.nodes[i];
+                    bool check = node->role == GPUI_A11Y_CHECKBOX;
+                    const char *state =
+                        check ? (node->checked ? "Checked" : "Unchecked") : (node->focused ? "Focused" : "Ready");
+                    float y = 211 + 34 * (float)i;
+                    demo_text(ctx, 42, y, check ? "Checkbox" : "Button", 13, muted);
+                    demo_text(ctx, 143, y, state, 13, th->border_focus);
+                }
+                break;
+            }
+            char info[48];
+            snprintf(info, sizeof(info), "Save actions    %u", st->click_count);
+            demo_text(ctx, 44, 241, info, 13, th->text_secondary);
+            demo_rect(ctx, (gpui_rect_f_t){322, 36, w - 358, h - 72}, 8, th->bg_canvas);
+            demo_text(ctx, 346, 56, "Accessibility tree", 16, th->text_primary);
+            for (uint32_t i = 0; i < st->a11y.count && i < 2U; ++i) {
+                const gpui_a11y_node_t *node = &st->a11y.nodes[i];
+                float y = 102 + 84 * (float)i;
+                demo_text(ctx, 346, y, node->role == GPUI_A11Y_CHECKBOX ? "Checkbox" : "Button", 13,
+                          th->text_secondary);
+                demo_text(ctx, 346, y + 25, node->label, 14, th->text_primary);
+                if (node->role == GPUI_A11Y_CHECKBOX)
+                    demo_text(ctx, w - 154, y + 25, node->checked ? "Checked" : "Unchecked", 13, th->border_focus);
+                if (node->focused)
+                    demo_text(ctx, w - 154, y, "Focused", 13, th->border_focus);
+            }
             break;
         }
         case COMP_ANIM_LAB: {
 #if defined(GPUI_HAS_GSAP) && GPUI_HAS_GSAP
-            const char *lab_title = "GSAP-C Animation Lab (Single Monotonic Clock)";
+            const char *engine = "GSAP-C";
 #else
-            const char *lab_title = "Built-in Animation Lab (Single Monotonic Clock)";
+            const char *engine = "Built-in spring";
 #endif
-            (void)gpui_window_paint_text(win, 36.0f, 30.0f, lab_title, strlen(lab_title), th->font_size_sm, th->text_primary);
-            gpui_quad_t track = {
-                .bounds = {32.0f, 74.0f, w - 64.0f, 62.0f},
-                .bg_rgba = th->bg_canvas,
-                .border_rgba = th->border_subtle,
-                .border_width = 1.0f,
-                .corner_radius = 8.0f,
-            };
-            (void)gpui_scene_push_quad(gpui_window_scene(win), &track);
-            double cl_op = st->anim_box_opacity;
-            if (cl_op < 0.0) { cl_op = 0.0; }
-            if (cl_op > 1.0) { cl_op = 1.0; }
-            uint8_t a8 = (uint8_t)(cl_op * 255.0 + 0.5);
-            uint32_t col = (th->accent_primary & 0x00FFFFFFU) | ((uint32_t)a8 << 24U);
-            gpui_quad_t box = {
-                .bounds = {(float)st->anim_box_x, 84.0f, 52.0f, 42.0f},
-                .bg_rgba = col,
-                .border_rgba = th->accent_success,
-                .border_width = 2.0f,
-                .corner_radius = 6.0f,
-            };
-            (void)gpui_scene_push_quad(gpui_window_scene(win), &box);
-            char abuf[96];
-            snprintf(abuf, sizeof(abuf), "x=%.1f | dur=%.2fs | ease=%u | callbacks=%u", st->anim_box_x, st->anim_duration, st->anim_ease, st->anim_events_fired);
-            (void)gpui_window_paint_text(win, 36.0f, 152.0f, abuf, strlen(abuf), th->font_size_sm, th->text_secondary);
+            demo_text(ctx, 40, 36, "Motion preview", 18, th->text_primary);
+            if (w >= 390)
+                demo_text(ctx, w - 180, 40, engine, 14, th->text_secondary);
+            demo_rect(ctx, (gpui_rect_f_t){40, 76, w - 80, 90}, 8, th->bg_canvas);
+            float travel = w - 168;
+            demo_rect(ctx, (gpui_rect_f_t){84, 120, travel, 2}, 1, th->border_subtle);
+            for (unsigned i = 0; i <= 12; ++i) {
+                float left = 84 + travel * (float)i / 12;
+                demo_rect(ctx, (gpui_rect_f_t){left - 3, 118, 6, 6}, 3, th->text_muted);
+            }
+            /* Project the animation's 32..420 coordinate space onto the track. */
+            float progress = (float)((st->anim_box_x - 32.0) / 388.0);
+            float opacity = (float)st->anim_box_opacity;
+            if (opacity < 0)
+                opacity = 0;
+            if (opacity > 1)
+                opacity = 1;
+            uint32_t color = (th->accent_primary & 0x00FFFFFFU) | ((uint32_t)(opacity * 255 + 0.5f) << 24U);
+            demo_rect(ctx, (gpui_rect_f_t){61 + travel * progress, 98, 46, 46}, 12, color);
+            char info[64];
+            snprintf(info, sizeof(info), "Position    %.1f px", st->anim_box_x);
+            demo_text(ctx, 40, w < 450 ? 182 : 195, info, 14, th->text_primary);
+#if defined(GPUI_HAS_GSAP) && GPUI_HAS_GSAP
+            snprintf(info, sizeof(info), "Duration    %.2f s", st->anim_duration);
+            demo_text(ctx, w < 450 ? 40 : 242, w < 450 ? 211 : 195, info, 14, th->text_secondary);
+            snprintf(info, sizeof(info), "Callbacks    %u", st->anim_events_fired);
+            if (w >= 600)
+                demo_text(ctx, w - 192, 195, info, 14, th->text_secondary);
+#else
+            demo_text(ctx, w < 450 ? 40 : 242, w < 450 ? 211 : 195,
+                      st->anim_fallback_spring.settled ? "At rest" : "Moving", 14, th->text_secondary);
+#endif
             break;
         }
         default:
@@ -534,8 +841,8 @@ static void web_render_cb(gpui_window_t *win, void *user_ctx) {
     web_instance_t *st = (web_instance_t *)user_ctx;
     if (st->scene_id == SCENE_DASHBOARD) {
         st->dash.dark_mode = st->dark_mode;
-        st->dash.ptr_x = st->ptr_x;
-        st->dash.ptr_y = st->ptr_y;
+        st->dash.ptr_x = st->ptr_clicked ? st->click_x : st->ptr_x;
+        st->dash.ptr_y = st->ptr_clicked ? st->click_y : st->ptr_y;
         st->dash.ptr_down = st->ptr_down;
         st->dash.ptr_clicked = st->ptr_clicked;
         gpui_dash_render(win, &st->dash);
@@ -555,8 +862,8 @@ static void web_render_cb(gpui_window_t *win, void *user_ctx) {
         .win = win,
         .theme = th,
         .a11y = &st->a11y,
-        .pointer_x = st->ptr_x,
-        .pointer_y = st->ptr_y,
+        .pointer_x = st->ptr_clicked ? st->click_x : st->ptr_x,
+        .pointer_y = st->ptr_clicked ? st->click_y : st->ptr_y,
         .pointer_down = st->ptr_down,
         .pointer_just_clicked = st->ptr_clicked,
     };
@@ -571,6 +878,8 @@ static void web_render_cb(gpui_window_t *win, void *user_ctx) {
         return;
     }
     if (st->scene_id == SCENE_VLIST_TABLE) {
+        st->table.vlist.viewport_height = h > 64U ? (float)h - 64.0f : 1.0f;
+        gpui_vlist_scroll_by(&st->table.vlist, 0.0);
         gpui_table_paint_chrome(&ctx, &st->table, (gpui_rect_f_t){16.0f, 16.0f, (float)w - 32.0f, (float)h - 32.0f});
         return;
     }
@@ -640,6 +949,8 @@ static void web_render_cb(gpui_window_t *win, void *user_ctx) {
     if (st->active_tab == 0U) {
         gpui_editor_paint(&ctx, &st->editor, (gpui_rect_f_t){rx, 94.0f, rw, (float)h - 120.0f});
     } else if (st->active_tab == 1U) {
+        st->table.vlist.viewport_height = h > 152U ? (float)h - 152.0f : 1.0f;
+        gpui_vlist_scroll_by(&st->table.vlist, 0.0);
         gpui_table_paint_chrome(&ctx, &st->table, (gpui_rect_f_t){rx, 94.0f, rw, (float)h - 120.0f});
     } else {
         (void)gpui_kit_accordion_header(&ctx, 30ULL, (gpui_rect_f_t){rx, 96.0f, rw, 34.0f}, "Zero-Runtime WASM Pipeline", &st->accordion_open);
@@ -750,13 +1061,13 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
 
     uint32_t slot = GPUI_WEB_MAX_INSTANCES;
     for (uint32_t i = 0U; i < GPUI_WEB_MAX_INSTANCES; ++i) {
-        if (!g_instances[i].in_use) { slot = i; break; }
+        if (!g_instances[i].in_use && g_instances[i].generation < UINT16_MAX) { slot = i; break; }
     }
     if (slot == GPUI_WEB_MAX_INSTANCES) { return 0U; }
 
     web_instance_t *st = &g_instances[slot];
     uint32_t next_gen = st->generation + 1U;
-    if (next_gen == 0U) { next_gen = 1U; }
+    /* Retire exhausted slots instead of issuing a stale 16-bit generation. */
     memset(st, 0, sizeof(*st));
     st->generation = next_gen;
 
@@ -774,6 +1085,15 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
 
     st->app = gpui_app_create(&cfg);
     if (st->app == nullptr) { destroy_inst_fields(st); return 0U; }
+
+    gpui_reactive_graph_t *graph = gpui_app_reactive(st->app);
+    gpui_node_id_t total;
+    if (gpui_reactive_add_node(graph, nullptr, nullptr, &st->quantity_node) != GPUI_OK ||
+        gpui_reactive_add_node(graph, update_total, st, &total) != GPUI_OK ||
+        gpui_reactive_add_edge(graph, st->quantity_node, total) != GPUI_OK) {
+        destroy_inst_fields(st);
+        return 0U;
+    }
 
     gpui_window_desc_t wd = {
         .title = "GPUI-C Web",
@@ -859,7 +1179,12 @@ WASM_EXPORT int32_t gpui_web_pointer(uint32_t handle, float x, float y, uint32_t
     st->ptr_x = x;
     st->ptr_y = y;
     st->ptr_down = (down != 0U);
-    st->ptr_clicked = (clicked != 0U);
+    /* A pointerup may arrive before the next animation frame. */
+    if (clicked) {
+        st->ptr_clicked = true;
+        st->click_x = x;
+        st->click_y = y;
+    }
     gpui_event_t ev = {
         .kind = clicked ? GPUI_EVENT_POINTER_DOWN : GPUI_EVENT_POINTER_MOVE,
         .x = x,
@@ -887,6 +1212,8 @@ WASM_EXPORT int32_t gpui_web_wheel(uint32_t handle, float delta_y) {
 WASM_EXPORT int32_t gpui_web_key_char(uint32_t handle, uint32_t codepoint) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
+    if (st->scene_id != COMP_EDITOR && st->scene_id != SCENE_EDITOR &&
+        !(st->scene_id == SCENE_GALLERY && st->active_tab == 0)) return 0;
     if (codepoint == 8U) {
         (void)gpui_editor_backspace(&st->editor);
     } else if (codepoint >= 32U && codepoint < 127U) {
@@ -932,8 +1259,16 @@ WASM_EXPORT int32_t gpui_web_set_prop_f32(uint32_t handle, uint32_t prop_id, flo
             if (val > st->slider_max) { val = st->slider_max; }
             st->slider_val = val;
             break;
-        case PROP_SLIDER_MIN: st->slider_min = val; break;
-        case PROP_SLIDER_MAX: st->slider_max = val > st->slider_min ? val : st->slider_min + 1.0f; break;
+        case PROP_SLIDER_MIN:
+            if (val >= st->slider_max) return -2;
+            st->slider_min = val;
+            if (st->slider_val < val) st->slider_val = val;
+            break;
+        case PROP_SLIDER_MAX:
+            if (val <= st->slider_min) return -2;
+            st->slider_max = val;
+            if (st->slider_val > val) st->slider_val = val;
+            break;
         case PROP_PROGRESS_FRAC:
             if (val < 0.0f) { val = 0.0f; }
             if (val > 1.0f) { val = 1.0f; }
@@ -987,6 +1322,7 @@ WASM_EXPORT float gpui_web_get_prop_f32(uint32_t handle, uint32_t prop_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return 0.0f; }
     switch (prop_id) {
+        case PROP_VLIST_SCROLL: return (float)st->vlist_1m.scroll_offset;
         case PROP_SLIDER_VAL: return st->slider_val;
         case PROP_PROGRESS_FRAC: return st->progress_frac;
         case PROP_DOCK_RATIO: return st->dock_ratio;
@@ -1060,7 +1396,12 @@ WASM_EXPORT int32_t gpui_web_step(uint32_t handle, double now_ms) {
     gpui_status_t rc = gpui_window_step_frame_timed(st->win, now_ms * 1e-3, bg, &rendered, &needs_next);
     uint64_t t1 = gpui_time_now_ns();
 
-    st->ptr_clicked = false;
+    /* Paint state changes made during the callback once, then sleep. */
+    if (st->ptr_clicked && rendered) {
+        st->ptr_clicked = false;
+        gpui_window_invalidate(st->win);
+        needs_next = true;
+    }
     st->last_frame_ms = (double)(t1 - t0) / 1e6;
     st->last_frame_allocs = gpui_debug_allocator_stats(st->dbg).frame_allocs;
     /* Also schedule next rAF if render_cb itself started a new tween/spring on an in-canvas click */

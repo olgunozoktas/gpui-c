@@ -2,11 +2,13 @@
 """
 GPUI-C Web Package & Verification Tool (Node-free, stdlib-only).
 Combines matching scalar + SIMD128 WASM builds of the same revision & GSAP config,
-cleans out_dir before staging, verifies binary invariants via inspect_wasm.py,
+stages output in a temporary directory, verifies binary invariants via inspect_wasm.py,
 emits per-distribution SBOM & provenance without clobbering sibling configs,
 and supports read-only verification with explicit --expect-gsap enforcement.
 """
 import argparse
+from contextlib import contextmanager
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -14,6 +16,44 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+
+@contextmanager
+def staged_output(destination, root, inputs, *, site=False):
+    """Publish only completed builds, replacing only recognized GPUI output."""
+    dest = Path(destination)
+    protected = [Path(p).resolve() for p in (root, *inputs)]
+    resolved = dest.resolve()
+    if dest.is_symlink() or any(resolved == p or resolved in p.parents for p in protected):
+        raise SystemExit(f"Refusing to replace input directory or symlink: {dest}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".gpui-stage-", dir=dest.parent) as temp:
+        stage = Path(temp) / "new"
+        stage.mkdir()
+        yield str(stage)
+        if dest.exists() and any(dest.iterdir()):
+            marker = dest / ("assets/catalog.json" if site else "manifest.json")
+            metadata = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {}
+            if metadata.get("project") != "gpui-c":
+                raise SystemExit(f"Refusing to replace unrelated directory: {dest}")
+            # Permit old component routes to disappear when the catalog changes.
+            known = {p.relative_to(stage) for p in stage.rglob("*")}
+            if site:
+                for component in metadata["components"]:
+                    route = Path(component["route"]) / "index.html"
+                    known.update((route, *route.parents))
+            for path in dest.rglob("*"):
+                if path.is_symlink() or path.relative_to(dest) not in known:
+                    raise SystemExit(f"Refusing to remove unrelated output: {path}")
+        previous = Path(temp) / "previous"
+        if dest.exists():
+            dest.rename(previous)
+        try:
+            stage.rename(dest)
+        except BaseException:
+            if previous.exists():
+                previous.rename(dest)
+            raise
 
 
 def sha256_file(path: str) -> str:
@@ -81,13 +121,17 @@ def cmd_package(args):
         sys.exit(4)
 
     gsap_enabled = bool(scalar_meta.get("gsap_enabled"))
+    rev_str = git_rev_with_dirty(root)
+    with staged_output(out_dir, root, [scalar_src, simd_src]) as stage:
+        sbom, prov = build_package(root, stage, scalar_src, simd_src, scalar_meta, simd_meta, rev_str)
+
+    write_reports(root, gsap_enabled, sbom, prov, args.canonical_reports)
+    print(f"[web_package] Packaged {out_dir} (gsap={gsap_enabled})")
+
+
+def build_package(root, out_dir, scalar_src, simd_src, scalar_meta, simd_meta, rev_str):
+    gsap_enabled = bool(scalar_meta.get("gsap_enabled"))
     expect_gsap = "yes" if gsap_enabled else "no"
-
-    # Clean out_dir completely so stale files from previous runs are NEVER swept into manifest.json
-    if os.path.isdir(out_dir):
-        shutil.rmtree(out_dir)
-    os.makedirs(out_dir, exist_ok=True)
-
     scalar_dst = os.path.join(out_dir, "gpui-c-scalar.wasm")
     simd_dst = os.path.join(out_dir, "gpui-c-simd128.wasm")
     shutil.copyfile(scalar_src, scalar_dst)
@@ -100,6 +144,7 @@ def cmd_package(args):
             sys.stderr.write(f"PACKAGE_FAIL: required host runtime file missing: {src}\n")
             sys.exit(2)
         shutil.copyfile(src, os.path.join(out_dir, fname))
+    shutil.copyfile(os.path.join(root, "src", "text", "ui_font.OFL.txt"), os.path.join(out_dir, "ui_font.OFL.txt"))
 
     scalar_info = run_inspector(root, scalar_dst, "no", expect_gsap, os.path.join(out_dir, "inspect-scalar.json"))
     simd_info = run_inspector(root, simd_dst, "yes", expect_gsap, os.path.join(out_dir, "inspect-simd128.json"))
@@ -117,7 +162,6 @@ def cmd_package(args):
                 "sha256": sha256_file(fpath),
             }
 
-    rev_str = git_rev_with_dirty(root)
     pkg_manifest = {
         "schema_version": 1,
         "project": "gpui-c",
@@ -206,6 +250,10 @@ def cmd_package(args):
     with open(os.path.join(out_dir, "provenance.json"), "w", encoding="utf-8") as f:
         json.dump(prov, f, indent=2, sort_keys=True)
 
+    return sbom, prov
+
+
+def write_reports(root, gsap_enabled, sbom, prov, canonical_reports):
     # Also write variant-specific reports under reports/ and canonical reports when --canonical-reports is set
     rep_dir = os.path.join(root, "reports")
     os.makedirs(rep_dir, exist_ok=True)
@@ -214,13 +262,11 @@ def cmd_package(args):
         json.dump(sbom, f, indent=2, sort_keys=True)
     with open(os.path.join(rep_dir, f"provenance-{suffix}.json"), "w", encoding="utf-8") as f:
         json.dump(prov, f, indent=2, sort_keys=True)
-    if args.canonical_reports:
+    if canonical_reports:
         with open(os.path.join(rep_dir, "sbom.cdx.json"), "w", encoding="utf-8") as f:
             json.dump(sbom, f, indent=2, sort_keys=True)
         with open(os.path.join(rep_dir, "provenance.json"), "w", encoding="utf-8") as f:
             json.dump(prov, f, indent=2, sort_keys=True)
-
-    print(f"[web_package] Packaged {out_dir} (gsap={gsap_enabled}, scalar={scalar_info['bytes']} B, simd128={simd_info['bytes']} B)")
 
 
 def cmd_verify(args):
@@ -239,6 +285,12 @@ def cmd_verify(args):
         sys.stderr.write("VERIFY_FAIL: expected GSAP-disabled package, got gsap_enabled=true\n")
         sys.exit(5)
 
+    required = {"gpui-c-scalar.wasm", "gpui-c-simd128.wasm", "gpui-c.js",
+                "gpui-c.d.ts", "ui_font.OFL.txt"}
+    if not required.issubset(m["files"]) or any(
+        m[key]["file"] != f"gpui-c-{key}.wasm" for key in ("scalar", "simd128")
+    ):
+        sys.exit("VERIFY_FAIL: missing required artifact or unexpected module filename")
     for fname, meta in m["files"].items():
         fpath = os.path.join(out_dir, fname)
         if not os.path.isfile(fpath):
