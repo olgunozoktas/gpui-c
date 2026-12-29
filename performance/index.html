@@ -249,7 +249,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
-<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox">Combobox</a> · <a href="#accordion-matrix">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
+<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="account-edit">Editing an email without changing form status</h2>
@@ -304,7 +304,30 @@ display. Heap deltas include backing storage after forced collection with the so
 list retained. They exclude process memory outside the JS heap and its backing stores.</p>
 <p><a href="../ui/combobox.html">Try the picker</a> ·
 <a href="../ui/combobox.zip">Download example (14,120 bytes)</a> ·
-<a href="combobox.json">Raw trials, p95 and file sizes</a></p><h2 id="accordion-matrix">Accordion · eight individual commands</h2>
+<a href="combobox.json">Raw trials, p95 and file sizes</a></p><h2 id="accordion-repeat">Accordion · checking the 390 px slowdown</h2>
+<p>The first comparison found a 0.32 ms increase with the pointer parked.
+We repeated both releases alongside four combinations of the adapter and
+renderer. The repeat measured <strong>-0.265 ms</strong>
+for the same eight commands, including the synchronous frame update.
+The repeat did not resolve a direction. The two experiments are reported separately.</p>
+<figure class="wasm-plot"><figcaption>390 px · pointer parked · median time in ms</figcaption>
+<p>The first four bars use the same documentation code. The last two
+use the original published pages.</p><div class="plot-row"><span>Original</span><svg aria-hidden="true" width="100%" height="10"><rect width="86.647%" height="10" rx="3"/></svg><span>2.223 ms</span></div><div class="plot-row"><span>Adapter</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>2.565 ms</span></div><div class="plot-row"><span>WASM</span><svg aria-hidden="true" width="100%" height="10"><rect width="88.986%" height="10" rx="3"/></svg><span>2.283 ms</span></div><div class="plot-row"><span>Both</span><svg aria-hidden="true" width="100%" height="10"><rect width="95.614%" height="10" rx="3"/></svg><span>2.453 ms</span></div><div class="plot-row"><span>Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="92.495%" height="10" rx="3"/></svg><span>2.373 ms</span></div><div class="plot-row"><span>After</span><svg aria-hidden="true" width="100%" height="10"><rect width="82.164%" height="10" rx="3"/></svg><span>2.107 ms</span></div></figure>
+<div class="scroll-table"><table class="data-tbl">
+<caption>Change in median time, ms with paired 95% bootstrap intervals</caption>
+<thead><tr><th>Width · pointer</th><th>Adapter only</th><th>WASM only</th>
+<th>Both on fixed host</th><th>Published pages</th></tr></thead><tbody><tr><td>390 · heading</td><td>+0.20 [-0.42, +0.69]</td><td>+0.17 [-0.41, +0.70]</td><td>-0.00 [-0.60, +0.48]</td><td>-0.03 [-0.51, +0.65]</td></tr><tr><td>390 · parked</td><td>+0.34 [-0.08, +1.08]</td><td>+0.06 [-0.14, +0.54]</td><td>+0.23 [-0.04, +0.52]</td><td>-0.27 [-0.74, +0.46]</td></tr><tr><td>1360 · heading</td><td>-0.33 [-1.56, +0.30]</td><td>-0.04 [-1.36, +0.53]</td><td>-0.10 [-1.32, +0.64]</td><td>-0.20 [-0.73, +0.52]</td></tr><tr><td>1360 · parked</td><td>-1.25 [-1.72, -0.70]</td><td>-1.15 [-1.54, -0.59]</td><td>-0.90 [-1.18, -0.24]</td><td>-0.10 [-0.58, +0.46]</td></tr></tbody></table></div>
+<p>Negative values mean less time. Each comparison uses eight paired
+Chromium sessions with ten measured bursts each. Intervals that include zero
+leave the direction uncertain. Widths also change the WASM variant.</p>
+<div class="scroll-table"><table class="data-tbl"><caption>390 px parked · separate traced sessions, median µs</caption>
+<thead><tr><th>Release</th><th>Dispatch</th><th>WASM step</th><th>Canvas update</th>
+<th>Control sync</th><th>Thread CPU</th><th>Wall − CPU</th></tr></thead><tbody><tr><td>8855ac2</td><td>2120</td><td>407.5</td><td>102.5</td><td>80</td><td>2785</td><td>95</td></tr><tr><td>62611fb</td><td>2052.5</td><td>367.5</td><td>95</td><td>80</td><td>2664</td><td>101</td></tr></tbody></table></div>
+<p>Instrumentation adds work. Wall time minus renderer thread CPU includes
+waiting and scheduling. These medians do not add up to an end-to-end time.
+The measurement stops before compositor and display confirmation.
+<a href="accordion-repeat.json">Samples, p95, interactions and trace checks</a> ·
+<a href="#accordion-matrix">First experiment</a></p><h2 id="accordion-matrix">Accordion · eight individual commands</h2>
 <p>Each call to <code>activate</code> commits immediately. Seven focus
 changes follow as the commands alternate between two headers. The last
 step paints once. The opt-in batch command is excluded.</p>
@@ -844,7 +867,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 2211bf4d75b3 · Apache-2.0
+        GPUI-C v0.2.0 · 20c3d0b2e45f · Apache-2.0
       </footer>
     </main>
   </div>
