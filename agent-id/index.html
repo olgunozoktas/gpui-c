@@ -8,7 +8,7 @@
   <meta name="description" content="Reusable C and C++ ID lookup and native window metadata">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/agent-id/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-Ik70hwOGWJkb4ZO4uXBaRYFVPNcnZ3rqJ3kf/jd3zWGtSUEWnagxvUjhKDexbTbz">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{}">
@@ -139,6 +139,18 @@ when the background becomes interactive again. A change cancels queued agent inp
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
 Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
 A late overlay cannot reverse a callback.</p>
+<h3 id="tab-actions">Navigate a tab group</h3>
+<p>Tab enters the selected tab and leaves the group on the next press.
+Left and Right wrap. Home and End activate the endpoints. Each button
+names its own panel through <code>aria-controls</code>. Read stable IDs
+from <code>data-gpui-id</code> within the mounted instance.</p>
+<pre><code>// Use a tab ID from the current instance
+instance.select(id);
+instance.stepNow(performance.now());
+const active = instance.inspect(id)?.state.selected;</code></pre>
+<p>Use <code>focus(id)</code> to move focus independently. Repeated selections
+can share one paint. Inspection reads the last presented state.
+<a href="../components/tabs/">Try the controls</a> · <a href="../performance/#tab-keys">View timings</a></p>
 <h3 id="keyboard-order">Keep keyboard focus when controls move</h3>
 <p>Use one focus ring per active group of up to 256 controls. Rebuild it in
 keyboard order with stable, unique IDs. Skip disabled and hidden controls.</p>
@@ -211,11 +223,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 6e099b626453 · Apache-2.0
+        GPUI-C v0.2.0 · a40be8dc0171 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-j4RrvcJceUNuV3r2FECAa3MoD31R+EvLJER1WPQGN0BvhNx94vNpHbqUirgumRxj"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-sxACBgQcOOl4SWapLl73TqBbkQKR3sw8VQ4a/MlNo60h5eXGoQLOinV5DJOvCLTi"></script>
 </body>
 </html>

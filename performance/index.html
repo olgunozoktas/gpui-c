@@ -8,14 +8,14 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-Ik70hwOGWJkb4ZO4uXBaRYFVPNcnZ3rqJ3kf/jd3zWGtSUEWnagxvUjhKDexbTbz">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
-      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">vafter</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
+      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
     </div>
     <div class="topbar-right">
       <div class="search-wrap" role="search">
@@ -288,7 +288,15 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="focus-ring">Keyboard focus after reordering</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="tab-keys">Keyboard navigation in WebAssembly</h2>
+<p>Eight arrows in one synchronous burst produced one paint. Forcing a refresh
+after each key produced eight. The batched case shows only the final view.
+Across both configurations, 448 idle checks produced no extra paints.</p>
+<p>Median / p95 in microseconds. 96 arrows and 24 paired bursts per configuration.
+Each shortcut sample averages 128 ignored Ctrl + Right events.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Operation</th><th>1360 px · SIMD128</th><th>390 px · SCALAR</th></tr></thead><tbody><tr><th scope="row">Arrow dispatch</th><td>472.50 / 3225.00</td><td>492.50 / 1395.00</td></tr><tr><th scope="row">Refresh after arrow</th><td>777.50 / 5925.00</td><td>747.50 / 2635.00</td></tr><tr><th scope="row">Ignored shortcut</th><td>2.89 / 7.77</td><td>3.28 / 7.70</td></tr><tr><th scope="row">Eight arrows · one refresh</th><td>2145.00 / 4635.00</td><td>2087.50 / 3260.00</td></tr><tr><th scope="row">Eight arrows · forced refresh per key</th><td>9437.50 / 17730.00</td><td>9247.50 / 16440.00</td></tr></tbody></table></div><p>Synthetic events in Chromium with the inspector closed.
+Viewport and binary vary together. Timings exclude hardware input and scanout.
+<a href="tab-keys.json">Raw samples</a> · <a href="../components/tabs/">Try the keyboard controls</a></p><h2 id="focus-ring">Keyboard focus after reordering</h2>
 <p>Each frame reverses the registration order. The previous build lost the
 selected ID in every measured frame. The updated ring kept it in every frame.</p>
 <p>Median / p95 in nanoseconds of thread CPU time per rebuild and lookup.
@@ -623,11 +631,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 6e099b626453 · Apache-2.0
+        GPUI-C v0.2.0 · a40be8dc0171 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-j4RrvcJceUNuV3r2FECAa3MoD31R+EvLJER1WPQGN0BvhNx94vNpHbqUirgumRxj"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-sxACBgQcOOl4SWapLl73TqBbkQKR3sw8VQ4a/MlNo60h5eXGoQLOinV5DJOvCLTi"></script>
 </body>
 </html>

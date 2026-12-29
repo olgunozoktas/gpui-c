@@ -8,14 +8,14 @@
   <meta name="description" content="Switch between views without leaving the workspace.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/tabs/">
-  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
+  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-Ik70hwOGWJkb4ZO4uXBaRYFVPNcnZ3rqJ3kf/jd3zWGtSUEWnagxvUjhKDexbTbz">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:106,&quot;component_id&quot;:&quot;tabs&quot;,&quot;width&quot;:760,&quot;height&quot;:320}">
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
-      <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">vafter</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
+      <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
     </div>
     <div class="topbar-right">
       <div class="search-wrap" role="search">
@@ -80,9 +80,11 @@
   <div class="studio-head"><strong>Preview</strong><div class="ctrl-actions"><button type="button" class="btn-ghost" id="btn-reset-demo" data-gpui-action="reset">Reset</button><button type="button" class="btn-ghost" id="btn-share-demo" data-gpui-action="share">Share Config</button></div></div>
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="Tabs live canvas"></canvas>
+    <div id="a11y-mirror-nodes" class="tab-layer" data-gpui-part="controls"></div>
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
-  
+  <div class="list-navigation"><span><kbd>←</kbd> <kbd>→</kbd> Switch tabs</span>
+    <span><kbd>Home</kbd> <kbd>End</kbd> First / last</span></div>
   <div class="studio-controls" aria-label="Typed Property Controls"><div class="ctrl-row"><label for="ctrl-tab">Active Tab</label><select id="ctrl-tab" data-gpui-part="property" data-gpui-key="tab" data-prop-id="9" data-prop-kind="i32" data-prop-key="tab" data-default-val="0"><option value="0" selected>Work</option><option value="1">Files</option><option value="2">Team</option><option value="3">Log</option></select></div>
 <div class="ctrl-row check"><label for="ctrl-dark">Dark Theme</label><input id="ctrl-dark" type="checkbox" data-gpui-part="property" data-gpui-key="dark" data-prop-id="1" data-prop-kind="i32" data-prop-key="dark" data-default-val="1" checked></div></div>
   <details class="inspector">
@@ -90,7 +92,7 @@
     <div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
     <strong id="demo-status">Loading WebAssembly...</strong>
     <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-    <div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="tablist" aria-label="Canvas controls"></div>
+    
   </details>
 </section>
 
@@ -108,7 +110,7 @@ gpui_kit_tabs(&amp;ctx, 1010ULL, bounds, kTabs, 4U, &amp;state-&gt;active_tab);<
   <tbody>
     <tr><th>Public Symbols</th><td><code>gpui_kit_tabs</code></td></tr>
     <tr><th>Required Flags</th><td><code>None (default build)</code></td></tr>
-    <tr><th>Accessibility</th><td>Each tab has a stable ID. Activating the selected tab restores focus without changing the selection.</td></tr>
+    <tr><th>Accessibility</th><td>Tab enters the selected view. Left and Right wrap through views. Home and End jump to the first and last. Each tab identifies its panel.</td></tr>
   </tbody>
 </table>
 
@@ -119,11 +121,11 @@ gpui_kit_tabs(&amp;ctx, 1010ULL, bounds, kTabs, 4U, &amp;state-&gt;active_tab);<
 <div class="pager"><a href="../../components/badge/">&larr; Badge</a><a href="../../components/accordion/">Accordion &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C vafter · 6e099b626453 · Apache-2.0
+        GPUI-C v0.2.0 · a40be8dc0171 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js" integrity="sha384-j4RrvcJceUNuV3r2FECAa3MoD31R+EvLJER1WPQGN0BvhNx94vNpHbqUirgumRxj"></script>
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-sxACBgQcOOl4SWapLl73TqBbkQKR3sw8VQ4a/MlNo60h5eXGoQLOinV5DJOvCLTi"></script>
 </body>
 </html>

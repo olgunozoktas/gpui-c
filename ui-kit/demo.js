@@ -7,7 +7,7 @@ const status = document.querySelector("#kit-status");
 async function mountWasm() {
   try {
     const {loadGpuiWasmModule} = await import("../wasm/gpui-c.js");
-    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "87b252d83f878a3a50b0dad14395cf422c48daab8b6d64fc01184899480b17d0", "simd128": "4131abf1c205132abe38bf89abfe0f93afa11bc72290705631df93161137ad36"},baseDir:"../wasm",
+    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "d8d5ca877362b9000092deddc66419e5cd083fbf7246f529a0e06e524828f0cc", "simd128": "ceade9e75f951dae2a3a005b9c2ff0b175617dbb35dd33ef9bb9c3ed5883f9ca"},baseDir:"../wasm",
       forceScalar:new URLSearchParams(location.search).get("variant") === "scalar"});
     document.querySelector("#variant-toggle").textContent = runtime.meta.hasSimd128 ? "SIMD128" : "Scalar";
     let panel;
