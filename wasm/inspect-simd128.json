@@ -1,11 +1,11 @@
 {
-  "bytes": 206898,
+  "bytes": 211754,
   "custom_sections": [
     "name",
     "producers",
     "target_features"
   ],
-  "export_count": 317,
+  "export_count": 328,
   "exports": [
     "memory",
     "gpui_web_gsap_enabled",
@@ -135,6 +135,7 @@
     "gpui_vmem_reserve",
     "gpui_vmem_commit",
     "gpui_vmem_release",
+    "gpui_secure_zero",
     "gpui_arena_init",
     "gpui_arena_init_with_allocator",
     "gpui_arena_destroy",
@@ -158,6 +159,7 @@
     "gpui_slot_map_create",
     "gpui_slot_map_destroy",
     "gpui_slot_map_insert",
+    "gpui_slot_map_alloc_slot",
     "gpui_slot_map_is_valid",
     "gpui_slot_map_get_mut",
     "gpui_slot_map_get",
@@ -313,8 +315,17 @@
     "gpui_event_coalesced_count",
     "gpui_keymap_bind",
     "gpui_a11y_push",
+    "gpui_kit_fuzzy_score",
+    "gpui_focus_ring_init",
+    "gpui_focus_ring_begin_frame",
+    "gpui_focus_ring_register",
+    "gpui_focus_ring_next",
+    "gpui_focus_ring_prev",
+    "gpui_focus_ring_current",
+    "gpui_focus_ring_is_focused",
     "gpui_vlist_set_item_height",
     "gpui_table_resize_col",
+    "gpui_table_sort",
     "gpui_a11y_find",
     "gpui_gsap_reset",
     "gpui_gsap_consume_dirty",
@@ -326,7 +337,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-simd128.wasm",
-  "function_count": 470,
+  "function_count": 483,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -366,7 +377,7 @@
       "shared": false
     }
   ],
-  "sha256": "3cb8a5878092e328729aaf12f6403b3e6914a7d418c9e628ded353ec9b1c0797",
-  "simd128_opcodes": 2079,
+  "sha256": "2b77ab6681d2f35911ef317c1e07b895319b59109db3b8ce0e23305e7c81e1e4",
+  "simd128_opcodes": 2111,
   "version": 1
 }

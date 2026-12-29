@@ -121,9 +121,11 @@
     "symbols": [
       "gpui_table_init",
       "gpui_table_resize_col",
-      "gpui_table_paint_chrome"
+      "gpui_table_sort",
+      "gpui_table_paint_chrome",
+      "gpui_kit_fuzzy_score"
     ],
-    "search": "datatable data-table data & workspace virtualized 100,000+ row tabular grid with resizable columns, header chrome, and wheel scrolling. gpui_table_init gpui_table_paint_chrome grid gpui_table_init gpui_table_resize_col gpui_table_paint_chrome"
+    "search": "datatable data-table data & workspace virtualized 100,000+ row tabular grid with resizable columns, header chrome, and wheel scrolling. gpui_table_init gpui_table_paint_chrome grid gpui_table_init gpui_table_resize_col gpui_table_sort gpui_table_paint_chrome gpui_kit_fuzzy_score"
   },
   {
     "id": "code-editor",
