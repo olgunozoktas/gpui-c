@@ -1,9 +1,68 @@
-# GPUI-C UI Kit
+# GPUI-C UI Kit · Alpha
 
-Optional, dependency-free ES module and CSS for the GPUI-C WebAssembly
-host. This package is local to the repository. Copy agent.js, kit.js and kit.css
-to your site or install the directory as a local package. Include the CSS
-in your document. Serve the verified GPUI-C web package at /wasm/.
+[Interactive gallery](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-login) · [Source updates](https://github.com/olgunozoktas/gpui-c/tree/main/ui-kit)
+
+## Take only the files you need
+
+Clone the independent source branch and pin a reviewed commit. Run
+`sha256sum -c SHA256SUMS` in that checkout. Compare against a trusted commit
+before accepting updates. A checksum alone cannot authenticate the publisher.
+Use the groups in registry.json to copy the selected files together, keeping
+the LICENSE. No package manager, build step or network loader is required.
+
+```sh
+git clone --single-branch --branch ui-kit https://github.com/olgunozoktas/gpui-c.git gpui-c-ui
+cd gpui-c-ui
+sha256sum -c SHA256SUMS
+```
+
+## Login and password recovery
+
+Copy kit.css, agent.js, shell.css, shell.js, account.css and account.js.
+Serve the following HTML and app.js alongside them over HTTP.
+
+```html
+<link rel="stylesheet" href="./kit.css">
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./account.css">
+<main class="gk"></main>
+<script type="module" src="./app.js"></script>
+```
+
+```js
+import { mountAccount } from "./account.js"
+const app = mountAccount(document.querySelector("main"))
+// app.setMode("forgot-password")
+// app.destroy() before removing the host
+```
+
+Default forms demonstrate validation locally. Only use sample values.
+For real authentication supply async onSignIn({email,password}) and
+onRecover({email}) in the second argument. Resolve only on success and
+reject on failure. The host owns the secure backend, sessions and cancellation.
+Switching views ignores late results. It does not cancel external requests.
+Inputs are cleared on success and teardown. Errors are generic. Agent state
+includes invalid, filled and busy flags and never copies the input values.
+
+For a custom page, use mountSplitLayout(host,{title,description}) from shell.js.
+Append controls to its main, e.g. createButton({label:"Save",variant:"primary"}).
+Available variants are primary, secondary, quiet and danger. Set both disabled
+and aria-busy while waiting. Destroy nested mounts before the layout.
+
+## Date range
+
+Use kit.css, agent.js, period.css and period.js in a .gk host.
+mountDateRangePicker(host,{month:"2024-02",onChange}) accepts an optional
+ordered value pair {start,end} of YYYY-MM-DD strings (years 1000–9999).
+Read the current pair via .value. Missing endpoints are null. Dates are
+inclusive and ordered even if the second date precedes the first.
+Arrow keys move days or weeks, Home and End move within a Monday-first
+week, PageUp and PageDown change months. Enter selects. Call reset() to
+clear the range and destroy() to unmount.
+
+## Optional WASM panel
+
+Serve the verified GPUI-C web package at /wasm/ and include kit.css.
 
 ```js
 import { loadGpuiWasmModule } from "/wasm/gpui-c.js"

@@ -49,3 +49,12 @@ reviewed package exports. Test direct imports, teardown, keyboard operation
 and metadata on the individual controls. For virtualized collections expose
 only visible rows, preserve stable IDs across scrolling, document index
 bases and test boundaries, resizing, fractional positions and scene changes.
+
+Start with reusable app layouts, navigation, buttons and complete user flows
+when expanding the kit. Form errors must be linked to fields, focus the
+first invalid field, and support retry. Check empty, invalid, pending,
+rejected, resolved, switched and unmounted states. Never include credentials
+in DOM attributes or agent payloads. Offline demos must not submit data.
+Keep the independent ui-kit branch generated from reviewed files with
+scripts/export_kit.py. Run scripts/test_kit_export.py and verify the branch
+against the generated tree before closing a distribution issue.

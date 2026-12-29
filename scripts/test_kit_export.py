@@ -1,0 +1,59 @@
+"""Exercise only the copyable source groups without WASM or the docs shell."""
+import hashlib
+import json
+import shutil
+import tempfile
+import threading
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from export_kit import export
+from test_ui_kit import Handler
+from check_account import check_account
+from check_period import check_period
+
+
+def check(tmp):
+    source = tmp / "source"
+    export(source)
+    export(tmp / "repeat")
+    assert {f.name:f.read_bytes() for f in source.iterdir()} == {
+        f.name:f.read_bytes() for f in (tmp / "repeat").iterdir()}
+    registry = json.loads((source / "registry.json").read_text())
+    for name, digest in registry["files"].items():
+        assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
+    site = tmp / "demo"
+    site.mkdir()
+    files = set().union(*registry["groups"].values())
+    for name in files:
+        shutil.copyfile(source / name, site / name)
+    css = "".join(f'<link rel="stylesheet" href="{name}">' for name in sorted(files) if name.endswith(".css"))
+    (site / "index.html").write_text(css + """<main class="gk"><div id="account"></div>
+      <div id="period"></div></main><script type="module">
+      import {mountAccount} from './account.js';
+      import {mountDateRangePicker} from './period.js';
+      mountAccount(document.querySelector('#account'));
+      mountDateRangePicker(document.querySelector('#period'), {
+        month:'2024-02',value:{start:'2024-02-12', end:'2024-02-16'}
+      });</script>""")
+    with ThreadingHTTPServer(("127.0.0.1",0),partial(Handler,directory=str(site))) as server, sync_playwright() as p:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            browser = p.chromium.launch(executable_path=shutil.which('chromium'))
+            page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
+            page.set_default_timeout(4000)
+            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_account(page)
+            check_period(page)
+            print("Standalone groups passed", {name:sum((site/f).stat().st_size for f in group)
+                  for name,group in registry["groups"].items()})
+            browser.close()
+        finally:
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as directory:
+        check(Path(directory))

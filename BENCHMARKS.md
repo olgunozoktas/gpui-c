@@ -1,5 +1,19 @@
 # GPUI-C Benchmarks & Statistical Reports
 
+## Web · account and date range interactions
+
+Run `python3 scripts/bench_forms.py` on the generated gallery. Chromium 156
+headless on Linux EPYC 9V74, 1360 × 900. Two warm-up blocks then 20 blocks
+of 50 operations. Median and nearest-rank p95 of block means in ms.
+
+| Synchronous operation | Median | p95 |
+| --- | ---: | ---: |
+| Resubmit empty login form | 1.441 | 2.490 |
+| Select a full month and clear | 1.445 | 2.452 |
+
+[Raw blocks](reports/benchmarks/forms.json). Includes immediate DOM and agent
+updates. Excludes deferred observers, display and network. No speedup claim.
+
 ## Web · jumping within one million rows (#6)
 
 Median / p95 in milliseconds, Chromium 156 headless on Linux (EPYC 9V74), 760 × 320 canvas.

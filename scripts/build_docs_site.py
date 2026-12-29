@@ -97,7 +97,7 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
-    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><script type="module" src="./demo.js"></script>'
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -1057,6 +1057,9 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <h1>UI Kit &amp; agents</h1>
 <p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
 <nav class="kit-jumps" aria-label="Featured browser controls">
+<a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
+<a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
+<a href="#example-date-range-picker">Date range</a>
 <a href="#example-tag-input">Tag input</a><a href="#example-multi-select">Multi-select</a>
 <a href="#example-range-slider">Range slider</a><a href="#example-rating">Rating</a>
 <a href="#example-segmented-control">Segmented control</a><a href="#example-stepper">Stepper</a>
@@ -1072,6 +1075,12 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <section id="kit-gallery" class="gk gk-stack gk-gap-4">
 <h2>Browser controls · {len(coverage["browser_examples"])} examples</h2>
 <p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
+<h2>Account screens</h2>
+<p>Try validation with sample data only. No account is accessed and no email is sent.</p>
+<p><a href="https://github.com/olgunozoktas/gpui-c/tree/ui-kit">Copy the standalone source and integration examples</a></p>
+<div id="account"></div>
+<div id="buttons"></div>
+<div id="period"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="choices"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="scales"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="steps"></div>
@@ -1416,6 +1425,11 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
     shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
     perf_body += patch_table + '<p><a href="../agent-id/#patch">Patch API and raw samples</a></p>'
+    shutil.copyfile(os.path.join(root, "reports/benchmarks/forms.json"), os.path.join(out_dir, "performance/forms.json"))
+    perf_body += """<h2 id="forms">Forms and date ranges</h2>
+<p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
+Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
+Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p>"""
     list_report = os.path.join(root, "reports/benchmarks/list-actions.json")
     shutil.copyfile(list_report, os.path.join(out_dir, "performance/list-actions.json"))
     with open(list_report, encoding="utf-8") as src:

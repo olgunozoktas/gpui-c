@@ -521,6 +521,11 @@
     "range-slider": "scales",
     "rating": "scales",
     "segmented-control": "steps",
-    "stepper": "steps"
+    "stepper": "steps",
+    "date-range-picker": "period",
+    "split-layout": "shell",
+    "button-group": "shell",
+    "login": "account",
+    "forgot-password": "account"
   }
 }

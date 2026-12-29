@@ -2,6 +2,8 @@
 
 ![Release stage — Alpha](docs/charts/alpha.svg)
 
+[Login and recovery demo](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-login) · [Copyable UI Kit source](https://github.com/olgunozoktas/gpui-c/tree/ui-kit)
+
 GPUI-C is in **alpha**. APIs, component contracts and layouts may change between revisions. Pin a tested revision before integrating.
 
 **GPUI-C** is a high-performance, data-oriented, cross-platform native & WebAssembly GUI framework written in **ISO C23**, clean-room redesigned after [Zed GPUI](https://github.com/zed-industries/gpui) and [GPUI-Kit](https://github.com/longbridge/gpui-kit) — with **zero Node.js**, **zero steady-state heap allocations**, optional pinned **GSAP-C** animation integration, and **116 verified AnTT Polyglot v2.1.1 obligations across core and pinned GSAP-C kernels**.

@@ -10,6 +10,8 @@ from playwright.sync_api import sync_playwright, expect
 
 from check_choices import check_choices
 from check_scales import check_scales
+from check_account import check_account
+from check_period import check_period
 from check_steps import check_steps
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +36,7 @@ def check(browser, url, width, variant):
     expect(page.locator("#kit-state")).to_contain_text('"value": 64')
     examples = page.locator("#kit-gallery [data-gpui-scope]")
     mapping = json.loads((ROOT / "docs/component-map.json").read_text())
-    expected = mapping["browser_examples"]
+    expected = set(mapping["browser_examples"]) - {"forgot-password"}  # alternate screen
     expect(examples).to_have_count(len(expected))
     assert sorted(expected) == sorted(examples.evaluate_all("els=>els.map(e=>e.dataset.gpuiScope)"))
     for entry in mapping["topics"]:
@@ -61,8 +63,18 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_choices, check_scales, check_steps):
+    for check_module in (check_choices, check_scales, check_steps, check_period, check_account):
         check_module(page)
+    buttons = page.locator("#buttons")
+    expect(buttons.locator('[aria-busy=true]')).to_be_disabled()
+    for button_kind in ("primary", "secondary", "quiet", "danger"):
+        button = buttons.locator(f'[data-gpui-action="{button_kind}"]')
+        button.press("Enter")
+        expect(buttons.get_by_role("status")).to_contain_text(button_kind.capitalize())
+    page.locator('.kit-jumps [href="#example-forgot-password"]').click()
+    expect(page.locator("#account form")).to_have_attribute("data-gpui-scope", "forgot-password")
+    page.locator('.kit-jumps [href="#example-login"]').click()
+    expect(page.locator("#account form")).to_have_attribute("data-gpui-scope", "login")
     search = page.locator("#site-search")
     search.fill("range slider")
     expect(page.locator('#search-results a[href$="#example-range-slider"]')).to_have_count(1)

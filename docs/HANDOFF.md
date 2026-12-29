@@ -66,6 +66,27 @@ range. Raw results live in reports/benchmarks/agent-patch.json.
 - Six optional web controls ship in choices, scales and steps. The gallery and search use docs/component-map.json. Keep the reviewed file list and exports in scripts/verify_kit.py aligned. Inspect changes before --update. Run docs_verify and scripts/test_ui_kit.py. Browser viewport tests leave physical touch and native parity open under #4. TLC AgentControls and UniformRows cover existing models only.
 - Keep the local Alpha badge and site label until release criteria are agreed. Expand component coverage before the deferred rust-video-engine campaign. Collect new like-for-like GPUI and GPUI Kit results before preparing any X media.
 
+## Issues 8–10 • reusable application screens
+
+From b4bb69f. Build application flows first. Account uses shell, buttons and
+local callbacks. Its two alternate screens share one layout. Period uses
+UTC civil dates and persistent per-day IDs. Standalone modules work without
+the docs renderer. Tests in check_account.py and check_period.py run in the
+gallery and a minimal independent host. AccountView.tla checks pending and
+stale completions over four view generations (60 states). It does not prove
+browser or backend behavior. AnTT Polyglot covers existing C kernels only.
+An experimental status cache did not improve invalid resubmission and was
+removed. See BENCHMARKS.md for the final synchronous workload.
+
+GitHub denied createRepository for olgunozoktas/gpui-c-ui. The ui-kit
+branch has independent history. From a clean main checkout, verify the kit
+lock, run python3 scripts/test_kit_export.py and export into a new directory
+with python3 scripts/export_kit.py DEST. Compare the generated tree with
+the remote branch. Parent any future update on its existing tip. Keep #10
+open until a separate public repository is available. Next application
+work should cover an app shell with navigation, responsive sidebar and a
+complete settings form, with the same validation and privacy checks.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
