@@ -142,7 +142,8 @@ A late overlay cannot reverse a callback.</p>
 <h3 id="dialog-actions">Confirm an action by ID</h3>
 <p>Scene 108 starts closed. Activate Archive project (1030), then wait for the rendered frame.
 The dialog (1031) describes the action. Its children are Cancel (1032) and Archive (1033).
-Cancel takes focus first. Escape and either choice return focus to the opener.
+Cancel receives native autofocus. If your host immediately moves focus to Archive,
+the next paint reflects that choice. Escape and either choice return focus to the opener.
 This preview does not change any project data.</p>
 <pre><code>if (api.activate("1030")) {
   api.stepNow(performance.now());
@@ -151,7 +152,7 @@ This preview does not change any project data.</p>
 }</code></pre>
 <p>Use the current instance and query again after every transition. A new dialog can reuse
 the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
-<a href="../performance/#dialog-matrix">See timings</a></p>
+<a href="../performance/#dialog-cpu">See timings</a></p>
 <p>For a canvas overlay, pass <code>dialogOverlay: true</code> with a separate
 <code>a11yRoot</code> aligned to the unscaled canvas. Give buttons absolute positioning.
 The top-layer dialog needs absolute positioning with auto insets, no border, padding or
@@ -273,7 +274,7 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 622d6040e6b5 · Apache-2.0
+        GPUI-C v0.2.0 · 8855ac2d62ac · Apache-2.0
       </footer>
     </main>
   </div>

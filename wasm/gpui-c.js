@@ -284,7 +284,7 @@ export class GpuiCanvasInstance {
       if (this._dialog?.syncing || !this._isGroupControl(ev.target)) return;
       const entering = ev.type === "focusin";
       // A nested focusin handler may already have redirected this event.
-      if (entering && this._accordion && ev.target.getRootNode().activeElement !== ev.target) return;
+      if (entering && (this._accordion || this._dialog) && ev.target.getRootNode().activeElement !== ev.target) return;
       if (!entering && this._isGroupControl(ev.relatedTarget)) return;
       const id = entering ? BigInt(ev.target.dataset.gpuiId) : 0n;
       if (this.ex.gpui_web_focus(this.handle, this.sceneId, id) === 0) this.requestFrame();
@@ -332,12 +332,11 @@ export class GpuiCanvasInstance {
 
   _positionDialog(rect) {
     const bound = (i, axis) => this.ex.gpui_web_a11y_bound(this.handle, i, axis);
-    const view = this.canvas.ownerDocument.defaultView;
     const sx = rect ? rect.width / this.canvas.width : 1;
     const sy = rect ? rect.height / this.canvas.height : 1;
     const left = bound(0, 0)*sx, top = bound(0, 1)*sy;
-    const dx = rect ? rect.left + view.scrollX : 0;
-    const dy = rect ? rect.top + view.scrollY : 0;
+    const dx = rect ? rect.left : 0;
+    const dy = rect ? rect.top : 0;
     for (const el of this._nodes.values()) {
       const i = el._gpuiIndex;
       Object.assign(el.style, {
@@ -843,14 +842,20 @@ export class GpuiCanvasInstance {
     const root = this.canvas;
     // Read document geometry before mirror changes. The top-layer modal
     // needs document coordinates, the opener uses local canvas pixels.
-    const modalRect = this._dialog && this._dialogOverlay && this.getPropI32(11)
-      ? root.getBoundingClientRect() : null;
+    const state = spec ? this._readState(spec) : null;
+    let modalRect = null;
+    if (this._dialog && this._dialogOverlay && state.open) {
+      const rect = root.getBoundingClientRect();
+      const view = root.ownerDocument.defaultView;
+      modalRect = {left:rect.left + view.scrollX, top:rect.top + view.scrollY,
+                   width:rect.width, height:rect.height};
+    }
     attr(root, "data-gpui-scene", String(this.sceneId));
     attr(root, "data-gpui-component", spec?.id || "scene");
     attr(root, "data-gpui-part", "root");
     attr(root, "data-gpui-id", "scene-" + this.sceneId);
     if (spec) {
-      attr(root, "data-gpui-state", JSON.stringify(this._readState(spec)));
+      attr(root, "data-gpui-state", JSON.stringify(state));
     } else root.removeAttribute("data-gpui-state");
     if (!this.a11yRoot) return;
     const count = this.ex.gpui_web_a11y_count(this.handle) >>> 0;
@@ -859,7 +864,7 @@ export class GpuiCanvasInstance {
     const epoch = ++this._epoch;
     if (dialog) {
       dialog.syncing = true;
-      if (!this.getPropI32(11)) this._releaseDialog();
+      if (!state.open) this._releaseDialog();
       if (this._dialog !== dialog || this._epoch !== epoch) return;
     }
     this._list = null;
@@ -943,11 +948,21 @@ export class GpuiCanvasInstance {
       // Native autofocus runs synchronously inside showModal().
       if (this._dialogOverlay) this._positionDialog(modalRect);
       const modal = dialog.modal;
-      if (modal?.isConnected && !modal.open) modal.showModal();
+      const opening = modal?.isConnected && !modal.open;
+      if (opening) modal.showModal();
       if (this._dialog !== dialog || this._epoch !== epoch) return;
-      if (dialogFocus && dialogFocus.getRootNode().activeElement !== dialogFocus)
-        dialogFocus.focus({preventScroll:true});
       dialog.syncing = false;
+      if (!dialogFocus) return;
+      const active = dialogFocus.getRootNode().activeElement;
+      if (active === dialogFocus) return;
+      // A host can redirect native autofocus to the other live button.
+      // Accept that choice on initial show only. Later paints follow C.
+      if (opening && this._isGroupControl(active)) {
+        if (this.ex.gpui_web_focus(this.handle, this.sceneId, BigInt(active.dataset.gpuiId)) === 0)
+          this.requestFrame();
+      } else {
+        dialogFocus.focus({preventScroll:true});
+      }
     }
   }
 

@@ -288,7 +288,58 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="accordion-batch">Eight Accordion toggles</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="dialog-cpu">Dialog layout and CPU time</h2>
+<p>The overlay now reads the scroll position alongside the canvas bounds
+before changing the document. Four open and cancel pairs run synchronously
+in each sample. Each experiment uses eight Chromium sessions and
+96 uninstrumented SIMD128 samples per build and width.</p>
+<p>The initial experiment measured each build in a separate block.
+The repeat alternated short blocks with tracing disabled throughout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Width</th>
+<th>Experiment</th><th>Statistic</th><th>622d604</th><th>Early scroll read</th><th>Change · 95% interval</th>
+</tr></thead><tbody><tr><td>390 px</td><td>Initial</td><td>median</td>
+<td>25.32 ms</td><td>25.15 ms</td>
+<td>-0.18 ms [-4.04, +5.89]</td></tr><tr><td>390 px</td><td>Initial</td><td>p95</td>
+<td>47.45 ms</td><td>59.48 ms</td>
+<td>+12.03 ms [-8.85, +19.99]</td></tr><tr><td>1360 px</td><td>Initial</td><td>median</td>
+<td>22.69 ms</td><td>28.12 ms</td>
+<td>+5.43 ms [+2.09, +11.42]</td></tr><tr><td>1360 px</td><td>Initial</td><td>p95</td>
+<td>36.24 ms</td><td>55.62 ms</td>
+<td>+19.38 ms [+8.03, +35.22]</td></tr><tr><td>390 px</td><td>Repeat</td><td>median</td>
+<td>26.28 ms</td><td>27.06 ms</td>
+<td>+0.78 ms [-4.71, +6.08]</td></tr><tr><td>390 px</td><td>Repeat</td><td>p95</td>
+<td>67.12 ms</td><td>51.41 ms</td>
+<td>-15.71 ms [-49.25, +4.21]</td></tr><tr><td>1360 px</td><td>Repeat</td><td>median</td>
+<td>31.06 ms</td><td>29.33 ms</td>
+<td>-1.73 ms [-4.96, +4.42]</td></tr><tr><td>1360 px</td><td>Repeat</td><td>p95</td>
+<td>62.62 ms</td><td>59.58 ms</td>
+<td>-3.04 ms [-66.92, +21.61]</td></tr></tbody></table></div>
+<p>Negative changes favor the update. An interval spanning zero leaves the
+direction uncertain. Intervals resample matched browser sessions.
+The initial desktop slowdown did not repeat. All four repeat intervals
+span zero. The evidence supports fewer layouts, with no consistent change
+in overall latency.</p>
+<h3>Inside the accessibility mirror</h3>
+<p>Separate traces count layout events during eight mirror updates. The last
+two columns show the same slowest mirror sample per row. Renderer main
+thread CPU time excludes time waiting or running work on other threads.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Width</th><th>Version</th><th>Median layouts</th><th>Median CPU</th>
+<th>Max elapsed</th><th>CPU at max</th></tr></thead><tbody><tr><td>390 px</td><td>622d604</td>
+<td>15</td><td>26.67 ms</td>
+<td>164.55 ms</td><td>134.79 ms</td></tr><tr><td>390 px</td><td>Early read</td>
+<td>11</td><td>20.81 ms</td>
+<td>114.09 ms</td><td>109.94 ms</td></tr><tr><td>1360 px</td><td>622d604</td>
+<td>15</td><td>22.12 ms</td>
+<td>69.31 ms</td><td>68.58 ms</td></tr><tr><td>1360 px</td><td>Early read</td>
+<td>11</td><td>19.99 ms</td>
+<td>56.55 ms</td><td>54.84 ms</td></tr></tbody></table></div>
+<p>Tracing adds overhead. The elapsed and CPU gap alone cannot identify
+the source of a stall. The JS adapter grew by 603 bytes. Both WASM files
+are byte-identical to the previous build.
+<a href="dialog-cpu.json">Timing samples and event counts</a> ·
+<a href="dialog-repeat.json">Repeat samples</a> ·
+<a href="../agent-id/#dialog-actions">Focus behavior</a></p><h2 id="accordion-batch">Eight Accordion toggles</h2>
 <p>When only the last header needs focus, one <code>activateMany</code> call
 cuts median time through synchronous paint by 20–57% versus eight calls in
 the same build. The next animation callback still takes about 16–17 ms.
@@ -749,7 +800,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 622d6040e6b5 · Apache-2.0
+        GPUI-C v0.2.0 · 8855ac2d62ac · Apache-2.0
       </footer>
     </main>
   </div>
