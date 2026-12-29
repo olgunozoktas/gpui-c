@@ -273,7 +273,17 @@ forward the signal to its request. These measurements cover successful local cal
 <p>Median time per submission across 72 paired blocks of 25 submissions in three Chromium 156
 launches. Includes validation, a resolved promise, state checks and field clearing.
 Hidden forms exclude rendering, network activity and real authentication.
-<a href="account-submit.json">Raw samples and module hashes</a></p><h2 id="task-pages">Independent task columns</h2>
+<a href="account-submit.json">Raw samples and module hashes</a></p><h2 id="agent-refresh">Updating account controls once</h2>
+<p>The account form now shares the layout’s agent binding. A full refresh consumes earlier queued
+changes before scanning the controls. Cancellation support is enabled in both versions.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Form</th><th>Layout</th>
+<th>Before (µs)</th><th>After (µs)</th></tr></thead><tbody><tr><td>Sign in</td><td>Forced</td><td>2286.0</td><td>2102.0</td></tr><tr><td>Recovery</td><td>Forced</td><td>1962.0</td><td>1826.0</td></tr><tr><td>Sign in</td><td>Hidden</td><td>616.0</td><td>448.0</td></tr><tr><td>Recovery</td><td>Hidden</td><td>368.0</td><td>288.0</td></tr></tbody></table></div>
+<p>Median block average across three Chromium 156 launches, 24 paired blocks per launch,
+25 successful local submissions per block. Forced layout reads the pending and success heights
+at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
+control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
+<a href="agent-refresh-visible.json">Forced layout samples</a> ·
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="task-pages">Independent task columns</h2>
 <p>Compare a full board and six cards per column. Both start with the same
 visible task. Edit it, move it from To do to In progress, delete and undo.
 The last pair starts with all 900 tasks in To do.
@@ -397,7 +407,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 57745bfd6798 · Apache-2.0
+        GPUI-C v0.2.0 · 0f29b0758f39 · Apache-2.0
       </footer>
     </main>
   </div>

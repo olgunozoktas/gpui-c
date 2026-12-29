@@ -82,13 +82,14 @@ export function connectControls(host) {
     const json = JSON.stringify(state);
     if (d.gpuiState !== json) d.gpuiState = json;
   }
+  function identifyRoot(root) {
+    root.dataset.gpuiId ||= root.dataset.gpuiScope;
+    root.dataset.gpuiPart ||= "root";
+  }
   function visit(node) {
     const components = "[data-gpui-scope][data-gpui-component]";
-    const roots = node.matches(components) ? [node] : node.querySelectorAll(components);
-    for (const root of roots) {
-      root.dataset.gpuiId ||= root.dataset.gpuiScope;
-      root.dataset.gpuiPart ||= "root";
-    }
+    if (node.matches(components)) identifyRoot(node);
+    for (const root of node.querySelectorAll(components)) identifyRoot(root);
     sync(node);
     for (const el of node.querySelectorAll?.(interactive) || []) sync(el);
   }
@@ -114,7 +115,13 @@ export function connectControls(host) {
   for (const key of events) host.addEventListener(key, event, true);
   observer.observe(host, {subtree:true, childList:true, attributes:true, attributeFilter:changeKeys});
   visit(host);
-  const binding = {refresh:() => visit(host), refreshSubtree(node) {
+  const binding = {refresh() {
+    if (connected.get(host) !== binding) return;
+    // A complete scan supersedes queued changes. Mutations caused by the
+    // scan itself must still be delivered, as must siblings of a partial scan.
+    observer.takeRecords();
+    visit(host);
+  }, refreshSubtree(node) {
     if (connected.get(host) === binding && node?.nodeType === 1 && host.contains(node)) visit(node);
   }, destroy() {
     if (connected.get(host) !== binding) return;
