@@ -1647,3 +1647,30 @@ Sorted search and reverse were faster in all six matched sessions at
 the desktop 100k combined p95 and the 100-row tails separately before
 claiming an across-the-board improvement. Preserve 8d630e2 as the #78
 baseline and keep the standard #77 results linked to their original source.
+
+## #79 · Retain the GSAP-C pin
+
+See BENCHMARKS.md for commands, paired trial and limitations. The second
+clean build reproduced all eight WASM files (four harness and four full).
+Keep deps, SBOM and production binaries unchanged. Candidate 67721f0 reports
+2.5 in package.json and 2.0 in CMake. Its GitHub archive SHA-256
+f2ff0459e53097d14a97e3a5e891558e2ae24c88a3aad7fca2395668601f3d6a
+decompressed to the git archive. Deterministic gzip -n -9 digest
+353e191daf8465e59e904e881730f29db318aa9621c83ab24edbca1b081ecc6b
+belongs to the isolated fixture only. MIT license unchanged. Rebuild the
+private core with its headers. Never reuse engine storage across revisions.
+Required bytes at default capacities rose from 3,442,784 to 3,455,104.
+The opaque adapter already queries this size and owns the allocation.
+
+Independent reviews covered archives, API and ABI, formal scope and timing.
+The last review prompted the active sidebar and changing hash assertions.
+Both upstream suites and 505 candidate host checks passed. Both isolated
+release and ASan/UBSan suites passed. GSAP disabled ran with software Vulkan.
+TLC explored 1,116 distinct bridge states and 749,076 upstream host states.
+AnTT Polyglot f7ad188 proved 40 GPUI and 76 per GSAP verified C kernel
+with 12 and 26 assumed preconditions respectively. The host has no AnTT
+contracts. These checks do not establish full adapter correctness.
+
+Next #80 covers dbd6da1, released during this evaluation. Recheck upstream,
+quantify the cost of the enlarged tween struct, and check both sides of the
+four-property boundary. Preserve #79 as a historical comparison.

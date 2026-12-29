@@ -2372,3 +2372,50 @@ release timings. The shipped implementation uses sequential reads, a
 temporary flag array for sorted queries and a direct filter on at most six
 previous matches for an extension. Reversing the permutation and restoring
 equal-key runs avoids sorting the same column again.
+
+## GSAP-C adapter revision trial (#79)
+
+On Linux with both git histories available locally, run from this repository.
+
+```sh
+bash scripts/build_gsap_pair.sh ../gsap-c /tmp/adapter79
+python3 scripts/bench_gsap_pair.py /tmp/adapter79 > /tmp/adapter79.json
+```
+
+Use a fresh output directory. Requires GCC 14.2, Clang/LLD 19, CMake,
+Ninja, Chromium and Python Playwright. The script archives GPUI-C
+0072186886c5f094d204f969fc7f8f1268c413e0 twice. Only the isolated second
+manifest changes. The C11 private core and C23 adapter use the release-gsap,
+web-scalar-gsap and web-simd128-gsap presets at -O3. The adapter driver links
+the resulting archives. No separate gsap_host.c is linked.
+
+[Data](reports/benchmarks/gsap-pair.json) uses old = f234a8d2daaf633b45c752640926923e0777d1fb
+and new = 67721f0c1a167711029aa153795e11fd6d399cbc.
+Each visit stores peak requested bytes through the first step, final weighted
+X checksum and twelve batch means in ns/op. Each case lists active count and
+batch length. The -1 sentinel means create, bind 512, start and immediately
+cancel each tween, step, validate, read all slots and destroy per operation.
+Other cases advance the same 512 bindings at 1/240 s with 0, 8 or 512 long
+Power2 Out tweens. Setup, four warmup batches and final checks are excluded
+from step timing. Debug allocator checks cover post-setup frame allocations
+and retained allocations at destroy. They exclude process and browser memory.
+
+On one AMD EPYC 9V74 Linux host, Chromium 156, six alternating visit pairs
+shared loaded modules. The browser used performance.now and native used
+perf_counter_ns. Reported p50 uses the pooled median, p95 and p99 use nearest
+rank (p99 equals the maximum of 72 batch means). Timer quantization and
+within-process correlation limit small differences. These are adapter costs,
+excluding scene paint and presentation. Compare the 48-step output trace
+separately across both revisions and browser variants. Snapshot rows hold
+step flags, low framebuffer hash, accessibility tuples and active count.
+
+| 512 active | Pin µs | Candidate µs | Faster candidate visits |
+|---|---:|---:|---:|
+| Native | 11.93 | 11.43 | 5/6 |
+| Scalar | 18.36 | 17.58 | 5/6 |
+| SIMD128 | 17.19 | 19.14 | 1/6 |
+
+Retain the pin. The candidate added 12,320 requested bytes and grew scalar
+and SIMD128 by 6,386 and 6,967 bytes. No steady frame allocations or retained
+adapter allocations were observed. The separate upstream host has no
+equivalent at the pin. Its standalone results cannot predict this path.

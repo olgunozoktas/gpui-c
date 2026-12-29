@@ -9,6 +9,7 @@ import argparse
 from native_reference import native_results
 from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
+from gsap_report import gsap_report
 from directory_report import directory_report, directory_pair_report
 import html
 import json
@@ -1780,7 +1781,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
     perf_body += """</tbody></table></div>
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
-    for file in ("redraw-gsap.json", "redraw-plain.json", "redraw-controls.json",
+    with open(os.path.join(root, "reports/benchmarks/gsap-pair.json"), encoding="utf-8") as src:
+        perf_body += gsap_report(json.load(src))
+    for file in ("gsap-pair.json", "redraw-gsap.json", "redraw-plain.json", "redraw-controls.json",
                  "control-pixels.json", "control-contrast.txt"):
         shutil.copyfile(os.path.join(root, "reports", "benchmarks", file),
                         os.path.join(out_dir, "performance", file))

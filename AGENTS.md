@@ -624,3 +624,11 @@ order. Backspace and broader filters must be able to restore excluded
 members. Keep the reference browser traversal and DirectoryFilter.tla.
 Shared fixture or statistics edits require checking both the directory
 and the combobox measurements. Do not ship baseline fixtures.
+
+## Animation dependency trials (#79)
+
+Keep historical adapter comparisons pinned to full revisions in isolated
+trees. Verify source archives before compilation. Check dashboard animation
+activity, changed pixels, focus, activation and agent snapshots before timing.
+Publish the private adapter cost separately from any standalone host result.
+Include requested memory, module sizes, paired visit counts and batch units.
