@@ -158,6 +158,12 @@ For real authentication supply async onSignIn({email,password}) and
 onRecover({email}) in the second argument. Resolve only on success and
 reject on failure. The host owns the secure backend, sessions and cancellation.
 Switching views ignores late results. It does not cancel external requests.
+During a deferred callback, the form takes focus if disabling a focused
+control left focus on the document. Tab can still reach recovery or back.
+Settlement restores the prior control only if focus stayed on the form.
+Input events publish filled state immediately. Correcting one error
+updates that field even if another error keeps the form invalid.
+
 Submission masks a revealed password before validation. While a sign-in
 is pending, the reveal button is disabled. Rejection retains the value
 masked for retry. Success and teardown clear inputs. The reveal button's

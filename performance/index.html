@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev cfcaed0e9b64</span>
+      <span class="rev-pill" title="Source revision">rev db203894d5c4</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -180,7 +180,19 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
-<h2 id="form-reset">Updating agents after a form reset</h2>
+<h2 id="account-edit">Editing an email without changing form status</h2>
+<p>Replace a nonempty email with another while the form stays idle or the same
+validation error remains visible. The previous implementation rewrote the form
+and submit button on every edit. The new handler keeps the existing controls
+and updates individual errors when needed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Form</th><th>Status</th><th>Before p50 / p95 µs</th>
+<th>After p50 / p95 µs</th><th>DOM mutations per edit</th></tr></thead><tbody><tr><td>Sign in</td><td>idle</td><td>135.5 / 395.0</td><td>30.0 / 67.0</td><td>4 → 0</td></tr><tr><td>Sign in</td><td>invalid</td><td>127.0 / 286.0</td><td>27.0 / 62.0</td><td>4 → 0</td></tr><tr><td>Recovery</td><td>idle</td><td>96.0 / 308.0</td><td>23.5 / 67.0</td><td>4 → 0</td></tr><tr><td>Recovery</td><td>invalid</td><td>100.5 / 253.0</td><td>28.5 / 136.0</td><td>4 → 0</td></tr></tbody></table></div>
+<p>Three Chromium 156 runs on Linux. Each case includes 60 paired blocks of 100
+synthetic input events with immediate agent checks and a microtask yield.
+Times are per edit within a block. Hidden forms exclude rendering and physical
+keyboard latency. Mutations were counted separately.
+<a href="account-edit.json">Samples and module hashes</a></p><h2 id="form-reset">Updating agents after a form reset</h2>
 <p>Reset 12 fields in a hidden form. Compare updating the affected controls with
 refreshing the whole host, including unrelated inputs. Both methods wait for
 browser defaults and verify that agent state matches the cleared fields.</p>
@@ -315,7 +327,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (cfcaed0e9b64) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (db203894d5c4) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
