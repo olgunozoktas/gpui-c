@@ -249,7 +249,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
-<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
+<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox-mount">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="account-edit">Editing an email without changing form status</h2>
@@ -288,22 +288,35 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="combobox">Search across 100,000 options</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="combobox-mount">Combobox · first interaction</h2>
+<p>The first query matches every city. The clock starts before mounting
+the picker and stops after focusing the input, filtering the options and
+forcing layout. The source list already exists. Eight results enter the DOM.</p>
+<figure class="wasm-plot"><figcaption>100,000 options · median time to first results</figcaption><div class="plot-group"><strong>390 px</strong><div class="plot-row"><span>Previous</span><svg aria-hidden="true" width="100%" height="10"><rect width="97.925%" height="10" rx="3"/></svg><span>50.98 ms</span></div><div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="81.865%" height="10" rx="3"/></svg><span>42.62 ms</span></div></div><div class="plot-group"><strong>1440 px</strong><div class="plot-row"><span>Previous</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>52.05 ms</span></div><div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="73.931%" height="10" rx="3"/></svg><span>38.48 ms</span></div></div></figure><div class="scroll-table"><table class="data-tbl">
+<caption>Previous → updated · median ms except where noted</caption>
+<thead><tr><th>Width</th><th>Options</th><th>Mount</th><th>First edit</th>
+<th>Combined</th><th>Combined p95</th><th>Miss</th><th>Last match</th><th>Heap MiB</th></tr></thead><tbody><tr><td>390 px</td><td>100</td><td>0.94 → 0.88</td><td>1.86 → 1.81</td><td>4.24 → 4.05</td><td>9.38 → 8.50</td><td>0.75 → 0.72</td><td>0.70 → 0.72</td><td>0.01 → 0.01</td></tr><tr><td>390 px</td><td>10,000</td><td>3.10 → 3.34</td><td>1.96 → 1.94</td><td>6.38 → 7.00</td><td>11.43 → 10.11</td><td>0.93 → 1.00</td><td>1.02 → 1.02</td><td>0.70 → 0.54</td></tr><tr><td>390 px</td><td>100,000</td><td>43.69 → 36.81</td><td>5.50 → 5.35</td><td>50.98 → 42.62</td><td>114.29 → 98.17</td><td>3.13 → 2.86</td><td>3.54 → 3.50</td><td>6.98 → 5.35</td></tr><tr><td>1440 px</td><td>100</td><td>0.91 → 0.97</td><td>1.75 → 1.86</td><td>4.17 → 4.50</td><td>8.74 → 17.09</td><td>0.73 → 0.78</td><td>0.72 → 0.71</td><td>0.01 → 0.01</td></tr><tr><td>1440 px</td><td>10,000</td><td>3.37 → 3.70</td><td>2.31 → 2.37</td><td>7.47 → 8.19</td><td>22.22 → 13.09</td><td>1.09 → 1.05</td><td>1.20 → 1.10</td><td>0.70 → 0.54</td></tr><tr><td>1440 px</td><td>100,000</td><td>44.66 → 30.55</td><td>5.34 → 5.20</td><td>52.05 → 38.48</td><td>137.11 → 89.67</td><td>3.00 → 2.87</td><td>3.50 → 3.60</td><td>6.98 → 5.35</td></tr></tbody></table></div>
+<p>Each size ran eight times after two warmups in each of eight Chromium sessions.
+The combined median includes focus and comes from the complete interaction.
+Heap estimates include JS backing stores after forced collection and exclude
+the original option list. All times stop before display confirmation.</p><p><strong>390 px · 100,000 options</strong> · Combined median change -8.36 ms (paired 95% interval -17.80 to +4.71 ms). The updated build had a lower median in 6 of eight sessions. The interval includes zero.</p><p><strong>1440 px · 100,000 options</strong> · Combined median change -13.57 ms (paired 95% interval -21.00 to -0.57 ms). The updated build had a lower median in 6 of eight sessions. The interval favors the updated build.</p><p><a href="combobox-mount.json">Paired samples and intervals</a> ·
+<a href="#combobox">Filtering and keyboard timings</a> ·
+<a href="../ui/combobox.html">Try the example</a></p><h2 id="combobox">Search across 100,000 options</h2>
 <p>Only eight options appear in the DOM at a time. A new search scans the list.
 Extending a query checks only the previous matches. Both paths below select the
 same last city. The second path starts with ten matches and excludes the cost
 of typing the prefix.</p>
-<figure class="wasm-plot"><figcaption>Final edit through layout · median at 100,000 options</figcaption><div><strong>390 px</strong><div class="plot-row"><span>Full list</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>5.00 ms</span></div><div class="plot-row"><span>Prefix</span><svg aria-hidden="true" width="100%" height="10"><rect width="33.867%" height="10" rx="3"/></svg><span>1.69 ms</span></div></div><div><strong>1440 px</strong><div class="plot-row"><span>Full list</span><svg aria-hidden="true" width="100%" height="10"><rect width="88.494%" height="10" rx="3"/></svg><span>4.42 ms</span></div><div class="plot-row"><span>Prefix</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.713%" height="10" rx="3"/></svg><span>1.33 ms</span></div></div></figure><div class="scroll-table"><table class="data-tbl">
+<figure class="wasm-plot"><figcaption>Final edit through layout · median at 100,000 options</figcaption><div><strong>390 px</strong><div class="plot-row"><span>Full list</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>4.54 ms</span></div><div class="plot-row"><span>Prefix</span><svg aria-hidden="true" width="100%" height="10"><rect width="29.664%" height="10" rx="3"/></svg><span>1.35 ms</span></div></div><div><strong>1440 px</strong><div class="plot-row"><span>Full list</span><svg aria-hidden="true" width="100%" height="10"><rect width="91.414%" height="10" rx="3"/></svg><span>4.15 ms</span></div><div class="plot-row"><span>Prefix</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.637%" height="10" rx="3"/></svg><span>1.21 ms</span></div></div></figure><div class="scroll-table"><table class="data-tbl">
 <caption>Median times in ms and estimated extra heap after mount</caption>
 <thead><tr><th>Width</th><th>Options</th><th>Mount</th><th>All match</th><th>Full list</th>
-<th>Prefix</th><th>No match</th><th>↓</th><th>End</th><th>MiB</th></tr></thead><tbody><tr><td>390 px</td><td>100</td><td>0.94</td><td>2.15</td><td>1.56</td><td>1.46</td><td>1.43</td><td>0.39</td><td>1.61</td><td>0.01</td></tr><tr><td>390 px</td><td>10,000</td><td>4.60</td><td>2.60</td><td>1.74</td><td>1.46</td><td>1.59</td><td>0.39</td><td>2.18</td><td>0.69</td></tr><tr><td>390 px</td><td>100,000</td><td>53.24</td><td>8.10</td><td>5.00</td><td>1.69</td><td>4.79</td><td>0.42</td><td>2.40</td><td>6.97</td></tr><tr><td>1440 px</td><td>100</td><td>1.06</td><td>2.44</td><td>1.66</td><td>1.37</td><td>1.40</td><td>0.42</td><td>1.64</td><td>0.01</td></tr><tr><td>1440 px</td><td>10,000</td><td>5.00</td><td>3.05</td><td>2.16</td><td>1.50</td><td>1.69</td><td>0.38</td><td>1.94</td><td>0.69</td></tr><tr><td>1440 px</td><td>100,000</td><td>43.21</td><td>5.58</td><td>4.42</td><td>1.33</td><td>3.48</td><td>0.37</td><td>1.74</td><td>6.98</td></tr></tbody></table></div>
+<th>Prefix</th><th>No match</th><th>↓</th><th>End</th><th>MiB</th></tr></thead><tbody><tr><td>390 px</td><td>100</td><td>0.88</td><td>1.89</td><td>1.38</td><td>1.13</td><td>1.15</td><td>0.39</td><td>1.43</td><td>0.01</td></tr><tr><td>390 px</td><td>10,000</td><td>3.65</td><td>2.19</td><td>1.57</td><td>1.28</td><td>1.44</td><td>0.38</td><td>1.78</td><td>0.53</td></tr><tr><td>390 px</td><td>100,000</td><td>28.51</td><td>5.44</td><td>4.54</td><td>1.35</td><td>3.46</td><td>0.36</td><td>1.91</td><td>5.35</td></tr><tr><td>1440 px</td><td>100</td><td>0.86</td><td>1.90</td><td>1.49</td><td>1.30</td><td>1.19</td><td>0.33</td><td>1.53</td><td>0.01</td></tr><tr><td>1440 px</td><td>10,000</td><td>3.64</td><td>2.16</td><td>1.81</td><td>1.14</td><td>1.42</td><td>0.36</td><td>1.84</td><td>0.53</td></tr><tr><td>1440 px</td><td>100,000</td><td>26.19</td><td>5.49</td><td>4.15</td><td>1.21</td><td>3.31</td><td>0.33</td><td>1.74</td><td>5.34</td></tr></tbody></table></div>
 <p>Three Chromium sessions, eight samples per session after two warmups.
 Mount excludes generating options. Edits and keyboard events include forced layout.
 The raw frame samples end at the next animation callback, before any guarantee of
 display. Heap deltas include backing storage after forced collection with the source
 list retained. They exclude process memory outside the JS heap and its backing stores.</p>
 <p><a href="../ui/combobox.html">Try the picker</a> ·
-<a href="../ui/combobox.zip">Download example (14,120 bytes)</a> ·
+<a href="../ui/combobox.zip">Download example (14,435 bytes)</a> ·
 <a href="combobox.json">Raw trials, p95 and file sizes</a></p><h2 id="accordion-repeat">Accordion · checking the 390 px slowdown</h2>
 <p>The first comparison found a 0.32 ms increase with the pointer parked.
 We repeated both releases alongside four combinations of the adapter and
@@ -592,7 +605,7 @@ variation was large. These results do not establish a consistent speedup.
 <a href="agent-x11-modal.json">Paired samples and binary hashes</a></p><h2 id="platform-registry">Platform discovery size</h2>
 <p>Adding 75 gallery examples, 20 WASM scenes and
 22 native entries takes the registry from 9,309
-to 44,370 bytes, or from 2,759 to 6,329
+to 44,370 bytes, or from 2,760 to 6,327
 bytes with local gzip level 9. Single examples still ship without the registry.
 <a href="platform-registry.json">File sizes and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
@@ -867,7 +880,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 20c3d0b2e45f · Apache-2.0
+        GPUI-C v0.2.0 · 32c9d17478ce · Apache-2.0
       </footer>
     </main>
   </div>
