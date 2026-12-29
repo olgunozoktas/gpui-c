@@ -6,6 +6,12 @@ const sidebar = byId("sidebar");
 const finder = byId("finder");
 const query = finder.querySelector("input");
 const results = Array.from(finder.querySelectorAll("a"));
+const status = finder.querySelector('[role="status"]');
+const labels = results.map(link => ({
+  title: link.querySelector("span").textContent.toLowerCase(),
+  full: link.textContent.toLowerCase()
+}));
+let matches = results;
 const preview = byId("preview");
 const theme = byId("theme");
 
@@ -25,7 +31,10 @@ function navigation(open) {
   menu.setAttribute("aria-expanded", String(open));
   sidebar.classList.toggle("expanded", open);
 }
-menu.addEventListener("click", () => navigation(!sidebar.classList.contains("expanded")));
+menu.addEventListener("click", () => {
+  navigation(!sidebar.classList.contains("expanded"));
+  if (sidebar.classList.contains("expanded")) sidebar.querySelector("a").focus();
+});
 sidebar.addEventListener("click", () => navigation(false));
 document.addEventListener("click", event => {
   if (!sidebar.contains(event.target) && !menu.contains(event.target)) navigation(false);
@@ -33,31 +42,60 @@ document.addEventListener("click", event => {
 
 function filter() {
   const text = query.value.trim().toLowerCase();
-  for (const link of results) link.hidden = !link.textContent.toLowerCase().includes(text);
-  finder.querySelector("p").hidden = results.some(link => !link.hidden);
+  const primary = [], secondary = [];
+  results.forEach((link, index) => {
+    const label = labels[index];
+    const hit = label.full.includes(text);
+    if (link.hidden === hit) link.hidden = !hit;
+    if (hit) (label.title.includes(text) ? primary : secondary).push(link);
+  });
+  matches = primary.concat(secondary);
+  // Keep visual, Tab and arrow order identical without replacing agent-bound nodes.
+  const nav = finder.querySelector("nav");
+  let cursor = nav.firstElementChild;
+  for (const link of matches) {
+    while (cursor?.hidden) cursor = cursor.nextElementSibling;
+    if (cursor !== link) nav.insertBefore(link, cursor);
+    else cursor = cursor.nextElementSibling;
+  }
+  status.textContent = matches.length ? matches.length + (matches.length === 1 ? " component" : " components")
+                                      : "No matching components";
+}
+function resetSearch() {
+  query.value = "";
+  query.dispatchEvent(new Event("input", {bubbles:true}));
 }
 function openSearch() {
+  if (sidebar.classList.contains("expanded") && sidebar.contains(document.activeElement)) menu.focus();
   navigation(false);
-  query.value = "";
-  filter();
+  resetSearch();
   finder.showModal();
   query.focus();
 }
 byId("search").addEventListener("click", openSearch);
 byId("close").addEventListener("click", () => finder.close());
-finder.addEventListener("close", () => { query.value = ""; filter(); });
+finder.addEventListener("close", () => { if (!finder.open) resetSearch(); });
 query.addEventListener("input", filter);
-query.addEventListener("keydown", event => {
-  if (event.isComposing) return;
+finder.addEventListener("keydown", event => {
+  if (event.isComposing || event.defaultPrevented || event.ctrlKey || event.altKey ||
+      event.metaKey || event.shiftKey) return;
   // Search fields otherwise consume Escape to clear their value first.
   if (event.key === "Escape") {
     event.preventDefault();
     finder.close();
     return;
   }
-  const first = results.find(link => !link.hidden);
-  if (event.key === "Enter") first?.click();
-  if (event.key === "ArrowDown") { event.preventDefault(); first?.focus(); }
+  if (event.target === query && event.key === "Enter") {
+    event.preventDefault();
+    matches[0]?.click();
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const index = matches.indexOf(event.target);
+  if (index < 0 && event.target !== query) return;
+  event.preventDefault();
+  const next = event.key === "ArrowDown" ? index + 1 : index < 0 ? matches.length - 1 : index - 1;
+  (matches[next] || query).focus();
 });
 document.addEventListener("keydown", event => {
   if (finder.open || event.defaultPrevented) return;
@@ -100,6 +138,6 @@ if (preview) {
 for (const area of document.querySelectorAll(".mast,#sidebar,#finder,.switcher,.cards,.actions,.files,.download,.verification,footer")) {
   area.dataset.gpuiScope = "docs-" + (area.id || area.className || area.localName);
   for (const el of area.querySelectorAll("a,button,input"))
-    el.dataset.gpuiKey = el.id || el.getAttribute("href") || "query";
+    el.dataset.gpuiKey ||= el.id || "query";
   connectControls(area);
 }
