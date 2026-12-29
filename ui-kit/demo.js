@@ -62,17 +62,36 @@ import { mountDateRangePicker } from "./period.js";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });
+import {mountSettings} from "./settings.js";
 import {mountAppShell} from "./app-shell.js";
 const studio = mountAppShell(gallery.querySelector("#app-shell"), {
   title:"Forma Studio",
   items:[
     {key:"overview", label:"Overview", icon:"grid"},
     {key:"projects", label:"Projects", icon:"layers"},
-    {key:"tasks", label:"My tasks", icon:"list"}
+    {key:"tasks", label:"My tasks", icon:"list"},
+    {key:"settings", label:"Settings", icon:"page"}
   ],
   onChange:showStudio
 });
+const summary = document.createElement("div");
+const preferences = document.createElement("div");
+studio.main.append(summary, preferences);
+mountSettings(preferences, {
+  async onSave(value, {signal}) {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    if (!signal.aborted) previewAppearance(value.appearance);
+  }
+});
+function previewAppearance(mode) {
+  const dark = mode === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : mode === "dark";
+  studio.root.classList.add("gk");
+  studio.root.dataset.mode = dark ? "dark" : "light";
+}
 function showStudio(key) {
+  preferences.hidden = key !== "settings";
+  summary.hidden = !preferences.hidden;
+  if (!preferences.hidden) return;
   const rows = {
     overview:[["Active projects", "03"], ["Tasks in review", "08"], ["Completed this week", "24"]],
     projects:[["Atlas · Web", "Review"], ["Fieldnotes · iOS", "Design"], ["Orbit · Desktop", "Research"]],
@@ -89,7 +108,7 @@ function showStudio(key) {
     row.append(label, detail);
     list.append(row);
   }
-  studio.main.replaceChildren(list);
+  summary.replaceChildren(list);
 }
 showStudio("overview");
 
@@ -97,15 +116,22 @@ import { mountButtons } from "./shell.js";
 import { mountAccount } from "./account.js";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
-function routeAccount() {
+function routeExample() {
+  if (location.hash === "#example-settings") {
+    studio.select("settings");
+    studio.root.scrollIntoView();
+  } else if (location.hash === "#example-app-shell") {
+    studio.select("overview");
+    studio.root.scrollIntoView();
+  }
   if (["#example-login", "#example-forgot-password"].includes(location.hash)) {
     account.setMode(location.hash.slice(9));
     account.root.scrollIntoView();
   }
 }
-window.addEventListener("hashchange", routeAccount);
+window.addEventListener("hashchange", routeExample);
 gallery.ownerDocument.querySelector(".kit-jumps").addEventListener("click", e => {
-  if (e.target.hash === location.hash) routeAccount();
+  if (e.target.hash === location.hash) routeExample();
 });
 
 for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
@@ -115,5 +141,5 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
   else example.firstElementChild.id = target;
   example.dataset.gpuiId ||= example.dataset.gpuiScope;
 }
-routeAccount();
-if (location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+routeExample();
+if (location.hash !== "#example-settings" && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

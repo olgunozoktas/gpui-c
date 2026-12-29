@@ -203,7 +203,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .kit-demo { margin:20px 0; }
 #kit-gallery .kit-pair, #kit-gallery [id^=example-] { scroll-margin-top:112px; }
 #kit-gallery .kit-pair { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
-#kit-gallery [id^=example-]:target { outline:2px solid var(--accent); outline-offset:3px; }
+#kit-gallery [id^=example-]:target:not(.gk-settings) { outline:2px solid var(--accent); outline-offset:3px; }
 .kit-jumps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 22px; }
 .kit-jumps a { color:var(--accent); font-size:14px; }
 .studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }

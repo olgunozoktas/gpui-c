@@ -1,0 +1,66 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "viewport": {
+    "width": 1360,
+    "height": 900
+  },
+  "warmup_blocks": 2,
+  "blocks": 20,
+  "cycles_per_block": 50,
+  "remounts": 100,
+  "scope": "Headless desktop. Each cycle changes the name, dispatches input, forces layout, clicks Discard and forces layout again. Excludes save, presentation and deferred observers. Remount counts track attached elements only, excluding heap and detached nodes.",
+  "module_bytes": {
+    "agent.js": {
+      "raw": 4112,
+      "gzip_9": 1521
+    },
+    "shell.js": {
+      "raw": 3816,
+      "gzip_9": 1388
+    },
+    "settings.js": {
+      "raw": 6594,
+      "gzip_9": 2327
+    },
+    "kit.css": {
+      "raw": 4502,
+      "gzip_9": 1457
+    },
+    "shell.css": {
+      "raw": 4335,
+      "gzip_9": 1512
+    },
+    "settings.css": {
+      "raw": 2842,
+      "gzip_9": 917
+    }
+  },
+  "block_means_us": [
+    1355.9999999403954,
+    1083.9999999850988,
+    864.0000000596046,
+    813.9999999850988,
+    816.0000000149012,
+    820,
+    978.0000000447035,
+    845.9999999403954,
+    847.9999999701977,
+    947.9999999701977,
+    1328.0000000447035,
+    1587.9999999701977,
+    1090,
+    1173.9999999850988,
+    1058.0000000447035,
+    1197.9999999701977,
+    1373.9999999850988,
+    1417.9999999701977,
+    1096.0000000149012,
+    870
+  ],
+  "body_descendant_elements": {
+    "baseline": 1,
+    "mounted": 26,
+    "after_remounts": 1
+  }
+}
