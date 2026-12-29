@@ -39,6 +39,8 @@
 #define COMP_DIALOG      108U
 #define COMP_TOAST       109U
 #define COMP_VLIST       110U
+#define VLIST_ID          11001ULL
+#define VLIST_ROW_HEIGHT  24.0
 #define COMP_TABLE       111U
 #define COMP_EDITOR      112U
 #define COMP_DOCK        113U
@@ -99,6 +101,9 @@ typedef struct web_instance {
     gpui_theme_t theme_light;
     gpui_a11y_tree_t a11y;
     gpui_virtual_list_t vlist_1m;
+    /* Offsets can change between paints. Keep queries aligned with the published rows. */
+    double painted_list_offset;
+    size_t painted_first, painted_end;
     gpui_data_table_t table;
     gpui_code_editor_t editor;
     gpui_dock_tree_t dock;
@@ -169,6 +174,7 @@ static web_instance_t *lookup_inst(uint32_t handle) {
 }
 
 static void reset_instance_props(web_instance_t *st) {
+    gpui_vlist_scroll_to(&st->vlist_1m, 0.0);
     st->dark_mode = true;
     st->disabled = false;
     st->checked = true;
@@ -497,10 +503,49 @@ static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, f
                                     "Built web package", "Published artifacts", "Updated index"};
             const char *jobs[] = {"Renderer", "Desktop", "Core", "Web", "Release", "Search"};
             gpui_scene_t *scene = gpui_window_scene(win);
-            if (gpui_scene_push_clip(scene, (gpui_rect_f_t){36, 68, w - 84, list->viewport_height}) == GPUI_OK) {
-                float y = 68.0f + (float)vr.first_item_y;
+            gpui_rect_f_t viewport = {36, 68, w - 84, list->viewport_height};
+            if (viewport.w <= 0 || viewport.y >= h) break;
+            gpui_a11y_node_t root = {
+                .id = VLIST_ID, .role = GPUI_A11Y_LIST, .label = "Build activity",
+                .focused = gpui_window_focused_id(win) == VLIST_ID, .bounds = viewport,
+            };
+            if (root.focused) {
+                gpui_quad_t ring = {
+                    .bounds = {34, 66, viewport.w + 4, viewport.h + 4},
+                    .border_width = 2, .border_rgba = th->border_focus, .corner_radius = 5,
+                };
+                (void)gpui_scene_push_quad(scene, &ring);
+            }
+            if (gpui_scene_push_clip(scene, viewport) == GPUI_OK) {
+                /* The 1600px canvas limit permits at most 64 visible rows. Even
+                 * including both overscan margins this fits the 128-node tree. */
+                bool publish = vr.end_index - vr.start_index + 1U <= ctx->a11y->capacity - ctx->a11y->count &&
+                               gpui_a11y_push(ctx->a11y, &root) == GPUI_OK;
+                st->painted_list_offset = list->scroll_offset;
+                st->painted_first = st->painted_end = 0;
                 for (size_t i = vr.start_index; i < vr.end_index; ++i) {
-                    float rh = (float)gpui_fenwick_get(&list->heights, i);
+                    /* Subtract before converting to float to retain subpixel
+                     * scrolling beyond the 2^24 pixel boundary. */
+                    double top = (double)i * VLIST_ROW_HEIGHT - list->scroll_offset;
+                    double bottom = top + VLIST_ROW_HEIGHT;
+                    float y = viewport.y + (float)top;
+                    const float rh = (float)VLIST_ROW_HEIGHT;
+                    /* Round both endpoints in framebuffer coordinates before
+                     * deciding whether the clipped row has representable height. */
+                    float start = fmaxf(viewport.y, y);
+                    float end = fminf(viewport.y + viewport.h, viewport.y + (float)bottom);
+                    if (publish && end > start) {
+                        gpui_a11y_node_t row = {
+                            .id = (VLIST_ID << 32U) | (uint64_t)i, .parent_id = VLIST_ID,
+                            .role = GPUI_A11Y_LIST_ITEM, .value_num = (float)i,
+                            .bounds = {viewport.x, start, viewport.w, end - start},
+                        };
+                        snprintf(row.label, sizeof(row.label), "#%07zu %s", i + 1U,
+                                 w < 360 ? jobs[i % 6U] : events[i % 6U]);
+                        if (st->painted_end == 0) st->painted_first = i;
+                        st->painted_end = i + 1U;
+                        (void)gpui_a11y_push(ctx->a11y, &row);
+                    }
                     if (i % 2U == 0U)
                         demo_rect(ctx, (gpui_rect_f_t){36, y, w - 84, rh}, 3, th->bg_elevated);
                     char label[32];
@@ -515,7 +560,6 @@ static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, f
                         snprintf(label, sizeof(label), "%zu ms", 24U + i * 79U % 637U);
                         demo_text(ctx, w - 114, y + 5, label, 13, th->text_secondary);
                     }
-                    y += rh;
                 }
                 gpui_scene_pop_clip(scene);
             }
@@ -998,6 +1042,10 @@ WASM_EXPORT double gpui_web_last_frame_ms(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_last_frame_allocs(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_idle_skips(uint32_t handle);
 WASM_EXPORT uint64_t gpui_web_a11y_id(uint32_t handle, uint32_t index);
+WASM_EXPORT uint64_t gpui_web_a11y_parent_id(uint32_t handle, uint32_t index);
+WASM_EXPORT int32_t gpui_web_list_scroll(uint32_t handle, uint64_t id, uint32_t mode, double arg);
+WASM_EXPORT double gpui_web_list_info(uint32_t handle, uint32_t field);
+WASM_EXPORT int32_t gpui_web_list_focus(uint32_t handle, uint64_t id, uint32_t focused);
 WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index);
 WASM_EXPORT float gpui_web_a11y_bound(uint32_t handle, uint32_t index, uint32_t axis);
 WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id);
@@ -1114,7 +1162,7 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
     st->theme_dark = gpui_kit_theme_dark();
     st->theme_light = gpui_kit_theme_light();
     if (gpui_a11y_init(&st->a11y, 128U, alloc) != GPUI_OK ||
-        gpui_vlist_init(&st->vlist_1m, 1000000U, 24.0, 260.0f, 3U, alloc) != GPUI_OK ||
+        gpui_vlist_init(&st->vlist_1m, 1000000U, VLIST_ROW_HEIGHT, 260.0f, 3U, alloc) != GPUI_OK ||
         gpui_dash_init(&st->dash, alloc) != GPUI_OK) {
         destroy_inst_fields(st);
         return 0U;
@@ -1167,13 +1215,19 @@ WASM_EXPORT int32_t gpui_web_resize(uint32_t handle, uint32_t width, uint32_t he
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr || width == 0U || height == 0U || width > 2560U || height > 1600U) { return -1; }
     if (!(dpr > 0.0f && dpr <= 4.0f)) { dpr = 1.0f; }
-    return gpui_window_resize(st->win, width, height, dpr) == GPUI_OK ? 0 : -2;
+    if (gpui_window_resize(st->win, width, height, dpr) != GPUI_OK) return -2;
+    /* A jump can follow resize before the next paint. Clamp against the new
+     * viewport while leaving inspection of the last painted bounds intact. */
+    st->vlist_1m.viewport_height = height > 104U ? (float)(height - 104U) : 1.0f;
+    gpui_vlist_scroll_by(&st->vlist_1m, 0.0);
+    return 0;
 }
 
 WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
     if (st->scene_id != scene_id) {
+        if (st->scene_id == COMP_VLIST) gpui_window_set_focus(st->win, 0);
         gpui_a11y_begin_frame(&st->a11y);
         st->ptr_clicked = false;
     }
@@ -1508,6 +1562,58 @@ WASM_EXPORT uint64_t gpui_web_a11y_id(uint32_t handle, uint32_t index) {
     return tree && index < tree->count ? tree->nodes[index].id : 0;
 }
 
+WASM_EXPORT uint64_t gpui_web_a11y_parent_id(uint32_t handle, uint32_t index) {
+    web_instance_t *st = lookup_inst(handle);
+    const gpui_a11y_tree_t *tree = st ? active_a11y(st) : nullptr;
+    return tree && index < tree->count ? tree->nodes[index].parent_id : 0;
+}
+
+static bool painted_list(const web_instance_t *st, uint64_t id) {
+    if (!st || st->scene_id != COMP_VLIST || id != VLIST_ID || !st->a11y.count) return false;
+    const gpui_a11y_node_t *root = &st->a11y.nodes[0];
+    return root->id == id && root->role == GPUI_A11Y_LIST && !root->disabled;
+}
+
+WASM_EXPORT int32_t gpui_web_list_scroll(uint32_t handle, uint64_t id, uint32_t mode, double arg) {
+    web_instance_t *st = lookup_inst(handle);
+    if (!st || st->scene_id != COMP_VLIST) return -1;
+    if (!painted_list(st, id)) return -2;
+    if (!GPUI_ISFINITE(arg)) return -3;
+    gpui_virtual_list_t *list = &st->vlist_1m;
+    if (mode == 0U) {
+        gpui_vlist_scroll_by(list, arg);
+    } else if (mode == 1U) {
+        if (arg < 0 || arg >= (double)list->heights.count || arg != (double)(size_t)arg) return -3;
+        if (gpui_vlist_scroll_to_item(list, (size_t)arg, 0.0) != GPUI_OK) return -3;
+    } else return -3;
+    gpui_window_invalidate(st->win);
+    return 0;
+}
+
+WASM_EXPORT int32_t gpui_web_list_focus(uint32_t handle, uint64_t id, uint32_t focused) {
+    web_instance_t *st = lookup_inst(handle);
+    if (!painted_list(st, id) || focused > 1U) return -1;
+    gpui_window_set_focus(st->win, focused ? id : 0);
+    return 0;
+}
+
+WASM_EXPORT double gpui_web_list_info(uint32_t handle, uint32_t field) {
+    const web_instance_t *st = lookup_inst(handle);
+    if (!painted_list(st, VLIST_ID)) return -1.0;
+    const gpui_virtual_list_t *list = &st->vlist_1m;
+    switch (field) {
+        case 0: return st->painted_list_offset;
+        case 1: return (double)list->heights.count;
+        case 2: return (double)st->painted_first;
+        case 3: return (double)st->painted_end;
+        case 4: return gpui_fenwick_total(&list->heights) - (double)st->a11y.nodes[0].bounds.h;
+        case 5: return VLIST_ROW_HEIGHT;
+        case 6: return (double)list->viewport_height; /* Page step after pending resize. */
+        case 7: return list->scroll_offset; /* Current property, including queued moves. */
+        default: return -1.0;
+    }
+}
+
 WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index) {
     web_instance_t *st = lookup_inst(handle);
     const gpui_a11y_tree_t *tree = st ? active_a11y(st) : nullptr;
@@ -1538,7 +1644,7 @@ WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id)
     if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE || st->ptr_clicked || st->ptr_down) return -1;
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
-    if (!clickable_role(node->role) && node->role != GPUI_A11Y_SLIDER) return -3;
+    if (!clickable_role(node->role) && node->role != GPUI_A11Y_SLIDER && !painted_list(st, id)) return -3;
     gpui_window_set_focus(st->win, id);
     return 0;
 }

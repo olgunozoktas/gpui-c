@@ -376,6 +376,12 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .studio .telemetry-bar { overflow-wrap:anywhere; }
 .studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
 .studio .a11y-mirror:empty { display:none; }
+.list-navigation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 18px; color:var(--text-muted); font-size:13px; border-top:1px solid var(--border); }
+.list-navigation kbd { background:var(--elevated); color:var(--text); padding:2px 5px; border:1px solid var(--border); border-radius:5px; }
+.list-navigation [role=list] { color:var(--text); font-variant-numeric:tabular-nums; border-radius:4px; }
+.list-navigation [role=list]:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+.list-navigation [role=list]::before { content:attr(data-range); }
+.list-navigation [role=listitem] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media(max-width:900px) {
   .studio-head,.studio-controls { padding:12px; gap:10px; }
   .studio .ctrl-row:not(.check) { flex:1 1 140px; }
@@ -384,7 +390,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
   .sidebar { height:calc(100dvh - 92px); }
 }
 
-/* Open Design RS 0.6.0, 5d7e787. Use the site's theme tokens for both modes. */
+/* Open Design RS 0.6.0, f2ba09d. Use the site's theme tokens for both modes. */
 .trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
 .trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
@@ -579,6 +585,8 @@ async function mountInteractiveDemo() {
   const inspector = document.querySelector(".studio .inspector");
   canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
   let syncProps;
+  const rangeFormat = initialScene === 110 ? new Intl.NumberFormat("en-US") : null;
+  let lastRange = "";
   activeInstance = activeRuntime.mountCanvas(canvas, {
     width: fluid ? fit() : pageConfig.width || 760,
     height: pageConfig.height || 360,
@@ -587,6 +595,15 @@ async function mountInteractiveDemo() {
     a11yRoot: a11yNodesEl,
     onFrame(t) {
       syncProps?.();
+      const list = rangeFormat && a11yNodesEl?.firstElementChild;
+      if (list && t.rendered) {
+        const {firstRow, endRow, rowCount} = JSON.parse(list.dataset.gpuiState);
+        const range = `${firstRow}-${endRow}`;
+        if (range !== lastRange) {
+          lastRange = range;
+          list.dataset.range = `Rows ${rangeFormat.format(firstRow+1)}–${rangeFormat.format(endRow)} of ${rangeFormat.format(rowCount)}`;
+        }
+      }
       if (telEl && (!inspector || inspector.open)) {
         const gsapInfo = activeRuntime.meta.hasGsap
           ? ` | GSAP-C: ON (bindings=${activeRuntime.exports.gpui_web_gsap_live_bindings(t.handle)}, active=${activeRuntime.exports.gpui_web_gsap_active_tweens(t.handle)})`
@@ -645,6 +662,11 @@ async function mountInteractiveDemo() {
       else activeInstance.setPropI32(propId, num);
     };
     applyValue();
+    if (key === "scroll" && rangeFormat && key in hashCfg) {
+      // Recover the exact offset even when the range input or float32 rounds.
+      const list = a11yNodesEl.firstElementChild;
+      if (list) activeInstance.scrollBy(list.dataset.gpuiId, hashCfg[key] - activeInstance.getProp(key));
+    }
     el.oninput = applyValue;
     el.onchange = applyValue;
   }
@@ -654,7 +676,8 @@ async function mountInteractiveDemo() {
       const key = el.dataset.propKey;
       if (!["tab","expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
       const id = Number(el.dataset.propId);
-      const n = el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
+      const n = key === "scroll" && rangeFormat ? activeInstance.getProp(key) :
+        el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
       if (n === currentValues[key]) continue;
       currentValues[key] = n;
       if (el.type === "checkbox") el.checked = !!n;
@@ -867,6 +890,14 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
 
     if c["browser_capable"]:
         ctrl_html, tools_html = render_prop_controls(c.get("props", []), c.get("actions", []))
+        is_list = c["id"] == "virtual-list"
+        mirror = f"""<div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="{'tablist' if c['id']=='tabs' else 'group'}" aria-label="Canvas controls"></div>"""
+        navigation = ("""
+
+  <div class="list-navigation">
+    <div id="a11y-mirror-nodes" data-gpui-part="controls"></div>
+    <span><kbd>↑</kbd> <kbd>↓</kbd> Scroll &nbsp; <kbd>Home</kbd> <kbd>End</kbd> Jump</span>
+  </div>""" if is_list else "")
         preview = f"""
 <section class="studio" data-gpui-scope="{html.escape(c["id"])}" aria-label="Live WebAssembly Demo">
   <div class="studio-head"><strong>Preview</strong>{tools_html}</div>
@@ -874,13 +905,14 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
+  {navigation}
   <div class="studio-controls" aria-label="Typed Property Controls">{ctrl_html}</div>
   <details class="inspector">
     <summary>Developer inspector</summary>
     <div class="badge-row">{plat_badges}</div>
     <strong id="demo-status">Loading WebAssembly...</strong>
     <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-    <div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="{'tablist' if c['id']=='tabs' else 'group'}" aria-label="Canvas controls"></div>
+    {mirror if not is_list else ""}
   </details>
 </section>
 

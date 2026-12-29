@@ -25,6 +25,15 @@ def contracts(components):
         ):
             raise ValueError(f"Invalid property for {cid}")
         result[scene] = dict(id=cid, name=component['name'], props=props, actions=actions)
+        if 'nodeActions' in component:
+            roles = component['nodeActions']
+            if not isinstance(roles, dict) or not all(
+                re.fullmatch('[a-z]+', role) and isinstance(names, list) and
+                all(isinstance(name, str) and re.fullmatch('[a-z][a-zA-Z]*', name) for name in names)
+                and len(set(names)) == len(names) for role, names in roles.items()
+            ):
+                raise ValueError(f"Invalid node actions for {cid}")
+            result[scene]['nodeActions'] = roles
     source = (ROOT / 'wasm/gpui_wasm_exports.c').read_text()
     scenes = re.findall(r'^#define COMP_\w+\s+(\d+)U', source, re.M)
     if sorted(map(int, scenes)) != sorted(result):

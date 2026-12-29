@@ -242,7 +242,8 @@
         { "id": 14, "key": "scroll", "type": "range", "kind": "f32", "label": "Scroll Offset (px)", "min": 0, "max": 23999784, "step": 1, "default": 0 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
-      "a11y": "Bounds live A11y row count strictly to the visible overscan window.",
+      "nodeActions": {"list": ["focus", "scrollBy", "scrollToRow"], "listitem": []},
+      "a11y": "The list exposes visible rows with stable IDs and one-based ARIA positions. Use Arrow keys, Page Up, Page Down, Home or End. Agent scrollToRow uses zero-based indices. Inspect firstRow and endRow for the visible half-open range.",
       "mistake": "Iterating 0..item_count instead of vr.start_index..vr.end_index defeats O(log N) virtualization.",
       "snippet": "gpui_vlist_init(&vl, 1000000U, 24.0, 260.0f, 3U, alloc);\ngpui_visible_range_t vr = gpui_vlist_visible_range(&vl);"
     },

@@ -21,7 +21,7 @@ const COMPONENTS = {
   107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Expanded","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   109: {"id":"toast","name":"Toast","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
-  110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[],"nodeActions":{"list":["focus","scrollBy","scrollToRow"],"listitem":[]}},
   111: {"id":"data-table","name":"DataTable","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   112: {"id":"code-editor","name":"CodeEditor","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[{"id":13,"label":"Insert /* C23 */"},{"id":12,"label":"Backspace"}]},
   113: {"id":"dock","name":"Dock & Split Tree","props":[{"id":13,"key":"ratio","type":"range","kind":"f32","label":"Split Ratio","min":0.15,"max":0.85,"step":0.05,"default":0.34},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
@@ -65,7 +65,7 @@ function attr(el, key, value) {
 
 const A11Y_ROLE_NAMES = [
   "region", "group", "button", "checkbox", "switch", "radio",
-  "slider", "textbox", "tab", "list", "table", "dialog", "status", "progressbar"
+  "slider", "textbox", "tab", "list", "table", "dialog", "status", "progressbar", "listitem"
 ];
 
 export async function loadGpuiWasmModule(options = {}) {
@@ -260,7 +260,20 @@ export class GpuiCanvasInstance {
         this.requestFrame();
       }
     }, { passive: false });
+    const listFocus = ev => {
+      if (!this._list || (ev.target !== this.canvas && ev.target !== this._list)) return;
+      const id = this.ex.gpui_web_a11y_id(this.handle, this._list._gpuiIndex);
+      if (this.ex.gpui_web_list_focus(this.handle, id, Number(ev.type === "focusin")) === 0)
+        this.requestFrame();
+    };
+    for (const target of new Set([this.canvas, this.a11yRoot])) {
+      this._addListener(target, "focusin", listFocus);
+      this._addListener(target, "focusout", listFocus);
+    }
+    if (this.a11yRoot !== this.canvas)
+      this._addListener(this.a11yRoot, "keydown", ev => this._listKey(ev));
     this._addListener(this.canvas, "keydown", (ev) => {
+      if (this._listKey(ev)) return;
       if (ev.key === "Backspace") {
         ev.preventDefault();
         this.ex.gpui_web_key_char(this.handle, 8);
@@ -270,6 +283,26 @@ export class GpuiCanvasInstance {
         this.requestFrame();
       }
     });
+  }
+
+  _listKey(ev) {
+    if (!this._list || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey ||
+        (ev.target !== this.canvas && ev.target !== this._list)) return false;
+    const id = this._list.dataset.gpuiId;
+    const row = this.ex.gpui_web_list_info(this.handle, 5);
+    const page = this.ex.gpui_web_list_info(this.handle, 6);
+    let accepted;
+    switch (ev.key) {
+      case "Home": accepted = this.scrollToRow(id, 0); break;
+      case "End": accepted = this.scrollToRow(id, this.ex.gpui_web_list_info(this.handle, 1) - 1); break;
+      case "ArrowUp": accepted = this.scrollBy(id, -row); break;
+      case "ArrowDown": accepted = this.scrollBy(id, row); break;
+      case "PageUp": accepted = this.scrollBy(id, -page); break;
+      case "PageDown": accepted = this.scrollBy(id, page); break;
+      default: return false;
+    }
+    if (accepted) ev.preventDefault();
+    return accepted;
   }
 
   selectScene(sceneId) {
@@ -375,6 +408,10 @@ export class GpuiCanvasInstance {
   _readState(spec) {
     const state = {};
     for (const prop of spec.props) {
+      if (prop.key === "scroll" && spec.id === "virtual-list") {
+        state.scroll = this.getProp("scroll");
+        continue;
+      }
       const value = prop.kind === "i32" ? this.getPropI32(prop.id) : this.getPropF32(prop.id);
       state[prop.key] = prop.type === "bool" ? !!value : Number(value.toFixed(6));
     }
@@ -385,12 +422,26 @@ export class GpuiCanvasInstance {
   getProp(key) {
     const prop = COMPONENTS[this.sceneId]?.props.find(p => p.key === key);
     if (this._destroyed || !prop) return null;
+    if (key === "scroll" && COMPONENTS[this.sceneId].id === "virtual-list") {
+      const offset = this.ex.gpui_web_list_info(this.handle, 7);
+      if (offset >= 0) return offset;
+    }
     const value = prop.kind === "i32" ? this.getPropI32(prop.id) : this.getPropF32(prop.id);
     return prop.type === "bool" ? !!value : value;
   }
 
   _nodeState(i, role, flags) {
     const state = {disabled:!!(flags & 2), focused:!!(flags & 1)};
+    if (role === "list" && COMPONENTS[this.sceneId]?.id === "virtual-list") {
+      const read = field => this.ex.gpui_web_list_info(this.handle, field);
+      state.offset = read(0);
+      state.rowCount = read(1);
+      state.firstRow = read(2);
+      state.endRow = read(3);
+      state.maxOffset = read(4);
+      state.rowHeight = read(5);
+    }
+    if (role === "listitem") state.index = this.ex.gpui_web_a11y_value(this.handle, i);
     if (role === "tab") state.selected = !!(flags & 4);
     if (["switch", "checkbox", "radio"].includes(role)) state.checked = !!(flags & 4);
     if (role === "dialog" || (role === "button" && COMPONENTS[this.sceneId]?.id === "accordion"))
@@ -405,6 +456,8 @@ export class GpuiCanvasInstance {
 
   _actions(role, state) {
     if (!COMPONENTS[this.sceneId] || state.disabled) return [];
+    const declared = COMPONENTS[this.sceneId].nodeActions?.[role];
+    if (declared) return declared.slice();
     switch (role) {
       case "checkbox": case "switch": return ["activate", "focus", "setChecked"];
       case "button": return "expanded" in state ? ["activate", "focus", "setExpanded"] : ["activate", "focus"];
@@ -435,7 +488,8 @@ export class GpuiCanvasInstance {
     if (base && x >= 0 && x < width && y >= 0 && y < height && offset + 4 <= buffer.byteLength) {
       color = {x, y, rgba:Array.from(new Uint8Array(buffer, offset, 4))};
     }
-    return {id, sceneId:this.sceneId, role, label, state, bounds, color, actions:this._actions(role, state)};
+    const parentId = role === "listitem" ? String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i))) : undefined;
+    return {id, parentId, sceneId:this.sceneId, role, label, state, bounds, color, actions:this._actions(role, state)};
   }
 
   _act(id, action, value) {
@@ -469,6 +523,20 @@ export class GpuiCanvasInstance {
   select(id) { return this._act(id, "select"); }
   setValue(id, value) { return this._act(id, "setValue", value); }
 
+  // The C list accumulates deltas at double precision. Coalesce presentation
+  // across calls without reading pixels or flushing a frame per wheel event.
+  _scroll(id, mode, value) {
+    if (this._destroyed || !this._list || this._nodes.get(id) !== this._list ||
+        !Number.isFinite(value) || this._down) return false;
+    if (this.ex.gpui_web_list_scroll(this.handle, BigInt(id), mode, value) !== 0) return false;
+    this.requestFrame();
+    return true;
+  }
+  scrollBy(id, pixels) { return this._scroll(id, 0, pixels); }
+  scrollToRow(id, index) {
+    return Number.isSafeInteger(index) && index >= 0 && this._scroll(id, 1, index);
+  }
+
   _syncA11y() {
     const spec = COMPONENTS[this.sceneId];
     const root = this.canvas;
@@ -482,7 +550,8 @@ export class GpuiCanvasInstance {
     if (!this.a11yRoot) return;
     const count = this.ex.gpui_web_a11y_count(this.handle) >>> 0;
     const epoch = ++this._epoch;
-    let previous = null;
+    this._list = null;
+    let previous = null, previousRow = null;
     for (let i = 0; i < count; i++) {
       const role = A11Y_ROLE_NAMES[this.ex.gpui_web_a11y_role(this.handle, i)] || "generic";
       const flags = this.ex.gpui_web_a11y_flags(this.handle, i);
@@ -508,11 +577,18 @@ export class GpuiCanvasInstance {
       }
       el._gpuiEpoch = epoch;
       el._gpuiIndex = i;
-      const next = previous ? previous.nextSibling : this.a11yRoot.firstChild;
-      if (next !== el) this.a11yRoot.insertBefore(el, next);
-      previous = el;
+      const isRow = role === "listitem" && this._list;
+      const parent = isRow ? this._list : this.a11yRoot;
+      const sibling = isRow ? previousRow : previous;
+      const next = sibling ? sibling.nextSibling : parent.firstChild;
+      if (next !== el) parent.insertBefore(el, next);
+      if (isRow) previousRow = el;
+      else previous = el;
       attr(el, "aria-label", label);
-      if (el.textContent !== label) el.textContent = label;
+      if (role === "list" && spec?.id === "virtual-list") {
+        this._list = el;
+        if (el.tabIndex !== 0) el.tabIndex = 0;
+      } else if (el.textContent !== label) el.textContent = label;
       if (clickable && el.disabled !== !!(flags & 2)) el.disabled = !!(flags & 2);
       if (clickable || (flags & 2)) attr(el, "aria-disabled", String(!!(flags & 2)));
       else el.removeAttribute("aria-disabled");
@@ -521,6 +597,13 @@ export class GpuiCanvasInstance {
       if (role === "button" && (spec?.id === "accordion" || flags & 8 || el.hasAttribute("aria-expanded")))
         attr(el, "aria-expanded", String(!!(flags & 8)));
       const state = this._nodeState(i, role, flags);
+      if (isRow) {
+        attr(el, "data-gpui-parent-id", this._list.dataset.gpuiId);
+        attr(el, "aria-posinset", String(state.index + 1));
+        attr(el, "aria-setsize", String(this._list._gpuiRowCount));
+      } else if (el === this._list) {
+        el._gpuiRowCount = state.rowCount;
+      }
       if ("value" in state) {
         if (role === "slider" && spec) el.tabIndex = -1;
         attr(el, "aria-valuemin", String(state.min));
@@ -536,6 +619,7 @@ export class GpuiCanvasInstance {
   }
 
   _clearContract() {
+    this._list = null;
     for (const el of this._nodes.values()) { el.onclick = null; el.remove(); }
     this._nodes.clear();
     for (const key of ["scene", "component", "part", "state", "props", "actions", "id"])
