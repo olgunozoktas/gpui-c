@@ -120,6 +120,79 @@ static void truncate_recovery(gpui_window_t *win, gpui_debug_allocator_t *dbg) {
     }
 }
 
+static void check_range_base(gpui_window_t *win) {
+    gpui_agent_snapshot_t prior;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &prior) == GPUI_OK);
+    TEST_ASSERT(prior.previous_revision == 1 && prior.revision == 2 && prior.count == 128);
+    TEST_ASSERT(prior.changed_count == 128 && prior.removed_count == 32);
+    for (uint32_t i = 0; i < 128; ++i) {
+        const uint64_t id = gpui_id_make(9, i + 1);
+        TEST_ASSERT(prior.changed_indices[i] == i && prior.nodes[i].id == id);
+        TEST_ASSERT(prior.nodes[i].value_num == (float)i);
+        TEST_ASSERT(gpui_window_agent_find(win, id) == &prior.nodes[i]);
+    }
+    for (uint32_t i = 0; i < 32; ++i) {
+        TEST_ASSERT(prior.removed_ids[i] == gpui_id_make(9, 129 + i));
+        TEST_ASSERT(!gpui_window_agent_find(win, prior.removed_ids[i]));
+    }
+}
+
+static void remove_range_scene(gpui_window_t *win, void *context) {
+    scene_t *scene = context;
+    scene->status = gpui_window_agent_remove_range(win, 2, scene->first, scene->count);
+    check_range_base(win);
+}
+
+static void range_recovery(gpui_window_t *win, gpui_debug_allocator_t *dbg) {
+    /* Leave the spare bank at 32 while publishing both kinds of delta. */
+    scene_t scene = {.allocator = dbg, .first = 129, .count = 32};
+    gpui_window_set_render_cb(win, emit_scene, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    scene.first = 1;
+    scene.count = 128;
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    check_range_base(win);
+
+    gpui_window_set_render_cb(win, remove_range_scene, &scene);
+    gpui_alloc_stats_t before = gpui_debug_allocator_stats(dbg);
+    gpui_debug_allocator_set_fail_after(dbg, 0);
+#ifdef GPUI_TEST_AGENT_INTERNAL
+    /* Discard a different, overlapping removal before presentation. */
+    scene.first = 16;
+    scene.count = 48;
+    agent_state_t *state = gpui_agent_storage(win);
+    gpui_agent_begin(state);
+    remove_range_scene(win, &scene);
+    state->collecting = false;
+    TEST_ASSERT(scene.status == GPUI_OK);
+    check_range_base(win);
+#endif
+    /* Prefix, removed range and moved suffix each exceed spare capacity. */
+    scene.first = 40;
+    scene.count = 36;
+    bool rendered = present(win);
+    gpui_debug_allocator_clear_fail(dbg);
+    gpui_alloc_stats_t after = gpui_debug_allocator_stats(dbg);
+    TEST_ASSERT(rendered && scene.status == GPUI_OK);
+    TEST_ASSERT(after.total_allocs == before.total_allocs && after.failed_allocs == before.failed_allocs);
+
+    gpui_agent_snapshot_t snap;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &snap) == GPUI_OK);
+    TEST_ASSERT(snap.previous_revision == 2 && snap.revision == 3 && snap.count == 92);
+    TEST_ASSERT(snap.changed_count == 52 && snap.removed_count == 36);
+    for (uint32_t i = 0; i < 92; ++i) {
+        const uint32_t original = i < 40 ? i : i + 36;
+        TEST_ASSERT(snap.nodes[i].id == gpui_id_make(9, original + 1));
+        TEST_ASSERT(snap.nodes[i].value_num == (float)original);
+        TEST_ASSERT(gpui_window_agent_find(win, snap.nodes[i].id) == &snap.nodes[i]);
+        if (i >= 40) TEST_ASSERT(snap.changed_indices[i - 40] == i);
+    }
+    for (uint32_t i = 0; i < 36; ++i) {
+        TEST_ASSERT(snap.removed_ids[i] == gpui_id_make(9, 41 + i));
+        TEST_ASSERT(!gpui_window_agent_find(win, snap.removed_ids[i]));
+    }
+}
+
 static void check_append_base(gpui_window_t *win) {
     gpui_agent_snapshot_t prior;
     TEST_ASSERT(gpui_window_agent_snapshot(win, &prior) == GPUI_OK);
@@ -332,6 +405,10 @@ static void snapshot_growth_recovery(void) {
     win = gpui_window_create(app, &desc);
     TEST_ASSERT(win);
     truncate_recovery(win, dbg);
+    gpui_window_destroy(win);
+    win = gpui_window_create(app, &desc);
+    TEST_ASSERT(win);
+    range_recovery(win, dbg);
     gpui_window_destroy(win);
     win = gpui_window_create(app, &desc);
     TEST_ASSERT(win);

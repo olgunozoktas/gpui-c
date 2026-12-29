@@ -16,7 +16,8 @@ static const char *const names[] = {"initial", "unchanged", "updated", "shrunk"}
 
 typedef struct workload {
     phase_t phase;
-    bool sparse, truncate, middle;
+    bool sparse, truncate, range;
+    uint32_t first;
     uint64_t paint_start, paint_end;
     uint64_t revision;
     float value;
@@ -32,14 +33,18 @@ static uint32_t count_for(phase_t phase) {
     return phase == SHRUNK ? NODES - REMOVED : NODES;
 }
 
-static uint32_t source_index(uint32_t i, bool middle) {
-    return middle && i >= NODES / 2 ? i + REMOVED : i;
+static uint32_t source_index(uint32_t i, uint32_t first) {
+    return i >= first ? i + REMOVED : i;
 }
 
 static void emit_work(gpui_window_t *win, void *ctx) {
     workload_t *work = ctx;
     const uint32_t count = count_for(work->phase);
     gpui_a11y_node_t node = {.role=GPUI_A11Y_LABEL, .label="Cell", .bounds={0,0,1,1}};
+    if (work->range && work->phase == SHRUNK) {
+        work->error = gpui_window_agent_remove_range(win, work->revision, work->first, REMOVED);
+        return;
+    }
     if (work->truncate && work->phase == SHRUNK) {
         work->error = gpui_window_agent_truncate(win, work->revision, count);
         return;
@@ -50,7 +55,7 @@ static void emit_work(gpui_window_t *win, void *ctx) {
         return;
     }
     for (uint32_t j = 0; j < count; j += patch ? STRIDE : 1U) {
-        uint32_t i = source_index(j, work->middle && work->phase == SHRUNK);
+        uint32_t i = source_index(j, work->phase == SHRUNK ? work->first : NODES);
         node.id = node_id(i);
         node.bounds.x = (float)(i % 1000U);
         node.bounds.y = (float)(i / 1000U);
@@ -75,36 +80,38 @@ static void paint(gpui_window_t *win, void *ctx) {
 /* An unchanged commit retains the previous revision's delta. Only apply
  * changed_indices and removed_ids when a new revision was published. */
 static bool verify(const gpui_window_t *win, const gpui_agent_snapshot_t *s,
-                   phase_t phase, uint64_t prior, float value, bool middle) {
+                   phase_t phase, uint64_t prior, float value, uint32_t first) {
     if (s->count != count_for(phase) || !s->nodes) return false;
     if (phase == UNCHANGED) {
         if (s->revision != prior) return false;
     } else {
         if (s->previous_revision != prior || s->revision != prior + 1U) return false;
         uint32_t changed = phase == INITIAL ? NODES : phase == UPDATED ? NODES / STRIDE : 0;
-        if (phase == SHRUNK && middle) changed = s->count - NODES / 2;
+        if (phase == SHRUNK) changed = s->count - first;
         uint32_t removed = phase == SHRUNK ? REMOVED : 0;
         if (s->changed_count != changed || s->removed_count != removed) return false;
         for (uint32_t i = 0; i < changed; ++i) {
-            if (s->changed_indices[i] != (phase == INITIAL ? i : phase == SHRUNK ? NODES / 2 + i : i * STRIDE)) return false;
+            if (s->changed_indices[i] != (phase == INITIAL ? i : phase == SHRUNK ? first + i : i * STRIDE)) return false;
         }
         for (uint32_t i = 0; i < removed; ++i) {
-            uint64_t id = node_id((middle ? NODES / 2 : s->count) + i);
+            uint64_t id = node_id(first + i);
             if (s->removed_ids[i] != id || gpui_window_agent_find(win, id)) return false;
         }
     }
     for (uint32_t i = 0; i < s->count; ++i) {
         const gpui_a11y_node_t *n = &s->nodes[i];
-        uint32_t src = source_index(i, phase == SHRUNK && middle);
+        uint32_t src = source_index(i, phase == SHRUNK ? first : NODES);
         float expected = src % STRIDE == 0 ? value : 0.0f;
         if (n->id != node_id(src) || n->bounds.x != (float)(src % 1000U) ||
             n->bounds.y != (float)(src / 1000U) || n->value_num != expected || n->role != GPUI_A11Y_LABEL ||
+            n->bounds.w != 1.0f || n->bounds.h != 1.0f || n->parent_id || n->checked ||
+            n->expanded || n->focused || n->disabled || strcmp(n->label, "Cell") ||
             gpui_window_agent_find(win, n->id) != n) return false;
     }
     return true;
 }
 
-static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, bool middle) {
+static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, bool range, uint32_t first) {
     const uint64_t start = gpui_time_now_ns();
     gpui_status_t status = gpui_window_agent_reserve(win, NODES);
     const uint64_t reserve_ns = gpui_time_now_ns() - start;
@@ -112,7 +119,7 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
         fprintf(stderr, "Reserve failed: %s\n", gpui_status_str(status));
         return false;
     }
-    workload_t work = {.sparse=sparse, .truncate=truncate, .middle=middle};
+    workload_t work = {.sparse=sparse, .truncate=truncate, .range=range, .first=first};
     gpui_window_set_render_cb(win, paint, &work);
     uint64_t prior = 0, elapsed[PHASES], lookup_ns = 0;
     enum { SAMPLES = 6 };
@@ -138,7 +145,7 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
 #endif
         gpui_agent_snapshot_t snap;
         if (status != GPUI_OK || !rendered || work.error != GPUI_OK ||
-            gpui_window_agent_snapshot(win, &snap) != GPUI_OK || !verify(win, &snap, phase, prior, work.value, middle)) {
+            gpui_window_agent_snapshot(win, &snap) != GPUI_OK || !verify(win, &snap, phase, prior, work.value, first)) {
             fprintf(stderr, "%s verification failed (frame %d, emit %d)\n", names[phase], status, work.error);
             return false;
         }
@@ -158,7 +165,7 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
                         samples[i][j] = gpui_time_now_ns() - before;
                         if (status != GPUI_OK || !rendered || work.error != GPUI_OK ||
                             gpui_window_agent_snapshot(win, &snap) != GPUI_OK ||
-                            !verify(win, &snap, work.phase, prior, work.value, middle)) return false;
+                            !verify(win, &snap, work.phase, prior, work.value, first)) return false;
                         prior = snap.revision;
                     }
                 }
@@ -196,7 +203,7 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
     gpui_agent_snapshot_t retained;
     if (!rendered || status != GPUI_OK || work.error != GPUI_OK ||
         gpui_window_agent_snapshot(win, &retained) != GPUI_OK ||
-        !verify(win, &retained, SHRUNK, prior - 1U, work.value, middle)) return false;
+        !verify(win, &retained, SHRUNK, prior - 1U, work.value, first)) return false;
 
     /* Independent warmed map calibration, after all frame/RSS measurements.
      * This is not a subtraction from the end-to-end measurements. */
@@ -209,7 +216,7 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
         clear_ns = gpui_time_now_ns() - t;
         t = gpui_time_now_ns();
         for (uint32_t i = 0; i < retained.count; ++i) {
-            if (gpui_id_map_insert(&map, node_id(source_index(i, middle))) != (int)i) {
+            if (gpui_id_map_insert(&map, node_id(source_index(i, first))) != (int)i) {
                 gpui_id_map_destroy(&map);
                 return false;
             }
@@ -218,7 +225,8 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
     }
     gpui_id_map_destroy(&map);
     uint64_t paint_ns = work.paint_end - work.paint_start;
-    printf("{\"following_patch_ms\":%.6f,\"map_clear_ms\":%.6f,\"map_rebuild_ms\":%.6f,",
+    printf("{\"first\":%u,\"moved\":%u,\"range\":%s,", first, NODES - REMOVED - first, range ? "true" : "false");
+    printf("\"following_patch_ms\":%.6f,\"map_clear_ms\":%.6f,\"map_rebuild_ms\":%.6f,",
            (double)patch_ns / 1e6, (double)clear_ns / 1e6, (double)rebuild_ns / 1e6);
     printf("\"paint_ms\":%.6f,\"outside_paint_ms\":%.6f,",
            (double)paint_ns / 1e6, (double)(elapsed[SHRUNK] - paint_ns) / 1e6);
@@ -244,8 +252,16 @@ static bool run(gpui_window_t *win, bool sparse, bool repeat, bool truncate, boo
 int main(int argc, char **argv) {
     const bool truncate = argc == 2 && !strcmp(argv[1], "truncate");
     const bool middle = argc == 2 && !strcmp(argv[1], "middle");
+    const bool range = argc == 3 && !strcmp(argv[1], "range");
     bool sparse = truncate || middle || (argc == 2 && !strcmp(argv[1], "patch"));
-    if (argc > 2 || (argc == 2 && !sparse && strcmp(argv[1], "full"))) return EXIT_FAILURE;
+    uint32_t first = middle ? NODES / 2 : NODES - REMOVED;
+    if (argc == 3 && (range || !strcmp(argv[1], "rebuild"))) {
+        sparse = true;
+        if (!strcmp(argv[2], "front")) first = 0;
+        else if (!strcmp(argv[2], "middle")) first = NODES / 2;
+        else if (!strcmp(argv[2], "near")) first = NODES - REMOVED - 1000;
+        else if (strcmp(argv[2], "tail")) return EXIT_FAILURE;
+    } else if (argc > 2 || (argc == 2 && !sparse && strcmp(argv[1], "full"))) return EXIT_FAILURE;
     gpui_app_config_t cfg = gpui_app_config_default();
     cfg.preferred_backend = GPUI_BACKEND_SOFTWARE_SIMD;
     gpui_app_t *app = gpui_app_create(&cfg);
@@ -255,7 +271,7 @@ int main(int argc, char **argv) {
         .target_hz=60, .platform=GPUI_PLATFORM_HEADLESS
     };
     gpui_window_t *win = gpui_window_create(app, &desc);
-    bool success = win && run(win, sparse, argc == 2, truncate, middle);
+    bool success = win && run(win, sparse, argc >= 2, truncate, range, first);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
     return success ? EXIT_SUCCESS : EXIT_FAILURE;

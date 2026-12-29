@@ -534,7 +534,7 @@ clears and refills 990,000 keys without copying nodes. In the sparse →
 rebuild processes the median clear took 0.282 ms and reinsertion 22.282 ms.
 This is not a direct timing of the corresponding frame subroutines. The
 first patch after full emission can still clear a populated spare index.
-Use full emission for middle insertion or deletion. For appends, see
+Use full emission for middle insertion. See #20 below for contiguous deletion. For appends, see
 the native tail append benchmark below. Use viewport virtualization when the host only needs visible
 rows. That changes the number of inspectable IDs and is not equivalent
 to this full snapshot. Probe costs depend on collision patterns.
@@ -583,3 +583,46 @@ duplicate check temporarily uses the spare index and clears only the
 bounded probe range. Costs depend on collision patterns. The result
 does not cover growth beyond the reserve, arbitrary insertion, built-in
 widgets, or discovering which records changed.
+
+## Native ordered range removal
+
+[Raw paired trials](reports/benchmarks/agent-range.json) for #20.
+Linux AMD EPYC 9V74, one logical CPU, GCC 14.2, C23 release, -O3
+-DNDEBUG. Run from a Ninja release build with benchmarks enabled.
+
+```sh
+taskset -c 2 python3 scripts/bench_agent_range.py > reports/benchmarks/agent-range.json
+```
+
+Each pair removes 10,000 consecutive custom labels from one million
+after identical sparse updates and lookups. Start positions are 0,
+500,000, 989,000 and 990,000. Alternate process order and rotate
+positions across eight rounds. Full emission and range removal both
+validate every remaining record, lookup and delta outside the timer.
+Empty results and zero-length intervals are correctness cases in
+test_agent. Only nonempty removals of 10,000 are timed.
+
+| Start | Method | p50 / p95 ms | Minor faults | Peak KiB before → after | Next patch ms |
+|---|---|---:|---:|---:|---:|
+| front | rebuild | 290.1445 / 580.543 | 30931 | 159858 → 283628 | 1.306 |
+| front | range | 46.3595 / 60.993 | 20 | 159828 → 159924 | 0.625 |
+| middle | rebuild | 293.4035 / 656.146 | 30442 | 159894 → 281622 | 1.054 |
+| middle | range | 40.0965 / 45.135 | 20 | 159900 → 159922 | 0.519 |
+| near | rebuild | 224.9090 / 540.863 | 29965 | 159860 → 279668 | 1.210 |
+| near | range | 0.9385 / 3.174 | 20 | 159886 → 159952 | 0.653 |
+| tail | rebuild | 262.4885 / 392.233 | 29965 | 159866 → 279674 | 1.409 |
+| tail | range | 0.8670 / 2.022 | 20 | 159880 → 159924 | 0.695 |
+
+Median paired full/range ratios are 6.86×, 7.43×, 253.42× and 302.00×
+respectively. The tail case shares the implementation of truncate.
+Large ratios reflect avoiding a full second bank after sparse edits.
+Peak RSS is the process high-water mark through the structural frame,
+before the next patch and map calibration. It does not measure released
+capacity. Faults are per-frame deltas. Median major faults were zero.
+Nearest-rank p95 is the maximum with eight samples. Other columns show
+medians. The wide full-frame spread limits extrapolation.
+
+With 490,000 shifted records even the faster middle case exceeds a
+16.7 ms frame budget. The 1000×1000 software frame excludes per-row
+drawing, layout and device transport. Use viewport virtualization if
+only visible IDs matter. Re-emit after a layout change or reparenting.

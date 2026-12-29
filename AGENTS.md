@@ -103,8 +103,11 @@ discarding owned input nodes.
 Native snapshot truncation relies on insertion-ordered linear probing.
 When changing slot placement, reserve or rehash, recheck reverse suffix
 removal with wrapped clusters and the IdMapTruncate TLC model. Preserve
-the previous view and delta through paint. Keep middle removal, widget
-and modal cases on the full path. Report process peaks and the next
+the previous view and delta through paint. For contiguous removal, test both
+reset and reverse undo in IdMapRemoveRange. Compare exact deltas with
+full emission, including zero count and an empty result. Retain only
+unchanged custom records with surviving parents. Use full emission
+for reflow, middle insertion, widget and modal cases. Report process peaks and the next
 frame as well as the structural frame in performance comparisons.
 
 For native custom snapshot appends, reserve the final size before paint.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/bench_agent_scale.sh [release-build-directory] [full|patch]
+# Usage: scripts/bench_agent_scale.sh [release-build-directory] [full|patch|middle|truncate] or [range|rebuild] [front|middle|near|tail]
 # Uses an existing release library. No CMake configure or build runs here.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)

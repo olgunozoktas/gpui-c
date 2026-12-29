@@ -181,3 +181,21 @@ Run NativeAgentAppend through specs/tla/run_tlc.sh or from specs/tla with
 three and batches of at most two model revision checks, abort, duplicate
 rejection, read gating, full recovery and exact publication. The finite
 model does not check C memory, probe arithmetic or renderer behavior.
+
+### Native custom range removal (#20)
+
+Use the same test_agent and test_agent_oom targets as #19. Compare all
+15 intervals over four colliding IDs with another window emitting the
+survivors in full. Repeat the result with a zero-length operation, even
+on an empty tree. Check the old view in paint and the exact revision,
+changed positions, removed IDs, retained properties and lookups after
+presentation. Exercise dense and oversized maps, reserve, patch, append,
+truncate, invalid ranges, recovery, mixing, modal and widget restrictions.
+Run static tests too for discarded collection and allocation denial.
+
+From specs/tla run
+`java -Xmx768m -cp "$TLA_JAR" tlc2.TLC -workers 1 IdMapRemoveRange`.
+Check both replay strategies against ordered insertion for every home
+bucket assignment up to four records in eight buckets. Check no-op
+preservation, removal order and moved indices. This abstracts away
+hashing, C memory, capacity validation and presentation.

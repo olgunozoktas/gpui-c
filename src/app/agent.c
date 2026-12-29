@@ -68,7 +68,7 @@ void gpui_agent_begin(agent_state_t *s) {
     next->has_widgets = false;
     s->patching = false;
     s->patch_count = 0;
-    s->truncate_count = 0;
+    s->remove_count = 0;
     s->append_count = 0;
     s->pending = GPUI_OK;
     s->collecting = true;
@@ -150,7 +150,20 @@ gpui_status_t gpui_window_agent_truncate(gpui_window_t *win, uint64_t revision, 
     if (status != GPUI_OK) return status;
     agent_state_t *s = gpui_agent_storage(win);
     if (keep > s->view.count) return s->pending = GPUI_ERR_INVALID_ARG;
-    s->truncate_count = s->view.count - keep;
+    s->remove_first = keep;
+    s->remove_count = s->view.count - keep;
+    return GPUI_OK;
+}
+
+gpui_status_t gpui_window_agent_remove_range(gpui_window_t *win, uint64_t revision,
+    uint32_t first, uint32_t count) {
+    gpui_status_t status = gpui_window_agent_patch(win, revision, nullptr, 0);
+    if (status != GPUI_OK) return status;
+    agent_state_t *s = gpui_agent_storage(win);
+    if (first > s->view.count || count > s->view.count - first)
+        return s->pending = GPUI_ERR_INVALID_ARG;
+    s->remove_first = first;
+    s->remove_count = count;
     return GPUI_OK;
 }
 
@@ -189,19 +202,38 @@ gpui_status_t gpui_window_agent_append(gpui_window_t *win, uint64_t revision,
     return s->pending;
 }
 
-static void truncate_bank(agent_bank_t *bank, uint32_t removed) {
+static uint32_t remove_range(agent_bank_t *bank, uint32_t first, uint32_t removed) {
     gpui_id_map_t *map = &bank->index;
-    const uint32_t keep = map->count - removed;
-    memcpy(bank->removed, map->ids + keep, (size_t)removed * sizeof(*bank->removed));
+    const uint32_t total = map->count;
+    const uint32_t end = first + removed; /* range checked before staging */
+    const uint32_t moved = total - end;
+    memcpy(bank->removed, map->ids + first, (size_t)removed * sizeof(*bank->removed));
 
-    /* Linear probing inserts into the first empty slot, including during
-     * ordered rehash. Undo inserts newest first: no surviving key could
-     * have probed past a slot that was empty at its insertion. */
-    while (map->count > keep) {
-        uint64_t id = map->ids[map->count - 1U];
-        map->slots[gpui_map_probe(map, id)] = 0;
-        --map->count;
+    /* Prefer a sequential clear if undoing the affected inserts would
+     * take at least as many probes as rebuilding the prefix. Avoid clearing
+     * a large reservation for a small live tree. */
+    if (total - first >= first && (uint64_t)map->mask + 1U <= 4ULL * total) {
+        gpui_id_map_reset(map);
+    } else {
+        /* Undo newest first. No earlier key could have probed past a
+         * slot that was empty at its insertion, even after ordered rehash. */
+        while (map->count > first) {
+            uint64_t id = map->ids[map->count - 1U];
+            map->slots[gpui_map_probe(map, id)] = 0;
+            --map->count;
+        }
     }
+
+    if (moved) {
+        memmove(bank->nodes + first, bank->nodes + end, (size_t)moved * sizeof(*bank->nodes));
+        memmove(bank->actions + first, bank->actions + end, (size_t)moved * sizeof(*bank->actions));
+        for (uint32_t i = 0; i < moved; ++i) bank->changed[i] = first + i;
+    }
+    /* Replay in payload order so subsequent truncations remain valid.
+     * These keys were unique and the final count fits existing storage. */
+    for (uint32_t i = map->count; i < total - removed; ++i)
+        (void)gpui_id_map_insert(map, bank->nodes[i].id);
+    return moved;
 }
 
 /* Publish only after successful presentation. If the new tree is ambiguous
@@ -212,7 +244,7 @@ void gpui_agent_commit(agent_state_t *s) {
     agent_bank_t *old = &s->banks[s->current];
     agent_bank_t *next = &s->banks[1U - s->current];
     if (s->patching) {
-        if (!s->patch_count && !s->truncate_count && !s->append_count) return;
+        if (!s->patch_count && !s->remove_count && !s->append_count) return;
         /* Distinct IDs and final capacity were checked during paint.
          * Insert in payload order to preserve reverse suffix deletion. */
         for (uint32_t i = 0; i < s->append_count; ++i) {
@@ -221,7 +253,8 @@ void gpui_agent_commit(agent_state_t *s) {
             old->actions[pos] = 0;
             old->changed[i] = pos;
         }
-        if (s->truncate_count) truncate_bank(old, s->truncate_count);
+        uint32_t moved = 0;
+        if (s->remove_count) moved = remove_range(old, s->remove_first, s->remove_count);
         for (uint32_t i = 0; i < s->patch_count; ++i) {
             uint32_t pos = next->changed[i];
             old->nodes[pos] = next->nodes[i];
@@ -229,9 +262,9 @@ void gpui_agent_commit(agent_state_t *s) {
         }
         s->view.previous_revision = s->view.revision;
         ++s->view.revision;
-        s->view.changed_count = s->patch_count + s->append_count;
+        s->view.changed_count = s->patch_count + s->append_count + moved;
         s->view.count = old->index.count;
-        s->view.removed_count = s->truncate_count;
+        s->view.removed_count = s->remove_count;
         return;
     }
     /* A shrinking tree may remove every previous node. */

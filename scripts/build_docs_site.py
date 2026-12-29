@@ -1136,7 +1136,7 @@ console.log(panel.instance.describe())
     # Independent, dependency-free download also used by native windows.
     agent_dir = os.path.join(out_dir, "agent-id")
     os.makedirs(agent_dir, exist_ok=True)
-    for src in ("reports/benchmarks/agent-append.json", "reports/benchmarks/agent-truncate.json", "reports/benchmarks/agent-patch.json", "examples/agent-id/agent_ui.h", "examples/agent-id/test_ui.c", "examples/agent-id/bench.c", "include/gpui/id_map.h", "reports/benchmarks/agent-map.json", "reports/benchmarks/agent-scale.json", "include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
+    for src in ("reports/benchmarks/agent-range.json", "reports/benchmarks/agent-append.json", "reports/benchmarks/agent-truncate.json", "reports/benchmarks/agent-patch.json", "examples/agent-id/agent_ui.h", "examples/agent-id/test_ui.c", "examples/agent-id/bench.c", "include/gpui/id_map.h", "reports/benchmarks/agent-map.json", "reports/benchmarks/agent-scale.json", "include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
         shutil.copyfile(os.path.join(root, src), os.path.join(agent_dir, os.path.basename(src)))
     with open(os.path.join(agent_dir, "agent-index.json"), encoding="utf-8") as f:
         result = json.load(f)
@@ -1190,7 +1190,7 @@ Other columns show medians. Linux peak RSS is a process high-water mark. Headles
 presentation to the software backend, without per-node drawing or device transport.</p>
 <p>Call <code>gpui_window_agent_truncate(win, revision, keep)</code> once during paint to retain
 the first <code>keep</code> custom nodes unchanged. Keep their parents too. Use full emission for
-middle removal, reordering, widgets or recovery. Prefer visible rows when offscreen records are unnecessary.
+reflow, reordering, widgets or recovery. Prefer visible rows when offscreen records are unnecessary.
 <a href="../agent-id/agent-truncate.json">Raw trials and index measurements</a></p>"""
     with open(os.path.join(agent_dir, "agent-append.json"), encoding="utf-8") as f:
         refill = json.load(f)["summary"]
@@ -1214,7 +1214,29 @@ sample size. Other measurements are medians. Peak RSS includes caller storage. T
 batch construction and software frames without per-node drawing, GPU or device delivery.</p>
 <p>Reserve the final count outside paint. Call <code>gpui_window_agent_append(win, revision, nodes, count)</code>
 once in paint, with unique IDs and an unchanged custom prefix. Use full emission for recovery or
-edits in the middle. <a href="../agent-id/agent-append.json">Raw append trials</a></p>"""
+insertion in the middle. <a href="../agent-id/agent-append.json">Raw append trials</a></p>"""
+    with open(os.path.join(agent_dir, "agent-range.json"), encoding="utf-8") as f:
+        ranges = json.load(f)["summary"]
+    patch_table += """<h2 id="range">Removing 10,000 rows from one million</h2>
+<p>Where you delete matters. Removing the first rows shifts 990,000 records.
+Removing the last rows leaves every surviving index intact. Compare the same
+custom labels and update history with and without full re-emission.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Position</th><th>Rows shifted</th><th>Full p50 / p95 ms</th>
+<th>Range p50 / p95 ms</th><th>Median paired speedup</th></tr></thead><tbody>"""
+    for key, label, moved in (("front", "Front", 990000), ("middle", "Middle", 490000),
+                              ("near", "Near end", 1000), ("tail", "End", 0)):
+        row = ranges[key]
+        patch_table += f'<tr><td>{label}</td><td>{moved:,}</td>'
+        for mode in ("rebuild", "range"):
+            patch_table += f'<td>{row[mode]["p50_ms"]:.3f} / {row[mode]["p95_ms"]:.3f}</td>'
+        patch_table += f'<td>{row["paired_ratio"]:.1f}×</td></tr>'
+    patch_table += """</tbody></table></div>
+<p>Eight pairs per position on one Linux EPYC 9V74 thread. P95 is the slowest sample.
+Headless software frames exclude layout, per-row drawing, GPU and device latency.</p>
+<p>Use <code>gpui_window_agent_remove_range(win, revision, first, count)</code> only
+when survivors keep their bounds, parents and values. Re-emit the tree when rows
+move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and peak RSS</a></p>"""
     agent_body = f"""
 <h1>Native ID Index</h1>
 <p>Find a control by its 64-bit ID. Use the standalone header in C99 or C++11, or query the last frame presented by a GPUI-C window.</p>

@@ -41,7 +41,7 @@ semantics or require materialization. Virtualization remains preferable if
 only visible rows must be exposed. For a stable custom tree whose producer
 already tracks changes, stage dirty records in the spare bank and update the
 published bank after successful presentation. Keep full emission for
-built-in widgets and structural changes except suffix removal (#5) and append (#19). Invalid frames block reads until a
+built-in widgets and structural changes except contiguous removal (#5, #20) and append (#19). Invalid frames block reads until a
 valid full presentation. No additional runtime dependency was introduced.
 
 Independent review caught role and parent changes, malformed emission and
@@ -313,7 +313,36 @@ tests simulate skipped commit. TLC checked 28,732 distinct states and a
 model without intra-batch duplicate detection failed. AnTT Polyglot
 checked existing kernels only. See TESTING.md for model limits.
 
-A useful follow-up is to profile stable ordered middle removal separately.
+Follow-up #20 profiles stable ordered middle removal separately.
 Determine whether a bulk move plus index repair beats a full rebuild
 without breaking borrowed views or #5 reverse deletion. Open an issue
 and compare moved-index and removal deltas before adopting an API.
+
+## [#20](https://github.com/olgunozoktas/gpui-c/issues/20) · ordered custom removal
+
+At cd23cd8, middle removal required a full second bank. The new
+gpui_window_agent_remove_range stages a revision and interval only.
+After presentation, copy removed IDs, undo insertions newest-first or
+clear a dense index, move the suffix and replay in payload order. When
+the affected part is at least as long as the prefix and slots are at
+most four times live size, clear and replay. This heuristic avoids
+scanning an oversized reservation on small edits. It is not a measured
+optimum. Truncate shares the commit helper. Keep finite properties,
+unchanged geometry and surviving parent links. Fall back to full
+emission on reflow or recovery. The portable headers and WASM ABI
+are unchanged.
+
+Four independent checks covered API equivalence, allocation denial
+and discarded collection, probe modeling and implementation review.
+Review identified an incomplete initial model and stale shared output.
+The revised model checked 332,402 distinct states. Reporting replayed
+prefix records as changed failed the mutation test. All 76 matrix runs
+including ASan/UBSan and two shared tests passed after rebuilding,
+with the new symbol exported. AnTT Polyglot covers existing kernels
+only. See TESTING.md and BENCHMARKS.md for reproduction.
+
+The paired middle speedup was 7.43×, but the 40.1 ms median is still
+too slow for 60 Hz. For the next performance experiment compare prefix
+replay from the compact ID array against rereading node payloads. First
+run the paired baseline with scripts/bench_agent_range.py. Preserve
+collision and later truncate behavior. No device parity inference.

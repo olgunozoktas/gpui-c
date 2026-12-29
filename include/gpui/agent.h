@@ -28,7 +28,7 @@ GPUI_API gpui_status_t gpui_window_agent_reserve(gpui_window_t *win, uint32_t ca
  * patch. Supply complete records in strictly increasing snapshot position
  * order, using the last published revision. Omitted records stay unchanged.
  * Pass nullptr and zero to retain the tree. Use full emission for structural
- * changes other than append or suffix removal, for built-in widgets
+ * changes other than append or contiguous removal, for built-in widgets
  * or to recover after a rejected operation. Updates are
  * copied immediately and published only after successful presentation. */
 GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
@@ -42,6 +42,16 @@ GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revi
  * only after successful presentation. Does not release reserved capacity. */
 GPUI_API gpui_status_t gpui_window_agent_truncate(gpui_window_t *win, uint64_t revision,
     uint32_t keep);
+
+/* In paint, remove count consecutive custom records starting at zero-based
+ * first in the exact published revision. The surviving records, including
+ * bounds and parent IDs, must remain valid unchanged. The caller ensures
+ * no surviving parent reference points into the removal. Report removed IDs
+ * in old order and changed indices for all shifted survivors. Zero count
+ * preserves the last delta if first <= size. Same frame exclusivity and
+ * recovery rules as truncate. No allocation or reduction in capacity. */
+GPUI_API gpui_status_t gpui_window_agent_remove_range(gpui_window_t *win, uint64_t revision,
+    uint32_t first, uint32_t count);
 
 /* Append one batch to the given custom-only revision during paint.
  * Reserve the final total outside paint first. Insufficient room in the

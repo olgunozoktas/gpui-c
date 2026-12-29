@@ -183,7 +183,17 @@ original revision with the batch. To remove only a suffix, call
 paint. The first `keep` records and all their parents must remain unchanged
 and self-contained. The caller guarantees that property. Passing zero
 clears the tree. Keeping every row retains the revision and previous delta.
-Use full emission for middle insertion or deletion, reordering, built-in
+For any consecutive interval, call
+`gpui_window_agent_remove_range(win, prior.revision, first, count)`
+once in paint. Positions are zero-based in that revision. Keep the same
+finite values, bounds and parent links for every survivor. The caller
+must ensure surviving children retain their parents. If deleting a row
+moves later rows on screen, re-emit the full tree. Zero count at any
+position through the end preserves the last revision and delta. For a
+nonempty removal, changed indices cover every shifted record, starting
+at `first`. [Range benchmark](BENCHMARKS.md#native-ordered-range-removal).
+
+Use full emission for middle insertion, reordering, built-in
 widgets and error recovery. Use only one mode per frame. Read the removed
 IDs in their original order after presentation. The capacity remains
 available for reuse. [Tail benchmark](BENCHMARKS.md#native-tail-removal).
