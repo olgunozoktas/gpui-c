@@ -131,3 +131,15 @@ The gallery additionally checks same-hash navigation, preserved identity
 and the local theme preview. Run the Settings model via specs/tla/run_tlc.sh.
 It abstracts two valid snapshots and one invalid draft across two mounts,
 with out-of-order completions. It does not verify JS, DOM or host callbacks.
+
+### Local invitations (#18)
+
+Both scripts/test_kit_export.py and scripts/test_ui_kit.py call
+scripts/check_invitations.py. Check synthetic example.invalid addresses,
+visible errors, first-invalid focus, duplicates, removal in the middle
+and at the end, keyboard, RTL, two mounts, hidden targets, fresh metadata
+at focus, privacy and teardown. Cover 300, 479, 480, 599 and 600 px hosts.
+The gallery additionally checks switching to settings and returning.
+Invitations in specs/tla/run_tlc.sh represents three concurrent rows,
+four lifetime IDs, two roles and five abstract address values. Browser
+syntax and accessibility are outside this model.

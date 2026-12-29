@@ -13,6 +13,7 @@ SPECS=(
     AgentControls
     AppShell
     Settings
+    Invitations
     PointerIdle
     GenerationalHandle
     EventLoopScheduler

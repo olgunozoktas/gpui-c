@@ -62,6 +62,7 @@ import { mountDateRangePicker } from "./period.js";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });
+import {mountInvitations} from "./invitations.js";
 import {mountSettings} from "./settings.js";
 import {mountAppShell} from "./app-shell.js";
 const studio = mountAppShell(gallery.querySelector("#app-shell"), {
@@ -70,13 +71,16 @@ const studio = mountAppShell(gallery.querySelector("#app-shell"), {
     {key:"overview", label:"Overview", icon:"grid"},
     {key:"projects", label:"Projects", icon:"layers"},
     {key:"tasks", label:"My tasks", icon:"list"},
+    {key:"invitations", label:"Invitations", icon:"people"},
     {key:"settings", label:"Settings", icon:"page"}
   ],
   onChange:showStudio
 });
 const summary = document.createElement("div");
 const preferences = document.createElement("div");
-studio.main.append(summary, preferences);
+const invitations = document.createElement("div");
+studio.main.append(summary, preferences, invitations);
+mountInvitations(invitations);
 mountSettings(preferences, {
   async onSave(value, {signal}) {
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -90,8 +94,9 @@ function previewAppearance(mode) {
 }
 function showStudio(key) {
   preferences.hidden = key !== "settings";
-  summary.hidden = !preferences.hidden;
-  if (!preferences.hidden) return;
+  invitations.hidden = key !== "invitations";
+  summary.hidden = !preferences.hidden || !invitations.hidden;
+  if (summary.hidden) return;
   const rows = {
     overview:[["Active projects", "03"], ["Tasks in review", "08"], ["Completed this week", "24"]],
     projects:[["Atlas · Web", "Review"], ["Fieldnotes · iOS", "Design"], ["Orbit · Desktop", "Research"]],
@@ -117,8 +122,8 @@ import { mountAccount } from "./account.js";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
 function routeExample() {
-  if (location.hash === "#example-settings") {
-    studio.select("settings");
+  if (["#example-settings", "#example-invitations"].includes(location.hash)) {
+    studio.select(location.hash.slice(9));
     studio.root.scrollIntoView();
   } else if (location.hash === "#example-app-shell") {
     studio.select("overview");
@@ -142,4 +147,4 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
   example.dataset.gpuiId ||= example.dataset.gpuiScope;
 }
 routeExample();
-if (location.hash !== "#example-settings" && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+if (!["#example-settings", "#example-invitations"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

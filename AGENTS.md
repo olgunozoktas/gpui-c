@@ -91,3 +91,11 @@ completions after teardown, abort host work where supported and never
 move focus away from another view on completion. Test rejection when the
 normalized value equals the saved value, retry, duplicate submission,
 discard to the latest accepted snapshot, and destruction during a save.
+
+Editable lists must preserve surviving controls and agent IDs through
+middle deletion. Never use email addresses or mutable positions as keys.
+Publish row counts on structural changes even if the phase is unchanged.
+Initialize newly inserted control metadata before moving focus. Verify
+hidden and inert actions, reset with fresh IDs, duplicate correction,
+preview invalidation and stale references. Clear private values when
+discarding owned input nodes.

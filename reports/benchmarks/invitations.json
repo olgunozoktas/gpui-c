@@ -1,0 +1,67 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "viewport": {
+    "width": 1360,
+    "height": 900
+  },
+  "rows": 10,
+  "warmup_blocks": 2,
+  "blocks": 20,
+  "cycles_per_block": 50,
+  "remounts": 100,
+  "scope": "Headless desktop. Each cycle clicks Remove at zero-based index floor(rows/2), then Add, forcing layout and checking surviving row and control identity after each click. Includes checks, excludes presentation, deferred observers and text entry. Counts cover attached body descendants only, excluding heap and detached nodes.",
+  "module_bytes": {
+    "agent.js": {
+      "raw": 4241,
+      "gzip_9": 1560
+    },
+    "shell.js": {
+      "raw": 3816,
+      "gzip_9": 1388
+    },
+    "invitations.js": {
+      "raw": 7248,
+      "gzip_9": 2329
+    },
+    "kit.css": {
+      "raw": 4502,
+      "gzip_9": 1457
+    },
+    "shell.css": {
+      "raw": 4335,
+      "gzip_9": 1512
+    },
+    "invitations.css": {
+      "raw": 2518,
+      "gzip_9": 828
+    }
+  },
+  "block_means_us": [
+    4445.999999940395,
+    4316.000000014901,
+    4070,
+    3966.000000014901,
+    4101.9999999552965,
+    3670,
+    4757.999999970198,
+    4246.000000014901,
+    4380,
+    4750,
+    4130,
+    4226.000000014901,
+    4042.0000000298023,
+    3580,
+    3861.9999999552965,
+    2891.9999999552965,
+    2786.000000014901,
+    2817.9999999701977,
+    2760,
+    2704.0000000596046
+  ],
+  "body_descendant_elements": {
+    "baseline": 1,
+    "mounted": 122,
+    "after_remounts": 1
+  }
+}

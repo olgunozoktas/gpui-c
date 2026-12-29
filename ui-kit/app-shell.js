@@ -2,6 +2,7 @@ import {connectControls} from "./agent.js";
 
 let sequence = 0;
 const paths = {
+  people:"M15 20v-2a6 6 0 0 0-12 0v2M12.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 4a3.5 3.5 0 0 1 0 6.5M17 13a6 6 0 0 1 4 5v2",
   grid:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   layers:"M2 8l10-5 10 5-10 5z M2 12l10 5 10-5 M2 16l10 5 10-5",
   list:"M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5",

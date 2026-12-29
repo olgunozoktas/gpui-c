@@ -466,3 +466,25 @@ after 100 additional mount/edit/discard/destroy cycles. Detached nodes
 and heap retention were not measured. The settings module and stylesheet
 total 9,436 bytes raw and 3,244 individually gzipped at level 9. With
 shared dependencies the source group totals 26,201 raw bytes.
+
+## Team invitation editor (#18)
+
+Run `taskset -c 2,3 python3 scripts/bench_invitations.py`. The
+[raw samples](reports/benchmarks/invitations.json) cover headless
+Chromium 156.0.8078.79 at 1360 × 900 on a shared AMD EPYC 9V74.
+Starting with ten blank rows, remove row six, append one and force layout
+after each action. Each cycle checks the original surviving nodes, three
+controls per row and their agent IDs. Includes these checks and focus
+changes, excludes typing, deferred observer work and presentation.
+
+After two warmup blocks, 20 blocks of 50 cycles had block means of
+2.704–4.758 ms per cycle. Median 4.056 ms and nearest-rank p95 4.750 ms.
+No equivalent full rebuild preserves the original controls, so this
+baseline does not imply a speedup over rebuilding. Counts of attached
+body descendants were 1 before mount, 122 at ten rows and 1 after
+100 remounts. Detached objects and heap were not measured.
+
+The invitations module and CSS total 9,766 raw bytes or 3,157 bytes
+individually gzipped at level 9. With shared files the group totals
+26,660 raw bytes. Earlier #16 and #17 sizes describe the releases at
+measurement time. Shared agent.js and the shell icon set have changed.

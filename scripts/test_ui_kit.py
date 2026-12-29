@@ -13,6 +13,7 @@ from check_scales import check_scales
 from check_account import check_account
 from check_app_shell import check_app_shell
 from check_settings import check_settings
+from check_invitations import check_invitations
 from check_period import check_period
 from check_steps import check_steps
 from check_theme_web import check_theme_web
@@ -66,7 +67,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_app_shell, check_settings):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_app_shell, check_settings, check_invitations):
         check_module(page)
     shell = page.locator("#example-app-shell")
     menu = shell.locator('[data-gpui-part="toggle"]')
@@ -94,6 +95,22 @@ def check(browser, url, width, variant):
     expect(form.get_by_role("status")).to_have_text("Changes saved")
     expect(shell).to_have_attribute("data-mode", "dark")
     assert form.evaluate("el => el.scrollWidth <= el.clientWidth")
+    invite = page.locator('.kit-jumps [href="#example-invitations"]')
+    invite.click()
+    editor = shell.locator("#example-invitations")
+    address = editor.get_by_role("textbox")
+    address.fill("team@example.invalid")
+    key = address.get_attribute("data-gpui-id")
+    editor.get_by_role("combobox").select_option("editor")
+    jump.click()
+    expect(editor).to_be_hidden()
+    invite.click()
+    expect(address).to_have_value("team@example.invalid")
+    expect(editor.get_by_role("combobox")).to_have_value("editor")
+    assert address.get_attribute("data-gpui-id") == key
+    editor.get_by_role("button", name="Preview", exact=True).click()
+    expect(editor.get_by_role("status")).to_contain_text("1 recipient")
+    assert editor.evaluate("el => el.scrollWidth <= el.clientWidth")
     buttons = page.locator("#buttons")
     expect(buttons.locator('[aria-busy=true]')).to_be_disabled()
     for button_kind in ("primary", "secondary", "quiet", "danger"):

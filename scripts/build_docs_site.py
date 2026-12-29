@@ -97,7 +97,7 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
-    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -355,7 +355,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .kit-demo { margin:20px 0; }
 #kit-gallery .kit-pair, #kit-gallery [id^=example-] { scroll-margin-top:112px; }
 #kit-gallery .kit-pair { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
-#kit-gallery [id^=example-]:target:not(.gk-settings) { outline:2px solid var(--accent); outline-offset:3px; }
+#kit-gallery [id^=example-]:target:not(.gk-settings,.gk-invitations) { outline:2px solid var(--accent); outline-offset:3px; }
 .kit-jumps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 22px; }
 .kit-jumps a { color:var(--accent); font-size:14px; }
 .studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }
@@ -1058,7 +1058,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
 <nav class="kit-jumps" aria-label="Featured browser controls">
 <a href="./README.md">Integration guide</a>
-<a href="#example-app-shell">App shell</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
+<a href="#example-app-shell">App shell</a><a href="#example-invitations">Invitations</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
 <a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
 <a href="#example-date-range-picker">Date range</a>
 <a href="#example-tag-input">Tag input</a><a href="#example-multi-select">Multi-select</a>
@@ -1489,12 +1489,19 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("pointer-trace.json","pointer-forced.json","app-shell.json","settings.json"):
+    for filename in ("pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
-    perf_body += """<h2 id="settings">Edit and discard a workspace name</h2>
+    perf_body += """<h2 id="invitations">Editing a team list</h2>
+<p>In a ten-row <a href="../ui-kit/#example-invitations">invitation editor</a>, each cycle removes
+the sixth row, adds one at the end and checks that the nine remaining rows keep their controls
+and agent IDs. Two forced layouts and the identity checks are included.</p>
+<p>The median of 20 block averages was 4.056 ms per cycle in desktop Chromium, with 50 cycles
+per block. This excludes display time and deferred observers. After 100 remounts the attached
+element count returned to baseline. <a href="invitations.json">Raw samples and source sizes</a></p>
+<h2 id="settings">Edit and discard a workspace name</h2>
 <p>In the <a href="../ui-kit/#example-settings">HTML preferences form</a>, a cycle edits the name, forces layout,
 discards the draft and forces layout again. Across 20 blocks of 50 cycles each, the median block average was
 1.071 ms per cycle and the 95th percentile was 1.418 ms. This excludes save callbacks, deferred observers and display time.</p>

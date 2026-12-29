@@ -227,3 +227,29 @@ on main, ui-kit and Pages. Real device evidence remains open under #11.
 For the next form workflow consider a local invitation editor with
 per-row validation, removal and stable keyed controls. Start a new issue
 before implementation. Keep real delivery outside the demo.
+
+## [#18](https://github.com/olgunozoktas/gpui-c/issues/18) · invitation editor
+
+Baseline ce03dd7. See ui-kit/invitations.js, invitations.css and the
+standalone group in scripts/export_kit.py. The People section of the
+[open-design-rs settings template](https://github.com/olgunozoktas/open-design-rs/blob/80d1d2accd44223cf610d3fd94a2f6627e346975/crates/ods-core/templates/settings.xml)
+informed the grouped rows. The studio keeps this HTML form mounted while
+hidden. It previews counts only. No delivery, storage or permission changes.
+
+Use an insertion-ordered map keyed by row nodes and monotonic mount-local
+IDs. Rebuilding would discard surviving node identity. Add initializes
+only new controls and the first remove button when enabling it. Removing
+a row updates positional accessibility labels. Validation scans once
+with a Set, flagging later duplicates after trimming and lowercasing.
+This is a product convention, not a universal rule for mailbox equality.
+Keep local and domain handling documented in ui-kit/README.md.
+
+Four reviewers covered behavior, tests, the model and the benchmark.
+Review found stale counts when adding during editing, hidden actions and
+a metadata delay on focus. Keep the scoped refresh in ui-kit/agent.js,
+live checks and equal-phase count test. TLC explored 10,200 distinct
+states out of 211,241 generated. Removing duplicate detection in a
+temporary model produced a five-state counterexample. AnTT Polyglot
+checked existing C kernels only. See TESTING.md and BENCHMARKS.md.
+Recheck all three published branches. Real-device work stays under #11.
+For a performance follow-up resume #5 on the native snapshot path.
