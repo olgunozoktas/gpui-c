@@ -91,11 +91,14 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
   root.dataset.gpuiComponent = "inbox";
   if (deferOffscreen) root.dataset.gpuiLayout = "deferred";
   root.setAttribute("aria-label", "Notifications");
+  const controls = new Map();
+  const rowPrefix = id + ":toggle:";
   function button(parent, action, text, key) {
     const el = node(parent, "button", text);
     el.type = "button";
     el.dataset.gpuiId = id + ":" + action + (key ? ":" + key : "");
     el.dataset.gpuiAction = action;
+    if (!key) controls.set(el.dataset.gpuiId, {el, action, parent});
     return el;
   }
   const header = node(root, "header");
@@ -184,7 +187,7 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
       row.dataset.kind = kind;
       const item = button(row, "toggle", undefined, key);
       item.dataset.item = key;
-      buttons.set(key, item);
+      buttons.set(key, {item, row, slot:buttons.size});
       icon(item, kind);
       const copy = node(item, "span");
       copy.className = "gk-inbox-copy";
@@ -261,6 +264,13 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
     (item || (pager && !nav.hidden ? (trigger.disabled ? (trigger === next ? prev : next) : trigger) : fallback)).focus();
   }
 
+  function currentRow(key) {
+    const entry = buttons.get(key);
+    if (!entry || entry.item.parentNode !== entry.row || list.children[entry.slot] !== entry.row ||
+        records[shown[entry.slot]]?.key !== key || entry.item.dataset.item !== key) return null;
+    return entry;
+  }
+
   function sourceClick(el) {
     if (el === retry) return load(filter, requested, null, el);
     if (el === all || el === only) return load(el === all ? "all" : "unread", 1);
@@ -268,15 +278,42 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
     if (el === next || el === prev) return load(filter, requested + (el === next ? 1 : -1), null, el);
     if (el === mark) return load(filter, requested, {key:null, read:true}, el);
     const key = el.dataset.item;
-    const slot = Array.prototype.indexOf.call(list.children, el.parentElement);
-    if (buttons.get(key) === el && records[slot]?.key === key)
-      return load(filter, requested, {key, read:!!flags[slot]}, el, slot);
+    const entry = currentRow(key);
+    if (entry?.item === el)
+      return load(filter, requested, {key, read:!!flags[entry.slot]}, el, entry.slot);
+  }
+
+  // Follow the focused modal through open shadow roots. closest() alone
+  // stops at the first shadow boundary, even when its host is inert.
+  // The live collection lets repeated lookups reuse the browser's dialog
+  // index when focus has fallen back to body (including a blurred modal).
+  function availability(el) {
+    const doc = el.ownerDocument;
+    let active = doc.activeElement;
+    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+    let modal = active?.closest("dialog:modal");
+    if (!active || active === doc.body) {
+      const dialogs = doc.getElementsByTagName("dialog");
+      for (let i = 0; i < dialogs.length; i++) {
+        if (dialogs[i].matches(":modal")) {
+          modal = dialogs[i];
+          break;
+        }
+      }
+    }
+    let inside = !modal;
+    let disabled = el.matches(":disabled");
+    for (let node = el; node; node = node.getRootNode().host) {
+      if (node.closest("[hidden],[inert],[aria-hidden=true]")) return null;
+      if (node.closest("[aria-disabled=true]")) disabled = true;
+      if (modal && modal.contains(node)) inside = true;
+    }
+    return inside ? {disabled} : null;
   }
 
   root.addEventListener("click", event => {
     const el = event.target.closest("button");
-    if (!el || !root.contains(el) || !root.isConnected || el.matches(":disabled") ||
-        el.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")) return;
+    if (!el || !root.contains(el) || !root.isConnected || availability(el)?.disabled !== false) return;
     if (source) return sourceClick(el);
     let slot = -1;
     if (el === all || el === only) {
@@ -300,10 +337,10 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
       if (filter === "unread") offset = 0;
     } else {
       const key = el.dataset.item;
-      if (buttons.get(key) !== el) return;
-      slot = Array.prototype.indexOf.call(list.children, el.parentElement);
+      const entry = currentRow(key);
+      if (entry?.item !== el) return;
+      slot = entry.slot;
       const index = shown[slot];
-      if (index === undefined || records[index].key !== key) return;
       flags[index] ^= 1;
       unread += flags[index] ? 1 : -1;
       // Do not scan the growing read prefix again when draining a page.
@@ -322,7 +359,40 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
     else if (el === mark) (filter === "all" ? all : only).focus();
     else if (el.disabled) (el === next ? prev : next).focus();
   }, {signal:lifetime.signal});
-  const instance = {root, destroy() {
+  // Reuse the live page index. Do not resolve arbitrary selectors, retain
+  // detached rows or measure layout when only semantic state is requested.
+  function inspect(controlId, {bounds = false, colors = false} = {}) {
+    if (typeof controlId !== "string" || lifetime.signal.aborted ||
+        mounts.get(host) !== instance || root.parentNode !== host || !root.isConnected) return null;
+    let el, action;
+    if (controlId.startsWith(rowPrefix)) {
+      const key = controlId.slice(rowPrefix.length);
+      el = currentRow(key)?.item;
+      if (!el) return null;
+      action = "toggle";
+    } else {
+      const fixed = controls.get(controlId);
+      if (!fixed || fixed.el.parentNode !== fixed.parent) return null;
+      ({el, action} = fixed);
+    }
+    if (!root.contains(el) || el.dataset.gpuiId !== controlId || el.dataset.gpuiAction !== action) return null;
+    const state = availability(el);
+    if (!state) return null;
+    const result = {id:controlId, action, disabled:state.disabled, focused:el.getRootNode().activeElement === el};
+    const pressed = el.getAttribute("aria-pressed");
+    if (pressed !== null) result.pressed = pressed === "true";
+    if (bounds === true) {
+      const {x, y, width, height} = el.getBoundingClientRect();
+      result.bounds = {x, y, width, height};
+    }
+    if (colors === true) {
+      const {color, backgroundColor} = getComputedStyle(el);
+      result.colors = {color, backgroundColor};
+    }
+    return result;
+  }
+
+  const instance = {root, inspect, destroy() {
     if (lifetime.signal.aborted) return;
     if (mounts.get(host) === instance) mounts.delete(host);
     lifetime.abort();

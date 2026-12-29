@@ -283,7 +283,18 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-layout">Visible rows and full geometry scans</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-inspect">Inspect one notification by ID</h2>
+<p>Call <a href="../ui/inbox.html"><code>inbox.inspect(id)</code></a> for button state.
+Add <code>{bounds:true}</code> to measure that button. State columns are microseconds
+per query. Bounds columns are milliseconds for the fourth row after initial host layout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Session</th><th>Rows</th>
+<th>State · inspect</th><th>State · selector</th><th>State · scan</th>
+<th>Bounds · inspect</th><th>Bounds · selector</th><th>Bounds · all rows</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>2.2750</td><td>1.6000</td><td>5.0500</td><td>0.0925</td><td>0.0575</td><td>0.1325</td></tr><tr><td>1</td><td>50</td><td>2.5500</td><td>3.5250</td><td>20.1250</td><td>0.0775</td><td>0.0450</td><td>15.6375</td></tr><tr><td>2</td><td>10</td><td>2.9750</td><td>2.8250</td><td>7.0000</td><td>0.0800</td><td>0.0500</td><td>0.1050</td></tr><tr><td>2</td><td>50</td><td>2.3500</td><td>3.1750</td><td>17.2750</td><td>0.0850</td><td>0.0425</td><td>14.0450</td></tr></tbody></table></div>
+<p>Chromium 156, deferred layout enabled. Three warmups and 18 rotating rounds.
+State blocks use 100 queries with 20 misses. Bounds use fresh mounts. Direct selectors
+returned bounds faster here. The component also checks ownership and modal availability.
+Reading all rows forces deferred work. No paint, network or mount timing.
+<a href="inbox-inspect.json">Samples and module hashes</a></p><h2 id="inbox-layout">Visible rows and full geometry scans</h2>
 <p>The <a href="../ui/inbox.html">inbox</a> keeps exact layout by default.
 Opt in with <code>deferOffscreen:true</code> to let the browser defer work after row ten while the inbox has no focus.
 At 50 rows this reduced time to visible button bounds in both sessions, but measuring every
@@ -455,7 +466,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 90fb2d291085 · Apache-2.0
+        GPUI-C vafter · 852a439ac959 · Apache-2.0
       </footer>
     </main>
   </div>
