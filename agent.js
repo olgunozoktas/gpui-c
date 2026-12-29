@@ -50,13 +50,13 @@ export function connectControls(host) {
   function sync(el) {
     if (!el?.matches?.(interactive) || el.matches("canvas,[data-gpui-mirror],[data-gpui-scope]")) return;
     const d = el.dataset;
-    const scope = el.closest("[data-gpui-scope]")?.dataset.gpuiScope || "control";
     const type = el.getAttribute("role") || (el.localName === "input" ? el.type : el.localName);
     const action = d.gpuiAction || (el.matches("input,textarea,select,[contenteditable]:not([contenteditable=false])") ?
       (el.matches("input[type=checkbox],input[type=radio]") ? "toggle" : "set") :
       el.matches("summary") ? "toggle" : el.matches("a") ? "navigate" : el.matches("video") ? "playback" : "activate");
-    const token = scope + "-" + (d.gpuiKey || action) + "-" + type;
     if (!ids.has(el)) {
+      const scope = el.closest("[data-gpui-scope]")?.dataset.gpuiScope || "control";
+      const token = scope + "-" + (d.gpuiKey || action) + "-" + type;
       const index = (counts.get(token) || 0) + 1;
       counts.set(token, index);
       ids.set(el, d.gpuiId || token + "-" + index);
@@ -67,14 +67,18 @@ export function connectControls(host) {
     d.gpuiAction ||= action;
     d.gpuiActions ||= JSON.stringify([action]);
     const state = {disabled:el.matches(":disabled,[aria-disabled=true]")};
-    if (el.matches("input[type=radio],input[type=checkbox]")) state.checked = el.checked;
-    if (el.matches("input[type=number],input[type=range]")) state.value = el.valueAsNumber;
-    if (el.matches("input:not([type=radio],[type=checkbox],[type=range],[type=number]),textarea"))
-      state.filled = !!el.value;
+    // Keep the input attribute selectors (including implicit text types)
+    // off the button path. A role override can occur on any control.
+    const tag = el.localName;
+    if (tag === "input") {
+      if (el.matches("input[type=radio],input[type=checkbox]")) state.checked = el.checked;
+      else if (el.matches("input[type=number],input[type=range]")) state.value = el.valueAsNumber;
+      else state.filled = !!el.value;
+    } else if (tag === "textarea") state.filled = !!el.value;
     if (el.matches("[role=radiogroup]")) state.index = [...el.querySelectorAll("input")].findIndex(n => n.checked);
-    if (el.matches("select")) state.index = el.selectedIndex;
-    if (el.matches("summary")) state.expanded = el.parentElement.open;
-    if (el.matches("video")) state.paused = el.paused;
+    if (tag === "select") state.index = el.selectedIndex;
+    if (tag === "summary") state.expanded = el.parentElement.open;
+    if (tag === "video") state.paused = el.paused;
     for (const key of ["busy","invalid","checked","selected","pressed","expanded","current","valuenow"]) {
       const v = el.getAttribute("aria-" + key);
       if (v !== null) state[key] = v === "true" || (v !== "false" && v);
@@ -100,7 +104,8 @@ export function connectControls(host) {
   const observer = new MutationObserver(records => {
     for (const r of records) {
       if (r.type === "childList") { for (const n of r.addedNodes) if (n.nodeType === 1) visit(n); }
-      else if (r.attributeName === "open") visit(r.target);
+      else if (r.attributeName === "open" ||
+               (r.attributeName === "disabled" && r.target.localName === "fieldset")) visit(r.target);
       else sync(r.target);
     }
   });
