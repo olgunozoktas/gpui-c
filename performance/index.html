@@ -264,7 +264,16 @@ and updates individual errors when needed.</p>
 synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
-<a href="account-edit.json">Samples and module hashes</a></p><h2 id="task-pages">Independent task columns</h2>
+<a href="account-edit.json">Samples and module hashes</a></p><h2 id="account-submit">Account submission with cancellation support</h2>
+<p>Each <a href="../ui/account.html">account form</a> passes an AbortSignal to the host.
+Switching views or destroying a pending form signals cancellation. The host must
+forward the signal to its request. These measurements cover successful local callbacks.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Form</th>
+<th>Before (µs)</th><th>With cancellation (µs)</th></tr></thead><tbody><tr><td>Sign in</td><td>616.0</td><td>632.0</td></tr><tr><td>Recovery</td><td>432.0</td><td>446.0</td></tr></tbody></table></div>
+<p>Median time per submission across 72 paired blocks of 25 submissions in three Chromium 156
+launches. Includes validation, a resolved promise, state checks and field clearing.
+Hidden forms exclude rendering, network activity and real authentication.
+<a href="account-submit.json">Raw samples and module hashes</a></p><h2 id="task-pages">Independent task columns</h2>
 <p>Compare a full board and six cards per column. Both start with the same
 visible task. Edit it, move it from To do to In progress, delete and undo.
 The last pair starts with all 900 tasks in To do.
@@ -388,7 +397,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 7bb4287c1ecd · Apache-2.0
+        GPUI-C v0.2.0 · 57745bfd6798 · Apache-2.0
       </footer>
     </main>
   </div>
