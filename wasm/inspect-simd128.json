@@ -1,5 +1,5 @@
 {
-  "bytes": 211754,
+  "bytes": 209421,
   "custom_sections": [
     "name",
     "producers",
@@ -118,6 +118,7 @@
     "gpui_allocator_system",
     "gpui_layout_create",
     "gpui_layout_add_node",
+    "gpui_layout_node_count",
     "gpui_layout_compute",
     "gpui_layout_destroy",
     "gpui_wasm_bench_vlist_us",
@@ -229,7 +230,6 @@
     "gpui_layout_set_style",
     "gpui_layout_mark_dirty",
     "gpui_layout_get_rect",
-    "gpui_layout_node_count",
     "gpui_layout_stats",
     "gpui_layout_get_soa_rects",
     "gpui_piece_table_create",
@@ -337,7 +337,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-simd128.wasm",
-  "function_count": 483,
+  "function_count": 481,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -377,7 +377,7 @@
       "shared": false
     }
   ],
-  "sha256": "2b77ab6681d2f35911ef317c1e07b895319b59109db3b8ce0e23305e7c81e1e4",
-  "simd128_opcodes": 2111,
+  "sha256": "25fb76a5bbd76489ee4fcc18cc5014395ec58798b254ee2404e16c4e1a60f7b8",
+  "simd128_opcodes": 2074,
   "version": 1
 }
