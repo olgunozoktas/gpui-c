@@ -15,3 +15,6 @@ const pane = mountSettings(host, {
 });
 const field = pane.root.querySelector('[data-gpui-part="name"]');
 const state = pane.inspect(field.dataset.gpuiId);
+function nameError() {
+  return pane.errors().find(issue => issue.id === field.dataset.gpuiId)?.code;
+}

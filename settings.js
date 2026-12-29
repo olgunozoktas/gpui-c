@@ -4,9 +4,11 @@ import {createButton} from "./shell.js";
 let sequence = 0;
 const appearances = new Map([["system", "Use system"], ["light", "Light"], ["dark", "Dark"]]);
 
+const nameMessages = {required:"Enter a workspace name.", "too-long":"Use 80 characters or fewer."};
+
 function nameError(value) {
-  if (!value.trim()) return "Enter a workspace name.";
-  if (value.length > 80) return "Use 80 characters or fewer.";
+  if (!value.trim()) return "required";
+  if (value.length > 80) return "too-long";
   return "";
 }
 
@@ -76,7 +78,7 @@ export function mountSettings(host, {
     footer.append(button);
   }
   const fields = [title, mode, notify];
-  let phase = "clean";
+  let phase = "clean", nameCode = "";
   function restore(source) {
     title.value = source.name;
     mode.value = source.appearance;
@@ -97,7 +99,8 @@ export function mountSettings(host, {
     save.setAttribute("aria-busy", String(busy));
     save.textContent = busy ? "Saving…" : next === "rejected" ? "Retry" : "Save changes";
     error.hidden = !invalid;
-    error.textContent = invalid ? nameError(title.value) : "";
+    nameCode = invalid ? nameError(title.value) : "";
+    error.textContent = nameCode ? nameMessages[nameCode] : "";
     title.setAttribute("aria-invalid", String(invalid));
     title.setAttribute("aria-describedby", invalid ? hintId + " " + error.id : hintId);
     status.textContent = {
@@ -163,7 +166,11 @@ export function mountSettings(host, {
     binding.refresh();
     if (!accepted && root.getRootNode().activeElement === status) save.focus();
   }, {signal});
-  return {root, inspect, destroy() {
+  function errors() {
+    const controlId = id + "-name";
+    return nameCode && inspect(controlId)?.invalid ? [{id:controlId, code:nameCode}] : [];
+  }
+  return {root, inspect, errors, destroy() {
     lifetime.abort();
     binding.destroy();
     root.remove();
