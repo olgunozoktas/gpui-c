@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js";
+import {connectControls, controlAvailability, inspectControl} from "./agent.js";
 
 const mounts = new WeakMap();
 const stages = {todo:"To do", doing:"In progress", done:"Done"};
@@ -44,10 +44,13 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   function listen(el, type, handler) {
     el.addEventListener(type, handler, {signal:controller.signal});
   }
+  const fixed = new Map();
   function control(tag, action, key = "") {
     const el = node(tag);
     el.dataset.gpuiId = id + ":" + action + (key ? ":" + key : "");
     el.dataset.gpuiAction = action;
+    if (action !== "edit" && action !== "delete" && action !== "move")
+      fixed.set(el.dataset.gpuiId, {el, action});
     if (tag === "button") el.type = "button";
     // Keep controls independent from a surrounding application's form.
     el.setAttribute("form", "");
@@ -55,7 +58,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   }
   function usable(el) {
     return el?.isConnected && host.contains(root) && root.contains(el) &&
-      !el.closest("[hidden],[inert],:disabled");
+      controlAvailability(el)?.disabled === false;
   }
   const editor = node("div");
   editor.className = "gk-task-editor";
@@ -146,6 +149,15 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   let draft = null;
   let removed = null;
   const owners = new WeakMap();
+  function current(record) {
+    return record?.item && owners.get(record.item) === record &&
+      record.item.dataset.task === record.key &&
+      columns.get(record.status).list.children[record.slot] === record.item;
+  }
+  // Paged boards track only the slots on the rendered page.
+  function numberRows(rows, start = 0) {
+    for (let i = start; i < rows.length; i++) rows[i].slot = i;
+  }
   function card(record) {
     const {key, title, status} = record;
     const item = record.item = node("li");
@@ -176,6 +188,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     lane.page = Math.max(0, Math.min(index, pages - 1));
     const start = lane.page * pageSize;
     const shown = rows.slice(start, start + pageSize);
+    numberRows(shown);
     const keep = new Set(shown);
     for (const item of Array.from(list.children)) {
       const record = owners.get(item);
@@ -210,7 +223,10 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     const index = after ? lane.rows.indexOf(after) : lane.rows.length;
     lane.rows.splice(index, 0, record);
     if (paged) renderPage(lane, Math.floor(index / pageSize));
-    else lane.list.insertBefore(record.item ?? card(record), after?.item ?? null);
+    else {
+      numberRows(lane.rows, index);
+      lane.list.insertBefore(record.item ?? card(record), after?.item ?? null);
+    }
   }
   function refresh(text) {
     for (const {list, count, rows} of columns.values()) {
@@ -295,7 +311,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   listen(lanes, "change", event => {
     const move = event.target;
     const record = owners.get(move.parentElement);
-    if (!record || record.move !== move) return;
+    if (!current(record) || record.move !== move) return;
     const status = move.value;
     if (!usable(move) || draft || !columns.has(status)) {
       move.value = record.status;
@@ -304,7 +320,9 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     }
     if (record.status === status) return;
     const source = columns.get(record.status);
-    source.rows.splice(source.rows.indexOf(record), 1);
+    const previousIndex = source.rows.indexOf(record);
+    source.rows.splice(previousIndex, 1);
+    if (!paged) numberRows(source.rows, previousIndex);
     record.status = status;
     // Move the live select before reconciling the source so focus and IDs survive.
     insert(record);
@@ -315,13 +333,14 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   listen(lanes, "click", event => {
     const button = event.target.closest("button");
     const record = owners.get(button?.parentElement);
-    if (!record || draft || !usable(button)) return;
+    if (!current(record) || draft || !usable(button)) return;
     if (button === record.edit) begin(button, record.status, record);
     if (button !== record.del) return;
     const {key, title, status, item} = record;
     const lane = columns.get(status);
     const index = lane.rows.indexOf(record);
     lane.rows.splice(index, 1);
+    if (!paged) numberRows(lane.rows, index);
     removed = {key, title, status, next:lane.rows[index]?.key};
     owners.delete(item);
     records.delete(key);
@@ -349,13 +368,34 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   for (const record of records.values()) columns.get(record.status).rows.push(record);
   for (const lane of columns.values()) {
     if (paged) renderPage(lane, 0);
-    else for (const record of lane.rows) lane.list.append(card(record));
+    else {
+      numberRows(lane.rows);
+      for (const record of lane.rows) lane.list.append(card(record));
+    }
   }
   refresh("");
+  for (const target of fixed.values()) target.parent = target.el.parentNode;
   mounts.get(host)?.destroy();
   host.replaceChildren(root);
   binding = connectControls(root);
-  const api = {root, destroy() {
+  function inspect(controlId, options) {
+    if (typeof controlId !== "string" || mounts.get(host) !== api || root.parentNode !== host) return null;
+    const target = fixed.get(controlId);
+    if (target) {
+      if (target.el.parentNode !== target.parent) return null;
+      return inspectControl(root, target.el, controlId, target.action, options);
+    }
+    const [scope, action, key, extra] = controlId.split(":", 4);
+    if (scope !== id || !key || extra !== undefined) return null;
+    if (action !== "edit" && action !== "move" && action !== "delete") return null;
+    const record = records.get(key);
+    if (!current(record)) return null;
+    const el = action === "delete" ? record.del : record[action];
+    if (el.parentNode !== record.item) return null;
+    return inspectControl(root, el, controlId, action, options);
+  }
+
+  const api = {root, inspect, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();
     binding.destroy();
