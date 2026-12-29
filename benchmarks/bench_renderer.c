@@ -139,6 +139,66 @@ static void bench_glyph_render(uint32_t w, uint32_t h, uint32_t num_glyphs, uint
     gpui_arena_destroy(&arena);
 }
 
+static void bench_rounded_shadow_render(uint32_t w, uint32_t h, uint32_t num_cards, const char *label) {
+    gpui_arena_t arena;
+    (void)gpui_arena_init(&arena, 16U * 1024U * 1024U, 4U * 1024U * 1024U);
+    gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0U);
+    gpui_renderer_t *rend = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, w, h, gpui_debug_allocator_as_base(dbg));
+
+    const size_t RUNS = 60U;
+    double samples[60];
+    uint32_t bg = gpui_rgba8(15U, 23U, 42U, 255U);
+
+    for (size_t r = 0U; r < RUNS + 5U; ++r) {
+        gpui_arena_reset(&arena);
+        gpui_scene_t scene;
+        (void)gpui_scene_begin(&scene, &arena, (float)w, (float)h, num_cards * 2U + 64U, 64U);
+        for (uint32_t i = 0U; i < num_cards; ++i) {
+            float x = 16.0f + (float)((i * 53U) % (w - 140U));
+            float y = 16.0f + (float)((i * 37U) % (h - 92U));
+            gpui_shadow_t sh = {
+                .bounds = { x, y, 112.0f, 64.0f },
+                .color_rgba = gpui_rgba8(0U, 0U, 0U, 96U),
+                .corner_radius = 14.0f,
+                .blur_radius = 14.0f,
+                .offset_x = 0.0f,
+                .offset_y = 6.0f,
+            };
+            (void)gpui_scene_push_shadow(&scene, &sh);
+            gpui_quad_t q = {
+                .bounds = { x, y, 112.0f, 64.0f },
+                .bg_rgba = gpui_rgba8(30U, 41U, 59U, 235U),
+                .border_rgba = gpui_rgba8(56U, 189U, 248U, 180U),
+                .corner_radius = 14.0f,
+                .border_width = 1.5f,
+            };
+            (void)gpui_scene_push_quad(&scene, &q);
+        }
+        gpui_scene_finish(&scene);
+
+        if (r == 5U) {
+            gpui_debug_allocator_reset_frame_counters(dbg);
+        }
+        uint64_t t0 = gpui_time_now_ns();
+        (void)gpui_renderer_render(rend, &scene, bg, nullptr, 0U, 0U);
+        uint64_t t1 = gpui_time_now_ns();
+        if (r >= 5U) {
+            samples[r - 5U] = (double)(t1 - t0) / 1e3;
+        }
+        bench_do_not_optimize_u64(gpui_renderer_stats(rend).last_pixels_shaded);
+    }
+
+    bench_print(label, bench_compute_stats(samples, RUNS));
+    gpui_alloc_stats_t as = gpui_debug_allocator_stats(dbg);
+    if (as.frame_allocs != 0U) {
+        fprintf(stderr, "WARNING: steady-state frame_allocs=%llu\n", (unsigned long long)as.frame_allocs);
+    }
+
+    gpui_renderer_destroy(rend);
+    gpui_debug_allocator_destroy(dbg);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     bench_scene_render(1920U, 1080U, 1000U, false, "Render 1080p 1K quads (FULL)");
     bench_scene_render(1920U, 1080U, 1000U, true,  "Render 1080p 1K quads (DIRTY 128x128)");
@@ -146,5 +206,6 @@ int main(void) {
     bench_scene_render(3840U, 2160U, 1000U, true,  "Render 4K 1K quads (DIRTY 128x128)");
     bench_glyph_render(1920U, 1080U, 12000U, 255U, "Render 1080p 12K glyphs opaque (FULL)");
     bench_glyph_render(1920U, 1080U, 12000U, 192U, "Render 1080p 12K glyphs alpha (FULL)");
+    bench_rounded_shadow_render(1920U, 1080U, 1500U, "Render 1080p 1.5K rounded+shadow (FULL)");
     return 0;
 }

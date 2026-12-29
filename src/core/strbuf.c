@@ -185,15 +185,30 @@ void gpui_sb_json_esc(gpui_strbuf_t *sb, const char *s) {
     }
     const char *seg = s;
     for (const char *p = s; *p != '\0'; ++p) {
+        unsigned char c = (unsigned char)*p;
         const char *rep = nullptr;
+        char uesc[6];
         size_t rlen = 0U;
-        switch (*p) {
+        switch (c) {
             case '"':  rep = "\\\""; rlen = 2U; break;
             case '\\': rep = "\\\\"; rlen = 2U; break;
+            case '\b': rep = "\\b";  rlen = 2U; break;
+            case '\f': rep = "\\f";  rlen = 2U; break;
             case '\n': rep = "\\n";  rlen = 2U; break;
             case '\r': rep = "\\r";  rlen = 2U; break;
             case '\t': rep = "\\t";  rlen = 2U; break;
-            default: break;
+            default:
+                if (c < 0x20U) {
+                    uesc[0] = '\\';
+                    uesc[1] = 'u';
+                    uesc[2] = '0';
+                    uesc[3] = '0';
+                    uesc[4] = kHexLower[(c >> 4U) & 0xFU];
+                    uesc[5] = kHexLower[c & 0xFU];
+                    rep = uesc;
+                    rlen = 6U;
+                }
+                break;
         }
         if (rep != nullptr) {
             if (p > seg) {

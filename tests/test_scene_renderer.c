@@ -319,6 +319,153 @@ static void test_mono_sprite_swar_bit_exact_and_clipping(void) {
     gpui_arena_destroy(&arena);
 }
 
+static uint32_t ref_div255(uint32_t x) {
+    uint32_t t = x + 128U;
+    return (t + (t >> 8U)) >> 8U;
+}
+
+static uint32_t ref_blend_premul(uint32_t dst, uint32_t src) {
+    uint32_t sa = (src >> 24U) & 0xFFU;
+    if (sa == 0U) return dst;
+    if (sa == 255U) return src;
+    uint32_t inv = 255U - sa;
+    uint32_t r = (src & 0xFFU) + ref_div255((dst & 0xFFU) * inv);
+    uint32_t g = ((src >> 8U) & 0xFFU) + ref_div255(((dst >> 8U) & 0xFFU) * inv);
+    uint32_t b = ((src >> 16U) & 0xFFU) + ref_div255(((dst >> 16U) & 0xFFU) * inv);
+    uint32_t a = sa + ref_div255(((dst >> 24U) & 0xFFU) * inv);
+    if (r > 255U) r = 255U;
+    if (g > 255U) g = 255U;
+    if (b > 255U) b = 255U;
+    if (a > 255U) a = 255U;
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+static uint32_t ref_scale_alpha(uint32_t straight, uint32_t cov) {
+    uint32_t a = ref_div255(((straight >> 24U) & 0xFFU) * cov);
+    if (a == 0U) return 0U;
+    uint32_t r = ref_div255((straight & 0xFFU) * a);
+    uint32_t g = ref_div255(((straight >> 8U) & 0xFFU) * a);
+    uint32_t b = ref_div255(((straight >> 16U) & 0xFFU) * a);
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+static float ref_sdf(float px, float py, float cx, float cy, float hx, float hy, float rad) {
+    float qx = fabsf(px - cx) - (hx - rad);
+    float qy = fabsf(py - cy) - (hy - rad);
+    float mx = qx > 0.0f ? qx : 0.0f;
+    float my = qy > 0.0f ? qy : 0.0f;
+    float inside = qx > qy ? qx : qy;
+    if (inside > 0.0f) inside = 0.0f;
+    return sqrtf(mx * mx + my * my) + inside - rad;
+}
+
+static void test_rounded_quad_and_shadow_bit_exact_reference(void) {
+    const uint32_t W = 160U, H = 128U;
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 256U * 1024U) == GPUI_OK);
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+
+    gpui_scene_t scene;
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, (float)W, (float)H, 16U, 4U) == GPUI_OK);
+
+    /* Case 1: Black soft shadow + translucent bordered rounded card crossing 64px tile boundary */
+    gpui_shadow_t sh1 = {
+        .bounds = { 21.3f, 17.7f, 96.4f, 64.2f },
+        .color_rgba = gpui_rgba8(0U, 0U, 0U, 110U),
+        .corner_radius = 16.5f,
+        .blur_radius = 14.0f,
+        .offset_x = 2.5f,
+        .offset_y = 5.5f,
+    };
+    gpui_quad_t q1 = {
+        .bounds = { 21.3f, 17.7f, 96.4f, 64.2f },
+        .bg_rgba = gpui_rgba8(30U, 41U, 59U, 220U),
+        .border_rgba = gpui_rgba8(56U, 189U, 248U, 200U),
+        .corner_radius = 16.5f,
+        .border_width = 2.5f,
+    };
+    /* Case 2: Colored soft shadow + opaque rounded card (exercises cover-skip + colored SWAR shadow) */
+    gpui_shadow_t sh2 = {
+        .bounds = { 76.2f, 52.4f, 62.0f, 48.0f },
+        .color_rgba = gpui_rgba8(236U, 72U, 153U, 140U),
+        .corner_radius = 12.0f,
+        .blur_radius = 11.5f,
+        .offset_x = -3.0f,
+        .offset_y = 4.0f,
+    };
+    gpui_quad_t q2 = {
+        .bounds = { 76.2f, 52.4f, 62.0f, 48.0f },
+        .bg_rgba = gpui_rgba8(16U, 185U, 129U, 255U),
+        .border_rgba = gpui_rgba8(255U, 255U, 255U, 255U),
+        .corner_radius = 12.0f,
+        .border_width = 1.5f,
+    };
+    TEST_ASSERT(gpui_scene_push_shadow(&scene, &sh1) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q1) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_shadow(&scene, &sh2) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene, &q2) == GPUI_OK);
+    gpui_scene_finish(&scene);
+
+    uint32_t bg = gpui_rgba8(18U, 24U, 38U, 255U);
+    TEST_ASSERT(gpui_renderer_render(r, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+
+    /* Compute pure scalar reference framebuffer */
+    uint32_t *ref = (uint32_t *)malloc((size_t)W * H * sizeof(uint32_t));
+    TEST_ASSERT(ref != nullptr);
+    uint32_t bg_p = gpui_rgba8_premultiply(bg);
+    for (uint32_t i = 0U; i < W * H; ++i) ref[i] = bg_p;
+
+    const gpui_shadow_t shadows[2] = { sh1, sh2 };
+    const gpui_quad_t quads[2] = { q1, q2 };
+    for (uint32_t k = 0U; k < 2U; ++k) {
+        const gpui_shadow_t *s = &shadows[k];
+        float blur = s->blur_radius;
+        float inv_b = 1.0f / blur;
+        float hx = s->bounds.w * 0.5f, hy = s->bounds.h * 0.5f;
+        float cx = s->bounds.x + hx + s->offset_x, cy = s->bounds.y + hy + s->offset_y;
+        for (uint32_t y = 0U; y < H; ++y) {
+            for (uint32_t x = 0U; x < W; ++x) {
+                float d = ref_sdf((float)x + 0.5f, (float)y + 0.5f, cx, cy, hx, hy, s->corner_radius);
+                if (d < blur) {
+                    float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_b);
+                    uint32_t sc = ref_scale_alpha(s->color_rgba, (uint32_t)((t * t) * 255.0f));
+                    ref[y * W + x] = ref_blend_premul(ref[y * W + x], sc);
+                }
+            }
+        }
+        const gpui_quad_t *q = &quads[k];
+        float qhx = q->bounds.w * 0.5f, qhy = q->bounds.h * 0.5f;
+        float qcx = q->bounds.x + qhx, qcy = q->bounds.y + qhy;
+        uint32_t bg_pr = gpui_rgba8_premultiply(q->bg_rgba);
+        uint32_t bd_pr = gpui_rgba8_premultiply(q->border_rgba);
+        for (uint32_t y = 0U; y < H; ++y) {
+            for (uint32_t x = 0U; x < W; ++x) {
+                float d = ref_sdf((float)x + 0.5f, (float)y + 0.5f, qcx, qcy, qhx, qhy, q->corner_radius);
+                if (d < 0.5f) {
+                    bool is_b = (q->border_width > 0.0f && d > -q->border_width);
+                    uint32_t sc = (d <= -0.5f) ? (is_b ? bd_pr : bg_pr)
+                                               : ref_scale_alpha(is_b ? q->border_rgba : q->bg_rgba,
+                                                                 (uint32_t)((0.5f - d) * 255.0f));
+                    ref[y * W + x] = ref_blend_premul(ref[y * W + x], sc);
+                }
+            }
+        }
+    }
+
+    uint32_t mismatches = 0U;
+    for (uint32_t i = 0U; i < W * H; ++i) {
+        if (fb[i] != ref[i]) {
+            mismatches++;
+        }
+    }
+    TEST_ASSERT_EQ_U64(mismatches, 0U);
+    free(ref);
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
@@ -327,5 +474,6 @@ int main(void) {
     RUN_TEST(test_rounded_quad_spans_match_transposed_edges);
     RUN_TEST(test_fractional_shadow_pixels);
     RUN_TEST(test_mono_sprite_swar_bit_exact_and_clipping);
+    RUN_TEST(test_rounded_quad_and_shadow_bit_exact_reference);
     TEST_SUMMARY();
 }
