@@ -431,3 +431,16 @@ agent actions, rapid repeats, blur, same-scene refresh, replacement and
 teardown in scripts/test_tab_keys.py. Separate key dispatch, explicit
 refresh and forced-frame comparisons in scripts/bench_tab_keys.py.
 Check the catalog version on every generated branded page.
+
+### WASM accordion (#64)
+
+Keep each independent answer in dedicated C state. Use one data source
+for drawn and accessible answers. A real button belongs inside a heading
+with a linked, named region. Test with the inspector closed. When one
+answer changes, realign all later hit targets before the next interaction.
+Route commands against live state. Repeating setExpanded with the current
+value must preserve focus and avoid a new paint. Never forward a rejected
+group hit or a miss as a deferred coordinate click. Verify two instances,
+disabled and inert states, scene reuse, reset, resize and cleanup with
+scripts/test_accordion_keys.py and scripts/test_tab_keys.py.
+Count follow-up paints separately in scripts/bench_accordion_keys.py.

@@ -416,3 +416,14 @@ mutation removing scene identity validation violated the dispatch property.
 The model combines dispatch and presentation. Browser tests check actual
 event ordering, pending focus and redraws separately. AnTT Polyglot passed
 the existing C kernel suite, which excludes this DOM and WASM bridge.
+
+## Accordion presentation (#64)
+
+AccordionKeys checks two instances with reused IDs, two independent answers,
+absolute and toggle requests, reset and stale events during replacement or
+disposal. A pending change can precede presentation. The second header must
+match the last painted first answer at vertical position 182 or 146. TLC
+explored 22,837 distinct states at depth 22. Focus, synthesized keyboard
+events, horizontal sizing, clipping and actual scheduling require separate
+tests. AnTT Polyglot completed the existing verified kernel subset. It
+does not verify the JS, the new WASM exports or assistive technology.

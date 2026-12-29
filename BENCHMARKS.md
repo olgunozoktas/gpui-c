@@ -1696,3 +1696,30 @@ burst. All 448 idle checks including warmups produced zero paints. These
 are main-thread tests. They do not measure physical input, screen reader
 behavior or scanout. Width and binary vary together so this cannot isolate
 the effect of SIMD.
+
+## Accordion commands (#64)
+
+Run python3 scripts/bench_accordion_keys.py --site PATH for each trusted
+generated site. Baseline a40be8d ran first, then the candidate. Chromium
+156.0.8078.79, inspector closed, 16 warmups, 96 synthetic click samples,
+128 unchanged writes per batch and 24 paired bursts per mode. Median / p95
+in µs. The before and after JSON files include all samples and paint counts.
+
+| Operation | 1360 SIMD128 before | 1360 SIMD128 after | 390 scalar before | 390 scalar after |
+|---|---:|---:|---:|---:|
+| Click dispatch | 155 / 450 | 517.5 / 1225 | 150 / 420 | 567.5 / 2360 |
+| Following refresh | 672.5 / 1590 | 805 / 1625 | 595 / 990 | 877.5 / 2335 |
+| Unchanged write | 1.80 / 6.33 | 1.15 / 4.18 | 1.56 / 2.89 | 1.17 / 3.83 |
+| Eight actions | 3765 / 6480 | 1987.5 / 3310 | 2420 / 10565 | 2015 / 3580 |
+| Eight forced refreshes | 5957.5 / 7270 | 9392.5 / 12465 | 4030 / 6595 | 8035 / 10390 |
+
+Ordinary bursts per configuration went from 192 synchronous paints plus
+24 follow-ups to 24 synchronous paints and zero follow-ups. Forced runs
+went from 360 plus 24 to 192 plus zero. Timings exclude later animation
+callbacks. Click dispatch and forced refreshes regressed. Baseline buttons
+were inside a closed inspector. The new controls participate in focus and
+layout. These separate runs cannot isolate which work caused the change.
+See #66 for a matched visible baseline. The tests exclude hardware latency.
+Both new variants passed 112 idle checks each. Scalar grew by 558 bytes
+and SIMD128 by 560. See reports/benchmarks/accordion-keys-before.json
+and reports/benchmarks/accordion-keys.json.

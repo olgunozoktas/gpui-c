@@ -137,6 +137,33 @@ def check(browser, url, width, variant):
             continue
         page.goto(url + c["route"] + "?variant=" + variant)
         canvas = page.locator("#gpui-demo-canvas")
+        if c["id"] == "accordion":
+            mirror = page.locator(".accordion-layer")
+            first, second = mirror.get_by_role("button").nth(0), mirror.get_by_role("button").nth(1)
+            expect(first).to_have_attribute("aria-expanded", "true")
+            expect(page.locator(".inspector")).not_to_have_attribute("open", "")
+            def aligned():
+                assert mirror.evaluate("""layer => {
+                    const api = window.__gpuiDocs.instance;
+                    const box = api.canvas.getBoundingClientRect();
+                    return [...layer.querySelectorAll("button")].every(node => {
+                        const {x,y,w,h} = api.inspect(node.dataset.gpuiId).bounds;
+                        const hit = node.getBoundingClientRect();
+                        return Math.abs(hit.x-box.x-x)<1 && Math.abs(hit.y-box.y-y)<1 &&
+                            Math.abs(hit.width-w)<1 && Math.abs(hit.height-h)<1;
+                    });
+                }""")
+            aligned()
+            first.click()
+            expect(page.locator("#ctrl-expanded")).not_to_be_checked()
+            aligned()
+            second.click()
+            expect(page.locator("#ctrl-undo_expanded")).to_be_checked()
+            second.press("Space")
+            expect(page.locator("#ctrl-undo_expanded")).not_to_be_checked()
+            first.press("Enter")
+            expect(page.locator("#ctrl-expanded")).to_be_checked()
+            aligned()
         if c["id"] == "tabs":
             group = page.get_by_role("tablist", name="Workspace views")
             expect(group).to_be_visible()

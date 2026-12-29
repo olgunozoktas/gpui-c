@@ -44,6 +44,8 @@ static const char *const tab_text[4][3] = {
 
 #define COMP_TABS        106U
 #define COMP_ACCORDION   107U
+#define ACCORDION_FIRST_ID 1020ULL
+static const char *const accordion_answers[] = {"Open Team and select Invite.", "Use Undo in the Edit menu."};
 #define COMP_DIALOG      108U
 #define COMP_TOAST       109U
 #define COMP_VLIST       110U
@@ -81,6 +83,7 @@ static const char *const tab_text[4][3] = {
 #define PROP_ANIM_REPEAT     19U
 #define PROP_ANIM_YOYO       20U
 #define PROP_REACTIVE_VAL    21U
+#define PROP_UNDO_EXPANDED   22U
 
 /* Actions */
 #define ACT_RESET            1U
@@ -123,7 +126,7 @@ typedef struct web_instance {
     bool extra_options[2];
     uint32_t last_action;
     bool switch_on;
-    bool accordion_open;
+    bool accordion_open, undo_expanded;
     bool dialog_open;
     bool reduced_motion;
     uint32_t btn_variant;
@@ -190,6 +193,7 @@ static void reset_instance_props(web_instance_t *st) {
     st->extra_options[1] = true;
     st->switch_on = true;
     st->accordion_open = true;
+    st->undo_expanded = false;
     st->dialog_open = false;
     st->reduced_motion = false;
     st->btn_variant = 0U;
@@ -454,14 +458,13 @@ static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, f
         case COMP_ACCORDION: {
             demo_text(ctx, x, 60, "Workspace help", 18, ink);
             static const char *const questions[] = {"How do I invite people?", "Can I undo an edit?"};
-            static const char *const answers[] = {"Open Team and select Invite.", "Use Undo in the Edit menu."};
             float y = 98;
             for (unsigned i = 0; i < 2; ++i) {
-                bool *open = i ? &st->extra_options[0] : &st->accordion_open;
-                (void)gpui_kit_accordion_header(ctx, 1020ULL + i, (gpui_rect_f_t){x, y, length, 40}, questions[i],
+                bool *open = i ? &st->undo_expanded : &st->accordion_open;
+                (void)gpui_kit_accordion_header(ctx, ACCORDION_FIRST_ID + i, (gpui_rect_f_t){x, y, length, 40}, questions[i],
                                                 open);
                 if (*open)
-                    demo_text(ctx, x + 8, y + 49, answers[i], 13, muted);
+                    demo_text(ctx, x + 8, y + 49, accordion_answers[i], 13, muted);
                 y += *open ? 84 : 48;
             }
             break;
@@ -1051,6 +1054,8 @@ WASM_EXPORT double gpui_web_list_info(uint32_t handle, uint32_t field);
 WASM_EXPORT int32_t gpui_web_list_focus(uint32_t handle, uint64_t id, uint32_t focused);
 WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index);
 WASM_EXPORT float gpui_web_a11y_bound(uint32_t handle, uint32_t index, uint32_t axis);
+WASM_EXPORT uint32_t gpui_web_accordion_answer_ptr(uint32_t index);
+WASM_EXPORT int32_t gpui_web_set_expanded(uint32_t handle, uint64_t id, uint32_t expanded);
 WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT uint32_t gpui_web_a11y_count(uint32_t handle);
@@ -1337,6 +1342,7 @@ WASM_EXPORT int32_t gpui_web_set_prop_i32(uint32_t handle, uint32_t prop_id, int
             st->active_tab = (uint32_t)(val < 0 ? 0 : val > last ? last : val);
             break;
         }
+        case PROP_UNDO_EXPANDED: st->undo_expanded = (val != 0); break;
         case PROP_ACCORDION_OPEN: st->accordion_open = (val != 0); break;
         case PROP_DIALOG_OPEN: st->dialog_open = (val != 0); break;
         case PROP_BTN_VARIANT: st->btn_variant = (uint32_t)(val & 3); break;
@@ -1411,6 +1417,7 @@ WASM_EXPORT int32_t gpui_web_get_prop_i32(uint32_t handle, uint32_t prop_id) {
         case PROP_CHECKED: return st->checked ? 1 : 0;
         case PROP_SWITCH_ON: return st->switch_on ? 1 : 0;
         case PROP_ACTIVE_TAB: return (int32_t)st->active_tab;
+        case PROP_UNDO_EXPANDED: return st->undo_expanded ? 1 : 0;
         case PROP_ACCORDION_OPEN: return st->accordion_open ? 1 : 0;
         case PROP_DIALOG_OPEN: return st->dialog_open ? 1 : 0;
         case PROP_BTN_VARIANT: return (int32_t)st->btn_variant;
@@ -1684,11 +1691,34 @@ static bool clickable_role(gpui_a11y_role_t role) {
            role == GPUI_A11Y_CHECKBOX || role == GPUI_A11Y_SWITCH;
 }
 
+WASM_EXPORT uint32_t gpui_web_accordion_answer_ptr(uint32_t index) {
+    return index < 2U ? (uint32_t)(uintptr_t)accordion_answers[index] : 0U;
+}
+
+/* Read pending C state directly. A second action can arrive before paint,
+ * when the published bounds and expansion flags still describe the old view. */
+static int32_t update_accordion(web_instance_t *st, uint64_t id, bool toggle, bool expanded) {
+    if (id < ACCORDION_FIRST_ID || id > ACCORDION_FIRST_ID + 1U) return -2;
+    bool *open = id == ACCORDION_FIRST_ID ? &st->accordion_open : &st->undo_expanded;
+    if (!toggle && *open == expanded) return 1;
+    *open = toggle ? !*open : expanded;
+    gpui_window_set_focus(st->win, id);
+    return 0;
+}
+
+WASM_EXPORT int32_t gpui_web_set_expanded(uint32_t handle, uint64_t id, uint32_t expanded) {
+    web_instance_t *st = lookup_inst(handle);
+    if (!st || st->scene_id != COMP_ACCORDION || expanded > 1U || st->ptr_clicked || st->ptr_down) return -1;
+    const gpui_a11y_node_t *node = gpui_a11y_find(&st->a11y, id);
+    if (!node || node->disabled || node->role != GPUI_A11Y_BUTTON) return -2;
+    return update_accordion(st, id, false, expanded != 0U);
+}
+
 WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id) {
     web_instance_t *st = lookup_inst(handle);
     if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE) return -1;
     /* Clicking the panel can blur a tab while the pointer is still down. */
-    if (scene == COMP_TABS && !id) {
+    if ((scene == COMP_TABS || scene == COMP_ACCORDION) && !id) {
         gpui_window_set_focus(st->win, GPUI_FOCUS_NONE);
         return 0;
     }
@@ -1708,6 +1738,7 @@ WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t 
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
     if (!clickable_role(node->role)) return -3;
+    if (scene == COMP_ACCORDION) return update_accordion(st, id, true, false);
     /* Do not leave a synthetic click pending after keyboard focus leaves
      * the group. The next paint publishes both changes together. */
     if (scene == COMP_TABS && node->role == GPUI_A11Y_TAB) {

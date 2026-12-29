@@ -18,7 +18,7 @@ const COMPONENTS = {
   104: {"id":"progress","name":"Progress","props":[{"id":8,"key":"fraction","type":"range","kind":"f32","label":"Fraction (0..1)","min":0,"max":1,"step":0.01,"default":0.64},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   105: {"id":"badge","name":"Badge","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   106: {"id":"tabs","name":"Tabs","props":[{"id":9,"key":"tab","type":"select","kind":"i32","label":"Active Tab","default":0,"options":[{"v":0,"t":"Work"},{"v":1,"t":"Files"},{"v":2,"t":"Team"},{"v":3,"t":"Log"}]},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
-  107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Expanded","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Invite people","default":1},{"id":22,"key":"undo_expanded","type":"bool","kind":"i32","label":"Undo an edit","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   109: {"id":"toast","name":"Toast","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[],"nodeActions":{"list":["focus","scrollBy","scrollToRow"],"listitem":[]}},
@@ -176,7 +176,7 @@ export class GpuiWasmRuntime {
   }
 }
 
-let tabGroupSerial = 0;
+let groupSerial = 0;
 
 export class GpuiCanvasInstance {
   constructor(runtime, handle, canvas, opts = {}, ctx = canvas.getContext("2d", { alpha: false })) {
@@ -234,16 +234,19 @@ export class GpuiCanvasInstance {
     });
     this._addListener(this.canvas, "pointerdown", (ev) => {
       const [x, y] = this._canvasCoords(ev);
-      if (this._tabs) {
-        // Keep DOM focus on the matching tab even for canvas pointer hits.
+      if (this._tabs || this._accordion) {
+        // Resolve pointer hits against the last presented geometry.
         for (const [id, node] of this._nodes) {
           const bound = axis => this.ex.gpui_web_a11y_bound(this.handle, node._gpuiIndex, axis);
           const left = bound(0), top = bound(1);
-          if (x >= left && y >= top && x < left + bound(2) && y < top + bound(3) && this.select(id)) {
-            ev.preventDefault();
+          if (x >= left && y >= top && x < left + bound(2) && y < top + bound(3)) {
+            if (this.activate(id)) ev.preventDefault();
             return;
           }
         }
+        // A miss may blur the control. Never replay it as a raw click after
+        // a pending layout change moves a different header under the pointer.
+        return;
       }
       this._down = true;
       this._lastX = x;
@@ -274,15 +277,15 @@ export class GpuiCanvasInstance {
       }
     }, { passive: false });
     this._addListener(this.a11yRoot, "keydown", ev => this._tabKey(ev));
-    const tabFocus = ev => {
-      if (!this._isTab(ev.target)) return;
+    const groupFocus = ev => {
+      if (!this._isGroupControl(ev.target)) return;
       const entering = ev.type === "focusin";
-      if (!entering && this._isTab(ev.relatedTarget)) return;
+      if (!entering && this._isGroupControl(ev.relatedTarget)) return;
       const id = entering ? BigInt(ev.target.dataset.gpuiId) : 0n;
       if (this.ex.gpui_web_focus(this.handle, this.sceneId, id) === 0) this.requestFrame();
     };
-    this._addListener(this.a11yRoot, "focusin", tabFocus);
-    this._addListener(this.a11yRoot, "focusout", tabFocus);
+    this._addListener(this.a11yRoot, "focusin", groupFocus);
+    this._addListener(this.a11yRoot, "focusout", groupFocus);
     const listFocus = ev => {
       if (!this._list || (ev.target !== this.canvas && ev.target !== this._list)) return;
       const id = this.ex.gpui_web_a11y_id(this.handle, this._list._gpuiIndex);
@@ -306,6 +309,38 @@ export class GpuiCanvasInstance {
         this.requestFrame();
       }
     });
+  }
+
+  _isGroupControl(node) {
+    if (!this._accordion) return this._isTab(node);
+    if (!node || this._nodes.get(node.dataset?.gpuiId) !== node) return false;
+    const item = this._accordion.items[node._gpuiIndex];
+    return item && node.parentNode === item.heading && item.heading.parentNode === this.a11yRoot;
+  }
+
+  _syncAccordion(button, index, expanded) {
+    const {prefix, items} = this._accordion;
+    if (!items[index]) {
+      const heading = document.createElement("h3");
+      const panel = document.createElement("div");
+      heading.dataset.gpuiPart = "heading";
+      button.id = prefix + "-header-" + index;
+      panel.id = prefix + "-answer-" + index;
+      panel.setAttribute("role", "region");
+      panel.setAttribute("aria-labelledby", button.id);
+      panel.dataset.gpuiComponent = "region";
+      panel.dataset.gpuiPart = "answer";
+      panel.dataset.gpuiId = button.dataset.gpuiId + "-answer";
+      panel.dataset.gpuiParentId = button.dataset.gpuiId;
+      panel.textContent = this.rt.readCString(this.ex.gpui_web_accordion_answer_ptr(index));
+      button.setAttribute("aria-controls", panel.id);
+      heading.append(button);
+      items[index] = {heading, panel};
+      this.a11yRoot.append(heading, panel);
+    }
+    const {panel} = items[index];
+    if (panel.hidden === expanded) panel.hidden = !expanded;
+    attr(panel, "data-gpui-state", expanded ? '{"visible":true}' : '{"visible":false}');
   }
 
   _isTab(node) {
@@ -336,9 +371,8 @@ export class GpuiCanvasInstance {
     list.dataset.gpuiPart = "tablist";
     list.dataset.gpuiComponent = "tablist";
     list.dataset.gpuiId = "scene-" + this.sceneId + "-tablist";
-    const prefix = "gpui-tabs-" + ++tabGroupSerial;
-    this._tabs = {list, prefix, panels:[], tabindex:this.canvas.getAttribute("tabindex")};
-    this.canvas.tabIndex = -1;
+    const prefix = "gpui-tabs-" + ++groupSerial;
+    this._tabs = {list, prefix, panels:[]};
     this.a11yRoot.append(list);
   }
 
@@ -589,14 +623,20 @@ export class GpuiCanvasInstance {
   _act(id, action, value) {
     const node = this._nodes.get(id);
     if (this._destroyed || !node) return false;
-    // A tab action is absolute. C validates its stable ID without geometry
-    // or pixel readback, so rapid key repeats can share one presentation.
-    if (this._tabs) {
-      if (!this._isTab(node) || node.disabled ||
-          (action !== "select" && action !== "activate" && action !== "focus")) return false;
-      const run = action === "focus" ? this.ex.gpui_web_focus : this.ex.gpui_web_activate;
-      if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
-      if (action !== "focus") this._tabStop(node);
+    // C resolves each operation against current state, independent of the
+    // previous frame's geometry. Multiple commands can share one paint.
+    if (this._tabs || this._accordion) {
+      if (!this._isGroupControl(node) || !node.isConnected || node.matches(":disabled") ||
+          node.closest("[hidden],[inert]")) return false;
+      if (this._accordion && action === "setExpanded") {
+        const rc = this.ex.gpui_web_set_expanded(this.handle, BigInt(id), Number(value));
+        if (rc !== 0) return rc === 1; // Unchanged state preserves focus.
+      } else {
+        if (action !== "activate" && action !== "focus" && !(this._tabs && action === "select")) return false;
+        const run = action === "focus" ? this.ex.gpui_web_focus : this.ex.gpui_web_activate;
+        if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
+      }
+      if (this._tabs && action !== "focus") this._tabStop(node);
       node.focus({preventScroll:true});
       this.requestFrame();
       return true;
@@ -683,12 +723,16 @@ export class GpuiCanvasInstance {
       el._gpuiEpoch = epoch;
       el._gpuiIndex = i;
       const isRow = role === "listitem" && this._list;
-      const parent = isRow ? this._list : this._tabs?.list || this.a11yRoot;
-      const sibling = isRow ? previousRow : previous;
-      const next = sibling ? sibling.nextSibling : parent.firstChild;
-      if (next !== el) parent.insertBefore(el, next);
-      if (isRow) previousRow = el;
-      else previous = el;
+      if (this._accordion) {
+        this._syncAccordion(el, i, !!(flags & 8));
+      } else {
+        const parent = isRow ? this._list : this._tabs?.list || this.a11yRoot;
+        const sibling = isRow ? previousRow : previous;
+        const next = sibling ? sibling.nextSibling : parent.firstChild;
+        if (next !== el) parent.insertBefore(el, next);
+        if (isRow) previousRow = el;
+        else previous = el;
+      }
       attr(el, "aria-label", label);
       if (role === "list" && spec?.id === "virtual-list") {
         this._list = el;
@@ -727,13 +771,20 @@ export class GpuiCanvasInstance {
   }
 
   _clearContract() {
-    if (this._tabs) {
-      const {list, panels, tabindex} = this._tabs;
-      this._tabs = null;
-      list.remove();
-      for (const panel of panels) panel.remove();
-      if (tabindex === null) this.canvas.removeAttribute("tabindex");
-      else this.canvas.setAttribute("tabindex", tabindex);
+    if (this._tabs || this._accordion) {
+      const tabs = this._tabs, accordion = this._accordion;
+      this._tabs = this._accordion = null;
+      if (tabs) {
+        tabs.list.remove();
+        for (const panel of tabs.panels) panel.remove();
+      } else {
+        for (const {heading, panel} of accordion.items) {
+          heading.remove();
+          panel.remove();
+        }
+      }
+      if (this._canvasTabIndex === null) this.canvas.removeAttribute("tabindex");
+      else this.canvas.setAttribute("tabindex", this._canvasTabIndex);
     }
     this._list = null;
     for (const el of this._nodes.values()) { el.onclick = null; el.remove(); }
@@ -746,7 +797,12 @@ export class GpuiCanvasInstance {
     this._clearContract();
     this.sceneId = sceneId;
     const spec = COMPONENTS[sceneId];
-    if (spec?.id === "tabs") this._mountTabs();
+    if (spec?.id === "tabs" || spec?.id === "accordion") {
+      this._canvasTabIndex = this.canvas.getAttribute("tabindex");
+      this.canvas.tabIndex = -1;
+      if (spec.id === "tabs") this._mountTabs();
+      else this._accordion = {prefix:"gpui-accordion-" + ++groupSerial, items:[]};
+    }
     if (spec) {
       attr(this.canvas, "data-gpui-props", JSON.stringify(spec.props));
       attr(this.canvas, "data-gpui-actions", JSON.stringify(spec.actions));

@@ -14,6 +14,7 @@ SPECS=(
     ModalFocus
     FocusRing
     TabKeys
+    AccordionKeys
     AgentRefresh
     AccountView
     AccountVisibility

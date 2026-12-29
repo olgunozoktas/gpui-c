@@ -1292,3 +1292,26 @@ and redundant scene selection. Both have regressions. The site generator
 also leaked a benchmark loop variable into release labels. Keep the catalog
 version check in verify_docs_site.py. Design reference open-design-rs d1fbe81.
 Continue with accordion #64. UI Kit publishing permissions remain in #10.
+
+## #64 · Accordion headings and answer state
+
+At a40be8d the second answer shared extra_options[0] with checkbox and
+switch scenes. Scene 107 now uses undo_expanded (property 22) independently
+of expanded (10). IDs 1020 and 1021 remain local to the instance. C handles
+absolute writes and toggles against pending state. A redundant absolute
+write returns success without changing focus. Read bounds via inspect()
+after presentation. Keep the WASM files and loader together.
+
+The preview positions transparent native buttons over the C hit targets.
+Each heading owns one button. The connected region uses the same C answer
+as the canvas. The overlay updates on expansion and resize. Four agents
+covered TLC, implementation review, browser regressions and timings.
+Review found rejected pointer hits falling through to raw clicks, inert
+focus and a stale pending click after a miss. Test those paths on both
+group types before generalizing the shared input code. The browser matrix
+covers two live instances, canvas fallback and explicit roots. It does
+not establish screen reader or hardware parity.
+
+Design reference open-design-rs 3df3dfb. See #66 for single-click costs,
+#65 for dialog lifecycle and #10 for the standalone repository. Keep
+the current kit export separate from the WASM demo.

@@ -400,14 +400,17 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .studio .telemetry-bar { overflow-wrap:anywhere; }
 .studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
 .studio .a11y-mirror:empty { display:none; }
-.studio .tab-layer { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
-.tab-layer [role=tab] {
+.studio :is(.tab-layer,.accordion-layer) { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
+:is(.tab-layer [role=tab],.accordion-layer button) {
   position:absolute; border:0; padding:0; background:transparent; color:transparent;
   border-radius:7px; cursor:pointer; pointer-events:auto; touch-action:pan-y;
 }
-.tab-layer [role=tab]:hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
-.tab-layer [role=tab]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
-.tab-layer [role=tabpanel] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+:is(.tab-layer [role=tab],.accordion-layer button):hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
+:is(.tab-layer [role=tab],.accordion-layer button):focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.accordion-layer h3 { position:absolute; margin:0; }
+.accordion-layer button:focus-visible { outline-offset:1px; border-radius:9px; }
+.accordion-layer button { inset:0; width:100%; height:100%; }
+.tab-layer [role=tabpanel],.accordion-layer [role=region] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .list-navigation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 18px; color:var(--text-muted); font-size:13px; border-top:1px solid var(--border); }
 .list-navigation kbd { background:var(--elevated); color:var(--text); padding:2px 5px; border:1px solid var(--border); border-radius:5px; }
 .list-navigation [role=list] { color:var(--text); font-variant-numeric:tabular-nums; border-radius:4px; }
@@ -654,6 +657,19 @@ async function mountInteractiveDemo() {
           });
         }
       }
+      if (t.rendered && initialScene === 107 && a11yNodesEl?.firstElementChild?.tagName === "H3") {
+        const ex = activeRuntime.exports;
+        const first = a11yNodesEl.firstElementChild;
+        const expanded = ex.gpui_web_a11y_flags(t.handle, 0) & 8;
+        if (first._width !== canvas.width || first._expanded !== expanded) {
+          first._width = canvas.width;
+          first._expanded = expanded;
+          a11yNodesEl.querySelectorAll("h3").forEach((heading, i) => {
+            const bound = axis => ex.gpui_web_a11y_bound(t.handle, i, axis) + "px";
+            Object.assign(heading.style, {left:bound(0), top:bound(1), width:bound(2), height:bound(3)});
+          });
+        }
+      }
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
       if (list && t.rendered) {
         const {firstRow, endRow, rowCount} = JSON.parse(list.dataset.gpuiState);
@@ -733,7 +749,7 @@ async function mountInteractiveDemo() {
   syncProps = () => {
     for (const el of ctrlInputs) {
       const key = el.dataset.propKey;
-      if (!["tab","expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
+      if (!["tab","expanded","undo_expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
       const id = Number(el.dataset.propId);
       const n = key === "scroll" && rangeFormat ? activeInstance.getProp(key) :
         el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
@@ -978,7 +994,9 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
         ctrl_html, tools_html = render_prop_controls(c.get("props", []), c.get("actions", []))
         is_list = c["id"] == "virtual-list"
         is_tabs = c["id"] == "tabs"
-        tab_layer = '<div id="a11y-mirror-nodes" class="tab-layer" data-gpui-part="controls"></div>' if is_tabs else ""
+        is_accordion = c["id"] == "accordion"
+        layer = "tab-layer" if is_tabs else "accordion-layer" if is_accordion else ""
+        overlay = f'<div id="a11y-mirror-nodes" class="{layer}" data-gpui-part="controls"></div>' if layer else ""
         mirror = f"""<div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="group" aria-label="Canvas controls"></div>"""
         navigation = ("""
 
@@ -986,6 +1004,9 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     <div id="a11y-mirror-nodes" data-gpui-part="controls"></div>
     <span><kbd>↑</kbd> <kbd>↓</kbd> Scroll &nbsp; <kbd>Home</kbd> <kbd>End</kbd> Jump</span>
   </div>""" if is_list else "")
+        if is_accordion:
+            navigation = """<div class="list-navigation"><span><kbd>Tab</kbd> Move between questions</span>
+    <span><kbd>Enter</kbd> or <kbd>Space</kbd> Toggle answer</span></div>"""
         if is_tabs:
             navigation = """<div class="list-navigation"><span><kbd>←</kbd> <kbd>→</kbd> Switch tabs</span>
     <span><kbd>Home</kbd> <kbd>End</kbd> First / last</span></div>"""
@@ -994,7 +1015,7 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
   <div class="studio-head"><strong>Preview</strong>{tools_html}</div>
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
-    {tab_layer}
+    {overlay}
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
   {navigation}
@@ -1004,7 +1025,7 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     <div class="badge-row">{plat_badges}</div>
     <strong id="demo-status">Loading WebAssembly...</strong>
     <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-    {mirror if not is_list and not is_tabs else ""}
+    {mirror if not is_list and not layer else ""}
   </details>
 </section>
 
@@ -1366,6 +1387,19 @@ when the background becomes interactive again. A change cancels queued agent inp
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
 Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
 A late overlay cannot reverse a callback.</p>
+<h3 id="accordion-actions">Open an answer by ID</h3>
+<p>Use Tab to move between questions. Enter or Space toggles just the focused answer.
+The <code>expanded</code> and <code>undo_expanded</code> properties are independent.
+Each button exposes its state through <code>aria-expanded</code> and its answer
+through <code>aria-controls</code>.</p>
+<pre><code>// Scene 107, using the second header’s local ID
+if (instance.setExpanded("1021", true)) {{
+    instance.stepNow(performance.now());
+    const open = instance.inspect("1021").state.expanded;
+}}</code></pre>
+<p>Repeated writes of the same value preserve focus. Multiple changes can share a
+paint. Read the new bounds after presentation if the first answer changed.
+<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-keys">See timings</a></p>
 <h3 id="tab-actions">Navigate a tab group</h3>
 <p>Tab enters the selected tab and leaves the group on the next press.
 Left and Right wrap. Home and End activate the endpoints. Each button
@@ -1701,7 +1735,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1777,6 +1811,37 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    accordion_runs = []
+    for filename in ("accordion-keys-before.json", "accordion-keys.json"):
+        with open(os.path.join(root, "reports/benchmarks", filename), encoding="utf-8") as src:
+            accordion_runs.append(json.load(src)["runs"])
+    kit_metrics += """<h2 id="accordion-keys">Accordion input and layout</h2>
+<p>Eight commands now share one paint. Across 24 bursts each configuration
+used 24 synchronous paints and no follow-up paints. The previous build
+used 192 and 24 respectively. Single clicks and forced refreshes were slower.
+The new controls receive browser focus directly in the preview. Older
+buttons were inside a closed inspector.</p>
+<p>Chromium · median / p95 in microseconds. 96 synthetic clicks per run.
+Each unchanged write sample averages 128 requests. Refresh is measured
+separately from click dispatch. Burst times exclude follow-up frames.</p>"""
+    for before_run, after_run in zip(*accordion_runs, strict=True):
+        kit_metrics += f'<h3>{after_run["width"]} px · {html.escape(after_run["variant"].upper())}</h3>'
+        kit_metrics += """<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Operation</th><th>a40be8d</th><th>Direct controls</th></tr></thead><tbody>"""
+        for field, label in (("clickDispatch", "Click dispatch"), ("stepNow", "Refresh after click"),
+                             ("setExpanded", "Unchanged write"), ("burst", "Eight toggles"),
+                             ("forced", "Eight toggles · forced refresh per action")):
+            kit_metrics += f'<tr><th scope="row">{label}</th>'
+            for run in (before_run, after_run):
+                metric = run["metrics"][field]
+                kit_metrics += f'<td>{metric["median"]:.2f} / {metric["p95"]:.2f}</td>'
+            kit_metrics += "</tr>"
+        kit_metrics += "</tbody></table></div>"
+    kit_metrics += """<p>Separate runs on a cloud host. Width and binary vary together.
+These numbers exclude hardware input and scanout.
+<a href="accordion-keys-before.json">Previous samples</a> ·
+<a href="accordion-keys.json">Current samples</a> ·
+<a href="../components/accordion/">Try both answers</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/tab-keys.json"), encoding="utf-8") as src:
         tab_runs = json.load(src)["runs"]
     kit_metrics += """<h2 id="tab-keys">Keyboard navigation in WebAssembly</h2>
