@@ -1,4 +1,7 @@
 #include "gpui/gpui.h"
+#ifdef GPUI_TEST_AGENT_INTERNAL
+#include "../src/app/agent_internal.h"
+#endif
 #include "test_framework.h"
 
 typedef struct {
@@ -117,6 +120,133 @@ static void truncate_recovery(gpui_window_t *win, gpui_debug_allocator_t *dbg) {
     }
 }
 
+static void check_append_base(gpui_window_t *win) {
+    gpui_agent_snapshot_t prior;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &prior) == GPUI_OK);
+    TEST_ASSERT(prior.revision == 2 && prior.previous_revision == 1 && prior.count == 1);
+    TEST_ASSERT(prior.changed_count == 1 && prior.changed_indices[0] == 0);
+    TEST_ASSERT(prior.removed_count == 1 && prior.removed_ids[0] == gpui_id_make(9, 1));
+    TEST_ASSERT(prior.nodes[0].id == gpui_id_make(9, 2) && prior.nodes[0].value_num == 0);
+    TEST_ASSERT(gpui_window_agent_find(win, prior.nodes[0].id) == prior.nodes);
+    TEST_ASSERT(!gpui_window_agent_find(win, prior.removed_ids[0]));
+    for (uint32_t i = 0; i < 33; ++i)
+        TEST_ASSERT(!gpui_window_agent_find(win, gpui_id_make(9, 3 + i)));
+}
+
+static void append_scene(gpui_window_t *win, void *context) {
+    scene_t *scene = context;
+    gpui_a11y_node_t rows[32];
+    for (uint32_t i = 0; i < 32; ++i)
+        rows[i] = (gpui_a11y_node_t){.id = gpui_id_make(9, scene->first + i),
+            .role = GPUI_A11Y_LABEL, .label = "Row", .value_num = (float)(i + 1)};
+    scene->status = gpui_window_agent_append(win, 2, rows, 32);
+    check_append_base(win);
+    if (scene->status != GPUI_OK)
+        scene->retry = gpui_window_agent_append(win, 2, rows, 1);
+}
+
+static void append_recovery(gpui_window_t *win, gpui_debug_allocator_t *dbg) {
+    scene_t scene = {.allocator = dbg, .first = 1, .count = 2};
+    gpui_window_set_render_cb(win, emit_scene, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    scene.first = 2;
+    scene.count = 1;
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+
+    /* Let the index grow, then fail the payload allocation. The batch fits
+     * the spare bank, but the retained row makes 33 in the published bank. */
+    gpui_debug_allocator_set_fail_after(dbg, 1);
+    gpui_status_t status = gpui_window_agent_reserve(win, 33);
+    gpui_debug_allocator_clear_fail(dbg);
+    TEST_ASSERT(status == GPUI_ERR_OUT_OF_MEMORY);
+    check_append_base(win);
+    scene.first = 3;
+    gpui_window_set_render_cb(win, append_scene, &scene);
+    gpui_alloc_stats_t before = gpui_debug_allocator_stats(dbg);
+    gpui_debug_allocator_set_fail_after(dbg, 0);
+    bool rendered = present(win);
+    gpui_debug_allocator_clear_fail(dbg);
+    gpui_alloc_stats_t after = gpui_debug_allocator_stats(dbg);
+    TEST_ASSERT(rendered && scene.status == GPUI_ERR_CAPACITY_EXCEEDED);
+    TEST_ASSERT(scene.retry == scene.status);
+    TEST_ASSERT(after.total_allocs == before.total_allocs && after.failed_allocs == before.failed_allocs);
+    gpui_agent_snapshot_t snap;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &snap) == GPUI_ERR_CAPACITY_EXCEEDED);
+    TEST_ASSERT(!snap.nodes && !snap.revision && !gpui_window_agent_find(win, gpui_id_make(9, 2)));
+
+    scene.first = 2;
+    gpui_window_set_render_cb(win, emit_scene, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    check_append_base(win);
+    TEST_ASSERT(gpui_window_agent_reserve(win, 33) == GPUI_OK);
+
+    /* Simulate presentation failure by ending collection without commit.
+     * Retry with overlapping IDs so leaked entries would reject the batch. */
+    scene.first = 3;
+    gpui_window_set_render_cb(win, append_scene, &scene);
+    before = gpui_debug_allocator_stats(dbg);
+    gpui_debug_allocator_set_fail_after(dbg, 0);
+#ifdef GPUI_TEST_AGENT_INTERNAL
+    agent_state_t *state = gpui_agent_storage(win);
+    gpui_agent_begin(state);
+    append_scene(win, &scene);
+    state->collecting = false;
+    TEST_ASSERT(scene.status == GPUI_OK);
+    check_append_base(win);
+#endif
+    scene.first = 4;
+    rendered = present(win);
+    gpui_debug_allocator_clear_fail(dbg);
+    after = gpui_debug_allocator_stats(dbg);
+    TEST_ASSERT(rendered && scene.status == GPUI_OK);
+    TEST_ASSERT(after.total_allocs == before.total_allocs && after.failed_allocs == before.failed_allocs);
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &snap) == GPUI_OK);
+    TEST_ASSERT(snap.previous_revision == 2 && snap.revision == 3 && snap.count == 33);
+    TEST_ASSERT(snap.changed_count == 32 && !snap.removed_count);
+    TEST_ASSERT(!gpui_window_agent_find(win, gpui_id_make(9, 1)));
+    TEST_ASSERT(!gpui_window_agent_find(win, gpui_id_make(9, 3)));
+    for (uint32_t i = 0; i < 33; ++i) {
+        TEST_ASSERT(snap.nodes[i].id == gpui_id_make(9, i ? 3 + i : 2));
+        TEST_ASSERT(snap.nodes[i].value_num == (float)i);
+        TEST_ASSERT(gpui_window_agent_find(win, snap.nodes[i].id) == &snap.nodes[i]);
+        if (i) TEST_ASSERT(snap.changed_indices[i - 1] == i);
+    }
+}
+
+static void append_large(gpui_window_t *win, void *context) {
+    scene_t *scene = context;
+    gpui_a11y_node_t batch[33] = {0};
+    for (uint32_t i = 0; i < 33; ++i) {
+        batch[i].id = gpui_id_make(9, i + 1);
+        batch[i].role = GPUI_A11Y_LABEL;
+    }
+    scene->status = gpui_window_agent_append(win, 2, batch, 33);
+}
+
+static void clear_custom(gpui_window_t *win, void *context) {
+    scene_t *scene = context;
+    scene->status = gpui_window_agent_truncate(win, 1, 0);
+}
+
+static void append_spare_limit(gpui_window_t *win, gpui_debug_allocator_t *dbg) {
+    /* Automatic growth during the first full frame enlarges only one bank. */
+    scene_t scene = {.allocator=dbg, .first=1, .count=33};
+    gpui_window_set_render_cb(win, emit_scene, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    gpui_window_set_render_cb(win, clear_custom, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    gpui_window_set_render_cb(win, append_large, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_ERR_CAPACITY_EXCEEDED);
+    TEST_ASSERT(gpui_window_agent_reserve(win, 33) == GPUI_OK);
+    scene.count = 0;
+    gpui_window_set_render_cb(win, emit_scene, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    gpui_window_set_render_cb(win, append_large, &scene);
+    TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+    gpui_agent_snapshot_t s;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &s) == GPUI_OK && s.count == 33);
+}
+
 static void snapshot_growth_recovery(void) {
     gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0);
     TEST_ASSERT(dbg);
@@ -202,6 +332,14 @@ static void snapshot_growth_recovery(void) {
     win = gpui_window_create(app, &desc);
     TEST_ASSERT(win);
     truncate_recovery(win, dbg);
+    gpui_window_destroy(win);
+    win = gpui_window_create(app, &desc);
+    TEST_ASSERT(win);
+    append_spare_limit(win, dbg);
+    gpui_window_destroy(win);
+    win = gpui_window_create(app, &desc);
+    TEST_ASSERT(win);
+    append_recovery(win, dbg);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
     TEST_ASSERT_EQ_U64(gpui_debug_allocator_stats(dbg).live_allocs, 0);

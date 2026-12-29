@@ -534,7 +534,52 @@ clears and refills 990,000 keys without copying nodes. In the sparse →
 rebuild processes the median clear took 0.282 ms and reinsertion 22.282 ms.
 This is not a direct timing of the corresponding frame subroutines. The
 first patch after full emission can still clear a populated spare index.
-Use full emission for arbitrary edits, including appends and middle
-deletion. Use viewport virtualization when the host only needs visible
+Use full emission for middle insertion or deletion. For appends, see
+the native tail append benchmark below. Use viewport virtualization when the host only needs visible
 rows. That changes the number of inspectable IDs and is not equivalent
 to this full snapshot. Probe costs depend on collision patterns.
+
+## Native tail append
+
+[Raw trials and medians](reports/benchmarks/agent-append.json). Linux
+x86-64, shared AMD EPYC 9V74, GCC 14.2 release (-O3 -DNDEBUG -std=c2x).
+Build the Linux benchmark and pin the driver and children to one CPU.
+
+```sh
+cmake --preset release
+cmake --build build/release --target bench_agent_append
+taskset -c 2 python3 scripts/bench_agent_append.py
+```
+
+Each of eight rounds starts four fresh processes. Order rotates and
+reverses so each mode occupies each position twice. Each process reserves
+one million slots per bank, emits one million labels, changes 1,000 values,
+truncates to 990,000, restores 10,000 rows and issues an empty patch.
+Restored IDs either match the removed suffix or are entirely new.
+After each frame, untimed checks verify every record, lookup, action mask,
+revision and delta. These checks can warm the cache. The refill time
+includes constructing the input and presenting a 1000 × 1000 headless
+software frame. No per-label drawing, GPU or device latency is measured.
+
+| IDs | Method | Refill p50 / p95 ms | Peak KiB before → after | Minor faults | Next patch ms |
+|---|---|---:|---:|---:|---:|
+| Reused | Full | 198.786 / 766.349 | 159926 → 280910 | 30254 | 1.161 |
+| Reused | Append | 1.566 / 1.964 | 159920 → 160962 | 264 | 0.732 |
+| Fresh | Full | 179.540 / 394.407 | 159864 → 280910 | 30254 | 1.259 |
+| Fresh | Append | 1.816 / 3.594 | 159938 → 160962 | 264 | 0.533 |
+
+Each row represents eight trials. Nearest-rank p95 is the maximum here.
+Other columns show medians. Paired full/append time ratios had medians
+of 123.82× for reused IDs and 97.52× for fresh IDs. Individual ratios
+varied widely on this shared host. These are medians of ratios, distinct
+from dividing the table medians. No major faults were observed.
+
+Peak RSS is the process high-water mark immediately before and after
+refill. Both modes include a 1,120,000-byte caller array. Full emission
+touches its first 1,000 records during setup, while append writes the
+whole array during refill. The two banks reserve the same virtual
+capacity. Append avoids materializing the retained prefix again. Its
+duplicate check temporarily uses the spare index and clears only the
+bounded probe range. Costs depend on collision patterns. The result
+does not cover growth beyond the reserve, arbitrary insertion, built-in
+widgets, or discovering which records changed.

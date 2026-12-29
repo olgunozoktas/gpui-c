@@ -183,11 +183,29 @@ original revision with the batch. To remove only a suffix, call
 paint. The first `keep` records and all their parents must remain unchanged
 and self-contained. The caller guarantees that property. Passing zero
 clears the tree. Keeping every row retains the revision and previous delta.
-Use full emission for insertions, middle deletion, reordering, built-in
+Use full emission for middle insertion or deletion, reordering, built-in
 widgets and error recovery. Use only one mode per frame. Read the removed
 IDs in their original order after presentation. The capacity remains
 available for reuse. [Tail benchmark](BENCHMARKS.md#native-tail-removal).
 [Measured tradeoffs](BENCHMARKS.md#sparse-updates-to-stable-custom-trees).
+
+To extend a custom tree, call `gpui_window_agent_reserve(win, final_count)`
+**outside paint** and check for success. Reserve can invalidate borrowed
+arrays. Use a caller-owned batch and the revision against which it was
+prepared. In paint, use this operation alone:
+
+```c
+gpui_status_t result = gpui_window_agent_append(win, base_revision, batch, count);
+if (result != GPUI_OK) schedule_full_frame();
+```
+
+The prefix must be unchanged. Append copies the batch before returning.
+Every ID must be unique within the batch and absent from the live tree.
+An ID removed by a prior presentation can be reused. Only after successful
+presentation do the new lookups and changed indices become visible.
+Zero rows keep the previous delta. Insufficient room in the current bank
+or spare workspace returns GPUI_ERR_CAPACITY_EXCEEDED. Recover a rejected
+frame by emitting the full tree. [Measurements](BENCHMARKS.md#native-tail-append).
 
 ### Browser components
 

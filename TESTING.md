@@ -161,3 +161,23 @@ enumerates all home slots in eight buckets up to five live positions.
 It checks lookup reachability and absence of stale slots through pops
 and appends. It does not model hashing, resizing, frame publication,
 duplicate inputs or allocation. Use the C tests for these boundaries.
+
+### Native custom append (#19)
+
+Build test_agent and test_agent_oom, then run
+`ctest --test-dir build/release -R test_agent --output-on-failure`.
+Cover empty and nonempty prefixes, zero count, single-row capacity,
+UINT32_MAX, duplicate old and new keys, exact changed indices, action
+masks, wrapped collisions, old-view visibility, post-append patch,
+truncate, reappend, full reorder, modal and built-in exclusions.
+The allocator fixture independently exhausts the payload and spare map,
+fails reserve halfway through growth, then disables allocation during
+a valid append. Static builds also simulate a failed presentation by
+ending collection without commit and retrying with overlapping keys.
+This is a transaction test, not a forced platform presentation failure.
+
+Run NativeAgentAppend through specs/tla/run_tlc.sh or from specs/tla with
+`java -cp "$TLA_JAR" tlc2.TLC NativeAgentAppend`. Four IDs, capacity
+three and batches of at most two model revision checks, abort, duplicate
+rejection, read gating, full recovery and exact publication. The finite
+model does not check C memory, probe arithmetic or renderer behavior.

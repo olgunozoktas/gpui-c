@@ -21,15 +21,15 @@ typedef struct gpui_agent_snapshot {
     uint32_t removed_count;
 } gpui_agent_snapshot_t;
 
-/* Preallocate both snapshots outside paint. Growth is otherwise automatic. */
+/* Preallocate both snapshots outside paint. Full emission grows automatically. */
 GPUI_API gpui_status_t gpui_window_agent_reserve(gpui_window_t *win, uint32_t capacity);
 
 /* During paint, replace full emission for a custom-only snapshot with one
  * patch. Supply complete records in strictly increasing snapshot position
  * order, using the last published revision. Omitted records stay unchanged.
  * Pass nullptr and zero to retain the tree. Use full emission for structural
- * changes other than suffix removal, for built-in widgets
- * or to recover after a rejected patch or truncation. Updates are
+ * changes other than append or suffix removal, for built-in widgets
+ * or to recover after a rejected operation. Updates are
  * copied immediately and published only after successful presentation. */
 GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
     const gpui_a11y_node_t *updates, uint32_t count);
@@ -42,6 +42,17 @@ GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revi
  * only after successful presentation. Does not release reserved capacity. */
 GPUI_API gpui_status_t gpui_window_agent_truncate(gpui_window_t *win, uint64_t revision,
     uint32_t keep);
+
+/* Append one batch to the given custom-only revision during paint.
+ * Reserve the final total outside paint first. Insufficient room in the
+ * current bank or spare ID workspace returns GPUI_ERR_CAPACITY_EXCEEDED.
+ * IDs must be unique across the retained prefix and the entire batch.
+ * Input records are copied before return. New IDs and changed indices
+ * become visible together after presentation. Zero count preserves the
+ * revision and delta. Never mix with another operation or full emission.
+ * After a rejected frame recover with full emission. */
+GPUI_API gpui_status_t gpui_window_agent_append(gpui_window_t *win, uint64_t revision,
+    const gpui_a11y_node_t *nodes, uint32_t count);
 
 /* Built-in widgets emit automatically. Custom controls call this in paint.
  * IDs are window-local. Reserve the top 2^32 IDs for anonymous labels. */

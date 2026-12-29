@@ -106,3 +106,11 @@ removal with wrapped clusters and the IdMapTruncate TLC model. Preserve
 the previous view and delta through paint. Keep middle removal, widget
 and modal cases on the full path. Report process peaks and the next
 frame as well as the structural frame in performance comparisons.
+
+For native custom snapshot appends, reserve the final size before paint.
+Check both payload capacity and spare ID workspace. Validate the complete
+batch before publication. Never change the published lookup map, prefix
+or previous delta while staging. Exercise discarded-frame retry with
+overlapping keys and guard the static-only test hook in shared builds.
+Benchmark reused IDs and fresh IDs separately, including the following
+frame and caller batch storage.

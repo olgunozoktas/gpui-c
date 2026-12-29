@@ -1136,7 +1136,7 @@ console.log(panel.instance.describe())
     # Independent, dependency-free download also used by native windows.
     agent_dir = os.path.join(out_dir, "agent-id")
     os.makedirs(agent_dir, exist_ok=True)
-    for src in ("reports/benchmarks/agent-truncate.json", "reports/benchmarks/agent-patch.json", "examples/agent-id/agent_ui.h", "examples/agent-id/test_ui.c", "examples/agent-id/bench.c", "include/gpui/id_map.h", "reports/benchmarks/agent-map.json", "reports/benchmarks/agent-scale.json", "include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
+    for src in ("reports/benchmarks/agent-append.json", "reports/benchmarks/agent-truncate.json", "reports/benchmarks/agent-patch.json", "examples/agent-id/agent_ui.h", "examples/agent-id/test_ui.c", "examples/agent-id/bench.c", "include/gpui/id_map.h", "reports/benchmarks/agent-map.json", "reports/benchmarks/agent-scale.json", "include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
         shutil.copyfile(os.path.join(root, src), os.path.join(agent_dir, os.path.basename(src)))
     with open(os.path.join(agent_dir, "agent-index.json"), encoding="utf-8") as f:
         result = json.load(f)
@@ -1192,6 +1192,29 @@ presentation to the software backend, without per-node drawing or device transpo
 the first <code>keep</code> custom nodes unchanged. Keep their parents too. Use full emission for
 middle removal, reordering, widgets or recovery. Prefer visible rows when offscreen records are unnecessary.
 <a href="../agent-id/agent-truncate.json">Raw trials and index measurements</a></p>"""
+    with open(os.path.join(agent_dir, "agent-append.json"), encoding="utf-8") as f:
+        refill = json.load(f)["summary"]
+    patch_table += """<h2 id="append">Adding 10,000 rows to 990,000</h2>
+<p>After shrinking a million custom labels, restore the removed IDs or add fresh ones.
+Both paths check every final record and lookup outside the timer. Full emission rebuilds
+the complete list. Append keeps the prefix in place.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>IDs</th><th>Operation</th><th>p50 / p95 ms</th><th>Peak MiB before → after</th>
+<th>Minor faults</th><th>Next patch ms</th></tr></thead><tbody>"""
+    for keys, group in (("reuse", "Reused"), ("fresh", "Fresh")):
+        for mode, label in (("full", "Full"), ("append", "Append")):
+            row = refill[mode + "_" + keys]
+            patch_table += (f'<tr><td>{group}</td><td>{label}</td>'
+                            f'<td>{row["p50_ms"]:.3f} / {row["p95_ms"]:.3f}</td>'
+                            f'<td>{row["before_kib"]/1024:.1f} → {row["after_kib"]/1024:.1f}</td>'
+                            f'<td>{row["minor_faults"]:,.1f}</td><td>{row["next_ms"]:.3f}</td></tr>')
+    patch_table += """</tbody></table></div>
+<p>Eight headless Linux processes per case, one EPYC 9V74 thread. P95 is the maximum at this
+sample size. Other measurements are medians. Peak RSS includes caller storage. Timing covers
+batch construction and software frames without per-node drawing, GPU or device delivery.</p>
+<p>Reserve the final count outside paint. Call <code>gpui_window_agent_append(win, revision, nodes, count)</code>
+once in paint, with unique IDs and an unchanged custom prefix. Use full emission for recovery or
+edits in the middle. <a href="../agent-id/agent-append.json">Raw append trials</a></p>"""
     agent_body = f"""
 <h1>Native ID Index</h1>
 <p>Find a control by its 64-bit ID. Use the standalone header in C99 or C++11, or query the last frame presented by a GPUI-C window.</p>
@@ -1209,7 +1232,7 @@ if (gpui_id_map_reserve(&amp;ids, 1000000) == 0) {{
 gpui_id_map_destroy(&amp;ids);</code></pre>
 <p>One headless GPUI-C window with {scale["nodes"]:,} semantic nodes measured {scale["mixed_lookup_ns_per_query"]:.2f} ns per mixed query. First publication took {scale["frame_ms"]["initial"]:.1f} ms. Updating 1,000 nodes while emitting the full tree took {scale["frame_ms"]["updated"]:.1f} ms. This single run excludes drawing individual widgets. Virtualize large views. <a href="agent-scale.json">Window data</a></p>
 {patch_table}
-<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes other than tail removal, or recovery on the next frame.</p>
+<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes other than tail removal or append, or recovery on the next frame.</p>
 <p><a href="agent-patch.json">Paired samples</a> · Reproduce with <code>taskset -c 2 python3 scripts/bench_agent_patch.py</code> after a release build.</p>
 <h2>Inspect and operate a control</h2>
 <p>Read <code>gpui_window_agent_properties</code> and <code>gpui_window_agent_actions</code>. Queue one supported click, focus, checked state, expansion, slider value or tab selection on a clean window. Step the frame and inspect again. Use <code>gpui_window_agent_pixel</code> for composited pixels.</p>

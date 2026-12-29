@@ -41,7 +41,7 @@ semantics or require materialization. Virtualization remains preferable if
 only visible rows must be exposed. For a stable custom tree whose producer
 already tracks changes, stage dirty records in the spare bank and update the
 published bank after successful presentation. Keep full emission for
-built-in widgets and structural changes except suffix removal (#5). Invalid frames block reads until a
+built-in widgets and structural changes except suffix removal (#5) and append (#19). Invalid frames block reads until a
 valid full presentation. No additional runtime dependency was introduced.
 
 Independent review caught role and parent changes, malformed emission and
@@ -283,3 +283,37 @@ release-native, release-gsap and asan-ubsan-gsap. IdMapTruncate reached
 The first-touch gap persists for arbitrary full emission. For follow-up,
 profile a versioned append operation separately with exact revision,
 allocation failure and failed-presentation tests before changing the map.
+
+## [#19](https://github.com/olgunozoktas/gpui-c/issues/19) · native custom append
+
+Started at c6615fa after #5. Two exploratory full rebuilds after truncation
+incurred 30,254 minor faults each. See BENCHMARKS.md for paired release
+measurements, including the following patch, process peaks and caveats.
+A retained contiguous prefix avoids moving 990,000 records. Growth in
+paint could invalidate visible pointers, so reserve the total before paint.
+The API is declared in include/gpui/agent.h. See the example in README.md.
+
+src/app/agent.c reuses the empty patch guard. Only unpublished node slots
+are written during staging. Check IDs against the published map and a
+bounded view of the spare map. This view borrows memory, must never grow
+or destroy it, and must be reset on rejection too. The initial count must
+be zero. The size guard ensures no borrowed-map insertion can reallocate.
+During commit insert in input order for #5 compatibility, clear action
+masks and publish changed positions. A dropped frame leaves unreachable
+bytes outside count and no visible IDs. Full recovery is required after a
+presented error. No change to the standalone ID headers or WASM interface.
+
+Four independent reviewers covered transaction modeling, API tests,
+failure injection and implementation. Initial fixture failures exposed
+assumptions about row order, widget counts and enum dispatch. Check the
+actual previous view after reorder and explicitly bound test dispatch.
+The separate spare-capacity test starts after only one bank has grown.
+All 76 native matrix executions and two shared-only tests passed. Static
+tests simulate skipped commit. TLC checked 28,732 distinct states and a
+model without intra-batch duplicate detection failed. AnTT Polyglot
+checked existing kernels only. See TESTING.md for model limits.
+
+A useful follow-up is to profile stable ordered middle removal separately.
+Determine whether a bulk move plus index repair beats a full rebuild
+without breaking borrowed views or #5 reverse deletion. Open an issue
+and compare moved-index and removal deltas before adopting an API.

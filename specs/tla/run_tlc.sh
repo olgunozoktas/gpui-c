@@ -17,6 +17,7 @@ SPECS=(
     PointerIdle
     GenerationalHandle
     IdMapTruncate
+    NativeAgentAppend
     EventLoopScheduler
     FrameSyncGpuLifecycle
     ReactiveDependencyGraph

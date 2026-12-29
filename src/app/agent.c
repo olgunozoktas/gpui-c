@@ -69,6 +69,7 @@ void gpui_agent_begin(agent_state_t *s) {
     s->patching = false;
     s->patch_count = 0;
     s->truncate_count = 0;
+    s->append_count = 0;
     s->pending = GPUI_OK;
     s->collecting = true;
 }
@@ -153,6 +154,41 @@ gpui_status_t gpui_window_agent_truncate(gpui_window_t *win, uint64_t revision, 
     return GPUI_OK;
 }
 
+gpui_status_t gpui_window_agent_append(gpui_window_t *win, uint64_t revision,
+    const gpui_a11y_node_t *nodes, uint32_t count) {
+    gpui_status_t status = gpui_window_agent_patch(win, revision, nullptr, 0);
+    if (status != GPUI_OK || !count) return status;
+    agent_state_t *s = gpui_agent_storage(win);
+    if (!nodes) return s->pending = GPUI_ERR_INVALID_ARG;
+    agent_bank_t *bank = &s->banks[s->current];
+    const uint32_t base = bank->index.count;
+    gpui_id_map_t seen = s->banks[1U - s->current].index;
+    if (count > bank->capacity - base || count > seen.capacity)
+        return s->pending = GPUI_ERR_CAPACITY_EXCEEDED;
+
+    /* Borrow the empty spare map without changing its layout or count.
+     * Limit the probe range and subsequent clear to the size of the batch.
+     * No insertion can grow the borrowed storage. */
+    while ((seen.mask >> 1U) >= count + count / 2U) {
+        seen.mask >>= 1U;
+        ++seen.shift;
+    }
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint64_t id = nodes[i].id;
+        if (gpui_id_map_find(&bank->index, id) >= 0 || gpui_id_map_insert(&seen, id) < 0) {
+            s->pending = GPUI_ERR_ALREADY_EXISTS;
+            break;
+        }
+        /* Only unpublished slots are writable before presentation. */
+        gpui_a11y_node_t *dst = &bank->nodes[base + i];
+        *dst = nodes[i];
+        dst->label[sizeof(dst->label) - 1U] = 0;
+    }
+    gpui_id_map_reset(&seen);
+    if (s->pending == GPUI_OK) s->append_count = count;
+    return s->pending;
+}
+
 static void truncate_bank(agent_bank_t *bank, uint32_t removed) {
     gpui_id_map_t *map = &bank->index;
     const uint32_t keep = map->count - removed;
@@ -176,7 +212,15 @@ void gpui_agent_commit(agent_state_t *s) {
     agent_bank_t *old = &s->banks[s->current];
     agent_bank_t *next = &s->banks[1U - s->current];
     if (s->patching) {
-        if (!s->patch_count && !s->truncate_count) return;
+        if (!s->patch_count && !s->truncate_count && !s->append_count) return;
+        /* Distinct IDs and final capacity were checked during paint.
+         * Insert in payload order to preserve reverse suffix deletion. */
+        for (uint32_t i = 0; i < s->append_count; ++i) {
+            const uint32_t pos = old->index.count;
+            (void)gpui_id_map_insert(&old->index, old->nodes[pos].id);
+            old->actions[pos] = 0;
+            old->changed[i] = pos;
+        }
         if (s->truncate_count) truncate_bank(old, s->truncate_count);
         for (uint32_t i = 0; i < s->patch_count; ++i) {
             uint32_t pos = next->changed[i];
@@ -185,7 +229,7 @@ void gpui_agent_commit(agent_state_t *s) {
         }
         s->view.previous_revision = s->view.revision;
         ++s->view.revision;
-        s->view.changed_count = s->patch_count;
+        s->view.changed_count = s->patch_count + s->append_count;
         s->view.count = old->index.count;
         s->view.removed_count = s->truncate_count;
         return;
