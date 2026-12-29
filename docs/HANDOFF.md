@@ -1387,3 +1387,22 @@ with page-local measurement wrappers. Editing injected module source
 invalidates the integrity digest. Keep release verification intact.
 The SIMD128 burst tail remains open in #69. Continue with #68 for
 accordion drain attribution. Standalone kit permissions remain in #10.
+
+## #68 · Passive pointer events on Accordion
+
+After the last real click the mouse rests on the second button. Toggling
+the first answer by ID moves the second heading between y=146 and y=182.
+When it returns beneath the mouse, Chromium delivers a canvas leave.
+That cleared an already empty C hover and invalidated a clean scene.
+Use the existing two-bound membership check on scene 107. Keep storing
+the coordinates, polling animation and honoring dirty frames and press
+transitions. CSS handles the visible overlay. Direct hosts still paint
+C hover on either header, including after layout changes.
+
+Four agents traced the baseline, added hover coverage, reviewed the
+change and checked TLC and AnTT. Design reference open-design-rs b54e108.
+Use the --trace comparison in BENCHMARKS.md. The reversal between
+sessions matters because a fixed alternation otherwise labels every
+follow-up as an agent issue. No extra paints remained, but synchronous
+burst medians rose. Track focus and timing in #70. Continue with #69
+for the dialog tail. Standalone UI Kit publishing remains in #10.

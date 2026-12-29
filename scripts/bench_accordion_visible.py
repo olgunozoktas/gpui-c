@@ -2,6 +2,8 @@
 import argparse
 import json
 import math
+import platform
+import re
 import shutil
 import statistics
 import threading
@@ -14,7 +16,7 @@ from playwright.sync_api import sync_playwright
 from bench_tab_keys import Handler
 
 
-SETUP = """async () => {
+SETUP = """async ({trace,swap}) => {
   const {instance:a, runtime:r} = window.__gpuiDocs;
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
   await frame();
@@ -28,6 +30,17 @@ SETUP = """async () => {
   const metrics = {};
   const add = (key, value) => (metrics[key] ??= []).push(value);
   const counts = {idle:0, idlePaints:0, burstPaints:0, forcedPaints:0, outsidePaints:0, followUpPaints:0};
+  const windows = [];
+  let events = [], modeName, lastY = a.inspect(ids[1]).bounds.y;
+  const hash = () => a.ex.gpui_web_fb_hash_lo(a.handle) >>> 0;
+  if (trace) {
+    for (const type of ["pointerenter","pointermove","pointerleave","focusin","focusout"]) {
+      document.addEventListener(type, ev => {
+        if (ev.target === a.canvas) events.push("canvas."+type);
+        else if (buttons.includes(ev.target)) events.push(ev.target.dataset.gpuiId+"."+type);
+      }, true);
+    }
+  }
   const callback = a.onFrame;
   a.onFrame = function(t) {
     const t0 = now();
@@ -59,6 +72,7 @@ SETUP = """async () => {
   }
   function run(mode,i,operation,record) {
     sample = {paints:0,focus:0};
+    modeName = mode;
     const t0 = now();
     operation();
     const t1 = now();
@@ -94,9 +108,22 @@ SETUP = """async () => {
     };
   });
   window.drain = async () => {
+    // Sample after the timed work. Keep native event order within each window.
+    const y = trace ? a.inspect(ids[1]).bounds.y : 0;
+    const before = trace ? hash() : 0;
+    const paints = counts.followUpPaints;
+    if (trace) events.push("drain");
     draining = true;
     await frame();
     draining = false;
+    if (trace) {
+      const extra = counts.followUpPaints - paints;
+      const after = hash();
+      check(before === after);
+      windows.push([modeName,lastY,y,events,extra,before,after]);
+      events = [];
+      lastY = y;
+    }
     idle = true;
     check(a.stepNow(now()) === 0);
     counts.idle++;
@@ -105,13 +132,14 @@ SETUP = """async () => {
   window.collect = async n => {
     for (let j=0;j<n+8;j++) {
       for (const i of [0,1]) {
-        const mode = (j+i)%2 ? "agent" : "synthetic";
+        const mode = (j+i+Number(swap))%2 ? "agent" : "synthetic";
         run(mode,i,()=>mode === "agent" ? check(a.activate(ids[i])) : buttons[i].click(),j>=8);
         await drain();
       }
     }
     for (let j=0;j<n/2;j++) {
       for (const mode of j%2 ? ["forced","burst"] : ["burst","forced"]) {
+        modeName = mode;
         sample = {paints:0};
         const t = now();
         for (let k=0;k<8;k++) {
@@ -128,18 +156,28 @@ SETUP = """async () => {
       }
     }
     check(!counts.idlePaints);
-    return {variant:r.meta.variant,metrics,counts};
+    return {variant:r.meta.variant,metrics,counts,windows};
+  };
+  window.stationary = async n => {
+    await frame();
+    events = [];
+    const index = windows.length;
+    for (let j=0;j<n;j++) {
+      run("parked",j%2,()=>check(a.activate(ids[j%2])),false);
+      await drain();
+    }
+    return windows.slice(index);
   };
 }"""
 
 
-def measure(browser, url, width, variant, n):
+def measure(browser, url, width, variant, n, trace=False, swap=False):
     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.goto(f"{url}/components/accordion/?variant={variant}")
     page.wait_for_function("() => window.__gpuiDocs?.instance")
-    page.evaluate(SETUP)
+    page.evaluate(SETUP, dict(trace=trace,swap=swap))
     for i in range(n + 8):
         x, y = page.evaluate("""i => {
           window.record = i >= 8;
@@ -151,6 +189,10 @@ def measure(browser, url, width, variant, n):
         page.mouse.click(x, y)
         page.evaluate("drain()")
     result = page.evaluate("n => collect(n)", n)
+    if trace:
+        # Park off both headings and repeat the same alternating IDs.
+        page.mouse.move(1, 1)
+        result["parked"] = page.evaluate("n => stationary(n)", 2*(n+8))
     page.close()
     if errors or len(result["metrics"]["mouse.total"]) != n or result["variant"] != variant:
         raise RuntimeError((errors, result["variant"]))
@@ -161,6 +203,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("--samples", type=int, default=24)
+    parser.add_argument("--trace", action="store_true", help="Two sessions with event attribution and parked control")
     args = parser.parse_args()
     if args.samples < 2 or args.samples % 2:
         parser.error("use a positive even sample count")
@@ -169,20 +212,38 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_port}"
-        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-        for width, variant in [(1360,"simd128"), (390,"scalar")]:
-            pair = {}
-            for name in ("base","candidate","candidate","base"):
-                result = measure(browser, url+"/"+name, width, variant, args.samples)
-                item = pair.setdefault(name, dict(site=name, width=width, variant=variant, metrics={}, counts=[]))
-                item["counts"].append(result["counts"])
-                for key, values in result["metrics"].items():
-                    item["metrics"].setdefault(key, []).extend(values)
-            for item in pair.values():
-                for key, values in item["metrics"].items():
-                    item["metrics"][key] = dict(median=statistics.median(values),
-                        p95=sorted(values)[math.ceil(.95*len(values))-1], samples=values)
-                runs.append(item)
-        print(json.dumps(dict(chromium=browser.version, unit="us", order="ABBA", warmup=8, runs=runs), indent=2))
-        browser.close()
+        orders = ["ABBA", "BAAB"] if args.trace else ["ABBA"]
+        pairs = {}
+        for order in orders:
+            browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+            version = browser.version
+            for width, variant in [(1360,"simd128"), (390,"scalar")]:
+                for letter in order:
+                    name = "base" if letter == "A" else "candidate"
+                    result = measure(browser, url+"/"+name, width, variant, args.samples, args.trace, order=="BAAB")
+                    item = pairs.setdefault((width,name), dict(site=name, width=width, variant=variant,
+                                                               metrics={}, counts=[]))
+                    item["counts"].append(result["counts"])
+                    if args.trace:
+                        item.setdefault("trials", []).append(dict(order=order,
+                            windows=result["windows"], parked=result["parked"]))
+                    for key, values in result["metrics"].items():
+                        item["metrics"].setdefault(key, []).extend(values)
+            browser.close()
+        for item in pairs.values():
+            for key, values in item["metrics"].items():
+                item["metrics"][key] = dict(median=statistics.median(values),
+                    p95=sorted(values)[math.ceil(.95*len(values))-1], samples=values)
+            runs.append(item)
+        report = dict(chromium=version, unit="us", order="/".join(orders), warmup=8, runs=runs)
+        if args.trace:
+            cmake = Path(__file__).resolve().parents[1]/"build/web-scalar-gsap/CMakeFiles"
+            metadata = max(cmake.glob("*/CMakeCCompiler.cmake"), key=lambda p:p.stat().st_mtime).read_text()
+            compiler = " ".join(re.findall(r'set\(CMAKE_C_COMPILER_(?:ID|VERSION) "([^"]+)"\)',metadata))
+            report.update(host=platform.platform(),
+                cpu=next(line.split(":",1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+                         if line.startswith("model name")),
+                compiler=compiler, script="bench_accordion_visible.py --trace",
+                fields=["mode","previousY","y","events","extraPaints","beforeHash","afterHash"])
+        print(json.dumps(report, indent=None if args.trace else 2))
         server.shutdown()

@@ -219,7 +219,7 @@ def check(browser, url, width, variant):
                 return info.actions.length || (!api.activate(id) && !api.focus(id) && !api.setValue(id, 0));
             });
         }"""), c["id"]
-        if c["id"] in ("button", "checkbox", "switch"):
+        if c["id"] in ("button", "checkbox", "switch", "accordion"):
             assert canvas.evaluate("""(canvas, id) => {
                 const api = window.__gpuiDocs.instance;
                 const {x,y,w,h} = api.inspect(id).bounds;

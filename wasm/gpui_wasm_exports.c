@@ -1272,6 +1272,9 @@ static bool same_control_hover(const web_instance_t *st, float x, float y) {
         case COMP_BUTTON:   role = GPUI_A11Y_BUTTON;   count = 4; break;
         case COMP_CHECKBOX: role = GPUI_A11Y_CHECKBOX; count = 3; break;
         case COMP_SWITCH:   role = GPUI_A11Y_SWITCH;   count = 3; break;
+        /* Moving a heading under a stationary pointer can fire a canvas
+         * leave. Only the two headers use hover, never the answer text. */
+        case COMP_ACCORDION: role = GPUI_A11Y_BUTTON; count = 2; break;
         default: return false;
     }
     if (st->a11y.count != count || gpui_window_is_dirty(st->win)) return false;

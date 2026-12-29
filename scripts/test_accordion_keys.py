@@ -14,6 +14,65 @@ BOTH = (True, True)
 CLOSED = (False, False)
 
 
+def check_hover(page, header):
+    canvas = page.locator("#gpui-demo-canvas")
+    canvas.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+    probe = header.evaluate_handle("""async button => {
+        await new Promise(requestAnimationFrame);
+        const api = window.__gpuiDocs.instance;
+        const original = api.onFrame, pixels = api.canvas.toDataURL();
+        const background = () => getComputedStyle(button).backgroundColor;
+        const idle = background();
+        let paints = 0;
+        api.onFrame = frame => {
+            if (frame.rendered) paints++;
+            original?.call(api, frame);
+        };
+        return {
+            async sample() {
+                await new Promise(requestAnimationFrame);
+                return [background() !== idle, api.canvas.toDataURL() === pixels, paints];
+            },
+            restore() { api.onFrame = original; }
+        };
+    }""")
+    header.hover()
+    assert probe.evaluate("p => p.sample()") == [True, True, 0]
+    # Move off the overlaid button onto the canvas, then across its background.
+    for x in (30, 60, 90):
+        canvas.hover(position={"x": x, "y": 235})
+        sample = probe.evaluate("p => p.sample()")
+        assert sample == [False, True, 0], sample
+    probe.evaluate("p => p.restore()")
+    probe.dispose()
+
+    # Move the second button out from under a stationary mouse and back.
+    # A canvas leave must not dirty an already unhovered C scene.
+    page.locator(".accordion-layer button").last.hover()
+    page.evaluate("""async () => {
+        const a = window.__gpuiDocs.instance;
+        const frame = () => new Promise(requestAnimationFrame);
+        await frame();
+        const original = a.onFrame;
+        let paints = 0;
+        a.onFrame = t => {
+            if (t.rendered) paints++;
+            original.call(a,t);
+        };
+        try {
+            for (const expanded of [false,true]) {
+                if (!a.setExpanded("1020",expanded) || a.stepNow(performance.now()) !== 1)
+                    throw Error("Expected one header change");
+                await frame();
+                await frame();
+            }
+            if (paints !== 2) throw Error("Unexpected stationary pointer paints: " + paints);
+        } finally {
+            a.onFrame = original;
+        }
+    }""")
+
+
 def check(browser, url, width, scalar):
     page = browser.new_page(viewport={"width": width, "height": 850}, has_touch=width < 768)
     errors = []
@@ -225,6 +284,7 @@ def check(browser, url, width, scalar):
     page.goto(url + "components/accordion/?variant=" + ("scalar" if scalar else "auto"))
     layer = page.locator(".accordion-layer")
     expect(layer.get_by_role("button").nth(0)).to_have_attribute("aria-expanded", "true")
+    check_hover(page, layer.get_by_role("button").first)
     # Check both controls before an observer or another frame can catch up.
     page.evaluate("""pairs => {
         const api = window.__gpuiDocs.instance;
@@ -250,6 +310,21 @@ def check(browser, url, width, scalar):
         first.click()
         expect(first).to_have_attribute("aria-expanded", "false")
         assert abs(old["y"] - second.bounding_box()["y"] - 36) < 1
+        # The direct canvas host uses C hover even when docs supply overlays.
+        # Cross the moved headers and their half-open right edge in one task.
+        page.evaluate("""() => {
+            const a = window.__gpuiDocs.instance;
+            const move = (x,y,expected) => {
+                if (a.ex.gpui_web_pointer(a.handle,x,y,0,0) !== 0 ||
+                    a.stepNow(performance.now()) !== expected) throw Error("Unexpected hover paint");
+            };
+            const one = a.inspect("1020").bounds, two = a.inspect("1021").bounds;
+            move(one.x,one.y,1);
+            move(two.x,two.y,1);
+            move(two.x+two.w-1,two.y+1,0);
+            move(two.x+two.w,two.y+1,1);
+            move(-1,-1,0);
+        }""")
         second.click()
         expect(page.locator("#ctrl-undo_expanded")).to_be_checked()
         page.locator("#btn-reset-demo").click()

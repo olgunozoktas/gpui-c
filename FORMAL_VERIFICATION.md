@@ -459,3 +459,14 @@ focus transfers. AnTT Polyglot 2.1.1 verified 12 contracts and 28 guards
 under 12 assumed preconditions in src/core/gpui_verified.c. Neither
 check proves the renderer. The independent rounded shadow reference
 checks every pixel on a fractional clipped and partly covered fixture.
+
+## Passive accordion hover (#68)
+
+AccordionKeys checked Presentation, CorrectDispatch and CorrectReset
+over 185,726 generated and 22,837 distinct states at depth 22. The queue
+drained without errors. The existing model covers delayed actions on
+two mounts but excludes browser event synthesis, horizontal geometry,
+clipping and callback timing. Playwright exercises the new hover check
+with actual mouse movement and direct WASM coordinates at the edges.
+AnTT Polyglot 2.1.1 passed the existing verified C kernel subset with
+the 12-obligation minimum. The check does not cover the WASM adapter.

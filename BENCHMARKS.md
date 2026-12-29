@@ -1827,3 +1827,44 @@ Running `python3 scripts/test_shadow_parity.py DIRECTORY` additionally
 matched 168 complete framebuffers across the 20 browser components,
 two themes, two widths, both variants and both dialog states.
 Scalar and SIMD128 grew by 680 bytes each. The JS host grew by 385 bytes.
+
+## Accordion pointer attribution (#68)
+
+Place the Pages tree 8a7f58e (release c3fb490) under base/ and the
+verified candidate under candidate/. From the Linux build workspace run
+`python3 scripts/bench_accordion_visible.py DIRECTORY --trace`. The
+[raw report](reports/benchmarks/accordion-events.json) includes the
+event order, second header position, drain paints and framebuffer hashes.
+Clang 19.1.7, AMD EPYC 9V74, Chromium 156.0.8078.79. Two fresh browsers
+ran ABBA then BAAB, reversing the assignment of synthetic and agent
+actions to the headers. Each pass records 24 samples per single path
+after eight warmups and 12 bursts per mode. Four passes per width and
+build give 480 drain windows including warmups.
+
+Across each width all 64 baseline follow-up paints coincided with the
+same 36 px header movement and a canvas pointerleave. The before and
+after 32-bit hashes agreed. Each width had 32 such paints after
+synthetic activation and 32 after ID activation. The candidate received
+the same 64 leaves with zero extra paints. Mouse clicks, both burst
+types and the extra 256 parked ID controls per build and width had zero
+follow-ups. The 480 explicit idle probes per build and width were clean.
+
+Median / p95 in microseconds. Singles include a layout read. Bursts
+end after the synchronous refresh, before any later callback. The
+pointer check does not run during an eight-action burst with no pointer
+input. Keep scheduling noise and browser focus overhead separate from
+the measured improvement in frame counts.
+
+|Path|1360 SIMD128 base|1360 candidate|390 scalar base|390 candidate|
+|---|---:|---:|---:|---:|
+|Mouse|1292.5 / 3060|1230 / 3220|1137.5 / 2915|1117.5 / 2805|
+|Synthetic|1717.5 / 4940|1610 / 4320|1477.5 / 2260|1720 / 4885|
+|Agent|1672.5 / 6285|1650 / 4030|1447.5 / 2905|1560 / 4285|
+|Eight actions|2060 / 3320|2315 / 6250|1867.5 / 5205|2207.5 / 4150|
+|Eight forced refreshes|9542.5 / 17935|9732.5 / 25780|7920 / 12115|8140 / 12925|
+
+Both burst medians rose. Narrow shared-refresh median rose 18.2%
+while its p95 fell 20.3%. See #70 for timing isolation. Timers and
+event probes add overhead. Width and binary vary together. This
+headless run cannot establish mobile hardware latency. Each WASM
+variant grew 74 bytes and the JS host was unchanged.

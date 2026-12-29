@@ -476,3 +476,14 @@ synchronously. Exercise scene replacement and teardown from callbacks.
 For flat shadow spans verify both endpoint pixel centres, preserve
 partial cover accounting, and rerun the independent per-pixel fixture
 in tests/test_scene_renderer.c as well as the browser hash comparison.
+
+### Pointer and paint attribution (#68)
+
+In scene 107 retain the two half-open header hitboxes, clean tree check,
+click, press and release paths. Suppress only unchanged passive hover.
+The answer text is passive. Revisit same_control_hover if that changes.
+Keep scheduling the browser callback for pending work. Exercise both
+overlaid CSS hover and direct canvas header transitions after a layout
+change. To attribute follow-ups, run scripts/bench_accordion_visible.py
+with DIRECTORY --trace using the same visible controls. Keep pointer
+placement, event order, parked controls and frame hashes in the report.

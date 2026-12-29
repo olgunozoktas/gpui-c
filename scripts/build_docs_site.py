@@ -1433,7 +1433,7 @@ This preview does not change any project data.</p>
 }}</code></pre>
 <p>Use the current instance and query again after every transition. A new dialog can reuse
 the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
-<a href="../performance/#dialog-keys">See timings</a></p>
+<a href="../performance/#dialog-stages">See timings</a></p>
 <h3 id="accordion-actions">Open an answer by ID</h3>
 <p>Use Tab to move between questions. Enter or Space toggles just the focused answer.
 The <code>expanded</code> and <code>undo_expanded</code> properties are independent.
@@ -1446,7 +1446,7 @@ if (instance.setExpanded("1021", true)) {{
 }}</code></pre>
 <p>Repeated writes of the same value preserve focus. Multiple changes can share a
 paint. Read the new bounds after presentation if the first answer changed.
-<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-keys">See timings</a></p>
+<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-events">See timings</a></p>
 <h3 id="tab-actions">Navigate a tab group</h3>
 <p>Tab enters the selected tab and leaves the group on the next press.
 Left and Right wrap. Home and End activate the endpoints. Each button
@@ -1782,7 +1782,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1913,6 +1913,50 @@ are measured separately in headless Chromium with the inspector closed.</p>
 of four pairs. Each transition checks browser and C focus. Times exclude display latency.
 Widths differ, so these results cannot isolate SIMD gains.
 <a href="dialog-keys.json">Raw samples</a> · <a href="../components/dialog/">Try the dialog</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/accordion-events.json"), encoding="utf-8") as src:
+        events = json.load(src)["runs"]
+    kit_metrics += """<h2 id="accordion-events">When a heading moves under the pointer</h2>
+<p>Opening the first answer moves the second heading by 36 px. Even with the mouse
+still, Chromium can send a canvas pointerleave as the heading slides under it.
+The updated renderer checks whether either header actually changed hover state.</p>
+<p>Each cell counts extra paints during the next animation frame / observed windows.
+The mouse clicks alternate between visible headings. The pointer stays at the last
+click for synthetic clicks and ID actions. The control repeats alternating ID actions
+with the pointer parked away from the canvas. Warmups are included in paint counts.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Viewport · build</th><th>Mouse</th><th>Synthetic</th><th>ID action</th>
+<th>8 actions</th><th>8 forced</th><th>Parked</th></tr></thead><tbody>"""
+    for run in events:
+        label = "c3fb490" if run["site"] == "base" else "Hover check"
+        kit_metrics += f'<tr><td>{run["width"]} · {label}</td>'
+        for mode in ("mouse","synthetic","agent","burst","forced","parked"):
+            source = "parked" if mode == "parked" else "windows"
+            rows = [w for t in run["trials"] for w in t[source] if w[0] == mode]
+            kit_metrics += f'<td>{sum(w[4] for w in rows)} / {len(rows)}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Median / p95 in milliseconds on a shared host. Two fresh Chromium sessions reverse
+the order of the builds and the assignment of synthetic and ID actions to headings.
+Each build has four passes at each width. Single actions include a layout read.
+Burst timings end at the synchronous refresh. Event and hash probes add overhead.
+These results exclude hardware input and display latency.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Viewport · WASM · build</th><th>Mouse handler through layout</th><th>ID through layout</th>
+<th>8 actions</th><th>8 forced</th></tr></thead><tbody>"""
+    for run in events:
+        label = "c3fb490" if run["site"] == "base" else "Hover check"
+        kit_metrics += f'<tr><td>{run["width"]} · {html.escape(run["variant"])} · {label}</td>'
+        for key in ("mouse.total","agent.total","burst","forced"):
+            m = run["metrics"][key]
+            kit_metrics += f'<td>{m["median"]/1000:.3f} / {m["p95"]/1000:.3f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>At each width, all 64 extra paints followed a canvas leave and produced the same
+32-bit framebuffer hash as the preceding frame. The updated build received the same
+64 leaves and drew no extra frames. Eight-action medians rose at both widths.
+At 390 px the median rose 18.2% and p95 fell 20.3%. Those timings end before the
+next animation frame. <a href="accordion-events.json">Event traces, hashes and timings</a> ·
+<a href="../components/accordion/">Try the headings</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/accordion-visible.json"), encoding="utf-8") as src:
         visible = json.load(src)["runs"]
     kit_metrics += """<h2 id="accordion-visible">Accordion with visible controls</h2>
