@@ -1,7 +1,7 @@
 {
   "files": {
     "LICENSE": "1f216edb9d816f44cec6536ba3df164b4d801aef0752cb25d8cbfb6fb74d13c6",
-    "README.md": "db130b4d49ede1cce5deabc26a6c840585639c491d4968a8ac10876fb37a5fd4",
+    "README.md": "c74d15c2cbcf61c5c358752b1513e11594592376256eb2f8b30cde85886f35fc",
     "account.css": "3fe0d5eef1e6f72748a1969b584a91eea35d6e24d77f88bcdde1fc3ebd1f3f1b",
     "account.js": "0cca834c588737ff4d1aa43ccbd3522fd60aa584b85be9b3cd1ab3ae1ff75727",
     "agent.js": "0dd98e5833849148cf99189b7776e73b99e0a6266e924acdcb0508b779ef3828",
@@ -21,7 +21,7 @@
     "navigation.js": "03d7e7fe058edd89c05e68cf2ab86de692ca7da916313d7889e9d5ec2a286874",
     "overlays.css": "cdf9f386731a17cd8d474f64921f18ae09e9776181ef88d3b8e63071db4505f2",
     "overlays.js": "a7b9797f07f2a6d3cfaf63c1f506cbf83ee36abfaed4fcc599ebc947ebc8f3d2",
-    "package.json": "df09f913f828cb91549dc7845d16d98c3a6991997d1bfcf536e58c6edee488ef",
+    "package.json": "a01be125b4fd2481595ecec62e6ebf955b773c3689907f63ad545483f0026deb",
     "period.css": "d2f031997967d059609a9ad70f132d8e27e54db71a692bf0375e24e6bc8cbc92",
     "period.js": "09c6a34542734bb2428221fe25533c6d5d874bdf9a679ba2804cc80aa579d281",
     "projects.css": "92bd4ee8c09c74a43804db6a4f5f89dc879250065007eec43c49f4ce4395f37b",
@@ -34,10 +34,18 @@
     "shell.js": "5f56709c9059a8561c409c81b28ceaa5575e393c14ea0ddb4eb4befae481f048",
     "steps.css": "9b15c1f6c2851f44cbd9d8e3d281e0a93de62fd9a78a9f314e6de5203fc90771",
     "steps.js": "23765bb27be282796d9b7fa26085827e0e7e13739ed315991b4a6948fa4fd9a7",
+    "tasks.css": "a17b3029538b64d9b682ea4d21ad133e19cb5decde4f8a8967035c6e89ba897c",
+    "tasks.js": "b83818045272fd40528841c8991cda1cd2bcae48ae8bd73946325e4981a208a7",
     "workspace.css": "44a10fbf8a081b811b407a96502392e3ebe0cd7869fa74b1935fe9989c37728f",
     "workspace.js": "72abaa2030006bb9633848611e1a3604bf6da8f16f7e7cb8c56cdb5ddf2ba057"
   },
   "groups": {
+    "tasks": [
+      "kit.css",
+      "agent.js",
+      "tasks.css",
+      "tasks.js"
+    ],
     "projects": [
       "kit.css",
       "agent.js",
