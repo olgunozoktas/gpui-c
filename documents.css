@@ -1,0 +1,12 @@
+.gk-document { overflow-wrap:anywhere; }
+.gk-document .gk-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; gap:2px; }
+.gk-days .gk-control { padding:5px 0; font-size:12px; }
+.gk-days [aria-current=date] { font-weight:bold; text-decoration:underline; }
+.gk-document pre { white-space:pre-wrap; margin:0; padding:8px; background:var(--gk-soft); max-height:12rem; overflow:auto; }
+.gk-document ins { color:var(--gk-accent); }
+.gk-document :is(textarea, input:not([type=range]), [contenteditable]) { cursor:text; }
+.gk-document textarea { resize:vertical; min-height:5rem; }
+.gk-document [contenteditable] { white-space:pre-wrap; min-height:6rem; }
+.gk-document .gk-size-1 { font-size:12px; }
+.gk-document .gk-size-2 { font-size:16px; }
+.gk-document .gk-size-3 { font-size:24px; }

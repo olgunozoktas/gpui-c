@@ -1,0 +1,39 @@
+.gk-panes {
+  display: grid;
+  grid-template-columns: var(--start, 5fr) 24px var(--end, 5fr);
+  overflow-wrap: anywhere;
+}
+.gk-panes[data-width="30"] { --start: 3fr; --end: 7fr; }
+.gk-panes[data-width="40"] { --start: 4fr; --end: 6fr; }
+.gk-panes[data-width="60"] { --start: 6fr; --end: 4fr; }
+.gk-panes[data-width="70"] { --start: 7fr; --end: 3fr; }
+.gk-panes [role=separator] {
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(var(--gk-accent),var(--gk-accent)) center / 4px 70% no-repeat;
+}
+.gk-columns > :first-child { flex: 1 1 7rem; }
+.gk-columns > :last-child { flex: 2 1 9rem; }
+.gk-draggable { cursor: grab; }
+.gk-drop { outline: 2px dashed var(--gk-accent); }
+.gk-summary { border-collapse: collapse; color: inherit; }
+.gk-summary :is(th, td) { text-align: start; padding: 4px; border-bottom: 1px solid var(--gk-line); }
+.gk-summary [aria-sort=ascending] button::after { content: " ↑"; }
+.gk-summary [aria-sort=descending] button::after { content: " ↓"; }
+.gk-viewport { height: 9rem; overflow-y: auto; overscroll-behavior: contain; }
+.gk [data-gpui-component=scrollbar] .gk-viewport {
+  scrollbar-color: var(--gk-accent) var(--gk-line);
+  scrollbar-gutter: stable;
+}
+.gk-safe {
+  padding: max(var(--top, 0px), env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.gk-inset { --top: 32px; }
+.gk-preview { position: relative; padding-block-start: 3rem; }
+.gk-preview [data-gpui-part=corner] {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: 12px;
+  color: var(--gk-accent);
+}

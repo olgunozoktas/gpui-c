@@ -1,0 +1,138 @@
+# GPUI-C UI Kit · Alpha
+
+[Interactive gallery](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-login) · [Source updates](https://github.com/olgunozoktas/gpui-c/tree/main/ui-kit)
+
+## Take only the files you need
+
+Clone the independent source branch and pin a reviewed commit. Run
+`sha256sum -c SHA256SUMS` in that checkout. Compare against a trusted commit
+before accepting updates. A checksum alone cannot authenticate the publisher.
+Use the groups in registry.json to copy the selected files together, keeping
+the LICENSE. No package manager, build step or network loader is required.
+
+```sh
+git clone --single-branch --branch ui-kit https://github.com/olgunozoktas/gpui-c.git gpui-c-ui
+cd gpui-c-ui
+sha256sum -c SHA256SUMS
+```
+
+## Login and password recovery
+
+Copy kit.css, agent.js, shell.css, shell.js, account.css and account.js.
+Serve the following HTML and app.js alongside them over HTTP.
+
+```html
+<link rel="stylesheet" href="./kit.css">
+<link rel="stylesheet" href="./shell.css">
+<link rel="stylesheet" href="./account.css">
+<main class="gk"></main>
+<script type="module" src="./app.js"></script>
+```
+
+```js
+import { mountAccount } from "./account.js"
+const app = mountAccount(document.querySelector("main"))
+// app.setMode("forgot-password")
+// app.destroy() before removing the host
+```
+
+Default forms demonstrate validation locally. Only use sample values.
+For real authentication supply async onSignIn({email,password}) and
+onRecover({email}) in the second argument. Resolve only on success and
+reject on failure. The host owns the secure backend, sessions and cancellation.
+Switching views ignores late results. It does not cancel external requests.
+Inputs are cleared on success and teardown. Errors are generic. Agent state
+includes invalid, filled and busy flags and never copies the input values.
+
+For a custom page, use mountSplitLayout(host,{title,description}) from shell.js.
+Append controls to its main, e.g. createButton({label:"Save",variant:"primary"}).
+Available variants are primary, secondary, quiet and danger. Set both disabled
+and aria-busy while waiting. Destroy nested mounts before the layout.
+
+## Date range
+
+Use kit.css, agent.js, period.css and period.js in a .gk host.
+mountDateRangePicker(host,{month:"2024-02",onChange}) accepts an optional
+ordered value pair {start,end} of YYYY-MM-DD strings (years 1000–9999).
+Read the current pair via .value. Missing endpoints are null. Dates are
+inclusive and ordered even if the second date precedes the first.
+Arrow keys move days or weeks, Home and End move within a Monday-first
+week, PageUp and PageDown change months. Enter selects. Call reset() to
+clear the range and destroy() to unmount.
+
+## Optional WASM panel
+
+Serve the verified GPUI-C web package at /wasm/ and include kit.css.
+
+```js
+import { loadGpuiWasmModule } from "/wasm/gpui-c.js"
+import { mountPanel } from "./kit.js"
+
+const runtime = await loadGpuiWasmModule({baseDir: "/wasm"})
+const panel = mountPanel(document.querySelector("main"), runtime, 103)
+panel.instance.setPropF32(5, 72)
+console.log(panel.instance.describe())
+// Call panel.destroy() when leaving the page.
+```
+
+Use gk as the token scope, gk-stack, gk-row or gk-grid for layout,
+gk-gap-2 or gk-gap-4 for spacing, and gk-panel, gk-rounded and gk-p-5
+for surfaces. Set data-mode to light or dark. Override --gk-unit,
+--gk-radius and --gk-accent for host controls. Canvas pixels use C themes.
+
+The panel reads the component schema from the runtime. For automation,
+scope selectors to one panel, read data-gpui-state on its canvas and
+use the labeled inputs with data-gpui-key or buttons with data-gpui-action.
+The Canvas controls disclosure mirrors C roles and IDs. Use the IDs as
+decimal strings to preserve all 64 bits. Wait for a new frame before
+checking the result. The state is a public subset of properties.
+
+### Browser modules
+
+The included fields, navigation, overlays, workspace, documents and media
+modules mount local examples inside a dedicated host under .gk. Import
+mountFields, mountNavigation, mountOverlays, mountWorkspace, mountDocuments
+or mountMedia from the corresponding JS file. Load kit.css, layout.css
+and the CSS matching the module where present. No package installation
+scripts, remote modules or runtime dependencies are required.
+
+Each mount attaches the agent contract to the actual controls. Read the
+control's own data-gpui-component, data-gpui-part, data-gpui-id,
+data-gpui-action and data-gpui-state. Use native events for inputs.
+For repeated controls the generated IDs are scoped to the mount and the
+creation order. Supply a persistent data-gpui-id for reordered data.
+Do not store credentials, arbitrary text or file paths in metadata.
+For custom markup call connectControls(host) from agent.js and destroy
+the binding on unmount. Call refresh() after programmatic changes that
+do not emit DOM events. The module never sends telemetry.
+
+### Reusable browser components
+
+Use a dedicated host inside a themed `.gk` container. Load `kit.css` and
+the stylesheet matching the module. The following mounts create HTML
+controls and require no WASM runtime.
+
+| Module | Mount | Configuration |
+|---|---|---|
+| choices.js | mountTagInput | label, initial value array, onChange |
+| choices.js | mountMultiSelect | label, options, selected value array, onChange |
+| scales.js | mountRangeSlider | min, max, lower, upper, scope, onChange |
+| scales.js | mountRating | value from 1 to 5, scope, onChange |
+| steps.js | mountSegmentedControl | title, labels, index, onChange |
+| steps.js | mountStepper | title, steps, index, onChange |
+
+```js
+import { mountRangeSlider } from "./scales.js"
+const price = mountRangeSlider(host, {
+  scope: "price", min: 10, max: 500, lower: 50, upper: 180,
+  onChange: ({lower, upper}) => filterProducts(lower, upper)
+})
+// Call price.destroy() before replacing the host.
+```
+
+Read `JSON.parse(price.root.dataset.gpuiState)` for the public interval.
+Find each thumb by its own `data-gpui-key`, use native keyboard or input
+events and read the root again. Individual mounts return a root and a
+destroy function. Callbacks receive current values for choices, a state
+object for scales or a zero-based index for steps. Scope agent queries
+to the mounted root. Keep user text out of automation logs.
