@@ -301,3 +301,38 @@ buttons and account inputs. Set --gk-radius for outer panels. The default
 panel radius is now 12px. Keep input text at least 16px to limit mobile zoom.
 Theme equality does not imply identical system fonts, browser styling,
 touch handling, native widget layouts or pixel rendering on every device.
+
+## [Project browser](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-projects)
+
+Copy the projects group. Load kit.css and projects.css, and give an empty
+host the class gk. This is a local HTML module with no WASM requirement.
+
+```js
+import {mountProjects} from "./projects.js";
+const browser = mountProjects(document.querySelector("#portfolio"), {
+  id:"team-a",
+  projects:[
+    {key:"p1", name:"Atlas", status:"active", pinned:true},
+    {key:"p2", name:"Orbit", status:"paused"}
+  ],
+  onOpen(key) { document.querySelector("#selection").textContent = key; }
+});
+// Call browser.destroy() before removing the host.
+```
+
+Provide a separate #selection output for this example. Supply a unique
+public id per instance (default projects) and unique public project keys.
+Both match `^[a-z][a-z0-9-]{0,47}$`. Use opaque keys, never private data.
+Pass a nonblank name, active / paused / complete status and an optional
+boolean pinned flag. Names are public text and accessible labels. Supply
+an onOpen callback and validate access in the host. Recent uses input order.
+Name uses the browser locale. Pins lead both orders. Search matches a
+trimmed, lowercased substring. Reset clears search and status only.
+Pins, view and filters live until destroy or remount. Input data is copied.
+Use this for small portfolios. All cards stay mounted when filtered.
+
+Agents can use data-gpui-id (for example team-a:pin:p1, team-a:open:p1,
+team-a:search, team-a:status, team-a:sort, team-a:grid, team-a:list and
+team-a:reset), data-gpui-action and data-gpui-state. Inspect data-status
+on the parent list item. Respect visibility, modal boundaries and disabled
+state before native click, input or change. Never log query text.
