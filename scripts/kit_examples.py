@@ -7,10 +7,8 @@ EXAMPLES = {
         "description": "Review updates, filter unread messages and mark one or all as read.",
         "code": """import { mountInbox } from './src/inbox.js';
 
-const inbox = mountInbox(document.querySelector('#preview'), {
-  id: 'updates',
-  pageSize: 3,
-  items: [
+// Offline host. Only the requested page crosses into the inbox.
+const messages = [
     { key: 'review', kind: 'review', time: '5 min', title: 'Design approved',
       detail: 'Mia approved the new checkout flow.' },
     { key: 'comment', time: '24 min', title: 'New comment on Atlas',
@@ -19,15 +17,37 @@ const inbox = mountInbox(document.querySelector('#preview'), {
       detail: 'Version 2.4 is ready for testing.', read: true },
     { key: 'notes', time: 'Yesterday', title: 'Meeting notes',
       detail: 'Nora shared the project brief.' }
-  ]
+];
+
+const inbox = mountInbox(document.querySelector('#preview'), {
+  id: 'updates',
+  pageSize: 3,
+  async source({filter, page, pageSize, signal, change}) {
+    signal.throwIfAborted();
+    if (change) {
+      for (const item of messages) {
+        if (change.key === null || item.key === change.key)
+          item.read = change.read;
+      }
+    }
+    const unread = messages.filter(item => !item.read);
+    const rows = filter === 'all' ? messages : unread;
+    const last = Math.ceil(rows.length / pageSize);
+    const start = Math.max(0, Math.min(page, last) - 1) * pageSize;
+    return {total: messages.length, unread: unread.length,
+      items: rows.slice(start, start + pageSize)};
+  }
 });""",
         "api": [
             ("id", "Use a distinct lowercase public slug for each inbox. A new mount on the same host replaces the old view."),
             ("items", "Provide a unique key and a title. Optional fields are detail, time, read and kind (comment, review or update). Data stays local."),
+            ("source(query)", "Use instead of items. Return {total, unread, items} for the requested one-based page, clamped to the last page. The offline example uses four local messages. Your host can load just one page."),
+            ("query.change", "Null for a read. For updates apply {key, read} first. A null key marks the entire collection read. Forward query.signal for cancellation."),
+            ("inbox.reload()", "Refresh the current page in source mode. New reads supersede old ones. Writes lock navigation. Retry reloads without repeating a write."),
             ("pageSize", "Positive integer, default 5. Only the current page is mounted. Mark all read applies to every page."),
             ("inbox.destroy()", "Remove the view and release its event handlers.")
         ],
-        "agents": "Read filter, unread, total, page and pages from the root. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. Page zero means there are no matches."
+        "agents": "Read filter, unread, total, page and pages from the root. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. In source mode wait for phase ready before checking totals. Page zero then means no matches. Use retry after an error."
     },
     "tasks": {
         "title": "Task board",

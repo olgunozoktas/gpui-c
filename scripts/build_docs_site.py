@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,26 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/inbox-source.json"), encoding="utf-8") as src:
+        inbox_source = json.load(src)
+    kit_metrics += """<h2 id="inbox-source">Loading one notification page at a time</h2>
+<p>Compare the <a href="../ui/inbox.html">host page API</a> with a full local snapshot.
+The synthetic host produces ten items per request and reports the logical total.
+Each run opens two pages. Median milliseconds to ready include forced layout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Total</th>
+<th>Rows generated</th><th>Page mount</th><th>Local mount</th>
+<th>Next page</th><th>Local next</th></tr></thead><tbody>"""
+    for case in inbox_source["cases"]:
+        kit_metrics += f'<tr><td>{case["size"]:,}</td><td>{case["generated"]}</td>'
+        for key in ("mount", "localMount", "next", "localNext"):
+            value = case["median_ms"][key]
+            kit_metrics += '<td>—</td>' if value is None else f'<td>{value:.3f}</td>'
+        kit_metrics += '</tr>'
+    kit_metrics += """</tbody></table></div>
+<p>Chromium 156, three warmups and 16 rounds. Host generation is timed. Local fixture preparation
+is excluded. The million-item case uses a simulated total and has no full local comparison.
+No remote database, network, heap measurement or screen presentation is included.
+<a href="inbox-source.json">Samples and module hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/inbox.json"), encoding="utf-8") as src:
         inbox = json.load(src)
     with open(os.path.join(root, "reports/benchmarks/inbox-cursor.json"), encoding="utf-8") as src:

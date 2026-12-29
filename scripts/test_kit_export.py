@@ -20,6 +20,7 @@ from check_settings import check_settings
 from check_tasks import check_tasks
 from check_inbox import check_inbox
 from check_inbox_cursor import check_inbox_cursor
+from check_inbox_source import check_inbox_source
 from check_task_pages import check_task_pages
 from check_projects import check_projects
 from check_project_pages import check_project_pages
@@ -61,6 +62,7 @@ def check(tmp):
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_inbox(page)
             check_inbox_cursor(page)
+            check_inbox_source(page)
             check_tasks(page)
             check_task_pages(page)
             check_projects(page)

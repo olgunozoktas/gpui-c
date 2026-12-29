@@ -147,6 +147,18 @@ def check_detail(page, slug):
     page.locator("#show-preview").press("Enter")
     expect(source).to_be_hidden()
     expect(component).to_be_visible()
+    if slug == "inbox":
+        def action(name):
+            return component.locator(f'[data-gpui-action="{name}"]')
+
+        action("next").press("Space")
+        expect(action("prev")).to_be_focused()
+        expect(component).to_contain_text("Meeting notes")
+        action("unread").click()
+        action("mark-all").press("Space")
+        expect(component.locator(".gk-inbox-empty")).to_be_visible()
+        state = component.evaluate("el => JSON.parse(el.dataset.gpuiState)")
+        assert state["phase"] == "ready" and state["unread"] == state["page"] == 0, state
 
 
 def check(browser, base, site, width):

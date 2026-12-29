@@ -765,3 +765,9 @@ checks. The browser fixture mutates the caller's records after mounting
 and covers gaps of 4,096 entries. See BENCHMARKS.md for host variability,
 including slower bulk actions. Next measure sparse repeated removals and
 memory retention before adding a server-backed mode.
+
+## Issue 41 • host-paged inbox from 6f0040f
+
+A local snapshot still copies every item. The optional source in [inbox.js](../ui-kit/inbox.js) lets the application supply only the visible page. See [the contract](../ui-kit/README.md) and the offline example in scripts/kit_examples.py. Wait for ready before reading totals or selecting rows. The provider owns stable keys, ordering, counts, authorization, persistence and clamping after changes. Cancellation cannot undo a server write. Retry reads authoritative state.
+
+Independent review found two lifecycle cases. Publish mount ownership before aborting the old request since abort handlers can synchronously remount. Hold focus on the status during pending navigation even when the disabled control briefly retains focus. Never take focus back from another control. scripts/check_inbox_source.py drives delayed and out-of-order replies in both test_ui_kit.py and test_kit_export.py. Run test_kit_docs.py for the live keyboard example and bench_inbox_source.py for the local comparison. See FORMAL_VERIFICATION.md for the bounded model. The change affects browser modules only. No C kernel changed for AnTT. Next measure a host with realistic latency and reconcile concurrent edits across clients before making service-level claims.

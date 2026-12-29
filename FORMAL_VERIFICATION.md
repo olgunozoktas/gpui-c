@@ -121,3 +121,7 @@ size two. Sizes one, three and eight reached 1,349, 386 and 255 distinct
 states. Advancing the cursor by one extra position on removal violated
 CursorCorrect at depth two. This finite check does not model the DOM,
 input copying or mutation of the underlying dataset by a server.
+
+## InboxRequest (#41)
+
+The TLC run for specs/tla/InboxRequest.cfg explored 10,370 generated states, 2,305 distinct, depth 13 with six requests in one mount. Ownership and Safety hold for superseded reads, serialized writes, late completion, read-only recovery and destruction. A negative control letting stale responses commit violated Ownership at depth 3. This checks abstract request ordering. Browser tests cover response validation, reentrant remounts and focus. Server consistency and eventual responses are outside the model.

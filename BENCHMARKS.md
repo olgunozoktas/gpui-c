@@ -1009,3 +1009,15 @@ won only 16 pairs. Mark all was slower at ten items in each launch.
 Do not extrapolate to small lists, heap usage, physical devices or arbitrary
 sparsity. An earlier prototype measured a slower sparse mount. The final
 version preallocates the ordered array and checks duplicate keys on insert.
+
+## Inbox source (#41)
+
+Run `python3 scripts/bench_inbox_source.py` for the [raw samples and module hashes](reports/benchmarks/inbox-source.json). Linux headless Chromium 156 at 1360 × 900, 760 px host, three warmups and 16 alternating rounds. Each trial mounts a fresh inbox and advances once. All notifications start unread. The immediate host generates ten rows per page, 20 in total. The final view has 114 descendant elements.
+
+| Logical rows | Source mount ms | Local mount ms | Source Next ms | Local Next ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 3.1375 | 3.7425 | 3.0375 | 2.9275 |
+| 100,000 | 2.2275 | 29.6500 | 1.9800 | 1.6150 |
+| 1,000,000 | 1.8175 | — | 1.7175 | — |
+
+Medians include generation in the source, readiness checks and forced layout. Local input construction, teardown, network, storage and screen presentation are excluded. Small timing differences can reflect warmup and noise. Local Next was faster at both comparable sizes. The million-row case simulates the total and exercises only two pages. No full million-row load or heap size was measured.

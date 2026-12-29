@@ -221,3 +221,7 @@ independent full filtering. Cover sparse gaps, backtracking, empty last
 pages, bulk-read reset and reactivating keys in reverse order.
 The saved unread page offsets are only valid while edits cannot affect
 earlier pages. Invalidate or rebuild them before accepting external edits.
+
+## Asynchronous component data
+
+For paged host APIs, retain only the requested page, validate the complete response before display and expose busy/error/ready states to agents. Cancel superseded reads and reject late results even if cancellation is ignored. Serialize writes. Retry uncertain writes by refreshing authoritative data without replaying the mutation. Test reentrant mounts from abort listeners, delayed keyboard focus recovery (including disabled triggers still holding focus), and user focus moving elsewhere.
