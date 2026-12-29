@@ -38,32 +38,41 @@ The list uses fixed 24 px rows and compares GPUI-C's uniform shortcut with GPUI 
 
 [Method and reproduction](benchmarks/upstream/) · [Raw samples and checksums](reports/benchmarks/upstream.json) · [Performance Lab](https://olgunozoktas.github.io/gpui-c/performance/#upstream)
 
+## Agent controls in Chromium
+
+Three unchanged checkbox nodes, Chromium 156.0.8078.79. Reusing keyed nodes
+took 7.1 µs per sync vs 52.2 µs when clearing and recreating the same nodes.
+The test in scripts/test_ui_kit.py alternates order for twelve rounds of
+500 synchronizations after two warmup rounds and checks identical markup.
+This measures the DOM update only, excluding WASM painting, layout and GPU
+presentation. [Samples](reports/benchmarks/agent-dom.json)
+
 ## Component redraws
 
-Published 8e01541 vs redesigned f62c146, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 259,646 and 211,918 to 267,645 bytes.
+Published 8e01541 vs agent-enabled 5e89824, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 260,992 and 211,918 to 268,871 bytes.
 
 |Component|Old scalar|Old SIMD128|New scalar|New SIMD128|
 |---|---:|---:|---:|---:|
-|button|194|138|160|123|
-|checkbox|184|126|154|106|
-|switch|192|127|155|123|
-|slider|207|147|226|197|
-|progress|180|123|144|107|
-|badge|248|172|240|165|
-|tabs|194|142|145|112|
-|accordion|214|149|168|119|
-|dialog|3189|1466|1047|847|
-|toast|303|230|143|91|
-|virtual-list|539|459|435|360|
-|data-table|378|273|423|296|
-|code-editor|337|260|284|217|
-|dock|313|208|404|341|
-|layout|311|258|251|186|
-|text-engine|231|190|251|230|
-|reactive|217|147|268|213|
-|theme|237|165|282|223|
-|accessibility|247|161|306|213|
-|gsap-adapter|231|151|199|149|
+|button|257|190|251|148|
+|checkbox|245|138|187|111|
+|switch|206|125|161|128|
+|slider|277|199|256|223|
+|progress|199|124|166|115|
+|badge|218|178|239|159|
+|tabs|194|141|146|109|
+|accordion|251|163|172|121|
+|dialog|3129|1546|895|809|
+|toast|241|164|140|90|
+|virtual-list|507|438|438|355|
+|data-table|322|213|389|334|
+|code-editor|388|274|300|236|
+|dock|281|205|389|312|
+|layout|289|218|257|242|
+|text-engine|230|171|281|200|
+|reactive|214|154|271|212|
+|theme|227|163|285|227|
+|accessibility|215|181|256|186|
+|gsap-adapter|225|155|200|153|
 
 Run `node benchmarks/components.mjs old-scalar.wasm old-simd128.wasm new-scalar.wasm new-simd128.wasm` with the published modules. [Samples, p95 and hashes](reports/benchmarks/components.json)
 

@@ -1,7 +1,7 @@
 # GPUI-C UI Kit
 
 Optional, dependency-free ES module and CSS for the GPUI-C WebAssembly
-host. This package is local to the repository. Copy kit.js and kit.css
+host. This package is local to the repository. Copy agent.js, kit.js and kit.css
 to your site or install the directory as a local package. Include the CSS
 in your document. Serve the verified GPUI-C web package at /wasm/.
 
@@ -27,3 +27,22 @@ use the labeled inputs with data-gpui-key or buttons with data-gpui-action.
 The Canvas controls disclosure mirrors C roles and IDs. Use the IDs as
 decimal strings to preserve all 64 bits. Wait for a new frame before
 checking the result. The state is a public subset of properties.
+
+### Browser modules
+
+The included fields, navigation, overlays, workspace, documents and media
+modules mount local examples inside a dedicated host under .gk. Import
+mountFields, mountNavigation, mountOverlays, mountWorkspace, mountDocuments
+or mountMedia from the corresponding JS file. Load kit.css, layout.css
+and the CSS matching the module where present. No package installation
+scripts, remote modules or runtime dependencies are required.
+
+Each mount attaches the agent contract to the actual controls. Read the
+control's own data-gpui-component, data-gpui-part, data-gpui-id,
+data-gpui-action and data-gpui-state. Use native events for inputs.
+For repeated controls the generated IDs are scoped to the mount and the
+creation order. Supply a persistent data-gpui-id for reordered data.
+Do not store credentials, arbitrary text or file paths in metadata.
+For custom markup call connectControls(host) from agent.js and destroy
+the binding on unmount. Call refresh() after programmatic changes that
+do not emit DOM events. The module never sends telemetry.

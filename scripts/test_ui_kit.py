@@ -28,6 +28,40 @@ def check(browser, url, width, variant):
     expect(page.locator("#kit-state")).to_contain_text('"value": 100')
     host.locator('[data-gpui-action="reset"]').click()
     expect(page.locator("#kit-state")).to_contain_text('"value": 64')
+    examples = page.locator("#kit-gallery [data-gpui-scope]")
+    mapping = json.loads((ROOT / "docs/component-map.json").read_text())
+    expected = mapping["browser_examples"]
+    expect(examples).to_have_count(len(expected))
+    assert sorted(expected) == sorted(examples.evaluate_all("els=>els.map(e=>e.dataset.gpuiScope)"))
+    for entry in mapping["topics"]:
+        if "#" in entry["route"]:
+            assert page.locator("#"+entry["route"].split("#")[1]).count() == 1, entry
+    assert examples.evaluate_all("""els => els.every(el=>JSON.parse((el.matches("[data-gpui-component]")?el:el.querySelector("[data-gpui-component]")).dataset.gpuiState))""")
+    otp = page.locator('[data-gpui-scope="otp-input"]')
+    otp.locator("input").fill("123456")
+    for item in [otp, otp.locator("input")]:
+        assert "123456" not in item.get_attribute("data-gpui-state")
+    toggle = page.locator('[data-gpui-scope="toggle"] [aria-pressed]')
+    toggle.click()
+    assert json.loads(toggle.get_attribute("data-gpui-state"))["pressed"]
+    expect(toggle).to_have_attribute("data-gpui-component", "toggle")
+    nav = page.locator('[data-gpui-component="pagination"]')
+    nav.locator('[data-gpui-action="next"]').click()
+    assert json.loads(nav.get_attribute("data-gpui-state"))["page"] == 2
+    assert page.evaluate("""async () => {
+      const {loadGpuiWasmModule} = await import("../wasm/gpui-c.js");
+      try {
+        await loadGpuiWasmModule({baseDir:"../wasm", verifyManifest:false, forceScalar:true,
+          trustedSha256:{scalar:"0".repeat(64)}});
+      } catch (e) { return e.message.includes("pinned WASM digest mismatch"); }
+      return false;
+    }""")
+    missing = page.locator("#kit-gallery").evaluate("""host => [...host.querySelectorAll(
+        'button,input,select,summary,textarea,[contenteditable]:not([contenteditable=false]),a[href]')].filter(el => {
+          const d=el.dataset;
+          return !(d.gpuiComponent && d.gpuiId && d.gpuiPart && d.gpuiAction && JSON.parse(d.gpuiState))
+        }).map(el=>el.outerHTML.slice(0,100))""")
+    assert not missing, missing
     host.screenshot(path=ROOT / f"build/visual/kit-{width}.png")
     for c in json.loads((ROOT/"docs/catalog.json").read_text())["components"]:
         if not c["browser_capable"]:

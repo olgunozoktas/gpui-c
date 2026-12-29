@@ -19,6 +19,7 @@ CSP_META = (
     "script-src 'self' 'wasm-unsafe-eval'; "
     "style-src 'self'; "
     "img-src 'self' data:; "
+    "media-src blob:; "
     "connect-src 'self'; "
     "font-src 'self'; "
     "object-src 'none'; "
@@ -95,7 +96,7 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
-    kit_assets = ('<link rel="stylesheet" href="./kit.css"><script type="module" src="./demo.js"></script>'
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -348,6 +349,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .nav-link.active { background:color-mix(in srgb, var(--accent) 12%,transparent); }
 .btn-primary { background:var(--action); color:white; }
 .scroll-table { overflow-x:auto; }
+.kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 .kit-demo { margin:20px 0; }
 .studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }
 .studio-head,.studio-controls,.studio .ctrl-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
@@ -419,6 +421,7 @@ def build_docs_app_js() -> str:
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
  */
 import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
+import { connectControls } from "../ui-kit/agent.js";
 
 const rootPrefix = document.body.dataset.root || "./";
 const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");
@@ -613,6 +616,8 @@ async function mountInteractiveDemo() {
   /* Apply URL hash config for non-sensitive typed controls */
   const hashCfg = parseHashConfig();
   const currentValues = {};
+  const studio = canvas.closest(".studio");
+  const binding = studio && connectControls(studio);
   const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
   // Set bounds before the value when restoring a shared slider.
   ctrlInputs.sort((a,b) => Number(a.dataset.propKey === "value") - Number(b.dataset.propKey === "value"));
@@ -655,6 +660,7 @@ async function mountInteractiveDemo() {
       else el.value = String(n);
       const label = document.getElementById("val-" + key);
       if (label) label.textContent = String(n);
+      binding?.refresh();
     }
   };
   for (const btn of document.querySelectorAll("[data-action-id]")) {
@@ -959,6 +965,8 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         "manifest.json", "SHA256SUMS", "sbom.cdx.json", "provenance.json",
     }
     for fname in sorted(copy_names):
+        if fname != os.path.basename(fname) or fname in (".", ".."):
+            raise ValueError("Expected flat WASM package filenames")
         src = os.path.join(web_dist, fname)
         if os.path.isfile(src):
             shutil.copyfile(src, os.path.join(out_dir, "wasm", fname))
@@ -986,16 +994,47 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 
     choices = "".join(f'<option value="{c["scene_id"]}"{" selected" if c["id"] == "slider" else ""}>{html.escape(c["name"])}</option>'
                       for c in components if c["browser_capable"])
+    from verify_kit import PUBLIC, verify
+    verify()
+    with open(os.path.join(root, "ui-kit", "layout.html"), encoding="utf-8") as fragment:
+        layout_example = fragment.read()
+    with open(os.path.join(root, "docs/component-map.json"), encoding="utf-8") as f:
+        coverage = json.load(f)
+    write_file(os.path.join(out_dir, "ui-kit", "component-map.json"), json.dumps(coverage, indent=2))
+    routes = {c["route"] for c in components if c["browser_capable"]}
+    topic_links = []
+    for entry in coverage["topics"]:
+        route = entry["route"]
+        if route not in routes and route != "ui-kit/#example-" + entry["id"]:
+            raise ValueError("Unknown example route")
+        topic_links.append(f'<a href="../{html.escape(route)}">{html.escape(entry["topic"])}</a>')
     kit_body = f"""
 <h1>UI Kit &amp; agents</h1>
 <p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
+<details><summary>Browse all {len(topic_links)} NSH reference topics</summary>
+<p>Related examples across C/WASM and HTML. Each covers a subset of the upstream behavior. See the <a href="component-map.json">implementation map and limits</a>.</p>
+<div class="kit-topics">{"".join(topic_links)}</div></details>
 <label for="kit-scene">Component</label>
 <select class="btn-ghost" id="kit-scene" data-gpui-part="scene-picker">{choices}</select>
 <div id="kit-demo" class="kit-demo"></div>
 <h2>Live component state</h2>
 <pre><code id="kit-state">Loading WebAssembly…</code></pre>
+<section id="kit-gallery" class="gk gk-stack gk-gap-4">
+<h2>Browser controls</h2>
+<p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
+<div class="gk-grid gk-gap-4" id="fields"></div>
+<h2>Navigation and overlays</h2>
+<div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="navigation"></div>
+<div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="overlays"></div>
+{layout_example}
+<div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="workspace"></div>
+<h2>Documents and tools</h2>
+<div class="gk-grid gk-grid-cols-1 gk-lg-grid-cols-2 gk-gap-4" id="documents"></div>
+<h2>Media and drawing</h2>
+<div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="media"></div>
+</section>
 <h2>Use the kit</h2>
-<p>Load <a href="kit.css" download>kit.css</a> and import <a href="kit.js" download>kit.js</a> beside your packaged GPUI-C runtime. No build step is required.</p>
+<p>Load <a href="kit.css" download>kit.css</a> and import <a href="kit.js" download>kit.js</a> with <a href="agent.js" download>agent.js</a> in the same folder beside your packaged GPUI-C runtime. No build step is required.</p>
 <pre><code>import {{ mountPanel }} from "./kit.js"
 const panel = mountPanel(host, runtime, 103)
 panel.instance.setPropF32(5, 72)
@@ -1009,9 +1048,21 @@ console.log(panel.instance.describe())
     write_file(os.path.join(out_dir, "ui-kit", "index.html"), page_shell(
         "UI Kit & Agents", "Live GPUI-C agent controls and utility classes", "ui-kit/", base_path,
         components, rev, version, kit_body, {}))
-    for asset in ("kit.css", "demo.js", "kit.js", "LICENSE"):
+    kit_public = PUBLIC + ("demo.js",)
+    for asset in kit_public:
         shutil.copyfile(os.path.join(root, "ui-kit", asset), os.path.join(out_dir, "ui-kit", asset))
     all_urls.append(f"https://olgunozoktas.github.io{base_path}ui-kit/")
+
+    from component_contract import contracts
+    write_file(os.path.join(out_dir, "components.json"), json.dumps(contracts(components), indent=2))
+    lines = ["# GPUI-C", "", "WASM controls and properties: components.json",
+             "UI Kit and browser-only controls: ui-kit/", "Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.", ""]
+    lines += [f"- {c['name']} ({c['id']}): {c['route']}" for c in components if c['browser_capable']]
+    write_file(os.path.join(out_dir, "llms.txt"), "\n".join(lines) + "\n")
+    with open(os.path.join(out_dir, "llms.txt"), "a", encoding="utf-8") as f:
+        f.write("\n## Browser examples\n\n")
+        for slug in coverage["browser_examples"]:
+            f.write(f"- {slug}: ui-kit/#example-{slug}\n")
 
     # 1. Home & Quickstart
     matrix_rows = []
@@ -1220,8 +1271,11 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     with open(os.path.join(root, "reports", "benchmarks", "components.json"), encoding="utf-8") as f:
         ui = json.load(f)
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
-    perf_body += """<h2 id="components">Component redraws</h2>
-<p>Published 8e01541 vs redesigned f62c146, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 259,646 and 211,918 to 267,645 bytes.</p>
+    shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
+    perf_body += """<h2 id="agent">Agent control updates</h2>
+<p>Three unchanged checkboxes in Chromium 156 took 7.1 µs per synchronization with stable DOM nodes and 52.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
+<h2 id="components">Component redraws</h2>
+<p>Published 8e01541 vs agent-enabled 5e89824, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 260,992 and 211,918 to 268,871 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
     for cid, rows in ui["runs"].items():
@@ -1379,6 +1433,25 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm_entries}\n</urlset>\n',
     )
 
+    # Bind entry assets to this generated release. HTML still requires a trusted origin.
+    import base64
+    import hashlib
+    from pathlib import Path
+    import re
+    site = Path(out_dir)
+    pins = {kind:web_man[kind]["sha256"] for kind in ("scalar", "simd128")}
+    for js in [site / "assets/docs-app.js", site / "ui-kit/demo.js"]:
+        js.write_text(js.read_text().replace("await loadGpuiWasmModule({", "await loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) + ","))
+    public_hashes = {name:hashlib.sha256((site / "ui-kit" / name).read_bytes()).hexdigest() for name in kit_public}
+    write_file(os.path.join(out_dir, "ui-kit", "sha256.json"), json.dumps(public_hashes, indent=2))
+    for page in site.rglob("*.html"):
+        def sri(match):
+            asset = (page.parent / match[2]).resolve()
+            if not asset.is_relative_to(site.resolve()):
+                raise ValueError("Entry asset outside site")
+            digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
+            return match[1] + match[2] + '" integrity="sha384-' + digest + '"'
+        page.write_text(re.sub(r'(<(?:script type="module" src|link rel="stylesheet" href)=")([^"]+)"', sri, page.read_text()))
     return len(all_urls)
 
 

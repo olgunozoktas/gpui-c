@@ -15,3 +15,12 @@ and scripts/test_ui_kit.py. Check keyboard access and focus retention, reset,
 remount, both themes, mobile and desktop. Record benchmark changes with
 their workloads and limitations. The optional ui-kit package may depend on
 the public host API. The runtime must remain usable without ui-kit.
+
+The agent contract belongs on each control itself. A wrapper, catalog or
+demo page alone is insufficient. UI kit modules must call connectControls
+at mount and keep IDs, actions and non-sensitive live state on the actual
+interactive elements. Declare persistent IDs for data-driven controls.
+Register web examples in docs/component-map.json and verify individual
+elements after interaction in scripts/test_ui_kit.py. Review UI kit file
+changes before explicitly refreshing deps/ui-kit.sha256.json using
+python3 scripts/verify_kit.py --update. Never auto-refresh it during builds.

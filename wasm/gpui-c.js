@@ -399,6 +399,7 @@ export class GpuiCanvasInstance {
     attr(root, "data-gpui-scene", String(this.sceneId));
     attr(root, "data-gpui-component", spec?.id || "scene");
     attr(root, "data-gpui-part", "root");
+    attr(root, "data-gpui-id", "scene-" + this.sceneId);
     if (spec) {
       attr(root, "data-gpui-state", JSON.stringify(this._readState(spec)));
     } else root.removeAttribute("data-gpui-state");
@@ -421,6 +422,9 @@ export class GpuiCanvasInstance {
           el.dataset.gpuiAction = "activate";
           el.onclick = () => { if (this._nodes.get(id) === el) this.activate(id); };
         }
+        el.dataset.gpuiMirror = "";
+        el.dataset.gpuiComponent = role;
+        el.dataset.gpuiScene = String(this.sceneId);
         el.dataset.gpuiId = id;
         el.dataset.gpuiPart = role;
         el.setAttribute("role", role);
@@ -439,12 +443,19 @@ export class GpuiCanvasInstance {
       if (["checkbox", "switch", "radio"].includes(role)) attr(el, "aria-checked", String(!!(flags & 4)));
       if (role === "button" && (spec?.id === "accordion" || flags & 8 || el.hasAttribute("aria-expanded")))
         attr(el, "aria-expanded", String(!!(flags & 8)));
+      const state = {disabled:!!(flags & 2), focused:!!(flags & 1)};
+      if (role === "tab") state.selected = !!(flags & 4);
+      if (role === "switch" || role === "checkbox" || role === "radio") state.checked = !!(flags & 4);
+      if (el.hasAttribute("aria-expanded")) state.expanded = !!(flags & 8);
       if (role === "slider" || role === "progressbar") {
         const slider = role === "slider";
         attr(el, "aria-valuemin", slider ? String(this.getPropF32(6)) : "0");
         attr(el, "aria-valuemax", slider ? String(this.getPropF32(7)) : "1");
-        attr(el, "aria-valuenow", String(this.ex.gpui_web_a11y_value(this.handle, i)));
+        state.value = this.ex.gpui_web_a11y_value(this.handle, i);
+        attr(el, "aria-valuenow", String(state.value));
       }
+      attr(el, "data-gpui-state", JSON.stringify(state));
+      attr(el, "data-gpui-actions", clickable ? '["activate"]' : '[]');
     }
     for (const [key, el] of this._nodes) {
       if (el._gpuiEpoch !== epoch) { el.remove(); this._nodes.delete(key); }
@@ -454,7 +465,7 @@ export class GpuiCanvasInstance {
   _clearContract() {
     for (const el of this._nodes.values()) { el.onclick = null; el.remove(); }
     this._nodes.clear();
-    for (const key of ["scene", "component", "part", "state", "props", "actions"])
+    for (const key of ["scene", "component", "part", "state", "props", "actions", "id"])
       this.canvas.removeAttribute("data-gpui-" + key);
   }
 

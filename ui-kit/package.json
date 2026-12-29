@@ -3,6 +3,36 @@
   "version": "0.1.0",
   "type": "module",
   "license": "Apache-2.0",
-  "exports": { ".": "./kit.js", "./kit.css": "./kit.css" },
-  "files": ["kit.js", "kit.css", "LICENSE"]
+  "exports": {
+    ".": "./kit.js",
+    "./agent.js": "./agent.js",
+    "./documents.css": "./documents.css",
+    "./documents.js": "./documents.js",
+    "./fields.js": "./fields.js",
+    "./kit.css": "./kit.css",
+    "./kit.js": "./kit.js",
+    "./layout.css": "./layout.css",
+    "./media.js": "./media.js",
+    "./navigation.js": "./navigation.js",
+    "./overlays.css": "./overlays.css",
+    "./overlays.js": "./overlays.js",
+    "./workspace.css": "./workspace.css",
+    "./workspace.js": "./workspace.js"
+  },
+  "files": [
+    "LICENSE",
+    "agent.js",
+    "documents.css",
+    "documents.js",
+    "fields.js",
+    "kit.css",
+    "kit.js",
+    "layout.css",
+    "media.js",
+    "navigation.js",
+    "overlays.css",
+    "overlays.js",
+    "workspace.css",
+    "workspace.js"
+  ]
 }

@@ -1,3 +1,4 @@
+import { connectControls } from "./agent.js";
 /** Render controls from the mounted GPUI-C catalog. The caller owns the runtime. */
 function element(tag, classes, text) {
   const el = document.createElement(tag);
@@ -36,6 +37,7 @@ export function mountPanel(host, runtime, sceneId, {dark = true} = {}) {
       else input.value = String(state[key]);
       if (out) out.value = String(state[key]);
     }
+    connectControls(panel).refresh();
   }
   try {
     instance = runtime.mountCanvas(canvas, {sceneId, width:width(), height:320,
@@ -100,9 +102,10 @@ export function mountPanel(host, runtime, sceneId, {dark = true} = {}) {
 
     if (!spec.actions.length) actions.remove();
     reset();
+    const binding = connectControls(panel);
     observer = new ResizeObserver(() => instance.resize(width(), 320));
     observer.observe(panel);
-    return {instance, destroy() { observer.disconnect(); instance.destroy(); panel.remove(); }};
+    return {instance, destroy() { observer.disconnect(); binding.destroy(); instance.destroy(); panel.remove(); }};
   } catch (error) {
     observer?.disconnect();
     instance?.destroy();

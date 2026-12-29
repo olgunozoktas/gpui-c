@@ -30,3 +30,28 @@ try {
 } catch (error) {
   result.textContent = String(error);
 }
+
+import { mountFields } from "./fields.js";
+import { mountNavigation } from "./navigation.js";
+const gallery = document.querySelector("#kit-gallery");
+const theme = () => { gallery.dataset.mode = document.documentElement.dataset.theme; };
+theme();
+new MutationObserver(theme).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+mountFields(gallery.querySelector("#fields"));
+mountNavigation(gallery.querySelector("#navigation"));
+import {mountWorkspace} from "./workspace.js";
+mountWorkspace(gallery.querySelector("#workspace"));
+import {mountOverlays} from "./overlays.js";
+mountOverlays(gallery.querySelector("#overlays"));
+import {mountDocuments} from "./documents.js";
+mountDocuments(gallery.querySelector("#documents"));
+import {mountMedia} from "./media.js";
+mountMedia(gallery.querySelector("#media"));
+
+for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
+  const target = "example-" + example.dataset.gpuiScope;
+  if (!example.id) example.id = target;
+  else example.firstElementChild.id = target;
+  example.dataset.gpuiId ||= example.dataset.gpuiScope;
+}
+if (location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

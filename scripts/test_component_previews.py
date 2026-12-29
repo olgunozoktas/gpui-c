@@ -36,7 +36,11 @@ def check(browser, url, width, variant):
         assert json.loads(canvas.get_attribute("data-gpui-actions")) == c.get("actions", [])
         state = json.loads(canvas.get_attribute("data-gpui-state"))
         assert all(p["key"] in state for p in c["props"])
-        nodes = page.locator("[data-gpui-id]")
+        nodes = page.locator("[data-gpui-mirror]")
+        assert nodes.evaluate_all("""els => els.every(el => el.dataset.gpuiId &&
+            el.dataset.gpuiComponent === el.getAttribute('role') &&
+            JSON.parse(el.dataset.gpuiState).disabled === !!el.disabled &&
+            (el.tagName !== 'BUTTON' || el.dataset.gpuiAction === 'activate'))""")
         ids = nodes.evaluate_all("els => els.map(el => el.dataset.gpuiId)")
         assert len(ids) == len(set(ids))
         if c["id"] in ("badge", "toast"):

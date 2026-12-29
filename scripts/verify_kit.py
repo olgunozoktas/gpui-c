@@ -1,0 +1,31 @@
+"""Verify the reviewed UI kit file set. Update only after reviewing a change."""
+from pathlib import Path
+import hashlib
+import json
+import sys
+
+KIT = Path(__file__).resolve().parents[1] / 'ui-kit'
+LOCK = KIT.parent / 'deps/ui-kit.sha256.json'
+PUBLIC = ('LICENSE', 'agent.js', 'documents.css', 'documents.js', 'fields.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'workspace.css', 'workspace.js')
+FILES = PUBLIC + ('package.json', 'README.md', 'layout.html', 'demo.js')
+
+
+def verify(update=False):
+    if {f.name for f in KIT.iterdir()} != set(FILES) or any(
+        p.is_symlink() or not p.is_file() for p in KIT.iterdir()
+    ):
+        raise ValueError('Unexpected UI kit files')
+    package = json.loads((KIT / 'package.json').read_text())
+    allowed = {'name', 'version', 'type', 'license', 'exports', 'files'}
+    if set(package) != allowed or sorted(package['files']) != sorted(PUBLIC):
+        raise ValueError('UI kit must contain only approved files and no lifecycle scripts or dependencies')
+    hashes = {name:hashlib.sha256((KIT / name).read_bytes()).hexdigest() for name in FILES}
+    if update:
+        LOCK.write_text(json.dumps(hashes, indent=2, sort_keys=True) + '\n')
+    if hashes != json.loads(LOCK.read_text()):
+        raise ValueError('UI kit content changed. Review the changes before updating the lock.')
+    return hashes
+
+
+if __name__ == '__main__':
+    verify(sys.argv[1:] == ['--update'])

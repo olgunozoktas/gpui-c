@@ -71,3 +71,16 @@ Generate the component schema with `python3 scripts/component_contract.py`.
 Both web packaging and docs_verify check it. After building the site,
 `python3 scripts/test_ui_kit.py` mounts every component in the optional kit
 and reports the DOM synchronization benchmark in Chromium.
+
+### Reproducible local inputs
+
+Use a trusted checkout. The GSAP-enabled builds compare prepared files to
+the pinned offline archive at configuration and build time. Run
+`bash scripts/test_supply_chain_failures.sh` for the nine offline fixtures.
+Use `python3 scripts/verify_kit.py` to check the separate local package before
+packing with lifecycle scripts disabled. No external package is installed by
+the kit. The generated HTML pins its direct module and CSS entries with SRI.
+The gallery loader checks WASM against build-time pins as well as the
+manifest. For an independent host, pass trustedSha256 with both variant
+digests from your trusted release record. Repository, OS, compiler, browser,
+HTML origin and imported module delivery remain trust boundaries.
