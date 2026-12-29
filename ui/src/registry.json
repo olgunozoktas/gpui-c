@@ -896,6 +896,7 @@
           "gpui_window_agent_find",
           "gpui_window_agent_properties",
           "gpui_window_agent_actions",
+          "gpui_window_agent_set_modal",
           "gpui_window_agent_click",
           "gpui_window_agent_focus",
           "gpui_window_agent_set_checked",

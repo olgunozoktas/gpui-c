@@ -297,10 +297,16 @@ A second X11 connection waits for the matching pixel. Each row starts at the act
 </tbody></table>
 <p>300 transitions in three Xvfb sessions. The 180 × 240 window uses software rendering.
 Observation includes property checks and XGetImage polling. Physical input, scanout and GPU timing
-are outside this test. <a href="agent-x11.json">Raw samples and binary digest</a></p><h2 id="platform-registry">Platform discovery size</h2>
+are outside this test. <a href="agent-x11.json">Raw samples and binary digest</a></p><h2 id="agent-modal">Checkbox timing after modal isolation</h2>
+<p>Eight pairs of Xvfb runs alternate the starting build on CPUs 2 and 3.
+Each build toggles a background checkbox 800 times with no dialog present.
+The timer starts before checking available actions. Times are pooled in microseconds.</p>
+<table><thead><tr><th>Build</th><th>Submit median / p95</th><th>Observe median / p95</th></tr></thead><tbody><tr><td>8125eeb</td><td>190.7 / 977.4</td><td>259.8 / 1389.0</td></tr><tr><td>Modal isolation</td><td>186.4 / 1205.4</td><td>235.5 / 1853.0</td></tr></tbody></table><p>Both medians fell and both p95s rose. Run-to-run
+variation was large. These results do not establish a consistent speedup.
+<a href="agent-x11-modal.json">Paired samples and binary hashes</a></p><h2 id="platform-registry">Platform discovery size</h2>
 <p>Adding 74 gallery examples, 20 WASM scenes and
 22 native entries takes the registry from 8,559
-to 43,155 bytes, or from 2,615 to 6,111
+to 43,196 bytes, or from 2,615 to 6,119
 bytes with local gzip level 9. Single examples still ship without the registry.
 <a href="platform-registry.json">File sizes and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
@@ -575,7 +581,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 8125eebea07b · Apache-2.0
+        GPUI-C vafter · 1f315bd21053 · Apache-2.0
       </footer>
     </main>
   </div>
