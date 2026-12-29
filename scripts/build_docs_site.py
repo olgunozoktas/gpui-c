@@ -1057,6 +1057,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <h1>UI Kit &amp; agents</h1>
 <p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
 <nav class="kit-jumps" aria-label="Featured browser controls">
+<a href="./README.md">Integration guide</a>
 <a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
 <a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
 <a href="#example-date-range-picker">Date range</a>
@@ -1077,7 +1078,6 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
 <h2>Account screens</h2>
 <p>Try validation with sample data only. No account is accessed and no email is sent.</p>
-<p><a href="./README.md">Standalone source and integration guide</a></p>
 <div id="account"></div>
 <div id="buttons"></div>
 <div id="period"></div>
