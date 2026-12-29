@@ -810,3 +810,30 @@ Existing source tests cover delayed updates. No C kernels changed for
 AnTT. The open-design-rs reference was refreshed to d49f6a2. Next test
 real scroll anchoring, screen readers, tab and pointer frame latency on
 other engines and devices before considering broader use.
+
+## Issue 44 • current inbox controls from 90fb2d2
+
+The #43 full geometry cost motivated a targeted lookup. mountInbox now
+exposes inspect(fullButtonId, options) for the current page and fixed
+buttons. Row lookup and click handling share the key, element and slot
+check. The existing map stores the live row and slot alongside the button.
+No new index of off-page notifications is kept. A separate small map
+covers the fixed controls. See ui-kit/README.md and the inbox API page.
+
+Independent review reproduced background activation behind showModal()
+and an inert host missed at a shadow boundary. Check the focused modal
+and walk through shadow hosts for inspection and clicks. A live dialog
+collection handles body focus without a repeated document selector.
+This is not authorization. Hosts remain responsible for application
+overlays and inaccessible shadow trees. No generic DOM object or
+notification text is returned. Metadata-only requests skip geometry
+and computed style. Exact bounds can still force layout.
+
+Run scripts/bench_inbox_inspect.py, test_ui_kit.py and test_kit_export.py
+after rebuilding the site. check_inbox_inspect.py covers snapshots,
+clones of public identity via stale elements, moved rows, modal, fieldset
+and shadow behavior. check_inbox_source.py covers delayed transitions.
+InboxRequest models ownership of abstract row keys. Browser-only work
+did not change a C kernel for AnTT. Next evaluate a shared lookup API
+for other modules with keyed controls, including modal stacks and
+cross-engine focus. Preserve public string IDs and explicit actions.

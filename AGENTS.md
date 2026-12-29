@@ -238,3 +238,10 @@ Check actual computed CSS at the threshold, on print and while focused.
 Test keyboard visibility in a scrolling RTL host with wrapped messages.
 Report visible and full geometry times alongside identical-code controls.
 Treat a programmatic unfocused click separately from keyboard navigation.
+
+When a component exposes ID inspection, return fresh allowlisted data
+only. Resolve the live owner, control and current slot. Reject stale or
+unavailable rows, and keep disabled state readable. Make geometry and
+computed styles opt-in. Cover focus, blocked background actions, hidden
+ancestors across open shadow boundaries, cancellation, remount and
+missing IDs. Benchmark a direct selector as well as a complete scan.

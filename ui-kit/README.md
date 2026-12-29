@@ -479,6 +479,27 @@ page one when it has results.
 Mark all read affects every page. Select a row again in All to mark it unread.
 Use inbox.destroy() to unmount. Remounting on the same host replaces its inbox.
 
+Inspect a single current button using its full public ID.
+
+```js
+const info = inbox.inspect("team:toggle:launch", {bounds:true, colors:true});
+if (info && !info.disabled) console.log(info.bounds.width, info.colors.color);
+```
+
+The synchronous result is a fresh object with id, action, disabled,
+focused and (for toggles and filters) pressed. Bounds are viewport CSS
+pixels (x, y, width, height). Colors are computed color and backgroundColor,
+before compositing. Both options default to false. Asking for geometry
+can force layout. No message content or DOM references are included.
+
+Missing, unmounted, off-page and semantically hidden controls return null.
+An explicit hidden, inert or aria-hidden ancestor excludes its descendants.
+A focused native modal outside the inbox blocks background controls.
+This is a semantic lookup, not a pixel visibility test. CSS occlusion,
+closed sibling shadow trees and application-specific modal policies need
+host checks. Reacquire IDs after every page change. Inspecting does not
+scroll, fetch data, perform an action or grant permission.
+
 Read filter, total, unread, page and pages in the root data-gpui-state.
 Page numbers start at one, or zero for no results. Button actions are all,
 unread, mark-all, toggle, prev and next. A toggle has ID team:toggle:launch

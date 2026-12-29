@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,26 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/inbox-inspect.json"), encoding="utf-8") as src:
+        inspection = json.load(src)
+    kit_metrics += """<h2 id="inbox-inspect">Inspect one notification by ID</h2>
+<p>Call <a href="../ui/inbox.html"><code>inbox.inspect(id)</code></a> for button state.
+Add <code>{bounds:true}</code> to measure that button. State columns are microseconds
+per query. Bounds columns are milliseconds for the fourth row after initial host layout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Session</th><th>Rows</th>
+<th>State · inspect</th><th>State · selector</th><th>State · scan</th>
+<th>Bounds · inspect</th><th>Bounds · selector</th><th>Bounds · all rows</th></tr></thead><tbody>"""
+    for case in inspection["cases"]:
+        kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["size"]}</td>'
+        for metric in ("inspect", "selector", "scan", "one", "direct", "all"):
+            kit_metrics += f'<td>{case["median"][metric]:.4f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Chromium 156, deferred layout enabled. Three warmups and 18 rotating rounds.
+State blocks use 100 queries with 20 misses. Bounds use fresh mounts. Direct selectors
+returned bounds faster here. The component also checks ownership and modal availability.
+Reading all rows forces deferred work. No paint, network or mount timing.
+<a href="inbox-inspect.json">Samples and module hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/inbox-layout.json"), encoding="utf-8") as src:
         layout_results = json.load(src)
     kit_metrics += """<h2 id="inbox-layout">Visible rows and full geometry scans</h2>

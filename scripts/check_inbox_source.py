@@ -35,7 +35,12 @@ def check_inbox_source(page):
                     (phase === "saving" && !el.disabled && !el.closest("[hidden]")))
                     throw Error("Incorrect " + d.gpuiAction + " metadata during " + phase);
             }
+            if (phase !== "ready" && ["a","c","z"].some(key => app.inspect("team:toggle:" + key)))
+                throw Error("Inspection returned a stale source record");
             const retry = action("retry");
+            if ((app.inspect("team:retry") !== null) !== (phase === "error") ||
+                app.inspect("team:all")?.disabled !== (phase === "saving"))
+                throw Error("Inspection lost live source controls");
             if (!!(retry && !retry.disabled && !retry.closest("[hidden]")) !== (phase === "error") ||
                 [action("all"), action("unread")].some(el => el.disabled !== (phase === "saving")))
                 throw Error("Incorrect filter or retry availability during " + phase);
@@ -66,6 +71,8 @@ def check_inbox_source(page):
                 throw Error("Incorrect host page or counts");
             items.forEach(({key, title, detail, time, read}, i) => {
                 const row = rows[i];
+                if (app.inspect("team:toggle:" + key)?.pressed !== read)
+                    throw Error("Inspection disagreed with the resolved record");
                 if (row.dataset.gpuiId !== "team:toggle:" + key || row.disabled ||
                     state(row).pressed !== read || row.textContent !== title + detail + time)
                     throw Error("Incorrect source row or control metadata");

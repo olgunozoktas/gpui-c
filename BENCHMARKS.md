@@ -1076,3 +1076,30 @@ was substantial. Only the 50-row visible path improved in both sessions.
 Forced full geometry became more expensive. Keep deferOffscreen off for
 full scans or precise scroll heights. Focus restores normal layout.
 This measures neither focused paging nor scrolling, paint or network.
+
+## Targeted notification inspection (#44)
+
+Run `python3 scripts/bench_inbox_inspect.py` for the
+[paired samples and hashes](reports/benchmarks/inbox-inspect.json).
+Two Chromium 156 sessions on Linux at 1360 × 900 used a 760 px host,
+deferred layout, three warmup rounds and 18 measured rounds. Each method
+rotates through the first, second and third position. Outputs are checked
+against live DOM snapshots. State medians are microseconds per query for
+blocks of 100 public IDs with 20 misses. The scan enumerates row buttons
+before finding a match. Geometry medians are milliseconds for row four
+on separate fresh mounts after a forced host layout. The all-row method
+builds every snapshot before finding the requested one.
+
+| Session | Rows | State inspect µs | Selector µs | Scan µs | Bounds inspect ms | Selector ms | All ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10 | 2.275 | 1.600 | 5.050 | 0.0925 | 0.0575 | 0.1325 |
+| 1 | 50 | 2.550 | 3.525 | 20.125 | 0.0775 | 0.0450 | 15.6375 |
+| 2 | 10 | 2.975 | 2.825 | 7.000 | 0.0800 | 0.0500 | 0.1050 |
+| 2 | 50 | 2.350 | 3.175 | 17.275 | 0.0850 | 0.0425 | 14.0450 |
+
+The selector was faster for bounds and ten-row state. Inspection also
+checks ownership, slot identity and modal availability. Full snapshots
+force offscreen layout on long pages. The difference primarily reflects
+how much data is requested. The fixture excludes mount, paint, transport,
+colors, validation and scrolling. It does not measure arbitrary offscreen
+targets or the memory cost of storing a row reference and slot per entry.

@@ -46,9 +46,10 @@ const inbox = mountInbox(document.querySelector('#preview'), {
             ("inbox.reload()", "Refresh the current page in source mode. New reads supersede old ones. Writes lock navigation. Retry reloads without repeating a write."),
             ("pageSize", "Positive integer, default 5. Only the current page is mounted. Mark all read applies to every page."),
             ("deferOffscreen", "Optional boolean, default false. On screens with supported CSS, rows after the first ten may defer layout until the inbox receives focus. Height estimates can change on scroll. Keep off for full geometry scans."),
+            ("inbox.inspect(id, options)", "Pass the complete button ID, e.g. updates:toggle:review. Returns id, action, disabled, focused and applicable pressed state or null when unavailable. Request bounds and colors explicitly."),
             ("inbox.destroy()", "Remove the view and release its event handlers.")
         ],
-        "agents": "Read filter, unread, total, page and pages from the root. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. In source mode wait for phase ready before checking totals. Page zero then means no matches. Use retry after an error."
+        "agents": "Read filter, unread, total, page and pages from the root. Use inbox.inspect(id, {bounds:true, colors:true}) for a single current button. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. In source mode wait for phase ready before checking totals. Page zero then means no matches. Use retry after an error."
     },
     "tasks": {
         "title": "Task board",

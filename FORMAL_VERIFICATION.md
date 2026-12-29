@@ -141,3 +141,14 @@ and InboxRequest (10,370 generated, 2,305 distinct, depth 13) models.
 The optional CSS affects neither paging nor ownership. TLC does not model
 visibility or scrolling. Chromium tests check computed visibility,
 keyboard focus and live identities on the 10, 11 and 50 row boundaries.
+
+### Current page inspection (#44)
+
+InboxRequest now tracks a map from abstract row IDs to the generation
+that supplied them. Nonempty pages share one key and include a unique
+key. Every third request returns an empty page on success. Ownership
+requires the map to match the latest ready page and be empty otherwise.
+At limit six TLC checked 10,370 generated states, 2,305 distinct, depth
+13. A temporary mutation retaining the old map on Start violated Ownership
+at depth three. Inbox still passes (502 distinct states). Fixed controls,
+DOM presence, ancestor policy, styles and geometry are browser concerns.
