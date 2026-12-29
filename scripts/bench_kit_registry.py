@@ -1,4 +1,4 @@
-"""Measure static discovery overhead using the same source hashes for both formats."""
+"""Measure static discovery overhead using the same source hashes for all formats."""
 import gzip
 import hashlib
 import json
@@ -15,6 +15,8 @@ def measure():
         export(root)
         raw = (root / "registry.json").read_bytes()
         registry = json.loads(raw)
+        targets = registry.pop("platforms")
+        portable = (json.dumps(registry, indent=2) + "\n").encode()
         agents = registry.pop("agents")
         legacy = (json.dumps(registry, indent=2) + "\n").encode()
         components = agents["components"]
@@ -24,10 +26,13 @@ def measure():
                 assert all(Path(name).name != "registry.json" for name in package.namelist())
         return {
             "sha256": hashlib.sha256(raw).hexdigest(),
+            "gallery": len(targets["gallery"]),
+            "native": len(targets["native"]["components"]),
+            "wasm": len(targets["wasm"]["scenes"]),
             "groups": len(components),
             "views": sum(len(entry["views"]) for entry in components.values()),
             "format": {key: {"bytes": len(body), "gzip9": len(gzip.compress(body, compresslevel=9, mtime=0))}
-                       for key, body in (("filesAndGroups", legacy), ("withAgents", raw))},
+                       for key, body in (("filesAndGroups", legacy), ("withAgents", portable), ("withPlatforms", raw))},
             "scope": "Same file digests and groups. Pretty-printed UTF-8 JSON with trailing newline. "
                      "Local gzip level 9. Individual examples exclude the registry. No network or runtime timing.",
         }

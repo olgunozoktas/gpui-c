@@ -1121,7 +1121,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <h1>UI Kit &amp; agents</h1>
 <p>Try a complete app layout or open the C playground to inspect a component as you interact.</p>
 <nav class="kit-jumps" aria-label="Featured browser controls">
-<a href="#kit-playground">C / WASM playground</a><a href="./README.md">Integration guide</a>
+<a href="#kit-playground">C / WASM playground</a><a href="./README.md">Integration guide</a><a href="../ui/src/registry.json">Agent registry</a>
 <a href="#example-app-shell">App shell</a><a href="#example-projects">Projects</a><a href="#example-tasks">My tasks</a><a href="#example-inbox">Inbox</a><a href="#example-invitations">Invitations</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
 <a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
 <a href="#example-date-range-picker">Date range</a>
@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1705,6 +1705,15 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/platform-registry.json"), encoding="utf-8") as src:
+        targets = json.load(src)
+    baseline, current = (targets["format"][key] for key in ("withAgents", "withPlatforms"))
+    kit_metrics += f"""<h2 id="platform-registry">Platform discovery size</h2>
+<p>Adding {targets["gallery"]} gallery examples, {targets["wasm"]} WASM scenes and
+{targets["native"]} native entries takes the registry from {baseline["bytes"]:,}
+to {current["bytes"]:,} bytes, or from {baseline["gzip9"]:,} to {current["gzip9"]:,}
+bytes with local gzip level 9. Single examples still ship without the registry.
+<a href="platform-registry.json">File sizes and digest</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/form-errors.json"), encoding="utf-8") as src:
         form_errors = json.load(src)
     kit_metrics += """<h2 id="form-errors">Finding invalid fields</h2>

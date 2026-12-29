@@ -14,6 +14,7 @@ from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
 from check_registry_forms import check_registry_forms
+from check_registry_platforms import check_platforms
 from check_registry_mounts import check_registry_mounts
 from check_account import check_account
 from check_account_errors import check_account_errors
@@ -55,6 +56,7 @@ from check_period import check_period
 
 
 def check_registry(source, registry):
+    check_platforms(registry)
     agents = registry["agents"]
     assert set(agents) == {"version", "components", "attributes", "inspectOptions"}
     assert agents["version"] == 1 and agents["inspectOptions"] == ["bounds", "colors"]

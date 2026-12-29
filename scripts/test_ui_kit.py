@@ -9,6 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 from check_choices import check_choices
+from check_registry_gallery import check_registry_gallery
 from verify_kit import KIT, PUBLIC
 from check_scales import check_scales
 from check_account import check_account
@@ -76,6 +77,7 @@ def check(browser, url, width, variant):
     expected = set(mapping["browser_examples"]) - {"forgot-password"}  # alternate screen
     expect(examples).to_have_count(len(expected))
     assert sorted(expected) == sorted(examples.evaluate_all("els=>els.map(e=>e.dataset.gpuiScope)"))
+    check_registry_gallery(page, page.request.get(url + "ui/src/registry.json").json())
     for entry in mapping["topics"]:
         if "#" in entry["route"]:
             assert page.locator("#"+entry["route"].split("#")[1]).count() == 1, entry

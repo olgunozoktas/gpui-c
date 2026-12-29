@@ -193,6 +193,13 @@ import { mountButtons } from "./shell.js";
 import { mountAccount } from "./account.js";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
+// Keep fragment IDs local to this gallery, including user-initiated mode changes.
+function accountAnchor() {
+  const form = account.root.querySelector("form");
+  if (form) form.id = "example-" + form.dataset.gpuiScope;
+}
+accountAnchor();
+new MutationObserver(accountAnchor).observe(account.root.querySelector("form").parentNode, {childList:true});
 const accountLinks = ["#example-login", "#example-forgot-password"];
 const toolbar = document.querySelector(".topbar");
 function showField(field) {
@@ -215,14 +222,15 @@ function routeExample() {
     studio.root.scrollIntoView({behavior:"instant"});
   } else if (location.hash === "#example-app-shell") {
     studio.select("overview");
-    studio.root.scrollIntoView();
-  }
-  if (accountLinks.includes(location.hash)) {
+    studio.root.scrollIntoView({behavior:"instant"});
+  } else if (accountLinks.includes(location.hash)) {
     account.setMode(location.hash.slice(9));
     const email = account.root.querySelector("input[type=email]");
     email.focus({preventScroll:true});
     account.root.scrollIntoView({behavior:"instant"});
     showField(email);
+  } else if (location.hash.startsWith("#example-")) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:"instant"});
   }
 }
 window.addEventListener("hashchange", routeExample);
@@ -239,4 +247,3 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
 }
 document.querySelector("#kit-startup").hidden = true;
 routeExample();
-if (!studioLinks.includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

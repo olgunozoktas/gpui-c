@@ -1,5 +1,6 @@
 """Portable UI Kit documentation and deterministic offline examples."""
 import base64
+import json
 import hashlib
 from html import escape as esc
 from pathlib import Path
@@ -113,6 +114,7 @@ into <code>src/</code>. Load the stylesheets in order and run the example as a m
 <p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
 <code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p>"""
     else:
+        platforms = json.loads((out / "src/registry.json").read_text())["platforms"]
         cards = "".join(f'<a data-gpui-key="{key}" class="card" href="{key}.html"><span>{icon(key)}</span>'
                         f'<strong>{esc(v["title"])}</strong>{icon("arrow")}<p>{esc(v["description"])}</p></a>'
                         for key,v in EXAMPLES.items())
@@ -138,6 +140,12 @@ modules, required options, methods and validation codes without running examples
 Check <code>agents.version</code> for version 1. Match a view to its scoped
 <code>data-gpui-component</code> and a field to <code>data-gpui-part</code>.
 Use the live control ID for inspection.</p>
+<p>Choose a target in <code>platforms</code> version 1.
+Browse {len(platforms["gallery"])} gallery examples,
+{len(platforms["wasm"]["scenes"])} WASM scenes and
+{len(platforms["native"]["components"])} native C entries.
+Only examples with a <code>group</code> have standalone recipes.
+Check build flags and live actions before using native controls.</p>
 <h2>Verify the source</h2>
 <p class="verification">The <a data-gpui-key="archive" href="source.zip" data-gpui-action="download" download>source archive</a> includes a
 <a data-gpui-key="registry" href="src/registry.json">file registry</a> and checksums. Compare with a trusted

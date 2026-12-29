@@ -1397,7 +1397,7 @@ Use inspect for a known field and errors for ordered reasons.
 
 ## Portable agent registry (#55)
 
-Run `python3 scripts/bench_kit_registry.py` for the [size report](reports/benchmarks/kit-registry.json).
+At f177b10 run `python3 scripts/bench_kit_registry.py` for the [size report](reports/benchmarks/kit-registry.json).
 The script exports a fresh source tree, removes only the agents section
 for comparison, and encodes both JSON documents with identical formatting
 and file hashes. Version 1 covers nine groups and ten views.
@@ -1412,3 +1412,19 @@ These are local serialized sizes. Gzip uses zero modification time.
 There is no network or execution speed claim. The full source archive
 includes the registry and checksum manifest. The nine individual examples
 exclude registry.json. Component code does not fetch it at runtime.
+
+## Platform registry (#56)
+
+Run `python3 scripts/bench_kit_registry.py` and compare the output with
+[platform-registry.json](reports/benchmarks/platform-registry.json).
+All three variants use the same reviewed source hashes for this revision.
+
+| Format | UTF-8 bytes | gzip -9 bytes |
+| --- | ---: | ---: |
+| Files and groups | 4511 | 2035 |
+| With portable methods and fields | 8559 | 2615 |
+| With gallery, WASM and native discovery | 43155 | 6111 |
+
+The 3496 additional compressed bytes describe 74 gallery examples, 20
+WASM scenes and 22 native entries. The sets overlap. This measures local
+storage only. Each of the nine example archives still excludes the index.

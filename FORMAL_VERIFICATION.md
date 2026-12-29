@@ -304,3 +304,19 @@ check metadata against nine real Chromium mounts, including the optional
 inbox source method and both account views. Form checks exercise each
 declared error code and compare the returned ID with the actual field.
 The manifest and source archive are checked independently of the browser.
+
+## Platform discovery (#56)
+
+TLC exhausted the configured AgentControls (115 generated, 36 distinct,
+depth 9), AgentRefresh (1529, 340, 7) and NativeAgentAppend (84147,
+28732, 18) state spaces. Append uses one UI thread, capacity three,
+four IDs and batches of up to two. These models do not check browser
+navigation or prove liveness. AnTT Polyglot 2.1.1 completed the C kernel
+check in scripts/run_antt_if_available.sh with an empty SARIF results array.
+It does not analyze JavaScript or the registry generator.
+
+GCC C23 checks covered 53 catalog identifiers and 17 agent functions.
+Both static and shared release builds exposed all 17 agent functions.
+The GSAP build exposed 50 catalog functions. Disabling GSAP removed the
+five adapter functions. Eight native agent test cases passed per build.
+An exported X11 symbol alone cannot establish a working display.

@@ -344,3 +344,14 @@ export. Preserve files and groups. Change agents.version for incompatible
 schema changes. Check the exported registry digest, offline archive,
 nested documentation paths and public Pages copy. Measure size with
 bench_kit_registry.py. Never import a module just because JSON names it.
+
+### Platform discovery (#56)
+
+Keep platforms.version in the exported registry separate from agents.version.
+Add every gallery scope to docs/component-map.json and exercise its unique
+fragment in check_registry_gallery.py, including user-driven mode changes.
+Map portable views only to verified source groups. For C and WASM extend
+docs/catalog.json and check_registry_platforms.py. Verify declared headers,
+conditional build flags, scene IDs, action masks and live availability
+independently. Never infer device support from a matching name or symbol.
+Recompute the size report and verify checksums before publication.

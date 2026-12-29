@@ -7,6 +7,7 @@ from pathlib import Path
 
 from build_kit_docs import build as build_docs
 from kit_registry import agent_registry
+from platform_registry import platform_registry
 from verify_kit import KIT, PUBLIC, verify
 
 BASE = ["kit.css", "agent.js"]
@@ -31,6 +32,7 @@ def export(destination):
     for name in files:
         shutil.copyfile(KIT / name, destination / name)
     registry = {"files": {name: hashes[name] for name in files}, "groups": GROUPS, "agents": agents}
+    registry["platforms"] = platform_registry(agents, registry["files"])
     (destination / "registry.json").write_text(json.dumps(registry, indent=2) + "\n")
     digest = hashlib.sha256((destination / "registry.json").read_bytes()).hexdigest()
     (destination / "SHA256SUMS").write_text("".join(f"{hashes[name]}  {name}\n" for name in files)

@@ -1078,3 +1078,29 @@ and test_kit_docs. See BENCHMARKS.md for artifact sizes. Reference
 open-design-rs at 3a9f349. No changed C kernels for AnTT. Next extend
 discovery to the gallery-only components, keeping native and web
 availability distinct. Preserve the first-preview investigation in #53.
+
+## [#56](https://github.com/olgunozoktas/gpui-c/issues/56) · choose a target before dispatch
+
+Starting from f177b10, keep agents.version 1 stable for the nine portable
+groups. scripts/platform_registry.py builds a separate platforms.version 1
+from component-map.json, catalog.json, component_contract.py and agent.h.
+Join by explicit view and module. Never join WASM and native controls by
+display name. A null gallery group means no portable recipe. Resolve route
+against siteBase in a trusted release. Native symbols map to the declaring
+header individually because gpui_window_paint_text belongs to app.h.
+Query runtime action masks before invoking controls.
+
+Independent checks covered gallery navigation, native declarations and
+exports, TLC models and code review. The two account modes lacked real
+fragment targets. A gallery-local observer now tracks form replacement.
+Rapid fragment changes could leave an example offscreen, so align it on
+hashchange and check intersection with the viewport in Chromium. Rebuild
+the full site after changing demo.js to refresh script integrity. Run
+test_ui_kit.py, test_kit_export.py and test_kit_docs.py after regeneration.
+See BENCHMARKS.md and FORMAL_VERIFICATION.md for scope. Design reference
+open-design-rs 24d8123. No new dependency.
+
+Next add per-device evidence for native controls and validate action
+availability against live backends. Preserve the #53 first-preview work.
+The separate repository push dry run returned HTTP 403. Track access in
+#10 and keep publishing the verified ui-kit branch in the meantime.
