@@ -347,6 +347,13 @@ Hidden, expired and off-page targets return null. Reacquire controls
 after editing, filtering, paging or undo. A snapshot grants no authority.
 Applications still own access control and custom modal policy.
 
+For account, settings and invitation controls, inspect checks the native
+form owner. An input, select or button redirected to another or missing
+form returns null until its original association is restored. The status
+span in settings remains readable. Inspection does not prevent the host
+from changing form behavior. Use the component buttons to add, remove
+and reset recipients. Direct DOM reordering is unsupported.
+
 Settings and invitations report the current form phase and each control’s
 published invalid flag. Read checked for the weekly digest checkbox.
 An invalid form can have valid controls. Read the field after validation

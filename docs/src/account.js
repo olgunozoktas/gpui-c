@@ -233,7 +233,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     update("idle");
     function inspect(controlId, options) {
       const slot = slots.get(controlId);
-      if (!slot || slot.el.form !== form || events.signal.aborted || root.parentNode !== host || root.dataset.gpuiId !== layoutId
+      if (!slot || events.signal.aborted || root.parentNode !== host || root.dataset.gpuiId !== layoutId
           || main.parentNode !== root || form.parentNode !== main || form.dataset.gpuiId !== id) return null;
       const {parent, group} = slot;
       if (group && (parent.parentNode !== group || (group !== form && group.parentNode !== form))) return null;
