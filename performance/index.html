@@ -288,7 +288,19 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="agent-x11">Native checkbox on Linux</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="x11-stages">X11 updates by changed row</h2>
+<p>Each checkbox flip sent <strong>92.5% fewer image bytes</strong> to Xlib in this
+180 × 240 software window. The client sent the 18 rows containing the change and
+reused the retained image to restore exposed contents.</p>
+<p>16 alternating pairs · 1,600 flips per build · Xvfb and the client on separate CPUs.
+Values show median / p95 in microseconds. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Stage</th>
+<th>Full image · 1f315bd</th><th>Changed rows</th></tr></thead><tbody><tr><th scope="row">Action to verified pixel</th><td>245.9 / 746.8</td><td>172.5 / 336.3</td></tr><tr><th scope="row">Action to submission</th><td>197.5 / 674.1</td><td>150.4 / 240.8</td></tr><tr><th scope="row">Software renderer</th><td>102.9 / 157.7</td><td>99.0 / 151.1</td></tr><tr><th scope="row">XPutImage and XFlush</th><td>44.6 / 526.0</td><td>12.5 / 41.3</td></tr><tr><th scope="row">Client CPU to submission</th><td>198.2 / 674.8</td><td>150.8 / 241.3</td></tr><tr><th scope="row">Post-submit checks</th><td>30.0 / 138.3</td><td>21.4 / 96.9</td></tr><tr><th scope="row">Control · all pixels change</th><td>73.2 / 433.7</td><td>78.4 / 534.5</td></tr><tr><th scope="row">Control · identical image</th><td>73.1 / 451.7</td><td>33.4 / 52.0</td></tr></tbody></table></div>
+<p>Renderer and Xlib times overlap the submission interval. Post-submit checks include
+property validation and polling a second X connection. The last two rows time direct
+presentation separately. Full-image changes were slower, while identical images
+required no upload. Physical display latency and GPU performance remain unmeasured.
+<a href="x11-stages.json">Raw timings and executable hashes</a></p><h2 id="agent-x11">Native checkbox on Linux</h2>
 <p>An agent checks the allowed actions, toggles a checkbox and submits a frame.
 A second X11 connection waits for the matching pixel. Each row starts at the action query.</p>
 <table><thead><tr><th>Endpoint</th><th>Median</th><th>p95</th></tr></thead><tbody>
@@ -581,7 +593,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 1f315bd21053 · Apache-2.0
+        GPUI-C vafter · 9daba17aed2f · Apache-2.0
       </footer>
     </main>
   </div>
