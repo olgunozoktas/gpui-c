@@ -7,7 +7,7 @@ Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.x
 """
 import argparse
 from native_reference import native_results
-from accordion_report import accordion_report
+from accordion_report import accordion_report, merged_report
 import html
 import json
 import os
@@ -1804,7 +1804,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json","accordion-merged.json","combobox.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json","accordion-merged.json","accordion-repeat.json","combobox.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1914,6 +1914,8 @@ list retained. They exclude process memory outside the JS heap and its backing s
 <p><a href="../ui/combobox.html">Try the picker</a> ·
 <a href="../ui/combobox.zip">Download example ({picker["zipBytes"]:,} bytes)</a> ·
 <a href="combobox.json">Raw trials, p95 and file sizes</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/accordion-repeat.json"), encoding="utf-8") as src:
+        kit_metrics += merged_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/accordion-merged.json"), encoding="utf-8") as src:
         kit_metrics += accordion_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/dialog-cpu.json"), encoding="utf-8") as src:
@@ -2957,7 +2959,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 """
     perf_body += ('<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary>'
-                  '<p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox">Combobox</a> · <a href="#accordion-matrix">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p>' + kit_metrics + '</details>')
+                  '<p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p>' + kit_metrics + '</details>')
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
         page_shell("Performance Lab", "Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),

@@ -526,3 +526,13 @@ disabled page, callback behavior or remount safety. Use
 f7ad188 checked 12 GPUI-C and 26 GSAP-C annotated kernel contracts with
 28 and 50 guards respectively. This leaves the JS implementation and the
 concurrent layout change outside that proof scope.
+
+## Accordion merge repeat (#75)
+
+Re-ran AccordionKeys (185,726 generated, 22,837 distinct) and
+AccordionBatch (17,664 generated, 11,584 distinct) with TLC. The models
+cover bounded presentation, reset, dispatch, redirect and atomic batch
+behavior. They do not prove browser event order, timing attribution
+or statistical significance. The new benchmark checks scroll, hover,
+redirected focus and idle behavior in Chromium. Production code and model
+transitions are unchanged.

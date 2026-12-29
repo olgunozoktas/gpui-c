@@ -64,3 +64,60 @@ intervals through paint included zero in that experiment. See the
 <a href="accordion-matrix.json">samples, redirect checks and historical intervals</a>
 or <a href="../components/accordion/">try both headers</a>.</p>''')
     return "".join(out)
+
+
+def merged_report(data):
+    """Show the frozen-host controls separately from the observed release change."""
+    cases = [r for r in data["summary"] if r["stage"] == "times"]
+    primary = next(r for r in cases if r["width"] == 390 and r["pointer"] == "parked")
+    delta = primary["effects"]["median"]["release"]
+    finding = ("The repeat did not resolve a direction." if delta["low"] <= 0 <= delta["high"]
+               else "The median rose again." if delta["low"] > 0 else "The median fell in this repeat.")
+    out = [f'''<h2 id="accordion-repeat">Accordion · checking the 390 px slowdown</h2>
+<p>The first comparison found a 0.32 ms increase with the pointer parked.
+We repeated both releases alongside four combinations of the adapter and
+renderer. The repeat measured <strong>{delta["delta"]/1000:+.3f} ms</strong>
+for the same eight commands, including the synchronous frame update.
+{finding} The two experiments are reported separately.</p>
+<figure class="wasm-plot"><figcaption>390 px · pointer parked · median time in ms</figcaption>
+<p>The first four bars use the same documentation code. The last two
+use the original published pages.</p>''']
+    metrics = primary["metrics"]
+    longest = max(m["median"] for m in metrics.values())
+    for label,site in (("Original","j0w0"),("Adapter","j1w0"),("WASM","j0w1"),("Both","j1w1"),
+                       ("Before","base"),("After","candidate")):
+        value = metrics[site]["median"]
+        out.append(f'<div class="plot-row"><span>{label}</span><svg aria-hidden="true" width="100%" height="10">'
+                   f'<rect width="{100*value/longest:.3f}%" height="10" rx="3"/></svg><span>{value/1000:.3f} ms</span></div>')
+    out.append('''</figure>
+<div class="scroll-table"><table class="data-tbl">
+<caption>Change in median time, ms with paired 95% bootstrap intervals</caption>
+<thead><tr><th>Width · pointer</th><th>Adapter only</th><th>WASM only</th>
+<th>Both on fixed host</th><th>Published pages</th></tr></thead><tbody>''')
+    for row in cases:
+        out.append(f'<tr><td>{int(row["width"])} · {row["pointer"]}</td>')
+        for key in ("jsOldWasm","wasmOldJs","historical","release"):
+            out.append(f'<td>{interval(row["effects"]["median"][key])}</td>')
+        out.append('</tr>')
+    out.append('''</tbody></table></div>
+<p>Negative values mean less time. Each comparison uses eight paired
+Chromium sessions with ten measured bursts each. Intervals that include zero
+leave the direction uncertain. Widths also change the WASM variant.</p>
+<div class="scroll-table"><table class="data-tbl"><caption>390 px parked · separate traced sessions, median µs</caption>
+<thead><tr><th>Release</th><th>Dispatch</th><th>WASM step</th><th>Canvas update</th>
+<th>Control sync</th><th>Thread CPU</th><th>Wall − CPU</th></tr></thead><tbody>''')
+    for label,site in (("8855ac2","base"),("62611fb","candidate")):
+        rows = [r for t in data["trials"] if t["trace"] and t["width"]==390 and t["site"]==site
+                for r in t["rows"] if r["pointer"]=="parked"]
+        values = [median(d for row in rows for d in row["dispatch"])]
+        values.extend(median(p[i] for row in rows for p in row["probes"]) for i in (3,4,5))
+        values.extend([median(cpu for row in rows for _,cpu in row["cpu"]),
+                       median(wall-cpu for row in rows for wall,cpu in row["cpu"])])
+        out.append(f'<tr><td>{label}</td>' + ''.join(f'<td>{v:g}</td>' for v in values) + '</tr>')
+    out.append('''</tbody></table></div>
+<p>Instrumentation adds work. Wall time minus renderer thread CPU includes
+waiting and scheduling. These medians do not add up to an end-to-end time.
+The measurement stops before compositor and display confirmation.
+<a href="accordion-repeat.json">Samples, p95, interactions and trace checks</a> ·
+<a href="#accordion-matrix">First experiment</a></p>''')
+    return "".join(out)

@@ -16,26 +16,42 @@ from bench_tab_keys import Handler
 
 SITES = ("j0w0","j0w1","j1w0","j1w1","base","candidate")
 SEED = 7201
-RUN = """async ({trace,n}) => {
+RUN = """async ({trace,n,position}) => {
  const {instance:a,runtime:r} = window.__gpuiDocs;
  const [one,two] = a.a11yRoot.querySelectorAll("button"), x="1020", y="1021";
  const check=(ok,msg)=>{if(!ok) throw Error(msg)};
  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
  const now=()=>performance.now();
  await frame();
- check(crossOriginIsolated && !document.querySelector(".inspector").open,"fixture");
+ check(!a.measureHash && crossOriginIsolated && !document.querySelector(".inspector").open,"fixture");
+ const heading=document.querySelectorAll(".accordion-layer button")[1];
+ const scroll=scrollY;
+ const stable=()=>check(scrollY===scroll && heading.matches(":hover")===(position==="heading"),"pointer or scroll");
+ stable();
  const seq=[x,y,x,y,x,y,x,y];
  const times=[], dispatch=[], probes=[];
  const cb=a.onFrame;
  let paints=0,hash,probe;
  a.onFrame=function(t){if(t.rendered) paints++; cb.call(a,t);};
  const native=a.ex, member=a._isGroupControl;
+ const present=a._present, sync=a._syncA11y;
+ function timed(key,fn){
+   return function(...args){
+     if(!probe) return fn.apply(this,args);
+     const start=now();
+     const result=fn.apply(this,args);
+     probe[key]+=now()-start;
+     return result;
+   };
+ }
  const events=[];
  const onFocus=e=>{if(probe) events.push(e.target.dataset.gpuiId)};
  const menu=document.querySelector("#menu-toggle");
  const observer=new MutationObserver(()=>{});
  if(trace){
-   a.ex=Object.create(native,{gpui_web_focus:{value:(...args)=>{
+   a._present=timed("present",present);
+   a._syncA11y=timed("sync",sync);
+   a.ex=Object.create(native,{gpui_web_step:{value:timed("draw",native.gpui_web_step)},gpui_web_focus:{value:(...args)=>{
      if(probe) probe.calls++;
      return native.gpui_web_focus(...args);
    }}});
@@ -56,7 +72,7 @@ RUN = """async ({trace,n}) => {
    const record=trace && j>=0;
    if(record){
      observer.takeRecords();
-     probe={calls:0,membership:0};
+     probe={calls:0,membership:0,draw:0,present:0,sync:0};
      console.timeStamp("acc-start");
    }
    const start=now();
@@ -69,10 +85,12 @@ RUN = """async ({trace,n}) => {
      console.timeStamp("acc-end");
      check(events.join()===seq.slice(1).join(),"focus order");
      events.length=0;
-     probes.push([probe.calls,Math.round(probe.membership*1000),observer.takeRecords().length]);
+     probes.push([probe.calls,Math.round(probe.membership*1000),observer.takeRecords().length,
+       ...[probe.draw,probe.present,probe.sync].map(t=>Math.round(t*1000))]);
      probe=null;
    }
    await frame();
+   stable();
    check(ok && rc===1 && a.stepNow(now())===0 && paints===before+1,"extra paint");
    check(document.activeElement===two && a.inspect(y).state.focused && !a.inspect(x).state.focused &&
      a.getProp("expanded") && !a.getProp("undo_expanded") &&
@@ -88,6 +106,8 @@ RUN = """async ({trace,n}) => {
  a.onFrame=cb;
  if(trace){
    a.ex=native;
+   a._present=present;
+   a._syncA11y=sync;
    a._isGroupControl=member;
    a.a11yRoot.removeEventListener("focusin",onFocus);
    observer.disconnect();
@@ -100,7 +120,7 @@ REDIRECT = """async () => {
  const [one,two]=a.a11yRoot.querySelectorAll("button");
  one.addEventListener("focusin",()=>two.focus(),{once:true});
  if(!a.activate("1020")) throw Error("redirect rejected");
- a.stepNow(performance.now());
+ if(a.stepNow(performance.now())!==1 || a.inspect("1020").state.focused) throw Error("stale redirect");
  return [document.activeElement===two,a.inspect("1021").state.focused];
 }"""
 
@@ -143,11 +163,12 @@ def visit(browser,url,width,trace,n,positions):
         cdp.send("Tracing.start",dict(categories="-*,devtools.timeline",transferMode="ReportEvents"))
     rows = []
     for position in positions:
+        page.locator(".accordion-layer button").last.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
         if position=="heading":
             page.locator(".accordion-layer button").last.hover()
         else:
             page.mouse.move(1,1)
-        row = page.evaluate(RUN,dict(n=n,trace=trace))
+        row = page.evaluate(RUN,dict(n=n,trace=trace,position=position))
         if row["variant"] != variant:
             raise ValueError("Unexpected variant")
         rows.append(dict(pointer=position,**row))
@@ -182,8 +203,15 @@ def run(root,smoke,sites=SITES):
                 browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
                 version = browser.version
                 if session%2==0:
-                    order = [(s,w) for w in (390,1360) for s in sites]
-                    rng.shuffle(order)
+                    widths = [390,1360]
+                    rng.shuffle(widths)
+                    order = []
+                    for w in widths:
+                        blocks = [list(sites[i:i+2]) for i in range(0,len(sites),2)]
+                        rng.shuffle(blocks)
+                        for block in blocks:
+                            rng.shuffle(block)
+                            order.extend((s,w) for s in block)
                 else:
                     order.reverse()
                 positions = ["heading","parked"] if session%2 else ["parked","heading"]
@@ -202,7 +230,7 @@ def run(root,smoke,sites=SITES):
     sizes = {s:{f:(root/s/f).stat().st_size for f in ("assets/docs-app.js","wasm/gpui-c.js",
              "wasm/gpui-c-scalar.wasm","wasm/gpui-c-simd128.wasm")} for s in sites}
     return dict(chromium=version,unit="us",sizes=sizes,seed=SEED,sessions=sessions,samples=n,
-                probeKeys=["focusCalls","membershipUs","menuWrites"],cpuKeys=["wall","thread"],
+                probeKeys=["focusCalls","membershipUs","menuWrites","wasmStepUs","presentUs","syncUs"],cpuKeys=["wall","thread"],
                 redirectKeys=["dom","painted"],trials=trials)
 
 

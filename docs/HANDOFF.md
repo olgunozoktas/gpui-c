@@ -1534,3 +1534,26 @@ upstream layout change from the prior accordion observations. #10 tracks
 the separate public repository. Its main branch was still empty and a
 Git push dry run returned HTTP 403 despite account-level push metadata.
 Check the new repo for intervening commits before any initial push.
+
+## Issue 75 • repeat the Accordion merge experiment
+
+Start 2211bf4. Read the #75 section in BENCHMARKS.md to regenerate the
+local experiment. Do not use the old check72 directory as provenance.
+Four independent reviews covered fixture sources, timing, paired analysis
+and behavioral checks. Centering the same heading controls for hover
+scroll. The merged preparation mode uses the published runtime inputs on
+one host. It also extracts both unmodified releases. Separate probes
+record step, canvas and accessibility work. The paired analysis checks
+cell identity and computes interaction and synchronous step distributions.
+For the #68 gate pass --trace --samples 4. The first attempt used the
+default 24 samples, which produced 120 idle checks per run instead of
+40. It failed the count gate. Repeated with four and retained the original
+thresholds. No idle or follow-up paints occurred in the accepted runs.
+
+The earlier parked regression did not repeat consistently. The release
+change was −265 µs [−740, +462.5]. The direction varied across sessions.
+Keep the focus correction. No production runtime or package change.
+The public chart uses existing styles and the open-design-rs b8da55c
+targets guide. See #76 next for the large combobox mount. Start with
+a paired baseline and preserve the retained-handle heap probe. #10 still
+tracks the independent UI Kit repository.

@@ -567,3 +567,16 @@ export without concurrent builds. Compare identical final results, report
 prefix preparation separately if measured and keep mount, dispatch,
 layout, frame callbacks and heap estimates distinct. Never infer display
 latency or native parity from the portable browser example.
+
+## Accordion release comparisons (#75)
+
+For the merge repeat, pass --merged to both prepare_accordion_matrix.py
+and analyze_accordion_matrix.py. Use a new directory outside the checkout.
+Compare the four adapter/renderer combinations on the frozen host separately
+from the original Pages endpoints. Never republish the crossed packages.
+Verify pointer placement, scroll, inspector and idle paints. Keep neighboring
+pairs and reverse the whole order next session. Derive step time by subtracting
+dispatch for each burst before pooling. Trace probes and thread clocks affect
+execution. Keep these out of plain timings and never describe step completion
+as proof that a physical display updated. Check matrix completeness and
+redirected focus before interpreting intervals. Retain previous measurements.

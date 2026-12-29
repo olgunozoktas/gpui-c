@@ -2116,3 +2116,70 @@ at 1,311,694 and 1,316,327 bytes after destroy before clearing the temporary
 key set. Three observations per cell are noisy and exclude browser RSS.
 The picker module is 14,955 bytes (4,598 gzip level 9). The complete
 example ZIP is 14,120 bytes. Large initial mounts can block a frame.
+
+## Accordion merge repeat (#75)
+
+From a clean checkout with the Pages history available, use a fresh external
+directory and run the timed commands without other builds or test runs.
+
+```sh
+work=$(mktemp -d)
+python3 scripts/prepare_accordion_matrix.py "$work/sites" --merged
+python3 scripts/bench_accordion_matrix.py "$work/sites" > "$work/raw.json"
+python3 scripts/bench_accordion_visible.py "$work/sites" --trace --samples 4 > "$work/paint.json"
+python3 scripts/analyze_accordion_matrix.py "$work/raw.json" "$work/paint.json" --merged > "$work/result.json"
+python3 scripts/test_accordion_matrix.py
+python3 scripts/test_shadow_parity.py "$work/sites"
+```
+
+[Raw measurements and summary](reports/benchmarks/accordion-repeat.json)
+and [interactive site section](https://olgunozoktas.github.io/gpui-c/performance/#accordion-repeat).
+The preselected comparison is 390 px, pointer parked, median of eight
+alternating ordinary activations through one synchronous step. The 390 px
+view uses scalar WASM and 1360 px uses SIMD128. A width change also changes
+the renderer variant. Both releases and all four combinations run in each
+browser session. Each pair of neighboring visits compares the same adapter
+across renderers or the published endpoints. Randomize blocks within widths
+and reverse the complete order in the next session. Center the heading before
+either pointer condition and check scroll and hover throughout. Recheck
+redirects, active focus, one paint, no pending paint and framebuffer hashes.
+
+Published inputs are Pages 83d9fc5 and c92f95f with provenance 80fc0cf
+and 62611fb. The first source differs from 8855ac2 only in reports.
+The four local cells use equivalent runtime inputs for 8855ac2 (j0w0),
+81254df (j1w0), 7510e9b (j0w1) and 62611fb (j1w1). They are reconstructed
+from verified artifacts. The old docs host stays fixed apart from required
+binary pins and script integrity. The actual releases additionally include
+a change to the closed sidebar handler. The first experiment in #72 used
+different ordering and pointer setup. Do not pool across experiments.
+
+After two warmups, pool ten samples per cell from eight sessions. Use
+nearest-rank p95 and 2,000 matched whole-session bootstrap draws for 95%
+percentile intervals. The interaction is the adapter effect with the newer
+renderer minus that with the older one. The JSON key historical is the
+combined change on the frozen host. The step metric subtracts dispatch per
+sample. Two separate traced sessions time WASM step, canvas presentation,
+accessibility synchronization and main-thread CPU. Wall less thread time
+includes waiting and scheduler effects. Instrumented samples cannot explain
+a particular untraced outlier. Intervals are exploratory with eight sessions
+and multiple outcomes. No compositor, GPU or physical mobile timing is implied.
+
+Chromium 156.0.8078.79 on Linux (AMD EPYC 9V74). At 390 px parked,
+the two published sites measured 2,372.5 and 2,107.5 µs. Median change
+−265 µs [−740, +462.5], p95 change +6,890 µs [−11,265, +14,950].
+Four session medians rose and four fell. Dispatch changed by −262.5 µs
+[−567.5, +300] and synchronous step by −37.5 µs [−197.5, +167.5].
+On the frozen host, the combined median changed by +230 µs [−42.5, +515].
+The interaction was −172.5 µs [−1,222.5, +640]. Neither this comparison
+nor the conditional effects identified a cause for the earlier slowdown.
+At both widths and both pointer positions every published-page median and
+p95 change through the step had an interval spanning zero.
+
+Traced medians in the primary case were 407.5 → 367.5 µs for WASM step,
+102.5 → 95 for canvas update, 80 → 80 for control synchronization and
+95 → 101 for wall time less main-thread CPU. All instrumented bursts
+eliminated seven duplicate focus notifications with the new adapter.
+Only the updated documentation host also eliminated seven writes to a
+closed menu. Keep the redirected focus fix. No runtime change follows
+from these timings. This experiment excludes the subsequent layout
+update at 834fe5e.

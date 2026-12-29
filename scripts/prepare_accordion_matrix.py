@@ -31,15 +31,23 @@ def verify_renderer(path, release):
     return meta
 
 
-def prepare(out):
+MERGE_PAGES = ("83d9fc5104516f71f1d82243a5f26973aa6522bd", "c92f95f29281cc96bbfba3d359153f37def33cc7")
+MERGE_RELEASES = ("80fc0cf553050fec721eda1dfd28bc0210b74b24", "62611fb3c2e4f5deacfc1712dbda4f2e5d33af93")
+
+
+def prepare(out, merged=False):
+    pages, releases = (MERGE_PAGES, MERGE_RELEASES) if merged else (PAGES, RELEASES)
     if out.resolve().is_relative_to(ROOT):
         raise ValueError("Place fixtures outside the repository")
     out.mkdir()
+    if merged:
+        extract(pages[0], out / "base")
+        extract(pages[1], out / "candidate")
     with TemporaryDirectory() as temp:
         work = Path(temp)
         host, newer = work / "host", work / "newer"
-        extract(PAGES[0], host)
-        extract(PAGES[1], newer, "wasm")
+        extract(pages[0], host)
+        extract(pages[1], newer, "wasm")
         # Only the top-level module has script SRI. Its imported adapter is
         # covered by package digests, so the host and SRI stay byte-identical.
         html = (host / "components/accordion/index.html").read_text()
@@ -49,9 +57,9 @@ def prepare(out):
                 raise ValueError(f"Wrong host integrity for {asset}")
 
         renderers = (host / "wasm", newer / "wasm")
-        metadata = [verify_renderer(path, RELEASES[i]) for i, path in enumerate(renderers)]
+        metadata = [verify_renderer(path, releases[i]) for i, path in enumerate(renderers)]
         source = work / "source"
-        extract(RELEASES[0], source, "scripts/inspect_wasm.py", "src/text/ui_font.OFL.txt",
+        extract(releases[0], source, "scripts/inspect_wasm.py", "src/text/ui_font.OFL.txt",
                 "deps/manifest.json")
         (source / "wasm").mkdir()
         for j, adapter in enumerate(renderers):
@@ -83,7 +91,7 @@ def prepare(out):
                 meta = metadata[w]
                 build_package(str(source), str(package), str(renderer / "gpui-c-scalar.wasm"),
                               str(renderer / "gpui-c-simd128.wasm"), meta["scalar_meta"],
-                              meta["simd128_meta"], f"fixture-js-{RELEASES[j]}-wasm-{RELEASES[w]}")
+                              meta["simd128_meta"], f"fixture-js-{releases[j]}-wasm-{releases[w]}")
                 for file in ("gpui-c.js", "gpui-c-scalar.wasm", "gpui-c-simd128.wasm"):
                     expected = metadata[j if file.endswith(".js") else w]["artifacts"][file]
                     if hashlib.sha256((package / file).read_bytes()).hexdigest() != expected:
@@ -93,4 +101,6 @@ def prepare(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="New directory outside the repo")
-    prepare(parser.parse_args().directory.resolve())
+    parser.add_argument("--merged", action="store_true", help="Cross #75 inputs and include both published sites")
+    args = parser.parse_args()
+    prepare(args.directory.resolve(), args.merged)
