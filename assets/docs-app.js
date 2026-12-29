@@ -31,7 +31,8 @@ async function initSearch() {
   if (!input || !box) return;
   let index = [];
   try {
-    const resp = await fetch(`${rootPrefix}assets/search-index.json`, { credentials: "same-origin" });
+    const file = document.getElementById("kit-gallery") ? "gallery-search.json" : "search-index.json";
+    const resp = await fetch(`${rootPrefix}assets/${file}`, { credentials: "same-origin" });
     if (resp.ok) index = await resp.json();
   } catch {
     return;
@@ -51,7 +52,7 @@ async function initSearch() {
     if (hits.length === 0) {
       const empty = document.createElement("div");
       empty.className = "search-item";
-      empty.textContent = "No matching components or symbols";
+      empty.textContent = "No matches";
       frag.appendChild(empty);
     } else {
       for (const h of hits) {
@@ -60,7 +61,7 @@ async function initSearch() {
         a.href = `${rootPrefix}${h.route}`;
         a.textContent = h.name;
         const sm = document.createElement("small");
-        sm.textContent = `${h.category} · ${h.symbols.join(", ")}`;
+        sm.textContent = [h.category, h.symbols.join(", ")].filter(Boolean).join(" · ");
         a.appendChild(sm);
         frag.appendChild(a);
       }
@@ -69,7 +70,19 @@ async function initSearch() {
     box.hidden = false;
   }
 
+  if (input.value) renderMatches(input.value);
   input.addEventListener("input", () => renderMatches(input.value));
+  input.addEventListener("focus", () => renderMatches(input.value));
+  input.parentElement.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !box.hidden) {
+      input.focus();
+      box.hidden = true;
+    }
+  });
+  input.parentElement.addEventListener("focusout", event => {
+    if (!input.parentElement.contains(event.relatedTarget)) box.hidden = true;
+  });
+  box.addEventListener("click", () => { box.hidden = true; });
   document.addEventListener("click", (ev) => {
     if (!box.contains(ev.target) && ev.target !== input) box.hidden = true;
   });
@@ -193,7 +206,7 @@ async function mountInteractiveDemo() {
   });
 
   if (statusEl) {
-    statusEl.textContent = `Live C23 WASM ready · ${activeRuntime.meta.variant.toUpperCase()} · GSAP-C ${activeRuntime.meta.hasGsap ? "ENABLED" : "DISABLED"}`;
+    statusEl.textContent = `WebAssembly ready · ${activeRuntime.meta.variant.toUpperCase()}`;
   }
 
   if (inspector) inspector.ontoggle = () => {
@@ -369,10 +382,37 @@ async function mountInteractiveDemo() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  function revealBenchmark() {
+    const target = document.getElementById(location.hash.slice(1));
+    const group = target?.closest("details.kit-benchmarks");
+    if (group) {
+      group.open = true;
+      target.scrollIntoView();
+    }
+  }
+  revealBenchmark();
+  window.addEventListener("hashchange", revealBenchmark);
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
-    menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+    function setMenu(open) {
+      sidebar.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      if (open) sidebar.querySelector("a")?.focus();
+    }
+    menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+    sidebar.addEventListener("click", event => {
+      if (event.target.closest("a")) setMenu(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && sidebar.classList.contains("open")) {
+        setMenu(false);
+        menuBtn.focus();
+      }
+    });
+    document.addEventListener("focusin", event => {
+      if (event.target !== menuBtn && !sidebar.contains(event.target)) setMenu(false);
+    });
   }
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {

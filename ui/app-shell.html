@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application shell · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-n/LTaVvCIibX7QMEF390nNWwORTmAbgG45uYT/9xzbvz5FvT411IqU07Yjs0acZ8"><link rel="stylesheet" href="src/kit.css" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/app-shell.css" integrity="sha384-mebDz0nyk9KwuFSQ/AnPsepuzXz0xvH8zzJOCcA2Po4MoVGXRvadG3XlfPOc12Pp"><script type="module" src="docs.js" integrity="sha384-HMKvy9FZ0cz49QyYLwxyJqOmZEcMWIPAs95Y+IehzuLddfYsgBgjEp/CkkVkbyHG"></script><script type="module" src="app-shell.js" integrity="sha384-/9rxVo6B9ph1UM12GcJsqlPddj4ushMxQn0DgENyWfcL2SwCUxf4Z/kCzRYsYmqm"></script></head>
+<body><header class="mast"><div class="mast-inner">
+<button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
+<button id="search" aria-label="Search components"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6"/></svg><span>Search components</span><kbd>/</kbd></button>
+<a class="core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a>
+<button id="theme" aria-label="Toggle theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg></button></div></header>
+<div class="layout"><nav id="sidebar" aria-label="Components"><p>Get started</p><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 10h16M10 10v10"/></svg>Overview</a><a href="index.html#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Installation</a><p>Layout</p><a href="app-shell.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M9 9h12"/></svg>Application shell</a><a href="split-layout.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16"/></svg>Split layout</a><p>Workspace</p><a href="tasks.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v14H4zM10 4h4v8h-4zM16 4h4v16h-4z"/></svg>Task board</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Project browser</a><p>Forms</p><a href="invitations.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Team invitations</a><a href="settings.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h10m5 0h3M7 5h5v4H7zM13 15h5v4h-5z"/></svg>Workspace settings</a><a href="account.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>Sign-in and recovery</a><a href="date-range-picker.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM8 3v5M16 3v5M3 11h18M8 16h8"/></svg>Date range picker</a>
+<a class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
+<main>
+<p class="crumb">Layout / Component</p>
+<h1>Application shell</h1><p class="intro">Switch workspace views from a sidebar that folds into a menu below 600 pixels.</p>
+<div class="switcher">
+<button id="show-preview" aria-pressed="true" aria-controls="preview">Preview</button>
+<button id="show-code" aria-pressed="false" aria-controls="source-code">Code</button>
+<button id="copy-code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM15 6V3H4v12h2"/></svg>Copy JS</button></div>
+<div class="stage"><div class="gk" id="preview" data-mode="light"></div>
+<pre hidden id="source-code"><code>import { mountAppShell } from &#x27;./src/app-shell.js&#x27;;
+
+const views = {
+  overview: [&#x27;3 active projects&#x27;, &#x27;2 reviews scheduled&#x27;],
+  projects: [&#x27;Atlas&#x27;, &#x27;Beacon&#x27;, &#x27;Cascade&#x27;],
+  team: [&#x27;Design · 4 members&#x27;, &#x27;Engineering · 6 members&#x27;]
+};
+const shell = mountAppShell(document.querySelector(&#x27;#preview&#x27;), {
+  title: &#x27;Orbit Studio&#x27;,
+  items: [
+    { key: &#x27;overview&#x27;, label: &#x27;Overview&#x27;, icon: &#x27;grid&#x27; },
+    { key: &#x27;projects&#x27;, label: &#x27;Projects&#x27;, icon: &#x27;layers&#x27; },
+    { key: &#x27;team&#x27;, label: &#x27;Team&#x27;, icon: &#x27;people&#x27; }
+  ],
+  onChange: render
+});
+function render(key) {
+  shell.main.replaceChildren(...views[key].map(text =&gt; {
+    const row = document.createElement(&#x27;div&#x27;);
+    row.className = &#x27;gk-panel gk-rounded gk-p-3&#x27;;
+    row.textContent = text;
+    return row;
+  }));
+}
+shell.main.classList.add(&#x27;gk-stack&#x27;, &#x27;gk-gap-2&#x27;);
+render(&#x27;overview&#x27;);</code></pre></div>
+<h2 id="install">Installation</h2>
+<p>Extract the example and serve it over local HTTP. To use your own page, copy the files below
+into <code>src/</code>. Load the stylesheets in order and run the example as a module.</p>
+<div class="files"><a class="file" download href="src/kit.css">kit.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a class="file" download href="src/agent.js">agent.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a class="file" download href="src/app-shell.css">app-shell.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a class="file" download href="src/app-shell.js">app-shell.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></div>
+<div class="download"><a class="solid" download href="app-shell.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download example</a>
+<span class="size">19,373 bytes of component source</span></div>
+<h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
+<h2>API reference</h2><dl><dt>items</dt><dd>Give each destination a unique public key and label. Set active to an enabled key or start at the first enabled item.</dd><dt>onChange(key)</dt><dd>Update shell.main when the selection changes. Render the initial view separately.</dd><dt>shell.select(key)</dt><dd>Select a destination. Missing or disabled keys return false.</dd><dt>shell.destroy()</dt><dd>Destroy child components first, then remove the shell.</dd></dl>
+<h2>Agent controls</h2><p>Check active, compact and expanded on the root’s data-gpui-state. Open the menu before targeting hidden destinations. Bind controls in shell.main separately.</p>
+<p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
+<code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p><footer>GPUI-C UI Kit · Alpha · <a href="src/LICENSE">Apache 2.0</a></footer></main></div>
+<dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"
+aria-label="Search components" placeholder="Find a component"><button id="close" aria-label="Close">×</button></div>
+<nav><a href="tasks.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v14H4zM10 4h4v8h-4zM16 4h4v16h-4z"/></svg>Task board</a><a href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Project browser</a><a href="invitations.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Team invitations</a><a href="settings.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h10m5 0h3M7 5h5v4H7zM13 15h5v4h-5z"/></svg>Workspace settings</a><a href="app-shell.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M9 9h12"/></svg>Application shell</a><a href="account.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>Sign-in and recovery</a><a href="split-layout.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16"/></svg>Split layout</a><a href="date-range-picker.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM8 3v5M16 3v5M3 11h18M8 16h8"/></svg>Date range picker</a></nav><p hidden>No matching components</p></dialog>
+</body></html>

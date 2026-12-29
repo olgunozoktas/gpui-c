@@ -8,22 +8,21 @@
   <meta name="description" content="Compare five sizes of embedded Noto Sans. The WebAssembly subset includes Turkish characters and loads offline.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/text-engine/">
-  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-qIgkzqFeAjHk2vi0VyTNKtYzuGmH5BExlTB6aUkVu+xrfWMGvvJmCn8ywNuzknDr">
+  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:115,&quot;component_id&quot;:&quot;text-engine&quot;,&quot;width&quot;:760,&quot;height&quot;:320}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
       <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 5740fa31ab3b</span>
     </div>
     <div class="topbar-right">
-      <label class="search-wrap" for="site-search">
-        <span class="sr-only">Search documentation</span>
-        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
-        <div id="search-results" class="search-results" role="listbox" hidden></div>
-      </label>
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
       <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
       <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
     </div>
@@ -32,14 +31,12 @@
   <div class="layout-shell">
     <aside class="sidebar" id="sidebar">
       <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
-<a class="nav-link" href="../../index.html">Home &amp; Quickstart</a>
-<a class="nav-link" href="../../showcase/">6 Interactive Scenes</a>
-<a class="nav-link" href="../../animation-lab/">GSAP-C Animation Lab</a>
-<a class="nav-link" href="../../ui-kit/">UI Kit &amp; Agents</a>
-<a class="nav-link" href="../../agent-id/">Native ID Index</a>
-<a class="nav-link" href="../../performance/">Performance Lab</a>
-<a class="nav-link" href="../../api/">API, ABI &amp; Security</a>
-</nav>
+<a class="nav-link" href="../../index.html">Get started</a>
+<a class="nav-link" href="../../api/">C API &amp; web ABI</a>
+<a class="nav-link" href="../../showcase/">Web examples</a>
+<a class="nav-link" href="../../index.html#platforms">Platform support</a>
+<a class="nav-link" href="../../performance/">Performance</a>
+<a class="nav-link kit-link" href="../../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
 <nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
 <a class="nav-link" href="../../components/button/">Button</a>
 <a class="nav-link" href="../../components/checkbox/">Checkbox</a>
@@ -120,12 +117,11 @@
 <div class="pager"><a href="../../components/layout/">&larr; Flexbox Layout Engine</a><a href="../../components/reactive/">Reactive Entity DAG &rarr;</a></div>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (5740fa31ab3b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
-        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+        GPUI-C v0.2.0 · bb391a005f0b · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js" integrity="sha384-Sy5gbQs7h4EBdT/QIwGEHJbmzYuhI3b42Xyo4+0FNXv9/cS2uPrnq/hDkUpaSIdG"></script>
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
 </body>
 </html>

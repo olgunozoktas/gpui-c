@@ -8,22 +8,21 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-qIgkzqFeAjHk2vi0VyTNKtYzuGmH5BExlTB6aUkVu+xrfWMGvvJmCn8ywNuzknDr">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 5740fa31ab3b</span>
     </div>
     <div class="topbar-right">
-      <label class="search-wrap" for="site-search">
-        <span class="sr-only">Search documentation</span>
-        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
-        <div id="search-results" class="search-results" role="listbox" hidden></div>
-      </label>
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
       <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
       <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
     </div>
@@ -32,14 +31,12 @@
   <div class="layout-shell">
     <aside class="sidebar" id="sidebar">
       <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
-<a class="nav-link" href="../index.html">Home &amp; Quickstart</a>
-<a class="nav-link" href="../showcase/">6 Interactive Scenes</a>
-<a class="nav-link" href="../animation-lab/">GSAP-C Animation Lab</a>
-<a class="nav-link" href="../ui-kit/">UI Kit &amp; Agents</a>
-<a class="nav-link" href="../agent-id/">Native ID Index</a>
-<a class="nav-link active" href="../performance/">Performance Lab</a>
-<a class="nav-link" href="../api/">API, ABI &amp; Security</a>
-</nav>
+<a class="nav-link" href="../index.html">Get started</a>
+<a class="nav-link" href="../api/">C API &amp; web ABI</a>
+<a class="nav-link" href="../showcase/">Web examples</a>
+<a class="nav-link" href="../index.html#platforms">Platform support</a>
+<a class="nav-link active" href="../performance/" aria-current="page">Performance</a>
+<a class="nav-link kit-link" href="../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
 <nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
 <a class="nav-link" href="../components/button/">Button</a>
 <a class="nav-link" href="../components/checkbox/">Checkbox</a>
@@ -150,10 +147,7 @@ custom labels and update history with and without full re-emission.</p>
 Headless software frames exclude layout, per-row drawing, GPU and device latency.</p>
 <p>Use <code>gpui_window_agent_remove_range(win, revision, first, count)</code> only
 when survivors keep their bounds, parents and values. Re-emit the tree when rows
-move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and peak RSS</a></p><p><a href="../agent-id/#patch">Patch API and raw samples</a></p><h2 id="forms">Forms and date ranges</h2>
-<p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
-Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
-Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="list">Jumping within one million rows</h2>
+move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and peak RSS</a></p><p><a href="../agent-id/#patch">Patch API and raw samples</a></p><h2 id="list">Jumping within one million rows</h2>
 <p>Chromium 156 on Linux · 128 jumps per API and build. Median / p95 in milliseconds, including synchronous drawing and DOM updates. Browser presentation is excluded.</p>
 <div class="table-wrap"><table><thead><tr><th>GPUI-C API</th><th>Scalar</th><th>SIMD128</th></tr></thead><tbody><tr><td>scrollToRow</td><td>1.5 / 5.0</td><td>1.7 / 6.2</td></tr><tr><td>setPropF32</td><td>1.3 / 7.5</td><td>1.4 / 6.4</td></tr></tbody></table></div><p><a href="../components/virtual-list/">Try the list</a> · <a href="list-actions.json">Raw timings and WASM hashes</a></p><h2>Native control lookup</h2><div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Nodes</th><th>Scan ns</th><th>Window ns</th><th>Scan / window</th><th>Header ns</th><th>Rebuild ns</th></tr></thead>
@@ -180,7 +174,85 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
-<h2 id="account-edit">Editing an email without changing form status</h2>
+<h2 id="pointer">When moving the pointer needs a redraw</h2>
+<p>Three switches, 96 pointer moves. Sweeping across the rows changed hover state six times.
+Jumping to a different row on every move required all 96 paints. Both traces matched the previous
+release on framebuffer and accessibility data after every move.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Trace</th><th>Paints</th><th>Scalar (ms)</th><th>SIMD128 (ms)</th></tr></thead><tbody><tr><td>Sweep · light</td><td>96 → 6</td><td>27.31 → 1.88</td><td>20.63 → 1.54</td></tr><tr><td>Sweep · dark</td><td>96 → 6</td><td>24.21 → 1.76</td><td>19.29 → 1.39</td></tr><tr><td>Crossings · light</td><td>96 → 96</td><td>22.60 → 22.38</td><td>18.39 → 16.78</td></tr><tr><td>Crossings · dark</td><td>96 → 96</td><td>23.71 → 26.04</td><td>18.69 → 19.80</td></tr></tbody></table></div>
+<p>Whole trace time before and after, median of four process medians. Node 24, CPU 2 on an AMD EPYC 9V74,
+GSAP enabled at 760 × 320. Each process ran 2 warmups and 16 alternating rounds.
+Includes pointer dispatch and the WASM step. Excludes browser presentation.
+Paired sweep times fell by 92–93%. When every move changed rows, paired times increased by
+1.1–4.2% with substantial run-to-run variation. Paired percentages use within-round ratios,
+so they can differ from the ratio of the displayed medians.</p>
+<p><a href="pointer-trace.json">Raw trace samples and paired changes</a> ·
+<a href="pointer-forced.json">Forced redraws across all 20 scenes</a> ·
+<a href="../components/switch/">Try the switch</a></p><h2 id="switch-profile">Where switch redraw time goes</h2>
+<p>The earlier scalar slowdown did not repeat consistently across 24 fresh Node processes.
+Software rendering accounts for most of the measured time. Each process ran both releases
+in rotated order on the same logical CPU. The switch loop includes labels and separators
+and uses separate instrumented builds.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Work</th><th>Before (µs)</th><th>After (µs)</th><th>Paired change</th><th>97.73% interval</th></tr></thead><tbody><tr><td>Scalar step</td><td>182.99</td><td>185.59</td><td>+0.18%</td><td>-3.91% to +5.26%</td></tr><tr><td>Scalar renderer</td><td>172.84</td><td>177.83</td><td>+1.17%</td><td>-4.49% to +7.64%</td></tr><tr><td>Three switches · probe</td><td>3.08</td><td>3.11</td><td>+2.42%</td><td>-3.54% to +7.54%</td></tr><tr><td>Scalar idle</td><td>0.77</td><td>0.73</td><td>+0.77%</td><td>-14.27% to +14.82%</td></tr><tr><td>SIMD128 step</td><td>134.98</td><td>139.92</td><td>+1.20%</td><td>-2.56% to +9.73%</td></tr><tr><td>SIMD128 renderer</td><td>125.45</td><td>128.34</td><td>+1.04%</td><td>-0.66% to +8.11%</td></tr><tr><td>SIMD128 idle</td><td>0.73</td><td>0.72</td><td>-1.78%</td><td>-16.47% to +11.34%</td></tr></tbody></table></div>
+<p>Before and after are medians of process medians. Changes are computed within each pair first.
+Positive means slower. The interval assumes independent process pairs with a common median.
+Shared host load and startup order can still affect results. The SIMD128 step p95 rose from
+610 to 822 µs across process medians. No browser presentation is included.</p>
+<p><a href="switch-profile.json" download>Download timings, startup costs, build hashes and run order</a></p>
+<h2>Live WebAssembly tests</h2>
+<section class="demo-card">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Loading WASM runtime...</strong>
+    <button type="button" class="btn-primary" id="btn-run-benchmarks">Run Live Browser Benchmarks</button>
+  </div>
+  <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="220" tabindex="0" aria-label="Renderer diagnostics canvas"></canvas>
+  <div id="demo-error" class="canvas-error" hidden></div>
+  <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  <h3>Device-Dependent Browser Observation</h3>
+  <pre id="bench-output">Click "Run Live Browser Benchmarks" to measure Scalar vs. SIMD128 alpha blend, SoA layout, and 200K VirtualList seek on this device.</pre>
+</section>
+
+<figure class="wasm-plot">
+  <figcaption><span>Historical · 29e9860</span><strong>40 dashboard frames</strong></figcaption>
+  <div class="plot-key">Lower is faster · 0–400 ms</div>
+  <div class="plot-group">
+    <div class="plot-name">Scalar<b>1.31× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="83.735%" height="10" rx="3"/></svg><span>334.94 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.927%" height="10" rx="3"/></svg><span>255.71 ms</span></div>
+  </div>
+  <div class="plot-group">
+    <div class="plot-name">SIMD128<b>1.48× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="39.592%" height="10" rx="3"/></svg><span>158.37 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.814%" height="10" rx="3"/></svg><span>107.26 ms</span></div>
+  </div>
+  <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
+</figure>
+<h2>Earlier experiment · Standalone Rust kernels</h2>
+<p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
+<table class="data-tbl native-times">
+  <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
+  <tbody>
+<tr><td>Arena · 10K raw</td><td>8.480</td><td>9.110</td><td>1.07×</td><td>8/8</td></tr>
+<tr><td>Arena · 10K zeroed</td><td>9.945</td><td>13.195</td><td>1.33×</td><td>8/8</td></tr>
+<tr><td>Entities · 10K</td><td>245.440</td><td>333.375</td><td>1.36×</td><td>7/8</td></tr>
+<tr><td>UTF-8 · 1 MB</td><td>12.835</td><td>20.820</td><td>1.62×</td><td>8/8</td></tr>
+<tr><td>Blend · 1080p</td><td>369.620</td><td>725.405</td><td>1.96×</td><td>8/8</td></tr>
+<tr><td>Hit test · 100K</td><td>19.465</td><td>218.500</td><td>11.23×</td><td>8/8</td></tr>
+<tr><td>Resize · 100K leaves</td><td>3.165</td><td>512.475</td><td>161.92×</td><td>8/8</td></tr>
+<tr><td>Edit one leaf · 100K</td><td>3.780</td><td>512.125</td><td>135.48×</td><td>8/8</td></tr>
+<tr><td>Scroll · 1M rows</td><td>0.570</td><td>0.850</td><td>1.49×</td><td>8/8</td></tr>
+<tr><td>Update height · 1M</td><td>0.165</td><td>127.365</td><td>771.91×</td><td>8/8</td></tr>
+
+  </tbody>
+</table>
+<p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
+<p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
+<p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
+<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a></p><h2 id="forms">Forms and date ranges</h2>
+<p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
+Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
+Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="account-edit">Editing an email without changing form status</h2>
 <p>Replace a nonempty email with another while the form stays idle or the same
 validation error remains visible. The previous implementation rewrote the form
 and submit button on every edit. The new handler keeps the existing controls
@@ -192,7 +264,20 @@ and updates individual errors when needed.</p>
 synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
-<a href="account-edit.json">Samples and module hashes</a></p><h2 id="tasks">Editing a task board</h2>
+<a href="account-edit.json">Samples and module hashes</a></p><h2 id="task-pages">Independent task columns</h2>
+<p>Compare a full board and six cards per column. Both start with the same
+visible task. Edit it, move it from To do to In progress, delete and undo.
+The last pair starts with all 900 tasks in To do.
+<a href="../ui-kit/#example-tasks">Try adding a third card in the two-card demo</a>.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Tasks</th>
+<th>Per column</th><th>Mount</th><th>Edit</th><th>Move</th><th>Delete</th>
+<th>Undo</th><th>Next</th><th>Elements</th></tr></thead><tbody><tr><td>9</td><td>All</td><td>7.40 / 63.10</td><td>14.70 / 69.20</td><td>4.40 / 12.80</td><td>2.70 / 22.40</td><td>2.55 / 23.80</td><td>—</td><td>123</td></tr><tr><td>9</td><td>6</td><td>13.30 / 30.70</td><td>17.05 / 46.40</td><td>3.10 / 11.00</td><td>1.10 / 5.90</td><td>2.45 / 7.30</td><td>—</td><td>147</td></tr><tr><td>90</td><td>All</td><td>57.80 / 79.90</td><td>94.45 / 191.40</td><td>7.90 / 33.70</td><td>2.45 / 8.70</td><td>5.45 / 10.40</td><td>—</td><td>852</td></tr><tr><td>90</td><td>6</td><td>15.00 / 22.80</td><td>21.80 / 36.70</td><td>5.20 / 13.30</td><td>6.65 / 12.80</td><td>2.85 / 7.70</td><td>6.20 / 11.20</td><td>228</td></tr><tr><td>360</td><td>All</td><td>69.25 / 108.40</td><td>90.05 / 779.50</td><td>11.30 / 117.40</td><td>4.75 / 10.50</td><td>6.60 / 11.60</td><td>—</td><td>3282</td></tr><tr><td>360</td><td>6</td><td>17.80 / 22.70</td><td>29.75 / 41.60</td><td>6.25 / 14.20</td><td>6.05 / 17.00</td><td>3.95 / 20.90</td><td>5.95 / 16.10</td><td>228</td></tr><tr><td>900</td><td>All</td><td>140.80 / 255.80</td><td>148.70 / 389.40</td><td>10.05 / 20.30</td><td>6.30 / 23.30</td><td>4.90 / 16.10</td><td>—</td><td>8142</td></tr><tr><td>900</td><td>6</td><td>10.50 / 35.40</td><td>17.55 / 32.30</td><td>3.05 / 4.90</td><td>3.45 / 14.30</td><td>2.35 / 6.80</td><td>3.40 / 11.10</td><td>228</td></tr><tr><td>900 · one column</td><td>All</td><td>139.20 / 419.80</td><td>137.70 / 337.00</td><td>13.25 / 37.50</td><td>2.55 / 8.50</td><td>2.60 / 4.20</td><td>—</td><td>8142</td></tr><tr><td>900 · one column</td><td>6</td><td>5.10 / 16.30</td><td>6.60 / 11.70</td><td>2.50 / 6.00</td><td>1.00 / 2.80</td><td>1.55 / 5.20</td><td>3.50 / 5.50</td><td>120</td></tr></tbody></table></div>
+<p>Median / p95 milliseconds. Linux Chromium 156 at 1360 × 900, two warmups
+and 12 alternating pairs. Includes forced layout. Excludes paint, input
+generation and deferred observers. Next advances To do once after undo.
+Elements count attached body descendants on mount. Paging keeps all data
+and defers rendering unseen cards. Full traversal is checked separately.
+<a href="task-pages.json">Raw samples, traversal counts and sizes</a></p><h2 id="tasks">Editing a task board · initial layout experiment</h2>
 <p><a href="../ui-kit/#example-tasks">Try the board</a>. Each trial edits the last
 Done card, moves it to To do, deletes it and restores it. Median / p95 milliseconds.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Tasks</th>
@@ -294,89 +379,13 @@ replaced the content text and forced layout in desktop Chromium. The slowest blo
 This excludes deferred observers and screen presentation.</p>
 <p>After 100 remounts the document returned to its initial element count. Detached nodes and heap usage
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
-<h2 id="pointer">When moving the pointer needs a redraw</h2>
-<p>Three switches, 96 pointer moves. Sweeping across the rows changed hover state six times.
-Jumping to a different row on every move required all 96 paints. Both traces matched the previous
-release on framebuffer and accessibility data after every move.</p>
-<div class="scroll-table"><table class="data-tbl">
-<thead><tr><th>Trace</th><th>Paints</th><th>Scalar (ms)</th><th>SIMD128 (ms)</th></tr></thead><tbody><tr><td>Sweep · light</td><td>96 → 6</td><td>27.31 → 1.88</td><td>20.63 → 1.54</td></tr><tr><td>Sweep · dark</td><td>96 → 6</td><td>24.21 → 1.76</td><td>19.29 → 1.39</td></tr><tr><td>Crossings · light</td><td>96 → 96</td><td>22.60 → 22.38</td><td>18.39 → 16.78</td></tr><tr><td>Crossings · dark</td><td>96 → 96</td><td>23.71 → 26.04</td><td>18.69 → 19.80</td></tr></tbody></table></div>
-<p>Whole trace time before and after, median of four process medians. Node 24, CPU 2 on an AMD EPYC 9V74,
-GSAP enabled at 760 × 320. Each process ran 2 warmups and 16 alternating rounds.
-Includes pointer dispatch and the WASM step. Excludes browser presentation.
-Paired sweep times fell by 92–93%. When every move changed rows, paired times increased by
-1.1–4.2% with substantial run-to-run variation. Paired percentages use within-round ratios,
-so they can differ from the ratio of the displayed medians.</p>
-<p><a href="pointer-trace.json">Raw trace samples and paired changes</a> ·
-<a href="pointer-forced.json">Forced redraws across all 20 scenes</a> ·
-<a href="../components/switch/">Try the switch</a></p><h2 id="switch-profile">Where switch redraw time goes</h2>
-<p>The earlier scalar slowdown did not repeat consistently across 24 fresh Node processes.
-Software rendering accounts for most of the measured time. Each process ran both releases
-in rotated order on the same logical CPU. The switch loop includes labels and separators
-and uses separate instrumented builds.</p>
-<div class="scroll-table"><table class="data-tbl">
-<thead><tr><th>Work</th><th>Before (µs)</th><th>After (µs)</th><th>Paired change</th><th>97.73% interval</th></tr></thead><tbody><tr><td>Scalar step</td><td>182.99</td><td>185.59</td><td>+0.18%</td><td>-3.91% to +5.26%</td></tr><tr><td>Scalar renderer</td><td>172.84</td><td>177.83</td><td>+1.17%</td><td>-4.49% to +7.64%</td></tr><tr><td>Three switches · probe</td><td>3.08</td><td>3.11</td><td>+2.42%</td><td>-3.54% to +7.54%</td></tr><tr><td>Scalar idle</td><td>0.77</td><td>0.73</td><td>+0.77%</td><td>-14.27% to +14.82%</td></tr><tr><td>SIMD128 step</td><td>134.98</td><td>139.92</td><td>+1.20%</td><td>-2.56% to +9.73%</td></tr><tr><td>SIMD128 renderer</td><td>125.45</td><td>128.34</td><td>+1.04%</td><td>-0.66% to +8.11%</td></tr><tr><td>SIMD128 idle</td><td>0.73</td><td>0.72</td><td>-1.78%</td><td>-16.47% to +11.34%</td></tr></tbody></table></div>
-<p>Before and after are medians of process medians. Changes are computed within each pair first.
-Positive means slower. The interval assumes independent process pairs with a common median.
-Shared host load and startup order can still affect results. The SIMD128 step p95 rose from
-610 to 822 µs across process medians. No browser presentation is included.</p>
-<p><a href="switch-profile.json" download>Download timings, startup costs, build hashes and run order</a></p>
-<h2>Live WebAssembly tests</h2>
-<section class="demo-card">
-  <div class="demo-toolbar">
-    <strong id="demo-status">Loading WASM runtime...</strong>
-    <button type="button" class="btn-primary" id="btn-run-benchmarks">Run Live Browser Benchmarks</button>
-  </div>
-  <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="220" tabindex="0" aria-label="Renderer diagnostics canvas"></canvas>
-  <div id="demo-error" class="canvas-error" hidden></div>
-  <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-  <h3>Device-Dependent Browser Observation</h3>
-  <pre id="bench-output">Click "Run Live Browser Benchmarks" to measure Scalar vs. SIMD128 alpha blend, SoA layout, and 200K VirtualList seek on this device.</pre>
-</section>
-
-<figure class="wasm-plot">
-  <figcaption><span>Historical · 29e9860</span><strong>40 dashboard frames</strong></figcaption>
-  <div class="plot-key">Lower is faster · 0–400 ms</div>
-  <div class="plot-group">
-    <div class="plot-name">Scalar<b>1.31× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="83.735%" height="10" rx="3"/></svg><span>334.94 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.927%" height="10" rx="3"/></svg><span>255.71 ms</span></div>
-  </div>
-  <div class="plot-group">
-    <div class="plot-name">SIMD128<b>1.48× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="39.592%" height="10" rx="3"/></svg><span>158.37 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.814%" height="10" rx="3"/></svg><span>107.26 ms</span></div>
-  </div>
-  <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
-</figure>
-<h2>Earlier experiment · Standalone Rust kernels</h2>
-<p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
-<table class="data-tbl native-times">
-  <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
-  <tbody>
-<tr><td>Arena · 10K raw</td><td>8.480</td><td>9.110</td><td>1.07×</td><td>8/8</td></tr>
-<tr><td>Arena · 10K zeroed</td><td>9.945</td><td>13.195</td><td>1.33×</td><td>8/8</td></tr>
-<tr><td>Entities · 10K</td><td>245.440</td><td>333.375</td><td>1.36×</td><td>7/8</td></tr>
-<tr><td>UTF-8 · 1 MB</td><td>12.835</td><td>20.820</td><td>1.62×</td><td>8/8</td></tr>
-<tr><td>Blend · 1080p</td><td>369.620</td><td>725.405</td><td>1.96×</td><td>8/8</td></tr>
-<tr><td>Hit test · 100K</td><td>19.465</td><td>218.500</td><td>11.23×</td><td>8/8</td></tr>
-<tr><td>Resize · 100K leaves</td><td>3.165</td><td>512.475</td><td>161.92×</td><td>8/8</td></tr>
-<tr><td>Edit one leaf · 100K</td><td>3.780</td><td>512.125</td><td>135.48×</td><td>8/8</td></tr>
-<tr><td>Scroll · 1M rows</td><td>0.570</td><td>0.850</td><td>1.49×</td><td>8/8</td></tr>
-<tr><td>Update height · 1M</td><td>0.165</td><td>127.365</td><td>771.91×</td><td>8/8</td></tr>
-
-  </tbody>
-</table>
-<p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
-<p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
-<p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
-
+</details>
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (5740fa31ab3b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
-        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+        GPUI-C v0.2.0 · bb391a005f0b · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-Sy5gbQs7h4EBdT/QIwGEHJbmzYuhI3b42Xyo4+0FNXv9/cS2uPrnq/hDkUpaSIdG"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
 </body>
 </html>

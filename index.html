@@ -4,26 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
-  <title>Home &amp; Quickstart — GPUI-C Documentation</title>
+  <title>Get started — GPUI-C Documentation</title>
   <meta name="description" content="GPUI-C ISO C23 native and WebAssembly GUI framework documentation">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/">
-  <link rel="stylesheet" href="./assets/styles.css" integrity="sha384-qIgkzqFeAjHk2vi0VyTNKtYzuGmH5BExlTB6aUkVu+xrfWMGvvJmCn8ywNuzknDr">
+  <link rel="stylesheet" href="./assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
   
 </head>
 <body data-root="./" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:0,&quot;width&quot;:800,&quot;height&quot;:460}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
       <a class="brand" href="./index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 5740fa31ab3b</span>
     </div>
     <div class="topbar-right">
-      <label class="search-wrap" for="site-search">
-        <span class="sr-only">Search documentation</span>
-        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
-        <div id="search-results" class="search-results" role="listbox" hidden></div>
-      </label>
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
       <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
       <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
     </div>
@@ -32,14 +31,12 @@
   <div class="layout-shell">
     <aside class="sidebar" id="sidebar">
       <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
-<a class="nav-link active" href="./index.html">Home &amp; Quickstart</a>
-<a class="nav-link" href="./showcase/">6 Interactive Scenes</a>
-<a class="nav-link" href="./animation-lab/">GSAP-C Animation Lab</a>
-<a class="nav-link" href="./ui-kit/">UI Kit &amp; Agents</a>
-<a class="nav-link" href="./agent-id/">Native ID Index</a>
-<a class="nav-link" href="./performance/">Performance Lab</a>
-<a class="nav-link" href="./api/">API, ABI &amp; Security</a>
-</nav>
+<a class="nav-link active" href="./index.html" aria-current="page">Get started</a>
+<a class="nav-link" href="./api/">C API &amp; web ABI</a>
+<a class="nav-link" href="./showcase/">Web examples</a>
+<a class="nav-link" href="./index.html#platforms">Platform support</a>
+<a class="nav-link" href="./performance/">Performance</a>
+<a class="nav-link kit-link" href="./ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
 <nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
 <a class="nav-link" href="./components/button/">Button</a>
 <a class="nav-link" href="./components/checkbox/">Checkbox</a>
@@ -75,61 +72,60 @@
     </aside>
     <main class="main-content" id="main-content" tabindex="-1">
       
-<h1>GPUI-C — ISO C23 Native &amp; WebAssembly GUI Framework</h1>
-<p class="lead">One ISO C23 codebase compiling natively and to freestanding WebAssembly (Scalar + SIMD128) with zero Node.js, zero Emscripten, optional pinned GSAP-C motion, and formal verification (TLA+/TLC, CBMC, AnTT Polyglot).</p>
-<div class="badge-row">
-  <span class="pill ok">Zero Node.js / Zero npm</span>
-  <span class="pill ok">0 Steady-State Heap Allocs/Frame</span>
-  <span class="pill info">WASM Scalar + SIMD128</span>
-  <span class="pill info">Optional GSAP-C C23 Adapter</span>
-</div>
+<article class="guide">
+<h1>Get started with GPUI-C</h1>
+<p class="lead">Build native interfaces in C23 or render a scene in a browser with WebAssembly. Start with a headless dashboard or <a href="#web">try the web example</a>.</p>
 
-<section class="demo-card" aria-label="Live Interactive Quickstart Demo">
+<h2 id="install">Install on Linux</h2>
+<p>Use GCC 14 or newer, CMake 3.25+, Ninja and Python 3.10+. These commands build the library and install it under <code>build/local</code>.</p>
+<div class="code-head">
+  <span>Terminal</span>
+  <button type="button" class="btn-ghost" data-copy-target="qs-cmd">Copy commands</button>
+</div>
+<pre id="qs-cmd"><code>git clone https://github.com/olgunozoktas/gpui-c.git
+cd gpui-c
+cmake --preset release
+cmake --build --preset release --parallel
+cmake --install build/release --prefix "$PWD/build/local"</code></pre>
+
+<h2 id="native">Render a native dashboard</h2>
+<p>Run the example from the repository root. It draws a single frame to <code>dashboard.png</code> without opening a window.</p>
+<pre><code>./build/release/dashboard_app dashboard.png</code></pre>
+<p>See <code>examples/dashboard_app.c</code> for the full implementation or follow the <a href="./api/#native-api">C API example</a> to render your first control.</p>
+
+<h2 id="web">Run a WebAssembly scene</h2>
+<p>This canvas runs GPUI-C in your browser. <a href="./showcase/">Explore all six scenes</a> or <a href="./api/#web-abi">mount one in your own page</a>.</p>
+<section class="demo-card" aria-label="WebAssembly example">
   <div class="demo-toolbar">
-    <strong id="demo-status">Loading verified GPUI-C WebAssembly...</strong>
-    <div>
-      <a class="btn-primary" href="./showcase/">Open All 6 Scenes</a>
-      <a class="btn-ghost" href="./animation-lab/">GSAP-C Lab</a>
-    </div>
+    <span id="demo-status" class="demo-status" role="status">Loading WebAssembly…</span>
   </div>
-  <div class="demo-grid full">
-    <div>
-      <div class="canvas-frame">
-        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="460" tabindex="0" aria-label="GPUI-C interactive showcase canvas"></canvas>
-        <div id="demo-error" class="canvas-error" hidden></div>
-      </div>
-      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-    </div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="460" tabindex="0" aria-label="GPUI-C interactive showcase canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
   </div>
+  <details>
+    <summary>Frame statistics</summary>
+    <div id="demo-telemetry" class="telemetry-bar">Waiting for the first frame…</div>
+  </details>
 </section>
 
-<h2>Node-Free Offline Build Quickstart</h2>
-<div class="code-head">
-  <span>Builds all 6 configurations (Native GSAP OFF/ON, Web Scalar/SIMD128 GSAP OFF/ON)</span>
-  <button type="button" class="btn-ghost" data-copy-target="qs-cmd">Copy Commands</button>
-</div>
-<pre id="qs-cmd"><code># 1. Verify &amp; unpack pinned offline dependencies
-GPUI_OFFLINE=1 ./scripts/prepare_deps.sh &amp;&amp; ./scripts/verify_deps.sh
-
-# 2. Build Native + WebAssembly Scalar &amp; SIMD128 (Zero Node.js)
-cmake --preset release &amp;&amp; cmake --build --preset release --parallel
-cmake --preset web-scalar-gsap &amp;&amp; cmake --build --preset web-scalar-gsap --parallel
-cmake --preset web-simd128-gsap &amp;&amp; cmake --build --preset web-simd128-gsap --parallel
-cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
-
-<h2>Catalog Component Coverage Matrix (22 Entries)</h2>
-<table class="data-tbl">
-  <thead><tr><th>Component</th><th>Category</th><th>Native</th><th>Web Scalar</th><th>Web SIMD128</th></tr></thead>
-  <tbody><tr><td><a href="./components/button/">Button</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/checkbox/">Checkbox</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/switch/">Switch</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/slider/">Slider</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/progress/">Progress</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/badge/">Badge</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/tabs/">Tabs</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/accordion/">Accordion</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/dialog/">Dialog</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/toast/">Toast</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/virtual-list/">VirtualList (1M Rows)</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/data-table/">DataTable</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/code-editor/">CodeEditor</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/dock/">Dock &amp; Split Tree</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/layout/">Flexbox Layout Engine</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/text-engine/">Text &amp; Glyph Atlas</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>partial</td><td>partial</td></tr><tr><td><a href="./components/reactive/">Reactive Entity DAG</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/theme/">Theme Tokens</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/accessibility/">Accessibility Tree</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/gsap-adapter/">GSAP-C Animation Lab</a></td><td>Animation</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/x11-platform/">Linux X11 Platform</a></td><td>Native-Only Facilities</td><td>partial</td><td>unavailable</td><td>unavailable</td></tr><tr><td><a href="./components/vulkan-renderer/">Vulkan GPU Backend</a></td><td>Native-Only Facilities</td><td>partial</td><td>unavailable</td><td>unavailable</td></tr></tbody>
-</table>
+<h2 id="platforms">Platform support</h2>
+<p>Check the <a href="./api/#targets">build and test status by operating system</a> before choosing a target. See <a href="./performance/">performance benchmarks</a> for rendering times, memory use and test conditions.</p>
+<details>
+  <summary>Compare 22 components</summary>
+  <div class="scroll-table"><table class="data-tbl">
+    <thead><tr><th>Component</th><th>Category</th><th>Native</th><th>Web scalar</th><th>Web SIMD128</th></tr></thead>
+    <tbody><tr><td><a href="./components/button/">Button</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/checkbox/">Checkbox</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/switch/">Switch</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/slider/">Slider</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/progress/">Progress</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/badge/">Badge</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/tabs/">Tabs</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/accordion/">Accordion</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/dialog/">Dialog</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/toast/">Toast</a></td><td>Components</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/virtual-list/">VirtualList (1M Rows)</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/data-table/">DataTable</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/code-editor/">CodeEditor</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/dock/">Dock &amp; Split Tree</a></td><td>Data &amp; Workspace</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/layout/">Flexbox Layout Engine</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/text-engine/">Text &amp; Glyph Atlas</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>partial</td><td>partial</td></tr><tr><td><a href="./components/reactive/">Reactive Entity DAG</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/theme/">Theme Tokens</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/accessibility/">Accessibility Tree</a></td><td>Fundamentals &amp; Rendering</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/gsap-adapter/">GSAP-C Animation Lab</a></td><td>Animation</td><td>complete</td><td>complete</td><td>complete</td></tr><tr><td><a href="./components/x11-platform/">Linux X11 Platform</a></td><td>Native-Only Facilities</td><td>partial</td><td>unavailable</td><td>unavailable</td></tr><tr><td><a href="./components/vulkan-renderer/">Vulkan GPU Backend</a></td><td>Native-Only Facilities</td><td>partial</td><td>unavailable</td><td>unavailable</td></tr></tbody>
+  </table></div>
+</details>
+</article>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (5740fa31ab3b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
-        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+        GPUI-C v0.2.0 · bb391a005f0b · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="./assets/docs-app.js" integrity="sha384-Sy5gbQs7h4EBdT/QIwGEHJbmzYuhI3b42Xyo4+0FNXv9/cS2uPrnq/hDkUpaSIdG"></script>
+  <script type="module" src="./assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
 </body>
 </html>

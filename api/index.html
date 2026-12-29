@@ -4,27 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
-  <title>API, ABI &amp; Security — GPUI-C Documentation</title>
-  <meta name="description" content="GPUI-C Web ABI v2, CSP headers, and supply-chain runbook">
+  <title>C API &amp; web ABI — GPUI-C Documentation</title>
+  <meta name="description" content="Render a control with the GPUI-C C API or mount a WebAssembly scene in a browser">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/api/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-qIgkzqFeAjHk2vi0VyTNKtYzuGmH5BExlTB6aUkVu+xrfWMGvvJmCn8ywNuzknDr">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-LSlxgNsdu0nYkjUDKpr1n3AKV/silhujvDxnS5KifsP1kYL6mluAsHxAHfwESU0J">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 5740fa31ab3b</span>
     </div>
     <div class="topbar-right">
-      <label class="search-wrap" for="site-search">
-        <span class="sr-only">Search documentation</span>
-        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
-        <div id="search-results" class="search-results" role="listbox" hidden></div>
-      </label>
-      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      
       <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
     </div>
   </header>
@@ -32,14 +31,12 @@
   <div class="layout-shell">
     <aside class="sidebar" id="sidebar">
       <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
-<a class="nav-link" href="../index.html">Home &amp; Quickstart</a>
-<a class="nav-link" href="../showcase/">6 Interactive Scenes</a>
-<a class="nav-link" href="../animation-lab/">GSAP-C Animation Lab</a>
-<a class="nav-link" href="../ui-kit/">UI Kit &amp; Agents</a>
-<a class="nav-link" href="../agent-id/">Native ID Index</a>
-<a class="nav-link" href="../performance/">Performance Lab</a>
-<a class="nav-link active" href="../api/">API, ABI &amp; Security</a>
-</nav>
+<a class="nav-link" href="../index.html">Get started</a>
+<a class="nav-link active" href="../api/" aria-current="page">C API &amp; web ABI</a>
+<a class="nav-link" href="../showcase/">Web examples</a>
+<a class="nav-link" href="../index.html#platforms">Platform support</a>
+<a class="nav-link" href="../performance/">Performance</a>
+<a class="nav-link kit-link" href="../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
 <nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
 <a class="nav-link" href="../components/button/">Button</a>
 <a class="nav-link" href="../components/checkbox/">Checkbox</a>
@@ -75,8 +72,69 @@
     </aside>
     <main class="main-content" id="main-content" tabindex="-1">
       
-<h1>API Reference, Web ABI v2 &amp; Supply-Chain Runbook</h1>
-<p class="lead">Complete reference for the freestanding WebAssembly ABI v2, strict CSP headers, offline dependency verification, and Node-free GitHub Pages publishing.</p>
+<h1>C API &amp; web ABI</h1>
+<p class="lead">Start with a <a href="#native-api">native window</a> or a <a href="#web-abi">browser canvas</a>. Both examples render locally.</p>
+
+<h2 id="native-api">Render a control in C</h2>
+<p>After <a href="../index.html#install">installing GPUI-C</a>, save this as <code>main.c</code> in a separate directory. The render callback draws a button with stable ID 1. The theme must outlive the callback.</p>
+<div class="code-head"><span>main.c</span><button type="button" class="btn-ghost" data-copy-target="native-source">Copy C</button></div>
+<pre id="native-source"><code>#include &lt;gpui/gpui.h&gt;
+
+static void paint(gpui_window_t *win, void *theme) {
+    gpui_widget_ctx_t ctx = { .win = win, .theme = theme };
+    gpui_rect_f_t bounds = { 20, 20, 120, 36 };
+    (void)gpui_kit_button(&amp;ctx, 1, bounds, "Run", GPUI_BTN_PRIMARY, false);
+}
+
+int main(void) {
+    gpui_app_config_t config = gpui_app_config_default();
+    gpui_app_t *app = gpui_app_create(&amp;config);
+    if (!app) return 1;
+
+    gpui_window_desc_t desc = {
+        .title = "Example", .width = 160, .height = 76,
+        .scale_factor = 1, .target_hz = 60, .platform = GPUI_PLATFORM_HEADLESS
+    };
+    gpui_window_t *win = gpui_window_create(app, &amp;desc);
+    int result = 1;
+    if (win) {
+        gpui_theme_t theme = gpui_kit_theme_dark();
+        gpui_window_set_render_cb(win, paint, &amp;theme);
+        bool rendered = false;
+        if (gpui_window_step_frame(win, theme.bg_canvas, &amp;rendered) == GPUI_OK &amp;&amp; rendered)
+            result = gpui_renderer_save_png(gpui_window_renderer(win), "button.png") != GPUI_OK;
+        gpui_window_destroy(win);
+    }
+    gpui_app_destroy(app);
+    return result;
+}</code></pre>
+<p>Place this build file beside <code>main.c</code>. Point CMake at the absolute installation prefix from the previous step.</p>
+<div class="code-head"><span>CMakeLists.txt</span><button type="button" class="btn-ghost" data-copy-target="native-cmake">Copy CMake</button></div>
+<pre id="native-cmake"><code>cmake_minimum_required(VERSION 3.25)
+project(button C)
+find_package(gpui-c CONFIG REQUIRED)
+add_executable(button main.c)
+target_link_libraries(button PRIVATE gpui::gpui_c)</code></pre>
+<pre><code>cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/gpui-c/build/local
+cmake --build build
+./build/button</code></pre>
+<p>Open <code>button.png</code> to see the frame. For interactive state and lookup rules, see <a href="../agent-id/">native IDs</a>.</p>
+
+<h2 id="web-abi">Mount a scene in the browser</h2>
+<p>With Clang and wasm-ld installed, build both variants from the repository root. The loader selects SIMD128 when the browser supports it.</p>
+<pre><code>cmake --preset web-scalar
+cmake --build --preset web-scalar
+cmake --preset web-simd128
+cmake --build --preset web-simd128
+cmake --build --preset web-scalar --target web_package</code></pre>
+<p>Copy <code>dist/web</code> into your site's root as <code>web/</code>. Add <code>&lt;canvas id="demo"&gt;&lt;/canvas&gt;</code> to the root page and load this JavaScript as a module over HTTPS or localhost.</p>
+<div class="code-head"><span>demo.js</span><button type="button" class="btn-ghost" data-copy-target="web-source">Copy JavaScript</button></div>
+<pre id="web-source"><code>import { loadGpuiWasmModule } from "./web/gpui-c.js"
+const runtime = await loadGpuiWasmModule({ baseDir: "./web" })
+const scene = runtime.mountCanvas(document.querySelector("#demo"), {
+  sceneId: 0, width: 800, height: 460
+})
+// Call scene.destroy() before removing the canvas.</code></pre>
 
 <h2>WebAssembly ABI v2 Contract</h2>
 <table class="data-tbl">
@@ -97,7 +155,7 @@ Referrer-Policy: no-referrer
 Cache-Control: public, max-age=31536000, immutable  # for content-hashed assets</code></pre>
 <p>Note: GitHub Pages does not allow arbitrary HTTP response headers; this site enforces supported directives via an early <code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code> tag and requires zero COOP/COEP or SharedArrayBuffer headers.</p>
 
-<h2>Offline Verification, Docker Dev Kit &amp; Local Hardware Commands (No Node.js)</h2>
+<h2>Local and Docker checks</h2>
 <pre><code># 1. Inspect host build vs. execution capabilities
 ./tools/doctor.sh                      # Linux / macOS
 pwsh -File ./tools/doctor.ps1          # Windows x64 / ARM64
@@ -114,7 +172,7 @@ docker compose run --rm web-test       # Node-free Scalar+SIMD128 WASM + Pages
 # 3. Preview locally under the real GitHub Pages prefix (/gpui-c/)
 docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></pre>
 
-<h2>Native Desktop, Mobile, ARM64 &amp; Browser Verification Matrix</h2>
+<h2 id="targets">Platform verification</h2>
 <p class="callout">Tracks exact observed stage status (<code>passed</code> vs. <code>blocked</code> awaiting native hardware). Docker validates Linux/ARM64/X11/Wayland/WASM/Android-NDK builds; Windows Win32 execution requires native Windows, and Apple targets require macOS + Xcode.</p>
 <table class="data-tbl">
   <thead><tr><th>Target</th><th>Arch</th><th>Compile &amp; Link</th><th>Execute / GUI</th><th>Next Local Command</th></tr></thead>
@@ -130,12 +188,11 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
 </table>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (5740fa31ab3b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
-        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+        GPUI-C v0.2.0 · bb391a005f0b · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-Sy5gbQs7h4EBdT/QIwGEHJbmzYuhI3b42Xyo4+0FNXv9/cS2uPrnq/hDkUpaSIdG"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-3ORsQabJEhsa3VYE5YiPb1drWIepQKXcQvg8NCLT6yX3K0czAatEFoFLyFJjpjdz"></script>
 </body>
 </html>
