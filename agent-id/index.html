@@ -137,7 +137,18 @@ Use its nonzero overlay ID throughout the opening and closing animation. Use zer
 when the background becomes interactive again. A change cancels queued agent input.</p>
 <pre><code>gpui_window_agent_set_modal(win, blocking ? 900ULL : 0ULL);</code></pre>
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
-Keep pointer handling and focus restoration in the host. A late overlay cannot reverse a callback.</p>
+Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
+A late overlay cannot reverse a callback.</p>
+<h3 id="modal-focus">Return keyboard focus after dismissal</h3>
+<p>Save the active opener for each level. Declare the new layer before setting focus,
+even if its button uses the same numeric ID. Replacement keeps the parent opener.
+The raw window ID can belong to a covered layer. Read the published node’s
+<code>focused</code> property for visible focus.</p>
+<pre><code>// Once the final blocking frame has passed
+gpui_window_agent_set_modal(win, parent_dialog_id);
+gpui_window_set_focus(win, opener_enabled_and_mounted ? opener_id : GPUI_FOCUS_NONE);</code></pre>
+<p>Respect explicit host focus changes, including blur. Clear caller-owned mirrors
+when changing layers after emission. Honor the next-frame request on instant close.</p>
 <h3>Browser controls</h3>
 <pre><code>const node = instance.inspect("104");
 if (node?.actions.includes("setChecked")) instance.setChecked(node.id, true);</code></pre>
@@ -187,7 +198,7 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · ca5f5ad2565c · Apache-2.0
+        GPUI-C v0.2.0 · e986077fd02d · Apache-2.0
       </footer>
     </main>
   </div>

@@ -288,7 +288,14 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="x11-motion">Continuous full-frame updates on X11</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="modal-focus">Native focus isolation · checkbox control</h2>
+<p>Ordinary clicks with no dialog open. Each build ran 1,600 flips in 16 alternating
+pairs on Xvfb. Median / p95 in microseconds. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Stage</th>
+<th>ca5f5ad</th><th>Scoped focus</th></tr></thead><tbody><tr><th scope="row">Action to verified pixel</th><td>174.0 / 778.1</td><td>171.3 / 615.2</td></tr><tr><th scope="row">Action to submission</th><td>139.6 / 439.2</td><td>139.1 / 338.6</td></tr><tr><th scope="row">Client CPU to submission</th><td>140.1 / 440.0</td><td>139.6 / 339.4</td></tr><tr><th scope="row">Full image</th><td>64.3 / 525.8</td><td>56.7 / 565.6</td></tr><tr><th scope="row">Identical image</th><td>15.6 / 17.7</td><td>15.6 / 33.7</td></tr></tbody></table></div><p>Median submission stayed within 1 µs.
+Both direct presentation controls had higher p95. Server readback includes polling.
+Dialog animation, hardware GPU latency and scanout are outside this measurement.
+<a href="agent-focus.json">Download paired samples</a></p><h2 id="x11-motion">Continuous full-frame updates on X11</h2>
 <p>Every pixel changes for 64 consecutive frames. The new color conversion lets GCC
 process multiple pixels per instruction. Each build ran 12 times at each size on Xvfb.
 Numbers show median / p95 in microseconds. Lower is faster.</p>
@@ -608,7 +615,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · ca5f5ad2565c · Apache-2.0
+        GPUI-C vafter · e986077fd02d · Apache-2.0
       </footer>
     </main>
   </div>
