@@ -9,8 +9,28 @@ typedef struct intern_entry {
     uint64_t hash;
 } intern_entry_t;
 
+#define INTERN_STRING_LIMIT (64U * 1024U * 1024U)
+
+/* WASM linear memory has no reserve-only mapping. Keep published addresses
+ * stable by appending blocks, never reallocating their payloads. */
+#if defined(__wasm__) || defined(GPUI_INTERN_CHUNKED)
+#define INTERN_BLOCK_BYTES (16U * 1024U)
+typedef struct intern_block {
+    struct intern_block *next;
+    size_t bytes;
+    char data[];
+} intern_block_t;
+#endif
+
 struct gpui_interner {
+#if defined(__wasm__) || defined(GPUI_INTERN_CHUNKED)
+    intern_block_t *blocks;
+    char *cursor;
+    size_t remaining;
+    size_t stored;
+#else
     gpui_arena_t str_arena;
+#endif
     intern_entry_t *entries; /* 1-based indexing (0 unused = GPUI_SYMBOL_INVALID) */
     uint32_t *buckets;       /* open-addressing symbol ID table */
     size_t bucket_cap;       /* power of 2 */
@@ -57,10 +77,12 @@ gpui_interner_t *gpui_interner_create(size_t initial_buckets, gpui_allocator_t b
     in->bucket_cap = bcap;
     in->entry_cap = ecap;
 
-    if (gpui_arena_init(&in->str_arena, 64U * 1024U * 1024U, 64U * 1024U) != GPUI_OK) {
+#if !defined(__wasm__) && !defined(GPUI_INTERN_CHUNKED)
+    if (gpui_arena_init(&in->str_arena, INTERN_STRING_LIMIT, 64U * 1024U) != GPUI_OK) {
         backing.free(backing.ctx, in, sizeof(gpui_interner_t));
         return nullptr;
     }
+#endif
     in->buckets = (uint32_t *)backing.alloc(backing.ctx, b_bytes, alignof(uint32_t));
     in->entries = (intern_entry_t *)backing.alloc(backing.ctx, e_bytes, alignof(intern_entry_t));
     if (in->buckets == nullptr || in->entries == nullptr) {
@@ -78,7 +100,15 @@ void gpui_interner_destroy(gpui_interner_t *interner) {
         return;
     }
     gpui_allocator_t b = interner->backing;
+#if defined(__wasm__) || defined(GPUI_INTERN_CHUNKED)
+    while (interner->blocks != nullptr) {
+        intern_block_t *block = interner->blocks;
+        interner->blocks = block->next;
+        b.free(b.ctx, block, block->bytes);
+    }
+#else
     gpui_arena_destroy(&interner->str_arena);
+#endif
     if (interner->buckets != nullptr) {
         b.free(b.ctx, interner->buckets, interner->bucket_cap * sizeof(uint32_t));
     }
@@ -112,17 +142,78 @@ static bool intern_rehash(gpui_interner_t *in, size_t new_bucket_cap) {
     return true;
 }
 
+static char *intern_copy(gpui_interner_t *in, const char *str, size_t len) {
+#if defined(__wasm__) || defined(GPUI_INTERN_CHUNKED)
+    /* len < INTERN_STRING_LIMIT. Count terminators, not block slack. */
+    size_t need = len + 1U;
+    if (need > INTERN_STRING_LIMIT - in->stored) {
+        return nullptr;
+    }
+    char *dst;
+    if (need <= in->remaining) {
+        dst = in->cursor;
+        in->cursor += need;
+        in->remaining -= need;
+    } else {
+        size_t capacity = need > INTERN_BLOCK_BYTES ? need : INTERN_BLOCK_BYTES;
+        size_t bytes = sizeof(intern_block_t) + capacity;
+        intern_block_t *block = in->backing.alloc(in->backing.ctx, bytes, alignof(intern_block_t));
+        if (block == nullptr) {
+            return nullptr;
+        }
+        block->next = in->blocks;
+        block->bytes = bytes;
+        in->blocks = block;
+        dst = block->data;
+        /* Dedicated long strings must not evict the short-string tail. */
+        if (capacity - need > in->remaining) {
+            in->cursor = dst + need;
+            in->remaining = capacity - need;
+        }
+    }
+    if (len != 0U) {
+        memcpy(dst, str, len);
+    }
+    dst[len] = '\0';
+    in->stored += need;
+    return dst;
+#else
+    return gpui_arena_strdup(&in->str_arena, str, len);
+#endif
+}
+
 gpui_symbol_t gpui_intern(gpui_interner_t *interner, const char *str, size_t len) {
     if (interner == nullptr || (str == nullptr && len > 0U)) {
         return GPUI_SYMBOL_INVALID;
     }
+    if (len >= INTERN_STRING_LIMIT) {
+        return GPUI_SYMBOL_INVALID;
+    }
+    /* Existing symbols remain available even if the next growth fails. */
+    uint64_t h = gpui_hash_bytes(str != nullptr ? str : "", len);
+    size_t mask = interner->bucket_cap - 1U;
+    size_t pos = (size_t)h & mask;
+    while (interner->buckets[pos] != 0U) {
+        uint32_t sym = interner->buckets[pos];
+        const intern_entry_t *e = &interner->entries[sym];
+        if (e->hash == h && e->len == len && (len == 0U || memcmp(e->ptr, str, len) == 0)) {
+            return sym;
+        }
+        pos = (pos + 1U) & mask;
+    }
+
     if (interner->entry_count >= (size_t)(UINT32_MAX - 2U)) {
         return GPUI_SYMBOL_INVALID;
     }
-    if ((interner->entry_count + 2U) * 10U >= interner->bucket_cap * 7U) {
+    if ((interner->entry_count + 2ULL) * 10ULL >= interner->bucket_cap * 7ULL) {
         size_t nc = 0U;
         if (gpui_ckd_mul_size(&nc, interner->bucket_cap, 2U) || !intern_rehash(interner, nc)) {
             return GPUI_SYMBOL_INVALID;
+        }
+        mask = nc - 1U;
+        pos = (size_t)h & mask;
+        while (interner->buckets[pos] != 0U) {
+            pos = (pos + 1U) & mask;
         }
     }
     if (interner->entry_count + 2U >= interner->entry_cap) {
@@ -145,19 +236,7 @@ gpui_symbol_t gpui_intern(gpui_interner_t *interner, const char *str, size_t len
         interner->entry_cap = new_cap;
     }
 
-    uint64_t h = gpui_hash_bytes(str != nullptr ? str : "", len);
-    size_t mask = interner->bucket_cap - 1U;
-    size_t pos = (size_t)h & mask;
-    while (interner->buckets[pos] != 0U) {
-        uint32_t sym = interner->buckets[pos];
-        const intern_entry_t *e = &interner->entries[sym];
-        if (e->hash == h && e->len == len && (len == 0U || memcmp(e->ptr, str, len) == 0)) {
-            return sym;
-        }
-        pos = (pos + 1U) & mask;
-    }
-
-    char *copy = gpui_arena_strdup(&interner->str_arena, str != nullptr ? str : "", len);
+    char *copy = intern_copy(interner, str, len);
     if (copy == nullptr) {
         return GPUI_SYMBOL_INVALID;
     }

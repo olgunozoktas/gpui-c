@@ -141,6 +141,9 @@ typedef struct gpui_interner gpui_interner_t;
 
 GPUI_API gpui_interner_t *gpui_interner_create(size_t initial_buckets, gpui_allocator_t backing);
 GPUI_API void gpui_interner_destroy(gpui_interner_t *interner);
+/* Copies len bytes plus a terminator into a 64 MiB logical pool. Resolved
+ * pointers live until destroy. Existing symbols need no allocation. WASM
+ * obtains stable payload blocks from backing on demand. */
 GPUI_API gpui_symbol_t gpui_intern(gpui_interner_t *interner, const char *str, size_t len);
 GPUI_API const char *gpui_intern_resolve(const gpui_interner_t *interner, gpui_symbol_t sym, size_t *out_len);
 GPUI_API size_t gpui_interner_count(const gpui_interner_t *interner);

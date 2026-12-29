@@ -731,6 +731,7 @@ if(NOT GPUI_WEB)
     if(GPUI_BUILD_TESTS AND BUILD_TESTING)
         set(GPUI_TESTS
             test_memory
+            test_interner
             test_handle_tla_conformance
             test_collections
             test_simd
@@ -755,6 +756,11 @@ if(NOT GPUI_WEB)
                 add_test(NAME ${t} COMMAND ${t})
             endif()
         endforeach()
+        if(GPUI_BUILD_STATIC AND TARGET test_interner)
+            gpui_add_executable(test_interner_chunked tests/test_interner.c src/core/intern.c)
+            target_compile_definitions(test_interner_chunked PRIVATE GPUI_INTERN_CHUNKED=1)
+            add_test(NAME test_interner_chunked COMMAND test_interner_chunked)
+        endif()
         if(TARGET test_gsap_adapter AND GPUI_GSAP_COMPACT)
             target_compile_definitions(test_gsap_adapter PRIVATE GPUI_TEST_COMPACT_GSAP=1)
         endif()
