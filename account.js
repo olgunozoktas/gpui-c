@@ -99,8 +99,14 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
 
     const email = field("email", "Email address", login ? "username" : "email");
     const password = login && field("password", "Password", "current-password");
+    let reveal;
     if (login) {
-      const reveal = button(password.parentElement, "reveal", "Show", () => setVisible(password.type === "password"));
+      reveal = button(password.parentElement, "reveal", "Show", () => {
+        if (reveal.disabled || !active()) return;
+        setVisible(password.type === "password");
+        // Capture listeners run before the toggle. Publish before click returns.
+        binding.refreshSubtree(reveal);
+      });
       function setVisible(show) {
         password.type = show ? "text" : "password";
         reveal.textContent = show ? "Hide" : "Show";
@@ -127,6 +133,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       form.dataset.gpuiState = JSON.stringify({busy, status});
       form.setAttribute("aria-busy", String(busy));
       for (const {input} of fields) input.disabled = busy;
+      if (reveal) reveal.disabled = busy;
       submit.disabled = busy;
       submit.setAttribute("aria-busy", String(busy));
       submit.textContent = busy ? (login ? "Signing in…" : "Sending…") : label;
