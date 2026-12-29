@@ -105,6 +105,17 @@ static void check_expose(gpui_window_t *win, Display *d, Window id) {
         TEST_ASSERT(api->present_rgba8(window, pattern, W, H) == GPUI_OK);
         TEST_ASSERT(observed_frame(win, d, id, pattern, W, H));
     }
+    /* Two odd-sized images cover all 65536 red/blue pairs. The observer
+     * computes expected RGB independently with shifts and masks. */
+    for (unsigned batch = 0; batch < 2; ++batch) {
+        for (unsigned i = 0; i < W * H; ++i) {
+            const uint32_t pair = (batch * W * H + i) & 0xffffU;
+            pattern[i] = 0xff000000U | ((pair & 0xff00U) << 8U) |
+                         (((pair * 73U) & 255U) << 8U) | (pair & 255U);
+        }
+        TEST_ASSERT(api->present_rgba8(window, pattern, W, H) == GPUI_OK);
+        TEST_ASSERT(observed_frame(win, d, id, pattern, W, H));
+    }
     TEST_ASSERT(api->present_rgba8(window, source, width, height) == GPUI_OK);
     TEST_ASSERT(observed_frame(win, d, id, source, width, height));
 }

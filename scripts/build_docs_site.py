@@ -1637,7 +1637,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1713,6 +1713,43 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/x11-motion.json"), encoding="utf-8") as src:
+        motion = json.load(src)["builds"]
+    with open(os.path.join(root, "reports/benchmarks/x11-motion-controls.json"), encoding="utf-8") as src:
+        controls = json.load(src)
+    kit_metrics += """<h2 id="x11-motion">Continuous full-frame updates on X11</h2>
+<p>Every pixel changes for 64 consecutive frames. The new color conversion lets GCC
+process multiple pixels per instruction. Each build ran 12 times at each size on Xvfb.
+Numbers show median / p95 in microseconds. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Window</th><th>Build</th>
+<th>Preparation</th><th>Xlib</th><th>Presentation</th></tr></thead><tbody>"""
+    for size in ("180x240", "800x450"):
+        for name, label in (("original", "Full · 1f315bd"), ("rows", "Rows · 9daba17"), ("candidate", "Vectorized rows")):
+            timings = motion[name]["summary"][size]
+            kit_metrics += f'<tr><td>{size}</td><th scope="row">{label}</th>'
+            for key in ("prepareNs", "xlibNs", "presentNs"):
+                t = timings[key]
+                kit_metrics += f'<td>{t["median"]/1000:.1f} / {t["p95"]/1000:.1f}</td>'
+            kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Presentation includes preparation and Xlib calls. The server finishes pending work
+after each burst, then a separate connection checks every final pixel.
+This test excludes physical scanout and GPU rendering.
+<a href="x11-motion.json">Full-frame samples and server waits</a></p>
+<h3>Small updates and repeats</h3>
+<p>16 alternating pairs with 1,600 checkbox changes per build. A change still sends only
+12,960 image bytes. Identical frames send none. The median time to verify a checkbox
+fell while its p95 rose slightly.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Metric in µs</th>
+<th>Rows · 9daba17</th><th>Vectorized rows</th></tr></thead><tbody>"""
+    for key, label in (("submitNs", "Checkbox submission"), ("observedNs", "Checkbox verified"),
+                       ("denseNs", "Dense before repeat"), ("repeatNs", "Identical repeat")):
+        kit_metrics += f'<tr><th scope="row">{label}</th>'
+        for version in ("baseline", "current"):
+            t = controls[version]["summary"][key]
+            kit_metrics += f'<td>{t["median"]/1000:.1f} / {t["p95"]/1000:.1f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += '</tbody></table></div><p><a href="x11-motion-controls.json">Control samples</a></p>'
     with open(os.path.join(root, "reports/benchmarks/x11-stages.json"), encoding="utf-8") as src:
         stages = json.load(src)
     before, after = (stages[key]["summary"] for key in ("baseline", "current"))

@@ -1540,11 +1540,89 @@ xvfb-run, Xvfb and xauth. Use two available CPU numbers on other machines.
 ```sh
 prior=$(mktemp -d)
 git archive 1f315bd | tar -x -C "$prior"
-cp --parents CMakeLists.txt benchmarks/x11_profile.h tests/agent_x11.h "$prior"
+cp --parents CMakeLists.txt benchmarks/x11_profile.h benchmarks/x11_calls.h benchmarks/bench_x11_motion.c tests/agent_x11.h "$prior"
 for src in "$prior" "$PWD"; do
   (cd "$src" && GPUI_OFFLINE=1 bash scripts/prepare_deps.sh &&
     cmake --preset release-gsap &&
     cmake --build --preset release-gsap --target bench_x11_stages)
 done
 python3 scripts/bench_x11_stages.py "$prior/build/release-gsap/bench_x11_stages" --client 2 --server 3
+```
+
+## Continuous X11 frame submission (#60)
+
+Use the same harness to compare the full image path (1f315bd), retained
+row bands (9daba17) and the new vectorizable channel swap. Linux x86_64,
+GCC 14.2 release-gsap, 24-bit Xvfb pinned to CPU 3 and the client to CPU 2.
+Each of the six possible build orders runs twice. In each process the
+smaller window runs first. Each size has eight warmups and a burst of 64
+precomputed full images. Every pixel changes at every transition. Four
+patterns rotate, with a fifth used for the final timed frame. No image
+readback, repeated frame or printing interrupts the burst.
+
+Values are pooled median / nearest-rank p95 in microseconds over 768 frames
+per build and size. Preparation ends on entry to the first wrapped
+XPutImage. It includes validation, boundary checks and channel conversion.
+Xlib covers XPutImage and XFlush calls. Presentation includes both stages
+and caller overhead. Quantiles are calculated separately, so do not add them.
+
+| Window | Build | Preparation | Xlib | Presentation |
+|---|---|---:|---:|---:|
+| 180 × 240 | 1f315bd | 27.2 / 53.9 | 41.4 / 565.4 | 71.4 / 603.0 |
+| 180 × 240 | 9daba17 | 27.4 / 48.4 | 42.0 / 772.7 | 71.0 / 837.5 |
+| 180 × 240 | Vectorized rows | 13.3 / 25.3 | 37.1 / 381.5 | 51.6 / 433.6 |
+| 800 × 450 | 1f315bd | 196.5 / 386.3 | 288.8 / 1064.0 | 506.0 / 1502.5 |
+| 800 × 450 | 9daba17 | 202.8 / 481.5 | 307.7 / 1373.6 | 538.4 / 1625.4 |
+| 800 × 450 | Vectorized rows | 106.7 / 249.4 | 261.9 / 856.3 | 374.8 / 1064.3 |
+
+At each size the candidate had a lower presentation median in 11 of 12
+rounds against 9daba17. Preparation medians fell 51.5% and 47.4%.
+Xlib includes socket backpressure and host scheduling. The per-burst
+drain is one sender XSync after all 64 frames. A second connection
+checks every RGB pixel of all five preflight patterns and the final image.
+Intermediate timed frames have no individual completion fence. These are
+client costs, with no physical input, panel or GPU latency measurement.
+[Raw samples, thread CPU, drain intervals and hashes](reports/benchmarks/x11-motion.json).
+
+### Sparse updates and repeated frames
+
+Re-ran the #59 harness on the two retained-image builds with 16 alternating
+pairs. All 1600 flips per build sent 12960 image bytes each. All identical
+frames sent zero. Values are median / p95 in microseconds.
+
+| Metric | 9daba17 | Vectorized rows |
+|---|---:|---:|
+| Checkbox submission | 157.0 / 248.7 | 135.8 / 217.4 |
+| Checkbox verified | 181.1 / 346.1 | 158.6 / 353.7 |
+| Direct dense before repeat | 89.8 / 514.4 | 54.0 / 503.9 |
+| Identical repeat | 33.7 / 51.2 | 15.6 / 16.9 |
+
+The checkbox observation p95 rose 2.2% despite the lower submission p95.
+The observer includes a separate X connection and property checks.
+An exploratory run before expanding the color test showed the same
+direction. [Paired control samples](reports/benchmarks/x11-motion-controls.json).
+
+### Reproduce
+
+Use the #59 prerequisites and trusted sources. Copy only the common
+measurement harness and build definitions to both older checkouts.
+
+```sh
+set -e
+full=$(mktemp -d)
+rows=$(mktemp -d)
+git archive 1f315bd | tar -x -C "$full"
+git archive 9daba17 | tar -x -C "$rows"
+for dir in "$full" "$rows"; do
+  cp --parents CMakeLists.txt benchmarks/x11_calls.h benchmarks/x11_profile.h \
+    benchmarks/bench_x11_motion.c tests/agent_x11.h "$dir"
+done
+for dir in "$full" "$rows" "$PWD"; do
+  (cd "$dir" && GPUI_OFFLINE=1 bash scripts/prepare_deps.sh &&
+    cmake --preset release-gsap &&
+    cmake --build --preset release-gsap --target bench_x11_motion bench_x11_stages)
+done
+python3 scripts/bench_x11_motion.py "$full/build/release-gsap/bench_x11_motion" \
+  "$rows/build/release-gsap/bench_x11_motion"
+python3 scripts/bench_x11_stages.py "$rows/build/release-gsap/bench_x11_stages"
 ```

@@ -387,3 +387,12 @@ frames and distant changes. Profile a matching baseline with the same
 benchmark harness. Report direct dense presentation and unchanged frames
 alongside checkbox timings, including any regression. Keep Xlib wrappers
 out of production binaries. Server pixel observation excludes scanout.
+
+### Full-motion measurement (#60)
+
+Measure consecutive changes separately from alternating changes and repeats.
+Use identical harnesses, rotate build order and keep readback outside timed
+bursts. Sync the sender before independent final-frame verification. Report
+preparation, Xlib, total submission and drain boundaries explicitly. Check
+sparse transfers and exposure whenever modifying pixel conversion. Include
+raw samples and regressions even when the primary workload improves.

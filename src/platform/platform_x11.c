@@ -143,7 +143,10 @@ static gpui_status_t x11_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
 }
 
 static inline uint32_t x11_bgra(uint32_t p) {
-    return ((p & 0xffU) << 16U) | (p & 0xff00ff00U) | ((p >> 16U) & 0xffU);
+    /* Flip only the bits where red and blue differ. Keeping this a single
+     * unsigned expression lets the portable GCC build vectorize both loops. */
+    const uint32_t flip = (p ^ (p >> 16U)) & 0xffU;
+    return p ^ flip ^ (flip << 16U);
 }
 
 /* Check only the outer rows. Fail fast for a changed first pixel on

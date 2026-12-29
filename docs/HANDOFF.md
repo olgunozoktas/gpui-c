@@ -1195,3 +1195,27 @@ Next isolate continuous dense animation from the repeat workload, profile
 larger windows and compare a direct full-frame path before extending this
 optimization. Retain the sparse and exposure regressions. Device-specific
 timings and the separate UI Kit publication in #10 remain independent.
+
+## [#60](https://github.com/olgunozoktas/gpui-c/issues/60) · continuous X11 updates
+
+The #59 alternating dense/repeat test left open the cost of consecutive
+different frames. See BENCHMARKS.md for the balanced three-build experiment
+and paired controls. GCC 14.2 portable release-gsap generated scalar loops
+at 9daba17. Expressing the red/blue swap as XOR of the differing bits enabled
+packed shifts and XOR in both the boundary scan and conversion. The source
+remains portable C23 with unchanged storage, dispatch, ABI and WASM path.
+A hard-coded ISA or a separate dense-mode heuristic was unnecessary here.
+
+Independent reviews covered compiler output, burst timing, TLC and the diff.
+The common Xlib wrappers live in benchmarks/x11_calls.h. Keep both benchmark
+targets and the tests in sync when preparing earlier builds. Tests include
+all red/blue pairs, odd strides, sparse upload and idle restoration. Release
+GSAP and native passed 20 tests each. ASan+UBSan passed 21. X11-off controls
+and shared X11 passed. Software Vulkan used llvmpipe. Verify the two tables
+and downloads at /performance/#x11-motion on narrow and wide viewports.
+Design reference open-design-rs 86d76e3. No added external dependency.
+
+Next investigate the observer tail separately from Xlib submission.
+Retain #60's full-motion samples as history. Check a different compiler
+and machine before generalizing. Nested modal focus restoration and #10
+remain independent.

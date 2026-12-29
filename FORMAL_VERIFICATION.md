@@ -362,3 +362,18 @@ and the large-coordinate fallback. Xvfb checks actual RGB after a forced
 clear, image size changes, distant differences and repeated uploads.
 AnTT Polyglot completed the existing verified kernel checks with no SARIF
 findings. Those checks exclude Xlib and the X11 backend.
+
+## X11 channel conversion (#60)
+
+For each bit position in the low byte, let d be red XOR blue. Red XOR d
+equals blue, and blue XOR d equals red. Masking d to eight bits and applying
+it at offsets 0 and 16 leaves green and alpha unchanged. All shifts operate
+on unsigned 32-bit values. The Xvfb fixture checks all 65536 red/blue pairs
+against an independent mask-and-shift RGB reference across two odd-size
+images. The 24-bit display does not observe alpha.
+
+TLC rechecked X11Present (4626 generated, 513 distinct, depth 4).
+Skipping the first changed row in a negative control violated VisibleFrame
+and ExactBand at depth 3. This model covers band publication, independent
+of the pixel representation. AnTT Polyglot reported no findings for the
+existing verified kernel subset. It does not verify the Xlib code or compiler.
