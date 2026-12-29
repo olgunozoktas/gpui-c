@@ -24,6 +24,9 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     description:"One place for your projects, files and team."
   });
   const {root, main} = layout;
+  // The split layout owns this binding across both modes. A second observer
+  // on the form would replay every input and attribute change.
+  const binding = connectControls(root);
   let view, destroyed = false;
 
   function render(mode) {
@@ -135,7 +138,6 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     if (login) button(form, "recover", "Forgot password?", () => setMode("forgot-password"));
     else button(form, "back", "Back to sign in", () => setMode("login"));
 
-    const binding = connectControls(form);
     function update(status, message = "") {
       phase = status;
       const busy = status === "pending";
@@ -226,7 +228,6 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     return {email, destroy() {
       events.abort();
       for (const {input} of fields) input.value = "";
-      binding.destroy();
       form.remove();
       return request;
     }};
