@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev c6615fa78dc5</span>
+      <span class="rev-pill" title="Source revision">rev cd23cd8a80ab</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -106,8 +106,20 @@ presentation to the software backend, without per-node drawing or device transpo
 <p>Call <code>gpui_window_agent_truncate(win, revision, keep)</code> once during paint to retain
 the first <code>keep</code> custom nodes unchanged. Keep their parents too. Use full emission for
 middle removal, reordering, widgets or recovery. Prefer visible rows when offscreen records are unnecessary.
-<a href="../agent-id/agent-truncate.json">Raw trials and index measurements</a></p>
-<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes other than tail removal, or recovery on the next frame.</p>
+<a href="../agent-id/agent-truncate.json">Raw trials and index measurements</a></p><h2 id="append">Adding 10,000 rows to 990,000</h2>
+<p>After shrinking a million custom labels, restore the removed IDs or add fresh ones.
+Both paths check every final record and lookup outside the timer. Full emission rebuilds
+the complete list. Append keeps the prefix in place.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>IDs</th><th>Operation</th><th>p50 / p95 ms</th><th>Peak MiB before → after</th>
+<th>Minor faults</th><th>Next patch ms</th></tr></thead><tbody><tr><td>Reused</td><td>Full</td><td>198.786 / 766.349</td><td>156.2 → 274.3</td><td>30,254.0</td><td>1.161</td></tr><tr><td>Reused</td><td>Append</td><td>1.566 / 1.964</td><td>156.2 → 157.2</td><td>264.0</td><td>0.732</td></tr><tr><td>Fresh</td><td>Full</td><td>179.540 / 394.407</td><td>156.1 → 274.3</td><td>30,254.0</td><td>1.259</td></tr><tr><td>Fresh</td><td>Append</td><td>1.816 / 3.594</td><td>156.2 → 157.2</td><td>264.0</td><td>0.533</td></tr></tbody></table></div>
+<p>Eight headless Linux processes per case, one EPYC 9V74 thread. P95 is the maximum at this
+sample size. Other measurements are medians. Peak RSS includes caller storage. Timing covers
+batch construction and software frames without per-node drawing, GPU or device delivery.</p>
+<p>Reserve the final count outside paint. Call <code>gpui_window_agent_append(win, revision, nodes, count)</code>
+once in paint, with unique IDs and an unchanged custom prefix. Use full emission for recovery or
+edits in the middle. <a href="../agent-id/agent-append.json">Raw append trials</a></p>
+<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes other than tail removal or append, or recovery on the next frame.</p>
 <p><a href="agent-patch.json">Paired samples</a> · Reproduce with <code>taskset -c 2 python3 scripts/bench_agent_patch.py</code> after a release build.</p>
 <h2>Inspect and operate a control</h2>
 <p>Read <code>gpui_window_agent_properties</code> and <code>gpui_window_agent_actions</code>. Queue one supported click, focus, checked state, expansion, slider value or tab selection on a clean window. Step the frame and inspect again. Use <code>gpui_window_agent_pixel</code> for composited pixels.</p>
@@ -159,7 +171,7 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (c6615fa78dc5) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (cd23cd8a80ab) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
