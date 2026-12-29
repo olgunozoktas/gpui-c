@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,25 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/workspace-inspect.json"), encoding="utf-8") as src:
+        workspace = json.load(src)
+    kit_metrics += """<h2 id="workspace-inspect">Task and project control lookup</h2>
+<p>Read a <a href="../ui/tasks.html">task edit button</a> or a
+<a href="../ui/projects.html">project pin</a> by ID. Each local collection has 10,000 records.
+The table shows median mount time in milliseconds and state lookup in microseconds per query.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Module</th><th>Mounted cards</th>
+<th>Mount before</th><th>Mount after</th><th>Inspect</th><th>Selector</th><th>Scan</th></tr></thead><tbody>"""
+    for case in workspace["cases"]:
+        kit_metrics += f'<tr><td>{case["session"]}</td><td>{html.escape(case["kind"])}</td><td>{case["size"]}</td>'
+        for metric in ("before", "after", "inspect", "selector", "scan"):
+            kit_metrics += f'<td>{case["median"][metric]:.3f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Chromium 156. Three warmups, 18 rounds and 20 misses per 100 lookups.
+Mount includes forced layout and compares against 852a439. Task mounts took longer in both runs.
+Inspection checks card ownership and modal availability. It outperformed selectors at 100 cards.
+At ten cards results were mixed. No paint, geometry reads during lookup or network timing.
+<a href="workspace-inspect.json">Samples and hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/inbox-inspect.json"), encoding="utf-8") as src:
         inspection = json.load(src)
     kit_metrics += """<h2 id="inbox-inspect">Inspect one notification by ID</h2>

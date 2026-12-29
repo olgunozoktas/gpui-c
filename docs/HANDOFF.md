@@ -837,3 +837,26 @@ InboxRequest models ownership of abstract row keys. Browser-only work
 did not change a C kernel for AnTT. Next evaluate a shared lookup API
 for other modules with keyed controls, including modal stacks and
 cross-engine focus. Preserve public string IDs and explicit actions.
+
+## Issue 45 • task and project inspection from 852a439
+
+Task boards and project browsers now share the inbox inspection contract.
+Examples in scripts/kit_examples.py use sprint:move:t1 and studio:pin:p1.
+Resolve current IDs in each component before inspecting the live control
+in agent.js. Fixed entries retain their original parent. Task lookup uses
+the existing record map. Projects index only instantiated cards, removing
+entries on page eviction. Nonpaged filtered cards remain mounted but
+hidden. Check slot order as well as identity. In unpaged boards deleting,
+moving and undoing renumber the affected suffix. Select snapshots report
+only a zero-based index. No typed text is included.
+
+Review found that reordering a card could leave a stale action available,
+and descending through shadow focus could lose an enclosing native modal.
+Tests in check_task_inspect.py and check_project_inspect.py exercise these
+cases alongside fieldsets, focus, paging, pinning, privacy and remounts.
+The shared helper does not implement host authorization, CSS hit testing
+or custom modal stacks. Run test_ui_kit.py, test_kit_export.py and
+test_kit_docs.py after generating the site. See BENCHMARKS.md for the
+two Chromium runs. Investigate the observed task mount regression in #46
+before applying this strategy to more modules. No C or WASM kernel changed
+for AnTT. open-design-rs reference HEAD remained d49f6a2.

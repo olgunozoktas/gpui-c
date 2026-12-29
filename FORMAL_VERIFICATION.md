@@ -152,3 +152,13 @@ At limit six TLC checked 10,370 generated states, 2,305 distinct, depth
 13. A temporary mutation retaining the old map on Start violated Ownership
 at depth three. Inbox still passes (502 distinct states). Fixed controls,
 DOM presence, ancestor policy, styles and geometry are browser concerns.
+
+### Task and project inspection (#45)
+
+Rechecked the unchanged TLC models. TaskBoard explored 20,339 distinct
+states and TaskPages 1,831. ProjectBrowser explored 6,112, ProjectPages
+18,688 and ProjectJump 125. AgentControls explored 36 and AgentRefresh
+340. These bounded models cover edits, paging, navigation, pinning,
+selection, abstract control dispatch and update ordering. They do not
+prove ownership of actual DOM slots, shadow ancestry, modal exclusion,
+privacy or rendered geometry. Separate Chromium tests exercise those.

@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js";
+import {connectControls, controlAvailability, inspectControl} from "./agent.js";
 
 const mounts = new WeakMap();
 const valid = key => typeof key === "string" && /^[a-z][a-z0-9-]{0,47}$/.test(key);
@@ -40,10 +40,13 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   root.setAttribute("aria-label", "Project browser");
   const controller = new AbortController();
   const listen = (el, type, fn) => el.addEventListener(type, fn, {signal:controller.signal});
+  const fixed = new Map();
+  const cardsByKey = new Map();
   function control(tag, key, label, action) {
     const el = node(tag);
     el.dataset.gpuiId = id + ":" + key;
     el.dataset.gpuiAction = action;
+    if (action !== "pin" && action !== "open") fixed.set(el.dataset.gpuiId, {el, action});
     el.setAttribute("aria-label", label);
     if (tag === "button") el.type = "button";
     return el;
@@ -80,8 +83,8 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     list.setAttribute("aria-pressed", String(mode === "list"));
   }
   view("grid");
-  listen(grid, "click", () => view("grid"));
-  listen(list, "click", () => view("list"));
+  listen(grid, "click", () => { if (available(modes, grid)) view("grid"); });
+  listen(list, "click", () => { if (available(modes, list)) view("list"); });
   const collator = new Intl.Collator(undefined, {numeric:true, sensitivity:"base"});
   function compare(a, b) {
     return b.pinned - a.pinned || (sort.value === "name" && collator.compare(a.name, b.name)) || a.index - b.index;
@@ -96,7 +99,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   const steps = [];
   function available(nav, el) {
     return el.isConnected && root.contains(nav) && nav.contains(el) &&
-      !el.closest("[hidden],[inert],:disabled");
+      controlAvailability(el)?.disabled === false;
   }
   function step(nav, delta, suffix = "") {
     const key = (delta < 0 ? "previous" : "next") + suffix;
@@ -182,6 +185,10 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     step(end, 1, "-end");
     root.append(end);
   }
+  function current(row) {
+    return row?.item && items.children[row.slot] === row.item && row.item.dataset.project === row.key &&
+      owners.get(row.item) === row;
+  }
   function createCard(row) {
     const {key, name, status, index} = row;
     const item = row.item = node("li");
@@ -198,13 +205,14 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     open.append(cover, node("strong", name), node("small", statuses[status]));
     item.append(open, pin);
     owners.set(item, row);
+    cardsByKey.set(key, row);
   }
   // Delegate to the live list so visiting every page never registers a
   // growing set of listeners on the mount's AbortSignal.
   listen(items, "click", event => {
     const button = event.target.closest("button");
     const row = owners.get(button?.parentElement);
-    if (!row || !button.isConnected || !root.contains(items) || button.closest("[hidden],[inert],:disabled")) return;
+    if (!current(row) || !button.isConnected || !root.contains(items) || controlAvailability(button)?.disabled !== false) return;
     if (button === row.open) onOpen(row.key);
     else if (button === row.pin) {
       row.pinned = !row.pinned;
@@ -215,7 +223,8 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
         if (matches !== rows) matches.sort(compare);
         renderPage(Math.floor(matches.indexOf(row) / pageSize));
       } else {
-        const after = rows[rows.indexOf(row) + 1]?.item ?? null;
+        for (let i = 0; i < rows.length; i++) rows[i].slot = i;
+        const after = rows[row.slot + 1]?.item ?? null;
         if (row.item.nextSibling !== after) items.insertBefore(row.item, after);
       }
       button.focus();
@@ -223,7 +232,9 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   });
   function reconcile(cards) {
     let cursor = items.firstChild;
+    let slot = 0;
     for (const row of cards) {
+      row.slot = slot++;
       if (!row.item) createCard(row);
       if (row.item !== cursor) {
         items.insertBefore(row.item, cursor);
@@ -241,6 +252,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     for (const row of mounted) {
       if (keep.has(row)) continue;
       owners.delete(row.item);
+      cardsByKey.delete(row.key);
       row.item.remove();
       row.item = row.open = row.pin = null;
     }
@@ -293,6 +305,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     else reconcile(rows);
   });
   listen(reset, "click", () => {
+    if (!available(root, reset)) return;
     search.value = "";
     filter.value = "all";
     update();
@@ -303,6 +316,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   rows.sort(compare);
   if (!paged) reconcile(rows);
   update();
+  for (const target of fixed.values()) target.parent = target.el.parentNode;
   mounts.get(host)?.destroy();
   host.replaceChildren(root);
   binding = connectControls(root);
@@ -321,12 +335,30 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
       update({keepDraft:revision !== draftRevision});
     }, 0);
   }, {capture:true, signal:controller.signal});
-  const api = {root, destroy() {
+  function inspect(controlId, options) {
+    if (typeof controlId !== "string" || mounts.get(host) !== api || root.parentNode !== host) return null;
+    const target = fixed.get(controlId);
+    if (target) {
+      if (target.el.parentNode !== target.parent) return null;
+      return inspectControl(root, target.el, controlId, target.action, options);
+    }
+    const [scope, action, key, extra] = controlId.split(":", 4);
+    if (scope !== id || !key || extra !== undefined) return null;
+    if (action !== "open" && action !== "pin") return null;
+    const row = cardsByKey.get(key);
+    if (!current(row)) return null;
+    const el = row[action];
+    if (el.parentNode !== row.item) return null;
+    return inspectControl(root, el, controlId, action, options);
+  }
+
+  const api = {root, inspect, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();
     search.value = "";
     if (entry) entry.value = "";
     binding.destroy();
+    cardsByKey.clear();
     root.remove();
     mounts.delete(host);
   }};

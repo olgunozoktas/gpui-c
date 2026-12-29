@@ -1103,3 +1103,33 @@ force offscreen layout on long pages. The difference primarily reflects
 how much data is requested. The fixture excludes mount, paint, transport,
 colors, validation and scrolling. It does not measure arbitrary offscreen
 targets or the memory cost of storing a row reference and slot per entry.
+
+## Task and project inspection (#45)
+
+Run `python3 scripts/bench_workspace_inspect.py` with 852a439 in Git history.
+[Samples, platform and hashes](reports/benchmarks/workspace-inspect.json).
+Two headless Linux Chromium 156 sessions used a 1360 × 900 viewport, a
+760 px host and 10,000 local records with only the first page mounted.
+All tasks start in one lane. Mount medians in ms include forced layout
+and alternate the old and current modules. Lookup medians in µs per ID
+use fresh state objects for task edit or project pin buttons. Each block
+has 100 queries with 20 misses. Methods rotate through all positions.
+Three warmups and 18 measured rounds per case. Results must match.
+Fixture generation, paint, transport and teardown are excluded.
+
+| Run | Cards | Module | Mount before | Mount after | Inspect | Selector | Enumerate and find |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10 | Tasks | 13.100 | 19.460 | 4.175 | 2.850 | 12.975 |
+| 1 | 100 | Tasks | 21.700 | 23.150 | 4.750 | 8.375 | 97.875 |
+| 1 | 10 | Projects | 12.325 | 12.358 | 2.125 | 2.075 | 7.600 |
+| 1 | 100 | Projects | 23.215 | 21.608 | 3.125 | 4.750 | 63.450 |
+| 2 | 10 | Tasks | 10.333 | 11.678 | 2.700 | 2.975 | 8.300 |
+| 2 | 100 | Tasks | 19.940 | 21.228 | 4.825 | 6.800 | 104.000 |
+| 2 | 10 | Projects | 9.375 | 11.123 | 1.800 | 1.775 | 7.700 |
+| 2 | 100 | Projects | 18.555 | 19.655 | 2.550 | 4.575 | 56.075 |
+
+At 100 cards, inspection beat exact selectors and full enumeration in
+both sessions. Ten-card selector comparisons were mixed. The DOM methods
+do less ownership and modal validation. State lookup excludes geometry
+and color reads. Task mounts took longer in all four cases. These results
+do not isolate setup costs or measure retained memory. See issue #46.

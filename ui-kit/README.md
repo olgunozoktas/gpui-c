@@ -324,8 +324,20 @@ const browser = mountProjects(document.querySelector("#portfolio"), {
   ],
   onOpen(key) { document.querySelector("#selection").textContent = key; }
 });
+// Read current public state. Optional bounds are viewport CSS pixels.
+const pin = browser.inspect("team-a:pin:p1", {bounds:true});
 // Call browser.destroy() before removing the host.
 ```
+
+The project browser, task board and inbox share `inspect(fullId, options)`.
+Use the actual data-gpui-id. Each call returns a fresh object with id,
+action, disabled and focused. Toggle buttons include pressed. Selects
+include their zero-based index. Pass `{bounds:true, colors:true}` for
+viewport x, y, width, height and computed color and backgroundColor.
+The default skips both reads. Names, titles and draft values are omitted.
+Hidden, expired and off-page targets return null. Reacquire controls
+after editing, filtering, paging or undo. A snapshot grants no authority.
+Applications still own access control and custom modal policy.
 
 Provide a separate #selection output for this example. Supply a unique
 public id per instance (default projects) and unique public project keys.
@@ -398,6 +410,7 @@ const board = mountTasks(document.querySelector("#sprint"), {
     {key:"t3", title:"Publish tokens", status:"done"}
   ]
 });
+const laneIndex = board.inspect("sprint:move:t1")?.index;
 // Call board.destroy() before removing the host.
 ```
 

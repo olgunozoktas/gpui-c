@@ -245,3 +245,10 @@ unavailable rows, and keep disabled state readable. Make geometry and
 computed styles opt-in. Cover focus, blocked background actions, hidden
 ancestors across open shadow boundaries, cancellation, remount and
 missing IDs. Benchmark a direct selector as well as a complete scan.
+
+For keyed HTML controls resolve the component-owned element before calling
+inspectControl in agent.js. Check its live parent and the current card slot
+after moves, pinning, filtering, deletion and undo. Share controlAvailability
+for guarded actions. Check the focused dialog at every open shadow boundary.
+Test stale nodes with the correct public ID and never include titles, search
+strings, input values or generic dataset contents in snapshots.

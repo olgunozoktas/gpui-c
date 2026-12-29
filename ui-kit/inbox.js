@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js";
+import {connectControls, controlAvailability, inspectControl} from "./agent.js";
 
 const mounts = new WeakMap();
 const defaults = new WeakMap();
@@ -283,37 +283,9 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
       return load(filter, requested, {key, read:!!flags[entry.slot]}, el, entry.slot);
   }
 
-  // Follow the focused modal through open shadow roots. closest() alone
-  // stops at the first shadow boundary, even when its host is inert.
-  // The live collection lets repeated lookups reuse the browser's dialog
-  // index when focus has fallen back to body (including a blurred modal).
-  function availability(el) {
-    const doc = el.ownerDocument;
-    let active = doc.activeElement;
-    while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-    let modal = active?.closest("dialog:modal");
-    if (!active || active === doc.body) {
-      const dialogs = doc.getElementsByTagName("dialog");
-      for (let i = 0; i < dialogs.length; i++) {
-        if (dialogs[i].matches(":modal")) {
-          modal = dialogs[i];
-          break;
-        }
-      }
-    }
-    let inside = !modal;
-    let disabled = el.matches(":disabled");
-    for (let node = el; node; node = node.getRootNode().host) {
-      if (node.closest("[hidden],[inert],[aria-hidden=true]")) return null;
-      if (node.closest("[aria-disabled=true]")) disabled = true;
-      if (modal && modal.contains(node)) inside = true;
-    }
-    return inside ? {disabled} : null;
-  }
-
   root.addEventListener("click", event => {
     const el = event.target.closest("button");
-    if (!el || !root.contains(el) || !root.isConnected || availability(el)?.disabled !== false) return;
+    if (!el || !root.contains(el) || !root.isConnected || controlAvailability(el)?.disabled !== false) return;
     if (source) return sourceClick(el);
     let slot = -1;
     if (el === all || el === only) {
@@ -361,7 +333,7 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
   }, {signal:lifetime.signal});
   // Reuse the live page index. Do not resolve arbitrary selectors, retain
   // detached rows or measure layout when only semantic state is requested.
-  function inspect(controlId, {bounds = false, colors = false} = {}) {
+  function inspect(controlId, options) {
     if (typeof controlId !== "string" || lifetime.signal.aborted ||
         mounts.get(host) !== instance || root.parentNode !== host || !root.isConnected) return null;
     let el, action;
@@ -375,21 +347,7 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
       if (!fixed || fixed.el.parentNode !== fixed.parent) return null;
       ({el, action} = fixed);
     }
-    if (!root.contains(el) || el.dataset.gpuiId !== controlId || el.dataset.gpuiAction !== action) return null;
-    const state = availability(el);
-    if (!state) return null;
-    const result = {id:controlId, action, disabled:state.disabled, focused:el.getRootNode().activeElement === el};
-    const pressed = el.getAttribute("aria-pressed");
-    if (pressed !== null) result.pressed = pressed === "true";
-    if (bounds === true) {
-      const {x, y, width, height} = el.getBoundingClientRect();
-      result.bounds = {x, y, width, height};
-    }
-    if (colors === true) {
-      const {color, backgroundColor} = getComputedStyle(el);
-      result.colors = {color, backgroundColor};
-    }
-    return result;
+    return inspectControl(root, el, controlId, action, options);
   }
 
   const instance = {root, inspect, destroy() {
