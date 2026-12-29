@@ -67,7 +67,9 @@ export function connectControls(host) {
   for (const key of events) host.addEventListener(key, event, true);
   observer.observe(host, {subtree:true, childList:true, attributes:true, attributeFilter:changeKeys});
   visit(host);
-  const binding = {refresh:() => visit(host), destroy() {
+  const binding = {refresh:() => visit(host), refreshSubtree(node) {
+    if (connected.get(host) === binding && node?.nodeType === 1 && host.contains(node)) visit(node);
+  }, destroy() {
     observer.disconnect();
     for (const key of events) host.removeEventListener(key, event, true);
     connected.delete(host);
