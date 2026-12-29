@@ -507,3 +507,33 @@ is now 30,715 bytes uncompressed. Next, replace the static Projects
 definition list inside the gallery app shell. Start by capturing
 ui-kit/demo.js showStudio("projects") at mobile and desktop widths and
 checking the latest open-design-rs dashboard and board references.
+
+## Issue 26 • project browser from db20389
+
+Forma Studio previously exposed three static rows. See the [old panel](site/projects/before26-1360.png),
+[new grid](site/projects/after26-1360.png) and [compact list](site/projects/list26-390.png).
+Reviewed the board and dashboard templates at open-design-rs b097a6e.
+Use the [projects group](../ui-kit/README.md) on the independent ui-kit
+branch, or load /ui-kit/#example-projects. The HTML module snapshots
+recent order, uses native controls, keeps stable nodes and moves only
+the affected row on pin. No new dependencies or changes to native/WASM.
+All cards remain in memory, even when filtered. This trades scale for
+stable control identity and simple keyboard navigation on small teams.
+
+Four independent contributions covered the model, standalone tests,
+measurement and visual review. Tests caught hidden and inert ancestor
+activation. Guard actions and clear the search on disposal. Logical
+margins prevent pin overlap in RTL. Hide artwork in narrow list mode.
+Rechecked 320 and 1360px at 200% root type with 48 unbroken characters.
+No horizontal overflow. Linux Chromium viewport checks cannot establish
+physical display or cross-platform parity (issues 4 and 11).
+
+Run scripts/test_ui_kit.py against the rebuilt site and scripts/test_kit_export.py
+for standalone coverage. scripts/check_projects.py exercises two scopes,
+stale actions, labels, query privacy, keyboard, sorting and cleanup.
+TLC ProjectBrowser checked 6,112 distinct states with three keys, two
+status groups and abstract search subsets. Tracking focus by position
+instead of key failed a separate negative check. The model excludes DOM,
+actual strings and platform behavior. AnTT Polyglot verified existing C
+kernels only. See BENCHMARKS.md for the full DOM scaling limit. Next,
+bound mounted cards and compare the same workflows with explicit paging.

@@ -147,3 +147,8 @@ Optimize form edits separately from submit, reset and callback transitions.
 An unchanged form status can hide an individual validity change. Check
 per-control flags immediately after dispatch, including partial correction
 in both orders. Measure repeated edits separately from real transitions.
+
+For keyed collections keep the same control nodes, IDs and keyboard focus
+when pinning or sorting. Test both directions, large text, hidden and inert
+ancestors, stale nodes, empty results and multiple instances. Measure full
+mount and filter costs with forced layout. Document retained hidden rows.

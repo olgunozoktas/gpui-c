@@ -87,7 +87,39 @@ const studio = mountAppShell(gallery.querySelector("#app-shell"), {
 const summary = document.createElement("div");
 const preferences = document.createElement("div");
 const invitations = document.createElement("div");
-studio.main.append(summary, preferences, invitations);
+import {mountProjects} from "./projects.js";
+import {connectControls} from "./agent.js";
+const projects = document.createElement("div");
+const portfolio = [
+  {key:"p1", name:"Atlas · Web", status:"active", pinned:true, brief:"Review the checkout flow and confirm keyboard navigation."},
+  {key:"p2", name:"Fieldnotes · iOS", status:"active", brief:"Design offline capture and the sync history."},
+  {key:"p3", name:"Orbit · Desktop", status:"paused", brief:"Resume research after the next round of interviews."},
+  {key:"p4", name:"Tide · Android", status:"active", brief:"Test the new forecast view on a compact display."},
+  {key:"p5", name:"Bloom · Identity", status:"complete", brief:"Brand guidelines and color samples delivered."},
+  {key:"p6", name:"Fern · Systems", status:"complete", brief:"Published the spring set of interface tokens."}
+];
+studio.main.append(summary, preferences, invitations, projects);
+const details = document.createElement("dialog");
+details.setAttribute("aria-labelledby", "studio-project-title");
+const title = document.createElement("strong");
+title.id = "studio-project-title";
+const brief = document.createElement("p");
+const close = document.createElement("button");
+close.type = "button";
+close.textContent = "Close";
+close.className = "gk-control";
+close.dataset.gpuiId = "projects:close";
+close.dataset.gpuiAction = "close";
+close.addEventListener("click", () => details.close());
+details.append(title, brief, close);
+mountProjects(projects, {projects:portfolio, onOpen(key) {
+  const project = portfolio.find(p => p.key === key);
+  title.textContent = project.name;
+  brief.textContent = project.brief;
+  details.showModal();
+}});
+projects.append(details);
+connectControls(details);
 mountInvitations(invitations);
 mountSettings(preferences, {
   async onSave(value, {signal}) {
@@ -103,11 +135,12 @@ function previewAppearance(mode) {
 function showStudio(key) {
   preferences.hidden = key !== "settings";
   invitations.hidden = key !== "invitations";
-  summary.hidden = !preferences.hidden || !invitations.hidden;
+  projects.hidden = key !== "projects";
+  if (projects.hidden && details.open) details.close();
+  summary.hidden = !preferences.hidden || !invitations.hidden || !projects.hidden;
   if (summary.hidden) return;
   const rows = {
     overview:[["Active projects", "03"], ["Tasks in review", "08"], ["Completed this week", "24"]],
-    projects:[["Atlas · Web", "Review"], ["Fieldnotes · iOS", "Design"], ["Orbit · Desktop", "Research"]],
     tasks:[["Check focus order", "Today"], ["Review icons", "Tomorrow"], ["Plan interviews", "Friday"]]
   };
   const list = document.createElement("dl");
@@ -139,7 +172,7 @@ function showField(field) {
 }
 account.root.addEventListener("focusin", e => showField(e.target));
 function routeExample() {
-  if (["#example-settings", "#example-invitations"].includes(location.hash)) {
+  if (["#example-settings", "#example-invitations", "#example-projects"].includes(location.hash)) {
     studio.select(location.hash.slice(9));
     studio.root.scrollIntoView();
   } else if (location.hash === "#example-app-shell") {
@@ -168,4 +201,4 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
 }
 document.querySelector("#kit-startup").hidden = true;
 routeExample();
-if (!["#example-settings", "#example-invitations"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+if (!["#example-settings", "#example-invitations", "#example-projects"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

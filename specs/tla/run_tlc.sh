@@ -13,6 +13,7 @@ SPECS=(
     AgentControls
     AccountVisibility
     AccountEdit
+    ProjectBrowser
     FormReset
     AppShell
     Settings

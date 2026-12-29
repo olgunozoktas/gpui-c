@@ -753,3 +753,24 @@ Scheduling variability was high in exploratory runs. No heap profiling
 was performed. The benchmark checks empty hosts after teardown.
 Account module size grew by 789 bytes, from 8,913 to 9,702 uncompressed,
 including the pending-focus change outside this timed path.
+
+## Project browser · #26
+
+Run `python3 scripts/bench_projects.py > reports/benchmarks/projects.json`.
+[Samples](reports/benchmarks/projects.json) include nearest-rank p95, module
+sizes and element counts. Linux x86-64, AMD EPYC 9V74, four CPU quota,
+Chromium 156 headless, 1360 × 900, two warmups and 20 measured iterations
+per size. Median milliseconds including synchronous layout, excluding module
+loading, input generation, deferred observers and display presentation.
+
+| Cards | Mount | Narrow to last | Restore all | Pin last | Body elements |
+|---:|---:|---:|---:|---:|---:|
+| 12 | 6.50 | 1.20 | 2.95 | 2.00 | 121 |
+| 120 | 35.05 | 5.65 | 22.40 | 9.35 | 985 |
+| 1000 | 213.35 | 169.45 | 161.40 | 76.00 | 8025 |
+
+Filtering hides nodes. Attached body elements return to one host on teardown.
+This does not measure retained JS heap. The complete standalone group costs
+22,727 raw bytes including shared styles and agent bindings. The previous
+static example had no equivalent interactions. Large portfolios need a
+bounded rendering strategy before use in latency-sensitive applications.
