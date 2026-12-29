@@ -249,7 +249,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
-<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#combobox-mount">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
+<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary><p><a href="../ui/">Explore UI Kit components</a> · <a href="#directory">Directory</a> · <a href="#combobox-mount">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p><h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p><h2 id="account-edit">Editing an email without changing form status</h2>
@@ -288,7 +288,23 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="combobox-mount">Combobox · first interaction</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="directory">Team directory · six visible rows</h2>
+<p>Search, sort and select people across pages in a portable HTML table.
+Only the current page is mounted. Sorting and filtering still process the
+full list. These measurements cover the browser component.</p>
+<figure class="wasm-plot"><figcaption>100,000 members · median time through layout</figcaption><div class="plot-group"><strong>390 px</strong><div class="plot-row"><span>Mount</span><svg aria-hidden="true" width="100%" height="10"><rect width="60.543%" height="10" rx="3"/></svg><span>45.02 ms</span></div><div class="plot-row"><span>Sort</span><svg aria-hidden="true" width="100%" height="10"><rect width="86.428%" height="10" rx="3"/></svg><span>64.27 ms</span></div><div class="plot-row"><span>Search</span><svg aria-hidden="true" width="100%" height="10"><rect width="58.045%" height="10" rx="3"/></svg><span>43.16 ms</span></div><div class="plot-row"><span>Miss</span><svg aria-hidden="true" width="100%" height="10"><rect width="52.501%" height="10" rx="3"/></svg><span>39.04 ms</span></div><div class="plot-row"><span>Page</span><svg aria-hidden="true" width="100%" height="10"><rect width="2.336%" height="10" rx="3"/></svg><span>1.74 ms</span></div><div class="plot-row"><span>Bulk</span><svg aria-hidden="true" width="100%" height="10"><rect width="1.046%" height="10" rx="3"/></svg><span>0.78 ms</span></div></div><div class="plot-group"><strong>1440 px</strong><div class="plot-row"><span>Mount</span><svg aria-hidden="true" width="100%" height="10"><rect width="88.224%" height="10" rx="3"/></svg><span>65.61 ms</span></div><div class="plot-row"><span>Sort</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>74.36 ms</span></div><div class="plot-row"><span>Search</span><svg aria-hidden="true" width="100%" height="10"><rect width="72.269%" height="10" rx="3"/></svg><span>53.74 ms</span></div><div class="plot-row"><span>Miss</span><svg aria-hidden="true" width="100%" height="10"><rect width="67.438%" height="10" rx="3"/></svg><span>50.15 ms</span></div><div class="plot-row"><span>Page</span><svg aria-hidden="true" width="100%" height="10"><rect width="4.616%" height="10" rx="3"/></svg><span>3.43 ms</span></div><div class="plot-row"><span>Bulk</span><svg aria-hidden="true" width="100%" height="10"><rect width="1.257%" height="10" rx="3"/></svg><span>0.94 ms</span></div></div></figure><div class="scroll-table"><table class="data-tbl">
+<caption>Median / p95 in milliseconds and extra heap after sorting</caption>
+<thead><tr><th>Width</th><th>Rows</th><th>Mount</th><th>Sort</th><th>Search</th>
+<th>Miss</th><th>Page</th><th>Bulk</th><th>MiB</th></tr></thead><tbody><tr><td>390 px</td><td>100</td><td>4.26 / 10.56</td><td>2.66 / 6.18</td><td>1.85 / 3.11</td><td>0.99 / 1.55</td><td>2.56 / 4.60</td><td>1.01 / 2.69</td><td>0.02</td></tr><tr><td>390 px</td><td>10,000</td><td>8.45 / 40.34</td><td>8.53 / 20.10</td><td>4.17 / 8.69</td><td>2.77 / 8.79</td><td>2.00 / 6.25</td><td>0.79 / 3.33</td><td>1.31</td></tr><tr><td>390 px</td><td>100,000</td><td>45.02 / 95.06</td><td>64.27 / 245.61</td><td>43.16 / 63.88</td><td>39.04 / 59.52</td><td>1.74 / 3.23</td><td>0.78 / 1.18</td><td>13.03</td></tr><tr><td>1440 px</td><td>100</td><td>3.90 / 9.47</td><td>2.87 / 4.97</td><td>1.58 / 2.60</td><td>0.88 / 1.24</td><td>2.56 / 4.71</td><td>0.85 / 1.40</td><td>0.02</td></tr><tr><td>1440 px</td><td>10,000</td><td>8.29 / 9.74</td><td>7.84 / 11.03</td><td>4.26 / 5.96</td><td>2.54 / 3.94</td><td>2.47 / 3.38</td><td>0.74 / 1.15</td><td>1.31</td></tr><tr><td>1440 px</td><td>100,000</td><td>65.61 / 136.48</td><td>74.36 / 96.47</td><td>53.74 / 106.22</td><td>50.15 / 160.59</td><td>3.43 / 4.61</td><td>0.94 / 1.37</td><td>13.03</td></tr></tbody></table></div>
+<p>Three Chromium sessions, eight samples per size after two warmups.
+The test selects five eligible rows, advances one page, sorts duplicate names
+and searches for one address and then a missing term. Each action includes
+a forced layout read. Input generation, display and network time are excluded.
+Heap estimates include JS backing stores after forced collection, with the
+original input retained. Large synchronous sorts can block interaction.</p>
+<p><a href="../ui/directory.html">Try the directory</a> ·
+<a href="../ui/directory.zip">Download example (14,217 bytes)</a> ·
+<a href="directory.json">Raw trials, heap and transfer sizes</a></p><h2 id="combobox-mount">Combobox · first interaction</h2>
 <p>The first query matches every city. The clock starts before mounting
 the picker and stops after focusing the input, filtering the options and
 forcing layout. The source list already exists. Eight results enter the DOM.</p>
@@ -603,9 +619,9 @@ The timer starts before checking available actions. Times are pooled in microsec
 <table><thead><tr><th>Build</th><th>Submit median / p95</th><th>Observe median / p95</th></tr></thead><tbody><tr><td>8125eeb</td><td>190.7 / 977.4</td><td>259.8 / 1389.0</td></tr><tr><td>Modal isolation</td><td>186.4 / 1205.4</td><td>235.5 / 1853.0</td></tr></tbody></table><p>Both medians fell and both p95s rose. Run-to-run
 variation was large. These results do not establish a consistent speedup.
 <a href="agent-x11-modal.json">Paired samples and binary hashes</a></p><h2 id="platform-registry">Platform discovery size</h2>
-<p>Adding 75 gallery examples, 20 WASM scenes and
-22 native entries takes the registry from 9,309
-to 44,370 bytes, or from 2,760 to 6,327
+<p>Adding 76 gallery examples, 20 WASM scenes and
+22 native entries takes the registry from 9,938
+to 45,138 bytes, or from 2,895 to 6,473
 bytes with local gzip level 9. Single examples still ship without the registry.
 <a href="platform-registry.json">File sizes and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
@@ -880,7 +896,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 32c9d17478ce · Apache-2.0
+        GPUI-C v0.2.0 · 61e1028f41c3 · Apache-2.0
       </footer>
     </main>
   </div>

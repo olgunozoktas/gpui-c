@@ -66,6 +66,9 @@ mountScales(gallery.querySelector("#scales"));
 import { mountSteps } from "./steps.js";
 mountSteps(gallery.querySelector("#steps"));
 
+import { mountDirectory } from "./directory.js";
+mountDirectory(gallery.querySelector("#directory"));
+
 import {mountCombobox} from "./combobox.js";
 mountCombobox(gallery.querySelector("#location-picker"), {
   label:"Office location", placeholder:"Find an office", required:true,

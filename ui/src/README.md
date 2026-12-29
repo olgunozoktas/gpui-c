@@ -666,6 +666,44 @@ IDs lossless, for example as decimal strings across JSON bridges. Always
 recheck instance state. A catalog entry alone cannot establish OS support,
 a running backend, permission to act or visual equivalence.
 
+## [Team directory](https://olgunozoktas.github.io/gpui-c/ui/directory.html)
+
+Copy the directory group and LICENSE. Load kit.css then directory.css,
+keep agent.js beside directory.js and place the host inside a .gk container.
+This HTML module runs locally and is independent of the C/WASM data table.
+
+```js
+import { mountDirectory } from "./directory.js"
+
+const directory = mountDirectory(document.querySelector("#team"), {
+  members: [
+    {key:"m1", name:"Lee Fox", email:"lee@example.test", role:"Editor", status:"active"},
+    {key:"m2", name:"Lee Fox", email:"fox@example.test", role:"Viewer", status:"invited", disabled:true}
+  ],
+  onChange(keys) {
+    document.querySelector("#count").textContent = keys.length
+  }
+})
+```
+
+Use unique stable keys even when names repeat. Status can be active,
+invited or away. Omit members to try 15 sample records. Pass an empty array
+for an empty directory. The table mounts up to six records per page.
+Activate a column header to sort ascending, then activate it again to reverse
+the order. Selection follows each member across pages, filters and sorts.
+
+The page checkbox selects or deselects the enabled rows on the current
+page. A mixed checkbox indicates a partial selection. Clear removes all
+selections, including hidden rows. Read `directory.selected` for keys in
+selection order. User changes call `onChange(keys)`. Call `directory.reset()`
+to restore the initial view and clear selection silently.
+
+Scope queries to `directory.root`. Pass a control's full data-gpui-id to
+`directory.inspect(id, {bounds:true, colors:true})` or omit the options
+to skip layout reads. Reacquire the visible controls after each page change.
+Keep names, addresses, keys and queries out of agent logs. Call
+`directory.destroy()` to remove the component.
+
 ## [Searchable combobox](https://olgunozoktas.github.io/gpui-c/ui/combobox.html)
 
 Copy the combobox group with its license. Load kit.css and combobox.css

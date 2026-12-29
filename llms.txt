@@ -95,6 +95,7 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - inbox: ui-kit/#example-inbox
 - tasks: ui-kit/#example-tasks
 - projects: ui-kit/#example-projects
+- directory: ui-kit/#example-directory
 - invitations: ui-kit/#example-invitations
 - settings: ui-kit/#example-settings
 - app-shell: ui-kit/#example-app-shell

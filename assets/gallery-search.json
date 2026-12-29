@@ -680,6 +680,16 @@
     "search": "projects projects projects ui kit"
   },
   {
+    "id": "kit-directory",
+    "name": "Directory",
+    "category": "UI Kit",
+    "symbols": [
+      "directory"
+    ],
+    "route": "ui-kit/#example-directory",
+    "search": "directory directory directory ui kit"
+  },
+  {
     "id": "kit-invitations",
     "name": "Invitations",
     "category": "UI Kit",
