@@ -283,7 +283,19 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="workspace-inspect">Task and project control lookup</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="task-setup">Task board startup and memory</h2>
+<p>The <a href="../ui/tasks.html">task board</a> now groups rows during validation and
+reserves deleted local IDs only when a future task could reuse them.
+Median mount time in milliseconds includes forced layout. Control repeats the previous
+code in a separate module. The old build predates inspection.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Tasks</th><th>Page size</th>
+<th>Key prefix</th><th>Old 852a439</th><th>Before 60f23b7</th><th>Control</th><th>After</th></tr></thead><tbody><tr><td>1</td><td>10,000</td><td>10</td><td>k</td><td>9.293</td><td>9.400</td><td>10.265</td><td>7.940</td></tr><tr><td>1</td><td>10,000</td><td>100</td><td>k</td><td>25.007</td><td>21.805</td><td>19.402</td><td>22.300</td></tr><tr><td>1</td><td>10,000</td><td>10</td><td>local-</td><td>13.363</td><td>11.493</td><td>12.090</td><td>10.245</td></tr><tr><td>1</td><td>100</td><td>All</td><td>k</td><td>11.345</td><td>11.675</td><td>12.173</td><td>10.945</td></tr><tr><td>1</td><td>100,000</td><td>10</td><td>k</td><td>64.680</td><td>52.475</td><td>61.068</td><td>36.383</td></tr><tr><td>2</td><td>10,000</td><td>10</td><td>k</td><td>9.890</td><td>9.465</td><td>9.485</td><td>7.863</td></tr><tr><td>2</td><td>10,000</td><td>100</td><td>k</td><td>16.975</td><td>16.600</td><td>17.943</td><td>17.012</td></tr><tr><td>2</td><td>10,000</td><td>10</td><td>local-</td><td>10.425</td><td>11.293</td><td>10.285</td><td>9.450</td></tr><tr><td>2</td><td>100</td><td>All</td><td>k</td><td>15.242</td><td>16.245</td><td>14.490</td><td>15.643</td></tr><tr><td>2</td><td>100,000</td><td>10</td><td>k</td><td>90.327</td><td>90.112</td><td>85.830</td><td>63.508</td></tr></tbody></table></div>
+<p>Two Linux Chromium 156 sessions, four warmups and 20 rotating rounds. At 100,000 tasks
+with ten mounted cards the median fell in both sessions. With 100 visible cards from
+10,000 tasks both medians rose slightly. The original slowdown did not recur consistently.</p>
+<p>V8 heap increase after forced collection for 100,000 inputs and ten cards:</p><ul><li>Run 1 · 8,013,864.0 → 6,703,256.0 bytes</li><li>Run 2 · 8,040,016.0 → 6,727,088.0 bytes</li></ul><p>Four samples per build per session. Input creation, paint,
+native DOM memory and peak process memory are excluded.
+<a href="task-setup.json">Raw samples, phase timings and hashes</a></p><h2 id="workspace-inspect">Task and project control lookup</h2>
 <p>Read a <a href="../ui/tasks.html">task edit button</a> or a
 <a href="../ui/projects.html">project pin</a> by ID. Each local collection has 10,000 records.
 The table shows median mount time in milliseconds and state lookup in microseconds per query.</p>
@@ -476,7 +488,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 60f23b76e445 · Apache-2.0
+        GPUI-C vafter · 7e5f9adafb5c · Apache-2.0
       </footer>
     </main>
   </div>

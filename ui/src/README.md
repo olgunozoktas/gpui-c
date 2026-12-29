@@ -427,6 +427,10 @@ cancels. Other tasks are disabled while editing. Move via the native
 status selector. Undo restores the latest deletion to its previous column,
 before its former successor when available, otherwise at the end.
 Other edits and moves preserve Undo. A new deletion replaces it.
+During one mount, new cards receive increasing local-N keys. They skip
+all originally supplied keys, even when deleted or on another page.
+Undo restores the original key. The exact slug local-01 is distinct
+from local-1. A remount starts a new allocation history.
 
 Agents can inspect data-task on each card and data-column on its section.
 The example's controls use IDs sprint:add:todo, sprint:edit:t1,

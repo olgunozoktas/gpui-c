@@ -3,8 +3,11 @@ import {connectControls, controlAvailability, inspectControl} from "./agent.js";
 const mounts = new WeakMap();
 const stages = {todo:"To do", doing:"In progress", done:"Done"};
 const validKey = key => typeof key === "string" && /^[a-z][a-z0-9-]{0,47}$/.test(key);
-const validTitle = title => typeof title === "string" && title.trim().length > 0 &&
-  title.trim().length <= 120 && !/[\r\n]/.test(title);
+function taskTitle(value) {
+  if (typeof value !== "string" || /[\r\n]/.test(value)) return null;
+  const title = value.trim();
+  return title.length <= 120 ? title : null;
+}
 
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -29,13 +32,20 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   if (paged && (!Number.isSafeInteger(pageSize) || pageSize < 1))
     throw new RangeError("Expected a positive page size");
   const records = new Map();
-  for (const {key, title, status} of tasks) {
-    if (!validKey(key) || records.has(key) || !validTitle(title) ||
-        typeof status !== "string" || !Object.hasOwn(stages, status))
+  const groups = {todo:[], doing:[], done:[]};
+  for (const {key, title:rawTitle, status} of tasks) {
+    const title = taskTitle(rawTitle);
+    if (!validKey(key) || !title || typeof status !== "string" || !Object.hasOwn(groups, status))
       throw new RangeError("Invalid task or duplicate key");
-    records.set(key, {key, title:title.trim(), status});
+    const record = {key, title, status};
+    // The map is private until validation completes. A duplicate aborts
+    // this mount before the existing board is touched.
+    const size = records.size;
+    records.set(key, record);
+    if (records.size === size) throw new RangeError("Invalid task or duplicate key");
+    groups[status].push(record);
   }
-  const initialKeys = new Set(records.keys());
+  const retired = new Set();
   const root = node("section");
   root.className = "gk-tasks";
   root.dataset.gpuiScope = id;
@@ -116,7 +126,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     add.append(icon("M12 5v14M5 12h14"), "Add task");
     section.append(heading, list, add);
     lanes.append(section);
-    const lane = {list, count, section, rows:[], page:0};
+    const lane = {list, count, section, rows:groups[status], page:0};
     columns.set(status, lane);
     if (paged) {
       const nav = lane.nav = node("nav");
@@ -145,7 +155,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     listen(add, "click", () => begin(add, status));
   }
 
-  let sequence = 0;
+  let sequence = 0n;
   let draft = null;
   let removed = null;
   const owners = new WeakMap();
@@ -269,7 +279,8 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   }
   function commit() {
     if (!draft || !usable(save) || !usable(input)) return;
-    if (!validTitle(input.value)) {
+    const title = taskTitle(input.value);
+    if (!title) {
       error.hidden = false;
       error.textContent = "Enter a title of 1 to 120 characters.";
       input.setAttribute("aria-invalid", "true");
@@ -278,14 +289,13 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
       input.focus();
       return;
     }
-    const title = input.value.trim();
     const {record, status} = draft;
     if (record) {
       record.title = record.edit.textContent = title;
       finish(record.edit, "Task updated");
     } else {
       let key;
-      do { key = "local-" + ++sequence; } while (initialKeys.has(key));
+      do { key = "local-" + ++sequence; } while (records.has(key) || retired.delete(key));
       const created = {key, title, status};
       records.set(key, created);
       insert(created);
@@ -344,6 +354,9 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     removed = {key, title, status, next:lane.rows[index]?.key};
     owners.delete(item);
     records.delete(key);
+    // Only deleted, initially supplied IDs still ahead of the allocator
+    // can collide. Keep them reserved even after Undo has been replaced.
+    if (/^local-[1-9][0-9]*$/.test(key) && BigInt(key.slice(6)) > sequence) retired.add(key);
     item.remove();
     if (paged) renderPage(lane, lane.page);
     undo.hidden = undo.disabled = false;
@@ -359,13 +372,13 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     const after = records.get(next);
     insert(restored, after?.status === status ? after : null);
     records.set(key, restored);
+    retired.delete(key);
     undo.hidden = undo.disabled = true;
     refresh("Task restored");
     binding.refreshSubtree(restored.item);
     binding.refreshSubtree(undo);
     restored.edit.focus();
   });
-  for (const record of records.values()) columns.get(record.status).rows.push(record);
   for (const lane of columns.values()) {
     if (paged) renderPage(lane, 0);
     else {
@@ -402,6 +415,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     input.value = "";
     removed = draft = null;
     records.clear();
+    retired.clear();
     columns.clear();
     root.remove();
     mounts.delete(host);
