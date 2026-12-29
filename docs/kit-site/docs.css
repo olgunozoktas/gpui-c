@@ -80,7 +80,9 @@ footer { margin-top:60px; border-top:1px solid var(--line); padding:24px 0 50px;
 #finder { width:min(480px,92vw); max-height:75dvh; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:var(--page); padding:16px; }
 #finder::backdrop { background:#0b1b1a66; }
 #finder input { width:100%; min-width:0; padding:10px; border:1px solid var(--line); background:var(--soft); border-radius:8px; }
-#finder nav { margin-top:12px; }
+#finder [role=status] { margin:12px 10px 6px; font-size:13px; color:var(--dim); }
+#finder small { margin-left:auto; color:var(--dim); }
+#finder a:focus-visible { background:var(--wash); color:var(--green); }
 @media(max-width:950px) {
   .layout { grid-template-columns:minmax(0,1fr); }
   #menu,#sidebar .mobile-core { display:flex; }

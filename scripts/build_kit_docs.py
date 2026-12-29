@@ -53,21 +53,22 @@ def page(out, slug, groups):
             return f'<link rel="stylesheet" href={spec}>'
         return f'<script type="module" src={spec}></script>'
 
-    def link(key, label):
+    def link(key, label, category=None):
         current = ' aria-current="page"' if key == slug else ''
-        return f'<a href="{key}.html"{current}>{icon(key)}{esc(label)}</a>'
+        text = f'<span>{esc(label)}</span> <small>{esc(category)}</small>' if category else esc(label)
+        return f'<a data-gpui-key="{key}" href="{key}.html"{current}>{icon(key)}{text}</a>'
 
     nav = '<p>Get started</p>' + link("index", "Overview")
-    nav += f'<a href="index.html#install">{icon("download")}Installation</a>'
+    nav += f'<a data-gpui-key="install" href="index.html#install">{icon("download")}Installation</a>'
     for category in ("Layout", "Workspace", "Forms"):
         nav += f'<p>{category}</p>'
         nav += "".join(link(k,v["title"]) for k,v in EXAMPLES.items() if v["category"] == category)
-    results = "".join(link(k,v["title"]) for k,v in EXAMPLES.items())
+    results = "".join(link(k, v["title"], v["category"]) for k, v in EXAMPLES.items())
     styles = ["src/" + f for f in groups.get(slug, []) if f.endswith(".css")]
     assets = "".join(asset(f) for f in ["docs.css", *styles, "docs.js"])
     if example:
         assets += asset(slug + ".js")
-        files = "".join(f'<a class="file" download href="src/{f}">{f} {icon("download")}</a>'
+        files = "".join(f'<a data-gpui-key="source-{f.replace(".", "-")}" class="file" data-gpui-action="download" download href="src/{f}">{f} {icon("download")}</a>'
                         for f in groups[slug])
         rows = "".join(f'<dt>{esc(k)}</dt><dd>{esc(v)}</dd>' for k,v in example["api"])
         size = sum((out / "src" / f).stat().st_size for f in groups[slug])
@@ -79,12 +80,12 @@ def page(out, slug, groups):
 <button id="show-code" aria-pressed="false" aria-controls="source-code">Code</button>
 <button id="copy-code">{icon("copy")}Copy JS</button></div>
 <div class="stage"><div class="gk" id="preview" data-mode="light"></div>
-<pre hidden id="source-code"><code>{esc(example["code"])}</code></pre></div>
+<pre hidden tabindex="0" id="source-code" aria-label="JavaScript example"><code>{esc(example["code"])}</code></pre></div>
 <h2 id="install">Installation</h2>
 <p>Extract the example and serve it over local HTTP. To use your own page, copy the files below
 into <code>src/</code>. Load the stylesheets in order and run the example as a module.</p>
 <div class="files">{files}</div>
-<div class="download"><a class="solid" download href="{slug}.zip">{icon("download")}Download example</a>
+<div class="download"><a data-gpui-key="example-{slug}" class="solid" data-gpui-action="download" download href="{slug}.zip">{icon("download")}Download example</a>
 <span class="size">{size:,} bytes of component source</span></div>
 <h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
 <h2>API reference</h2><dl>{rows}</dl>
@@ -92,15 +93,15 @@ into <code>src/</code>. Load the stylesheets in order and run the example as a m
 <p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
 <code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p>"""
     else:
-        cards = "".join(f'<a class="card" href="{key}.html"><span>{icon(key)}</span>'
+        cards = "".join(f'<a data-gpui-key="{key}" class="card" href="{key}.html"><span>{icon(key)}</span>'
                         f'<strong>{esc(v["title"])}</strong>{icon("arrow")}<p>{esc(v["description"])}</p></a>'
                         for key,v in EXAMPLES.items())
         body = f"""
 <div class="hero"><div><p class="crumb">Browser components · Alpha</p>
 <h1>GPUI-C UI Kit</h1>
 <p class="intro">Try a component, copy its source and make it yours. Plain HTML, CSS and JavaScript with built-in agent controls.</p>
-<div class="actions"><a href="#components" class="solid">Browse components {icon("arrow")}</a>
-<a href="source.zip" download class="outline">{icon("download")}Source</a></div></div>
+<div class="actions"><a data-gpui-key="browse" href="#components" class="solid">Browse components {icon("arrow")}</a>
+<a data-gpui-key="archive" href="source.zip" data-gpui-action="download" download class="outline">{icon("download")}Source</a></div></div>
 <img src="layers.svg" alt="" width="240" height="218"></div>
 <h2 id="components">Components <small>{len(groups)}</small></h2>
 <div class="cards">{cards}</div>
@@ -112,8 +113,8 @@ a host page and the files that component uses.</li>
 <p>Open <code>http://127.0.0.1:8000/</code> in a browser. Edit <code>example.js</code> to
 adapt the component. No package installation or WASM runtime is required.</p>
 <h2>Verify the source</h2>
-<p class="verification">The <a href="source.zip" download>source archive</a> includes a
-<a href="src/registry.json">file registry</a> and checksums. Compare with a trusted
+<p class="verification">The <a data-gpui-key="archive" href="source.zip" data-gpui-action="download" download>source archive</a> includes a
+<a data-gpui-key="registry" href="src/registry.json">file registry</a> and checksums. Compare with a trusted
 revision before using it. Run <code>sha256sum -c SHA256SUMS</code> inside the extracted folder.</p>"""
     return f"""<!doctype html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
@@ -122,16 +123,16 @@ revision before using it. Run <code>sha256sum -c SHA256SUMS</code> inside the ex
 <title>{esc(title)} · GPUI-C UI Kit</title>{assets}</head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">{icon("menu")}</button>
-<a class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
-<button id="search" aria-label="Search components">{icon("search")}<span>Search components</span><kbd>/</kbd></button>
-<a class="core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a>
+<a data-gpui-key="home" class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
+<button id="search" aria-haspopup="dialog" aria-controls="finder" aria-label="Search components">{icon("search")}<span>Search components</span><kbd>/</kbd></button>
+<a data-gpui-key="core" class="core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a>
 <button id="theme" aria-label="Toggle theme" aria-pressed="false">{icon("theme")}</button></div></header>
 <div class="layout"><nav id="sidebar" aria-label="Components">{nav}
-<a class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
-<main>{body}<footer>GPUI-C UI Kit · Alpha · <a href="src/LICENSE">Apache 2.0</a></footer></main></div>
+<a data-gpui-key="core" class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
+<main>{body}<footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>
 <dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"
 aria-label="Search components" placeholder="Find a component"><button id="close" aria-label="Close">×</button></div>
-<nav>{results}</nav><p hidden>No matching components</p></dialog>
+<p role="status"></p><nav aria-label="Search results">{results}</nav></dialog>
 </body></html>"""
 
 

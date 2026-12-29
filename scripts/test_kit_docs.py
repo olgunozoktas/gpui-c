@@ -56,9 +56,46 @@ def check_links(page, base, site):
 
 def check_search(page):
     search = page.locator("#search")
-    search.click()
+    menu = page.locator("#menu")
+    if menu.is_visible():
+        menu.press("Enter")
+        expect(menu).to_have_attribute("aria-expanded", "true")
+        first = page.locator("#sidebar a").first
+        expect(first).to_be_focused()
+        page.keyboard.press("/")
+        expect(page.locator("#finder input")).to_be_focused()
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        page.keyboard.press("Escape")
+        expect(menu).to_be_focused()
+        menu.click()
+        page.locator("#theme").click()
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        page.locator("#theme").click()
+    search.focus()
+    page.keyboard.press("/")
     dialog = page.get_by_role("dialog")
     field = dialog.locator("input")
+    expect(field).to_be_focused()
+    field.fill("no-such-match")
+    expect(dialog.get_by_role("status")).to_have_text("No matching components")
+    page.keyboard.press("Enter")
+    expect(field).to_be_focused()
+    field.fill("  WoRkSpace  ")
+    visible = dialog.locator("nav a:visible")
+    assert visible.count() >= 2
+    expect(visible.first).to_have_attribute("href", "settings.html")
+    identity = visible.first.get_attribute("data-gpui-id")
+    page.keyboard.press("ArrowDown")
+    expect(visible.first).to_be_focused()
+    page.keyboard.press("ArrowDown")
+    expect(visible.nth(1)).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(visible.first).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(field).to_be_focused()
+    page.keyboard.press("ArrowUp")
+    expect(visible.last).to_be_focused()
+    page.keyboard.press("ArrowDown")
     expect(field).to_be_focused()
     field.fill("task")
     target = dialog.locator('a[href$="tasks.html"]')
@@ -66,14 +103,24 @@ def check_search(page):
     expect(dialog.locator('a[href$="projects.html"]')).to_be_hidden()
     field.press("Escape")
     expect(dialog).to_be_hidden()
-    search.press("Enter")
+    expect(search).to_be_focused()
+    page.wait_for_function("""() => {
+        const el = document.querySelector("#finder input");
+        return !el.value && JSON.parse(el.dataset.gpuiState).filled === false;
+    }""")
+    expect(page.locator('#finder a[href="settings.html"]')).to_have_attribute("data-gpui-id", identity)
+    page.keyboard.press("Enter")
+    expect(dialog.locator("nav a:visible")).to_have_count(len(GROUPS))
     field.fill("task")
-    target.press("Enter")
+    page.keyboard.press("Enter")
     page.wait_for_url("**/tasks.html")
     board = page.locator("#preview .gk-tasks")
     board.locator('[data-gpui-action="add"]').first.click()
     title = board.locator(".gk-task-editor input")
     expect(title).to_be_focused()
+    page.keyboard.press("/")
+    expect(title).to_have_value("/")
+    expect(dialog).to_be_hidden()
     title.fill("Review component docs")
     title.press("Enter")
     expect(board.get_by_role("button", name="Review component docs", exact=True)).to_be_focused()
@@ -134,7 +181,19 @@ def check(browser, base, site, width):
     for path in sorted(site.glob("*.html")):
         page.goto(base + path.name)
         check_links(page, base, site)
+        controls = page.locator("a,button,input").evaluate_all("""els => els
+            .filter(el => !el.closest("#preview"))
+            .map(el => [el.dataset.gpuiId, el.dataset.gpuiActions, el.hasAttribute("download")])""")
+        ids = [record[0] for record in controls]
+        assert len(set(ids)) == len(ids), (path, ids)
+        for key, actions, download in controls:
+            assert key and key.startswith("docs-") and key.replace("-", "").isalnum(), key
+            if download:
+                assert json.loads(actions) == ["download"], (key, actions)
         if path.stem in GROUPS:
+            current = page.locator('#finder a[aria-current="page"]')
+            expect(current).to_have_attribute("href", path.name)
+            assert json.loads(current.get_attribute("data-gpui-state"))["current"] == "page"
             check_detail(page, path.stem)
         check_width(page)
         assert not errors, (width, page.url, errors)

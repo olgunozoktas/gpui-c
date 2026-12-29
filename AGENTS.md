@@ -185,3 +185,8 @@ Build from verified inputs with scripts/export_kit.py. Test both the
 export and nested site with scripts/test_kit_export.py and
 scripts/test_kit_docs.py. Verify docs/SHA256SUMS from the exported docs
 directory. Keep all local URLs portable and never load remote assets.
+
+Use public semantic keys for documentation links. Never derive agent IDs
+from URLs, user queries or paths. Mark downloads with the download action.
+Keep visual result order, arrow navigation, Tab order and active page state
+in sync. Test clearing search and restoring focus on mobile.

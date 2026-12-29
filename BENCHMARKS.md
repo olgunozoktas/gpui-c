@@ -885,3 +885,15 @@ lane and 150 pages in one lane. The skewed 900-task mount took 139.2 vs
 13.3 ms and at 90 tasks delete went from 2.45 to 6.65 ms. Outliers include
 a 360-task edit p95 around 779 ms. Keep paging opt-in and repeat on devices
 before choosing a default. No comparison with native GPUI is implied.
+
+### UI Kit finder (#35)
+
+Run scripts/bench_kit_finder.py after generating _site/ui. In Linux
+Chromium 156 at 1360 × 900, eight links, 30 measured blocks of 50 queries
+after three warmups, the median block average was 1.231 ms per query
+and nearest-rank p95 was 3.644 ms. The cycle covers title and category
+matches, no matches and restoring all links. Includes input dispatch,
+forced layout and a microtask yield. This excludes presentation and
+physical keyboard latency. An earlier run with concurrent tests measured
+0.691 ms median. Host variability limits comparisons.
+[Recorded blocks](reports/benchmarks/kit-finder.json).

@@ -669,3 +669,14 @@ The owner subsequently provided an empty public olgunozoktas/gpui-c-ui.
 Publish the same verified export to its main branch and gpui-c:ui-kit.
 Check Pages configuration independently of Git push access. Retain the
 portable /gpui-c/ui/ route for existing links.
+
+### UI Kit finder (#35)
+
+Search ranks titles above categories, so workspace returns Workspace
+settings before category matches. It moves the same native anchors and
+keeps their agent IDs, focus order and aria-current. The previous
+implementation copied href into IDs. Public keys now identify controls
+and downloads publish a download action. Refresh input state on clear.
+The slash shortcut defers to editors. Escape returns from a sidebar
+search to Menu on narrow screens. Run scripts/test_kit_docs.py after
+building docs. Check assistive technology announcements on devices next.
