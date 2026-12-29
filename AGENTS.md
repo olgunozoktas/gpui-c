@@ -201,3 +201,10 @@ For cancellable account operations, check view lifetime after moving focus
 and before invoking the host. Use a fresh signal per attempt. Clear and
 detach old forms before notifying cancellation listeners. Test navigation
 during blur, pending focus and abort, plus destruction inside teardown.
+
+A full refresh may consume only its own queued observer records, before
+scanning the complete host and all nested component roots. Keep mutations
+raised during the scan queued. Partial refresh must leave sibling records
+intact. Ignore calls through disposed bindings, including after remount.
+When a component owns all slots in a bound layout, reuse that binding and
+let its original owner tear it down. Test with check_agent_refresh.py.

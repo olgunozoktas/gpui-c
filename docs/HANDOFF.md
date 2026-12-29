@@ -710,3 +710,19 @@ late resolutions and rejections. The offline example performs no network
 requests. See AccountCancellation.tla, BENCHMARKS.md and issue #11 for
 remaining device coverage. Next test with host-owned focus dialogs on
 WebKit and Android before making cross-platform focus claims.
+
+### Agent refresh ordering (#38)
+
+On 57745bf the split layout and account form each watched the same
+controls. Each full refresh published the live state, then both observers
+repeated work. The account now shares the layout binding. It survives
+mode changes and only the layout destroys it. A full refresh consumes
+prior observer records at entry. A partial visit never consumes them.
+Also initialize nested roots even when the host is itself a component.
+A stale binding can no longer overwrite metadata after a rebind.
+
+The new regression in scripts/check_agent_refresh.py runs in both test
+suites. Keep the during-visit mutation test. An observer queue drained
+after traversal can lose changes to a control already visited. The
+performance harness counts control aria-busy reads separately from timing.
+Next check physical-device latency and user-perceived focus behavior (#11).

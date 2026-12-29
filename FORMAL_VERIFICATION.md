@@ -83,3 +83,14 @@ states (8,837 generated, depth 13). Removing the dispatch ownership guard
 violated Cancellation at depth four. This verifies the bounded transition
 system. Browser tests separately exercise JavaScript focus and abort events.
 A host or remote server may continue processing after client cancellation.
+
+### Agent refresh ordering (#38)
+
+AgentRefresh.tla describes two mounted controls and one observed flag
+per control. It coalesces records by target. A full refresh consumes
+prior work before visiting controls. Mutations between visits and after
+the last visit must stay queued. Partial visits preserve pending sibling
+work. TLC explored 340 distinct states (1,189 generated, depth nine).
+Clearing on return or on a partial refresh violated RecordOrder in
+separate mutations. The model abstracts DOM structure and disposal.
+Browser checks cover nested IDs, stale binding calls and remount.

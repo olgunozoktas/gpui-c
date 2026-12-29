@@ -1626,7 +1626,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1673,6 +1673,25 @@ forward the signal to its request. These measurements cover successful local cal
 launches. Includes validation, a resolved promise, state checks and field clearing.
 Hidden forms exclude rendering, network activity and real authentication.
 <a href="account-submit.json">Raw samples and module hashes</a></p>"""
+    kit_metrics += """<h2 id="agent-refresh">Updating account controls once</h2>
+<p>The account form now shares the layout’s agent binding. A full refresh consumes earlier queued
+changes before scanning the controls. Cancellation support is enabled in both versions.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Form</th><th>Layout</th>
+<th>Before (µs)</th><th>After (µs)</th></tr></thead><tbody>"""
+    for filename, layout in (("agent-refresh-visible.json", "Forced"), ("agent-refresh.json", "Hidden")):
+        with open(os.path.join(root, "reports/benchmarks", filename), encoding="utf-8") as src:
+            for case in json.load(src)["cases"]:
+                label = "Sign in" if case["mode"] == "login" else "Recovery"
+                medians = case["median_us"]
+                kit_metrics += (f'<tr><td>{label}</td><td>{layout}</td>'
+                                f'<td>{medians["baseline"]:.1f}</td><td>{medians["account"]:.1f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Median block average across three Chromium 156 launches, 24 paired blocks per launch,
+25 successful local submissions per block. Forced layout reads the pending and success heights
+at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
+control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
+<a href="agent-refresh-visible.json">Forced layout samples</a> ·
+<a href="agent-refresh.json">Hidden samples</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/task-pages.json"), encoding="utf-8") as src:
         lane_samples = json.load(src)
     kit_metrics += """<h2 id="task-pages">Independent task columns</h2>

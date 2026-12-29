@@ -14,6 +14,7 @@ from test_ui_kit import Handler
 from check_account import check_account
 from check_account_edit import check_account_edit
 from check_form_reset import check_form_reset
+from check_agent_refresh import check_agent_refresh
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_tasks import check_tasks
@@ -68,6 +69,7 @@ def check(tmp):
             check_account(page)
             check_account_edit(page)
             check_form_reset(page)
+            check_agent_refresh(page)
             check_period(page)
             print("Standalone groups passed", {name:sum((site/f).stat().st_size for f in group)
                   for name,group in registry["groups"].items()})

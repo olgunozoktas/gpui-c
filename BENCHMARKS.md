@@ -725,7 +725,7 @@ group grew from 26,895 to 29,926 bytes including shared modules.
 ## Account input events
 
 [Raw samples and module hashes](reports/benchmarks/account-edit.json).
-Run `python3 scripts/bench_account_edit.py` with cfcaed0 in local Git
+At db20389 run `python3 scripts/bench_account_edit.py` with cfcaed0 in local Git
 history and the reviewed kit lock. The script compares that account.js
 with the working module and rejects changes in shared agent.js and
 shell.js. Separate shadow roots isolate the two module ID counters.
@@ -921,7 +921,7 @@ and submission still validate the entire list.
 
 ### Account submission with cancellation support (#37)
 
-Run scripts/bench_account_submit.py with 7bb4287 available locally.
+At 57745bf run scripts/bench_account_submit.py with 7bb4287 available locally.
 [Raw observations](reports/benchmarks/account-submit.json) cover three
 Chromium 156 launches. Each alternates 24 paired blocks of 25 submissions
 after four warmups. Median block averages rose from 616 to 632 µs for
@@ -934,3 +934,29 @@ The hidden forms use synthetic values and an immediately resolved promise.
 Includes successful validation, callback dispatch, agent state verification,
 microtask yields and input clearing. This does not measure cancellation
 latency, presentation, keyboard interaction or external authentication.
+
+### Shared agent refresh (#38)
+
+Run scripts/bench_account_submit.py with 57745bf available locally, then
+repeat with --visible. The harness loads each version of account.js with
+its matching agent.js. Both keep cancellation and use identical shell.js.
+Three Chromium 156 launches per workload alternate 24 paired blocks after
+four warmups, with 25 successful submissions per block. Medians of the
+72 block averages are in microseconds. Buttons and inputs were separately
+instrumented to count getAttribute("aria-busy") reads on a hidden form.
+
+| Action | Hidden before → after | Forced layout before → after | Reads before → after |
+|---|---:|---:|---:|
+| Sign in | 616 → 448 | 2286 → 2102 | 34 → 10 |
+| Recovery | 368 → 288 | 1962 → 1826 | 20 → 6 |
+
+The forced variant loads styles in separate shadow roots and reads form
+height while pending and after completion at 1280 × 900. Both variants
+include synthetic values, resolved callbacks, observer delivery and agent
+checks. Neither includes screen presentation or network access. Browser
+tests shared the machine. Earlier hidden pilots varied considerably in
+absolute times. Compare only paired columns. Consuming records alone
+left 22 and 13 reads respectively in a separate diagnostic run.
+[Hidden samples](reports/benchmarks/agent-refresh.json) and
+[forced layout samples](reports/benchmarks/agent-refresh-visible.json)
+include module hashes.
