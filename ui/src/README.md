@@ -142,7 +142,17 @@ Preview checks the form owner and exact order of the original controls.
 A missing, moved, disabled or hidden field blocks the entire preview.
 Unchanged invalid retries reuse duplicate groups after rereading the
 fields. A different normalized address or a change between blank and
-malformed input causes a full rebuild. The first error receives focus.
+malformed input rebuilds the groups using the verified prefix, then
+checks the remaining fields. The first error receives focus.
+
+Call `editor.errors()` for a fresh array of `{id, code}` objects in row
+order. The ID belongs to the email control. Reasons are `required`,
+`malformed` and `duplicate`. The call reads published feedback without
+running validation or returning text. It walks the rows and checks each
+error with inspect, so prefer inspect for a known control. Hidden, stale
+and modal-blocked controls are omitted. Disabled controls can still be
+inspected. Check the form phase for preview success. An empty array can
+also mean editing, unavailable controls or a destroyed editor.
 
 ## Login and password recovery
 

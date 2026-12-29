@@ -283,7 +283,17 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-preview">Retrying an unchanged invitation list</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-visible">Visible invitation forms and error focus</h2>
+<p>The first preview finds a blank final field. The retry changes it to a duplicate without
+an input event. Both submissions move focus from Preview to that field.
+Median milliseconds per submission. Focus time is included in total time.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Width</th><th>Rows</th>
+<th>Preview</th><th>Before</th><th>After</th><th>Focus before</th><th>Focus after</th></tr></thead><tbody><tr><td>1</td><td>390</td><td>10</td><td>First</td><td>2.402</td><td>2.398</td><td>1.218</td><td>1.373</td></tr><tr><td>1</td><td>390</td><td>10</td><td>Late</td><td>2.178</td><td>2.090</td><td>1.133</td><td>1.015</td></tr><tr><td>1</td><td>390</td><td>250</td><td>First</td><td>3.462</td><td>3.832</td><td>1.705</td><td>2.050</td></tr><tr><td>1</td><td>390</td><td>250</td><td>Late</td><td>2.668</td><td>2.545</td><td>1.212</td><td>1.255</td></tr><tr><td>1</td><td>1360</td><td>10</td><td>First</td><td>1.425</td><td>1.348</td><td>0.728</td><td>0.690</td></tr><tr><td>1</td><td>1360</td><td>10</td><td>Late</td><td>1.308</td><td>1.312</td><td>0.645</td><td>0.662</td></tr><tr><td>1</td><td>1360</td><td>250</td><td>First</td><td>3.993</td><td>4.025</td><td>2.025</td><td>2.077</td></tr><tr><td>1</td><td>1360</td><td>250</td><td>Late</td><td>3.535</td><td>3.200</td><td>1.700</td><td>1.495</td></tr><tr><td>2</td><td>390</td><td>10</td><td>First</td><td>1.747</td><td>1.747</td><td>0.857</td><td>0.810</td></tr><tr><td>2</td><td>390</td><td>10</td><td>Late</td><td>1.510</td><td>1.527</td><td>0.722</td><td>0.715</td></tr><tr><td>2</td><td>390</td><td>250</td><td>First</td><td>3.715</td><td>3.910</td><td>1.988</td><td>2.075</td></tr><tr><td>2</td><td>390</td><td>250</td><td>Late</td><td>3.375</td><td>2.805</td><td>1.715</td><td>1.462</td></tr><tr><td>2</td><td>1360</td><td>10</td><td>First</td><td>1.977</td><td>2.252</td><td>0.992</td><td>0.910</td></tr><tr><td>2</td><td>1360</td><td>10</td><td>Late</td><td>1.462</td><td>1.775</td><td>0.723</td><td>0.772</td></tr><tr><td>2</td><td>1360</td><td>250</td><td>First</td><td>4.250</td><td>4.498</td><td>2.450</td><td>2.225</td></tr><tr><td>2</td><td>1360</td><td>250</td><td>Late</td><td>4.110</td><td>3.680</td><td>1.885</td><td>1.725</td></tr></tbody></table></div>
+<p>Two Chromium 156 launches against d00982a, 18 alternating pairs per viewport and size.
+CSS and forced layout included. Screen presentation and physical input excluded.
+At 250 rows the late retry improved while first previews took longer. Ten-row results varied.
+<a href="invitation-visible.json">Raw samples and hashes</a> ·
+<a href="../ui/invitations.html">Invitation API</a></p><h2 id="invitation-preview">Retrying an unchanged invitation list</h2>
 <p>The last field is blank. Other fields contain distinct addresses (unique) or copies of one
 address (dense). The <a href="../ui/invitations.html">editor</a> rereads every address before
 reusing duplicate groups. The first edit after each retry changes the first address.
@@ -536,7 +546,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · d00982a320a5 · Apache-2.0
+        GPUI-C vafter · 89ad1e8866dd · Apache-2.0
       </footer>
     </main>
   </div>
