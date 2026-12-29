@@ -432,6 +432,15 @@ all originally supplied keys, even when deleted or on another page.
 Undo restores the original key. The exact slug local-01 is distinct
 from local-1. A remount starts a new allocation history.
 
+After 32 consecutive collisions during a single addition, the board can
+index suffixes 1 through min(initial record count, 16777216) in a bitset.
+It skips indexing when the counter has already reached that limit.
+It uses one bit per indexed suffix rounded up to 32 bits, at most 2 MiB.
+A deleted imported ID stays reserved. Keys beyond that range use the
+live map and deletion history, so a long consecutive run outside the
+index can still slow down a later addition. The cap only limits the
+optimization. It does not cap task count, paging or public IDs.
+
 Agents can inspect data-task on each card and data-column on its section.
 The example's controls use IDs sprint:add:todo, sprint:edit:t1,
 sprint:move:t1, sprint:delete:t1, sprint:set, sprint:save, sprint:cancel

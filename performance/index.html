@@ -283,7 +283,18 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="task-setup">Task board startup and memory</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="task-add">Adding tasks after an import</h2>
+<p>The <a href="../ui/tasks.html">task board</a> skips occupied IDs in groups of 32.
+Dense imports supply local-1 through local-N. Deleted imports remove the first two
+before adding. Sparse keys use even suffixes. Zeros adds a leading zero to each suffix.
+Ordinary keys begin with k.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Tasks</th><th>IDs</th>
+<th>Mount before</th><th>Mount after</th><th>First before</th><th>First control</th><th>First after</th>
+<th>Second after</th><th>After undo</th></tr></thead><tbody><tr><td>1</td><td>10,000</td><td>dense</td><td>8.067</td><td>11.485</td><td>13.270</td><td>15.787</td><td>13.915</td><td>12.023</td><td>14.613</td></tr><tr><td>1</td><td>10,000</td><td>sparse</td><td>7.437</td><td>8.240</td><td>9.553</td><td>10.880</td><td>7.792</td><td>10.442</td><td>10.143</td></tr><tr><td>1</td><td>10,000</td><td>deleted</td><td>10.025</td><td>10.210</td><td>17.165</td><td>14.543</td><td>12.840</td><td>13.748</td><td>14.238</td></tr><tr><td>1</td><td>10,000</td><td>zeros</td><td>6.930</td><td>8.785</td><td>10.085</td><td>9.320</td><td>12.295</td><td>11.923</td><td>11.945</td></tr><tr><td>1</td><td>10,000</td><td>ordinary</td><td>7.072</td><td>6.110</td><td>9.655</td><td>8.940</td><td>8.775</td><td>11.977</td><td>12.712</td></tr><tr><td>1</td><td>100,000</td><td>dense</td><td>36.633</td><td>40.677</td><td>48.910</td><td>63.428</td><td>16.210</td><td>12.860</td><td>14.065</td></tr><tr><td>1</td><td>100,000</td><td>sparse</td><td>33.965</td><td>31.795</td><td>11.087</td><td>11.960</td><td>11.695</td><td>12.468</td><td>14.242</td></tr><tr><td>1</td><td>100,000</td><td>deleted</td><td>52.445</td><td>46.310</td><td>82.648</td><td>73.688</td><td>20.492</td><td>13.183</td><td>18.623</td></tr><tr><td>1</td><td>100,000</td><td>zeros</td><td>35.195</td><td>34.938</td><td>14.848</td><td>11.463</td><td>13.473</td><td>15.240</td><td>16.235</td></tr><tr><td>1</td><td>100,000</td><td>ordinary</td><td>35.495</td><td>39.425</td><td>12.273</td><td>12.485</td><td>12.608</td><td>14.540</td><td>15.085</td></tr><tr><td>2</td><td>10,000</td><td>dense</td><td>10.857</td><td>10.630</td><td>17.855</td><td>16.932</td><td>14.460</td><td>14.738</td><td>19.128</td></tr><tr><td>2</td><td>10,000</td><td>sparse</td><td>8.713</td><td>8.065</td><td>10.810</td><td>11.320</td><td>11.515</td><td>11.325</td><td>13.983</td></tr><tr><td>2</td><td>10,000</td><td>deleted</td><td>11.120</td><td>14.155</td><td>27.260</td><td>31.428</td><td>17.093</td><td>22.065</td><td>22.945</td></tr><tr><td>2</td><td>10,000</td><td>zeros</td><td>10.903</td><td>12.585</td><td>14.862</td><td>19.215</td><td>14.917</td><td>17.668</td><td>25.062</td></tr><tr><td>2</td><td>10,000</td><td>ordinary</td><td>7.680</td><td>7.270</td><td>10.337</td><td>10.015</td><td>10.855</td><td>14.827</td><td>16.100</td></tr><tr><td>2</td><td>100,000</td><td>dense</td><td>27.442</td><td>35.227</td><td>63.950</td><td>64.100</td><td>19.348</td><td>10.257</td><td>13.213</td></tr><tr><td>2</td><td>100,000</td><td>sparse</td><td>27.643</td><td>32.963</td><td>11.453</td><td>10.915</td><td>9.487</td><td>11.120</td><td>10.400</td></tr><tr><td>2</td><td>100,000</td><td>deleted</td><td>30.000</td><td>27.948</td><td>63.660</td><td>53.252</td><td>13.975</td><td>10.040</td><td>11.355</td></tr><tr><td>2</td><td>100,000</td><td>zeros</td><td>30.183</td><td>30.993</td><td>11.738</td><td>9.240</td><td>11.552</td><td>12.007</td><td>12.580</td></tr><tr><td>2</td><td>100,000</td><td>ordinary</td><td>30.815</td><td>34.270</td><td>7.668</td><td>9.003</td><td>9.065</td><td>10.363</td><td>9.988</td></tr></tbody></table></div>
+<p>Median milliseconds in Chromium 156, ten cards per column. Three warmups and 12 rotating rounds.
+Control repeats 7e5f9ad. At 100,000 dense IDs first addition improved in both sessions, while mount times increased. The 10,000 dense results were mixed. Each addition opens the editor, sets a title and saves through forced
+layout. Mount is separate. No network, human typing time or paint.
+<a href="task-add.json">Samples, module hashes and memory measurements</a></p><h2 id="task-setup">Task board startup and memory</h2>
 <p>The <a href="../ui/tasks.html">task board</a> now groups rows during validation and
 reserves deleted local IDs only when a future task could reuse them.
 Median mount time in milliseconds includes forced layout. Control repeats the previous
@@ -488,7 +499,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 7e5f9adafb5c · Apache-2.0
+        GPUI-C vafter · 954389e58e13 · Apache-2.0
       </footer>
     </main>
   </div>
