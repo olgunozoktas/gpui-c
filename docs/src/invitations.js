@@ -121,12 +121,16 @@ export function mountInvitations(host) {
         email.removeAttribute("aria-invalid");
         email.removeAttribute("aria-describedby");
       }
+      // Focus handlers run before the observer publishes changed ARIA state.
+      binding.refreshSubtree(email);
     }
     publish(first ? "invalid" : focus ? "preview" : "editing");
     if (focus) first?.focus();
   }
 
-  function changed() {
+  function changed(event) {
+    // A role selection cannot change address validity or duplicate order.
+    if (phase === "invalid" && event?.target.localName === "select") return;
     if (phase === "invalid") validate(false);
     else publish("editing");
   }
@@ -159,12 +163,13 @@ export function mountInvitations(host) {
     const row = event.target.closest('[data-gpui-part="row"]');
     const record = rows.get(row);
     if (!record || event.target !== record.remove || !live(record.remove) || rows.size === 1) return;
-    const target = rows.get(row.nextElementSibling || row.previousElementSibling);
+    const next = row.nextElementSibling;
+    const target = rows.get(next || row.previousElementSibling);
     if (!target || row.parentNode !== list || !live(target.email)) return;
     record.email.value = "";
     rows.delete(row);
     row.remove();
-    renumberAfterRemoval();
+    if (next || rows.size === 1) renumberAfterRemoval();
     changed();
     if (rows.size === 1) binding.refreshSubtree(target.remove);
     target.email.focus();
