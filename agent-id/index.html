@@ -151,7 +151,12 @@ This preview does not change any project data.</p>
 }</code></pre>
 <p>Use the current instance and query again after every transition. A new dialog can reuse
 the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
-<a href="../performance/#dialog-stages">See timings</a></p>
+<a href="../performance/#dialog-matrix">See timings</a></p>
+<p>For a canvas overlay, pass <code>dialogOverlay: true</code> with a separate
+<code>a11yRoot</code> aligned to the unscaled canvas. Give buttons absolute positioning.
+The top-layer dialog needs absolute positioning with auto insets, no border, padding or
+margin, and no maximum size. The host now positions controls before the first focus
+event. Leave the option off for a standalone semantic mirror.</p>
 <h3 id="accordion-actions">Open an answer by ID</h3>
 <p>Use Tab to move between questions. Enter or Space toggles just the focused answer.
 The <code>expanded</code> and <code>undo_expanded</code> properties are independent.
@@ -249,11 +254,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · da6e8c3b05fe · Apache-2.0
+        GPUI-C v0.2.0 · 96f5f06ad78c · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-CodLDI2FcD7qwmaGtPifLG7rWiBC6OcOixYLThy6/ymy99+KSyfVrs8CzrT9x1/y"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-0bO/2Ii81igIJRoIxPleqNfwGRA6/bV8kV0krIROiObbHjFDjYbzBTL2F6fylCO0"></script>
 </body>
 </html>

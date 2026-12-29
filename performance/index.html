@@ -288,7 +288,34 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="dialog-stages">Dialog rendering and focus costs</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="dialog-matrix">Dialog position at first focus</h2>
+<p>Cancel and the restored opener now match their painted buttons when the browser
+first announces focus. Both builds keep native modal behavior. Each sample measures
+four open and cancel pairs with SIMD128 in headless Chromium.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Width</th><th>Timing</th><th>da6e8c3</th><th>Early positioning</th><th>p95 change · 95% interval</th>
+</tr></thead><tbody><tr><th scope="row">1360 px</th><td>plain</td><td>25.39 / 58.12</td><td>26.33 / 57.55</td><td>-0.58 [-18.44, +20.38]</td></tr><tr><th scope="row">1360 px</th><td>traced</td><td>25.66 / 73.68</td><td>27.53 / 65.44</td><td>-8.23 [-19.39, +118.61]</td></tr><tr><th scope="row">390 px</th><td>plain</td><td>22.49 / 43.31</td><td>24.11 / 36.66</td><td>-6.66 [-108.06, +11.37]</td></tr><tr><th scope="row">390 px</th><td>traced</td><td>23.23 / 37.95</td><td>24.25 / 39.27</td><td>+1.32 [-11.95, +9.03]</td></tr></tbody></table></div>
+<p>Median / p95 in ms. Plain runs time only the synchronous activation and refresh.
+Traced runs also measure individual calls. Each build and width has 96 samples per mode
+across eight fresh sessions. Negative changes favor the update. Intervals that include
+zero leave the direction unresolved. These estimates are exploratory on a shared host.</p>
+<p>With early positioning, both plain medians increased and both plain p95 estimates
+decreased. Every interval for this release change spans zero. The measured improvement
+is correct geometry during focus. A latency gain remains unconfirmed.</p>
+<details><summary>Separate the earlier shadow renderer and browser changes</summary>
+<p>For the earlier release, compare each renderer with each browser host. This isolates
+the two changes from the new focus placement above. Each cell shows median / p95 in ms.
+The renderer reduced the plain median by an estimated 3.62 ms at 1360 px and
+3.40 ms at 390 px, averaging over both hosts. Its p95 effect remains uncertain.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Width / timing</th>
+<th>Original</th><th>Renderer only</th><th>Host only</th><th>Both</th></tr></thead><tbody><tr><th scope="row">1360 · plain</th><td>30.14 / 52.85</td><td>27.46 / 61.92</td><td>29.79 / 65.17</td><td>25.24 / 48.81</td></tr><tr><th scope="row">1360 · traced</th><td>31.05 / 47.52</td><td>26.89 / 56.59</td><td>29.24 / 52.16</td><td>27.67 / 45.63</td></tr><tr><th scope="row">390 · plain</th><td>25.38 / 46.35</td><td>22.56 / 38.24</td><td>27.27 / 44.30</td><td>23.29 / 43.51</td></tr><tr><th scope="row">390 · traced</th><td>29.00 / 44.85</td><td>23.66 / 48.43</td><td>27.15 / 46.23</td><td>23.27 / 44.55</td></tr></tbody></table></div>
+<p>Each randomly ordered session is followed by its reverse. Intervals resample
+whole sessions with all builds paired. The raw report includes the host and renderer
+contrasts and their interaction. Native show, close and focus are nested inside mirror
+work. Timings exclude display latency. The updated JS host adds 1,217 bytes.
+The WASM binaries are unchanged from da6e8c3.</p></details>
+<p><a href="dialog-matrix.json">Timing samples and paired estimates</a> ·
+<a href="../components/dialog/">Try the dialog</a></p><h2 id="dialog-stages">Dialog rendering and focus costs</h2>
 <p>How much of a confirmation is spent drawing, and how much is spent moving focus?
 Compare the same visible controls in Chromium. The candidate blends flat shadow spans
 together and reads page offsets only for the open modal.</p>
@@ -706,11 +733,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · da6e8c3b05fe · Apache-2.0
+        GPUI-C v0.2.0 · 96f5f06ad78c · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-CodLDI2FcD7qwmaGtPifLG7rWiBC6OcOixYLThy6/ymy99+KSyfVrs8CzrT9x1/y"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-0bO/2Ii81igIJRoIxPleqNfwGRA6/bV8kV0krIROiObbHjFDjYbzBTL2F6fylCO0"></script>
 </body>
 </html>

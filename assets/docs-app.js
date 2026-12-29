@@ -180,6 +180,7 @@ async function mountInteractiveDemo() {
     sceneId: initialScene,
     measureHash: !inspector || inspector.open,
     a11yRoot: a11yNodesEl,
+    dialogOverlay: initialScene === 108,
     onFrame(t) {
       // Match the actual C hitboxes, including fractional bounds on resize.
       const tabs = initialScene === 106 ? a11yNodesEl?.firstElementChild : null;
@@ -211,25 +212,6 @@ async function mountInteractiveDemo() {
           if (second) second.style.top = ex.gpui_web_a11y_bound(t.handle, 1, 1) + "px";
         }
         first._expanded = expanded;
-      }
-      if (t.rendered && initialScene === 108 && a11yNodesEl) {
-        const first = a11yNodesEl.firstElementChild;
-        const modal = first?.tagName === "DIALOG";
-        // The opener shares the canvas coordinate system. Only a top-layer
-        // dialog needs fresh document offsets. Read them before input writes.
-        const rect = modal ? canvas.getBoundingClientRect() : null;
-        const sx = rect ? rect.width / canvas.width : 1;
-        const sy = rect ? rect.height / canvas.height : 1;
-        const bound = (i, axis) => activeRuntime.exports.gpui_web_a11y_bound(t.handle, i, axis);
-        const left = bound(0, 0)*sx, top = bound(0, 1)*sy;
-        const dx = rect ? rect.left + scrollX : 0, dy = rect ? rect.top + scrollY : 0;
-        a11yNodesEl.querySelectorAll("[data-gpui-mirror]").forEach((el, i) => {
-          Object.assign(el.style, {
-            left:(i ? bound(i,0)*sx-left : dx+left)+"px",
-            top:(i ? bound(i,1)*sy-top : dy+top)+"px",
-            width:bound(i,2)*sx+"px", height:bound(i,3)*sy+"px"
-          });
-        });
       }
       syncProps?.();
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
