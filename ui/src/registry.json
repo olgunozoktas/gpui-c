@@ -1174,8 +1174,16 @@
               "key": "expanded",
               "type": "bool",
               "kind": "i32",
-              "label": "Expanded",
+              "label": "Invite people",
               "default": 1
+            },
+            {
+              "id": 22,
+              "key": "undo_expanded",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Undo an edit",
+              "default": 0
             },
             {
               "id": 1,

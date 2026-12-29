@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-Ik70hwOGWJkb4ZO4uXBaRYFVPNcnZ3rqJ3kf/jd3zWGtSUEWnagxvUjhKDexbTbz">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-mlR76rZx9lRSr12Pjcnn6L3JbEzbCBl7NEfuUKpTZ58NfcGXuT0m0Ag31OfHpVKP">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -288,7 +288,21 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="tab-keys">Keyboard navigation in WebAssembly</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="accordion-keys">Accordion input and layout</h2>
+<p>Eight commands now share one paint. Across 24 bursts each configuration
+used 24 synchronous paints and no follow-up paints. The previous build
+used 192 and 24 respectively. Single clicks and forced refreshes were slower.
+The new controls receive browser focus directly in the preview. Older
+buttons were inside a closed inspector.</p>
+<p>Chromium · median / p95 in microseconds. 96 synthetic clicks per run.
+Each unchanged write sample averages 128 requests. Refresh is measured
+separately from click dispatch. Burst times exclude follow-up frames.</p><h3>1360 px · SIMD128</h3><div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Operation</th><th>a40be8d</th><th>Direct controls</th></tr></thead><tbody><tr><th scope="row">Click dispatch</th><td>155.00 / 450.00</td><td>517.50 / 1225.00</td></tr><tr><th scope="row">Refresh after click</th><td>672.50 / 1590.00</td><td>805.00 / 1625.00</td></tr><tr><th scope="row">Unchanged write</th><td>1.80 / 6.33</td><td>1.15 / 4.18</td></tr><tr><th scope="row">Eight toggles</th><td>3765.00 / 6480.00</td><td>1987.50 / 3310.00</td></tr><tr><th scope="row">Eight toggles · forced refresh per action</th><td>5957.50 / 7270.00</td><td>9392.50 / 12465.00</td></tr></tbody></table></div><h3>390 px · SCALAR</h3><div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Operation</th><th>a40be8d</th><th>Direct controls</th></tr></thead><tbody><tr><th scope="row">Click dispatch</th><td>150.00 / 420.00</td><td>567.50 / 2360.00</td></tr><tr><th scope="row">Refresh after click</th><td>595.00 / 990.00</td><td>877.50 / 2335.00</td></tr><tr><th scope="row">Unchanged write</th><td>1.56 / 2.89</td><td>1.17 / 3.83</td></tr><tr><th scope="row">Eight toggles</th><td>2420.00 / 10565.00</td><td>2015.00 / 3580.00</td></tr><tr><th scope="row">Eight toggles · forced refresh per action</th><td>4030.00 / 6595.00</td><td>8035.00 / 10390.00</td></tr></tbody></table></div><p>Separate runs on a cloud host. Width and binary vary together.
+These numbers exclude hardware input and scanout.
+<a href="accordion-keys-before.json">Previous samples</a> ·
+<a href="accordion-keys.json">Current samples</a> ·
+<a href="../components/accordion/">Try both answers</a></p><h2 id="tab-keys">Keyboard navigation in WebAssembly</h2>
 <p>Eight arrows in one synchronous burst produced one paint. Forcing a refresh
 after each key produced eight. The batched case shows only the final view.
 Across both configurations, 448 idle checks produced no extra paints.</p>
@@ -631,11 +645,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · a40be8dc0171 · Apache-2.0
+        GPUI-C v0.2.0 · 93e14197cefa · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-sxACBgQcOOl4SWapLl73TqBbkQKR3sw8VQ4a/MlNo60h5eXGoQLOinV5DJOvCLTi"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-yn1CHOTBqbxsAB7QBxkXfaq/l6wCqAcrZHhu8r9V9HMpe2BtxrbQP4t3G9WP1O84"></script>
 </body>
 </html>

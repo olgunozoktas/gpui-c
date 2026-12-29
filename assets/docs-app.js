@@ -147,7 +147,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "d8d5ca877362b9000092deddc66419e5cd083fbf7246f529a0e06e524828f0cc", "simd128": "ceade9e75f951dae2a3a005b9c2ff0b175617dbb35dd33ef9bb9c3ed5883f9ca"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "82caf5a6a760ec1d07f6bf3464e0b4eff630268a7d54f869132a68bd73669167", "simd128": "af2c74b76e38ed115f206a47f3e918048fba84deb8f42edd6a66eedb4e5b554d"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
@@ -193,6 +193,19 @@ async function mountInteractiveDemo() {
           const bound = axis => ex.gpui_web_a11y_bound(t.handle, i, axis) + "px";
           Object.assign(tabs.children[i].style, {
             left:bound(0), top:bound(1), width:bound(2), height:bound(3)
+          });
+        }
+      }
+      if (t.rendered && initialScene === 107 && a11yNodesEl?.firstElementChild?.tagName === "H3") {
+        const ex = activeRuntime.exports;
+        const first = a11yNodesEl.firstElementChild;
+        const expanded = ex.gpui_web_a11y_flags(t.handle, 0) & 8;
+        if (first._width !== canvas.width || first._expanded !== expanded) {
+          first._width = canvas.width;
+          first._expanded = expanded;
+          a11yNodesEl.querySelectorAll("h3").forEach((heading, i) => {
+            const bound = axis => ex.gpui_web_a11y_bound(t.handle, i, axis) + "px";
+            Object.assign(heading.style, {left:bound(0), top:bound(1), width:bound(2), height:bound(3)});
           });
         }
       }
@@ -275,7 +288,7 @@ async function mountInteractiveDemo() {
   syncProps = () => {
     for (const el of ctrlInputs) {
       const key = el.dataset.propKey;
-      if (!["tab","expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
+      if (!["tab","expanded","undo_expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
       const id = Number(el.dataset.propId);
       const n = key === "scroll" && rangeFormat ? activeInstance.getProp(key) :
         el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
