@@ -647,3 +647,21 @@ simulates that host. The component makes no network requests on its own.
   page is zero and requested identifies the target page. Read errors
   through the status message and activate retry on failure. Never put
   private data in item keys or agent metadata.
+
+## Choose a target before mounting
+
+In registry.json, check `platforms.version === 1`. Resolve routes against
+`platforms.siteBase` only when you want the hosted GPUI-C documentation.
+A gallery entry identifies a browser example and its source file. A null
+`group` means no standalone recipe. For login and forgot-password use the
+same account group and select one mode. For responsive-layout see the
+[layout example](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-responsive-layout)
+for markup alongside layout.css.
+
+Use `platforms.wasm.scenes` for playground scene IDs, properties and actions.
+Use `platforms.native.components` for C symbol-to-header mappings and build
+flags. The C headers live in GPUI-C. For native controls query
+`gpui_window_agent_actions` on a live window before dispatch. Keep uint64_t
+IDs lossless, for example as decimal strings across JSON bridges. Always
+recheck instance state. A catalog entry alone cannot establish OS support,
+a running backend, permission to act or visual equivalence.

@@ -21,3 +21,8 @@ mounts, view names, required options, conditional methods and error codes.
 Treat metadata as descriptive only. Check a trusted revision before using
 modules. Add declarations and independent mount tests in the upstream
 repository whenever a group or field contract changes.
+
+Check platforms.version before using the gallery, native or WASM inventory.
+Resolve hosted routes against platforms.siteBase. Keep gallery-only entries
+out of copyable groups. Validate live actions and preserve native uint64_t
+IDs without rounding. Document device evidence separately for each backend.

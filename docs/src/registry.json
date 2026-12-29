@@ -1,7 +1,7 @@
 {
   "files": {
     "LICENSE": "1f216edb9d816f44cec6536ba3df164b4d801aef0752cb25d8cbfb6fb74d13c6",
-    "README.md": "feac169efc58a860496499e15e4b8fb2827da73ad5af35878030c7262bccd5f4",
+    "README.md": "47d6d363915a7fda37b0cedf3d9a8ed4b30d7efd92989f25dc5a13541d924f1f",
     "account.css": "3fe0d5eef1e6f72748a1969b584a91eea35d6e24d77f88bcdde1fc3ebd1f3f1b",
     "account.js": "9c1236c99cb9d130cf4005eaeb6c329db4a9ed038b0e9be896cf80fd9c315c8b",
     "agent.js": "63ccbfe975938afd28f7b1c001cba20639f8b482cd723a5621515507b0ed777f",
@@ -287,6 +287,1298 @@
           "date-range-picker": {
             "errors": {}
           }
+        }
+      }
+    }
+  },
+  "platforms": {
+    "version": 1,
+    "siteBase": "https://olgunozoktas.github.io/gpui-c/",
+    "gallery": {
+      "color-picker": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-color-picker",
+        "group": null
+      },
+      "number-input": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-number-input",
+        "group": null
+      },
+      "date-picker": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-date-picker",
+        "group": null
+      },
+      "time-field": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-time-field",
+        "group": null
+      },
+      "radio": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-radio",
+        "group": null
+      },
+      "select": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-select",
+        "group": null
+      },
+      "combobox": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-combobox",
+        "group": null
+      },
+      "otp-input": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-otp-input",
+        "group": null
+      },
+      "shortcut-input": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-shortcut-input",
+        "group": null
+      },
+      "toggle": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-toggle",
+        "group": null
+      },
+      "emoji-picker": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-emoji-picker",
+        "group": null
+      },
+      "listbox": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-listbox",
+        "group": null
+      },
+      "search": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-search",
+        "group": null
+      },
+      "file-name": {
+        "module": "fields.js",
+        "route": "ui-kit/#example-file-name",
+        "group": null
+      },
+      "pagination": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-pagination",
+        "group": null
+      },
+      "toolbar": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-toolbar",
+        "group": null
+      },
+      "menu-button": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-menu-button",
+        "group": null
+      },
+      "collapsible": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-collapsible",
+        "group": null
+      },
+      "popover": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-popover",
+        "group": null
+      },
+      "tree": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-tree",
+        "group": null
+      },
+      "carousel": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-carousel",
+        "group": null
+      },
+      "alert-dialog": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-alert-dialog",
+        "group": null
+      },
+      "sheet": {
+        "module": "navigation.js",
+        "route": "ui-kit/#example-sheet",
+        "group": null
+      },
+      "resizable": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-resizable",
+        "group": null
+      },
+      "split-view": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-split-view",
+        "group": null
+      },
+      "drag-and-drop": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-drag-and-drop",
+        "group": null
+      },
+      "table": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-table",
+        "group": null
+      },
+      "title-bar": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-title-bar",
+        "group": null
+      },
+      "safe-area": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-safe-area",
+        "group": null
+      },
+      "scroll": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-scroll",
+        "group": null
+      },
+      "scrollbar": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-scrollbar",
+        "group": null
+      },
+      "view": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-view",
+        "group": null
+      },
+      "control-flow": {
+        "module": "workspace.js",
+        "route": "ui-kit/#example-control-flow",
+        "group": null
+      },
+      "calendar": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-calendar",
+        "group": null
+      },
+      "command": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-command",
+        "group": null
+      },
+      "diff-view": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-diff-view",
+        "group": null
+      },
+      "rich-editor": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-rich-editor",
+        "group": null
+      },
+      "text-selection": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-text-selection",
+        "group": null
+      },
+      "text-view": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-text-view",
+        "group": null
+      },
+      "text": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-text",
+        "group": null
+      },
+      "input": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-input",
+        "group": null
+      },
+      "keyboard": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-keyboard",
+        "group": null
+      },
+      "terminal": {
+        "module": "documents.js",
+        "route": "ui-kit/#example-terminal",
+        "group": null
+      },
+      "avatar": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-avatar",
+        "group": null
+      },
+      "hover-card": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-hover-card",
+        "group": null
+      },
+      "link": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-link",
+        "group": null
+      },
+      "menu": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-menu",
+        "group": null
+      },
+      "nav-stack": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-nav-stack",
+        "group": null
+      },
+      "overlay": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-overlay",
+        "group": null
+      },
+      "tooltip": {
+        "module": "overlays.js",
+        "route": "ui-kit/#example-tooltip",
+        "group": null
+      },
+      "image": {
+        "module": "media.js",
+        "route": "ui-kit/#example-image",
+        "group": null
+      },
+      "video": {
+        "module": "media.js",
+        "route": "ui-kit/#example-video",
+        "group": null
+      },
+      "shader": {
+        "module": "media.js",
+        "route": "ui-kit/#example-shader",
+        "group": null
+      },
+      "canvas": {
+        "module": "media.js",
+        "route": "ui-kit/#example-canvas",
+        "group": null
+      },
+      "plot": {
+        "module": "media.js",
+        "route": "ui-kit/#example-plot",
+        "group": null
+      },
+      "web-view": {
+        "module": "media.js",
+        "route": "ui-kit/#example-web-view",
+        "group": null
+      },
+      "responsive-layout": {
+        "module": "layout.css",
+        "route": "ui-kit/#example-responsive-layout",
+        "group": null
+      },
+      "tag-input": {
+        "module": "choices.js",
+        "route": "ui-kit/#example-tag-input",
+        "group": null
+      },
+      "multi-select": {
+        "module": "choices.js",
+        "route": "ui-kit/#example-multi-select",
+        "group": null
+      },
+      "range-slider": {
+        "module": "scales.js",
+        "route": "ui-kit/#example-range-slider",
+        "group": null
+      },
+      "rating": {
+        "module": "scales.js",
+        "route": "ui-kit/#example-rating",
+        "group": null
+      },
+      "segmented-control": {
+        "module": "steps.js",
+        "route": "ui-kit/#example-segmented-control",
+        "group": null
+      },
+      "stepper": {
+        "module": "steps.js",
+        "route": "ui-kit/#example-stepper",
+        "group": null
+      },
+      "date-range-picker": {
+        "module": "period.js",
+        "route": "ui-kit/#example-date-range-picker",
+        "group": "date-range-picker"
+      },
+      "inbox": {
+        "module": "inbox.js",
+        "route": "ui-kit/#example-inbox",
+        "group": "inbox"
+      },
+      "tasks": {
+        "module": "tasks.js",
+        "route": "ui-kit/#example-tasks",
+        "group": "tasks"
+      },
+      "projects": {
+        "module": "projects.js",
+        "route": "ui-kit/#example-projects",
+        "group": "projects"
+      },
+      "invitations": {
+        "module": "invitations.js",
+        "route": "ui-kit/#example-invitations",
+        "group": "invitations"
+      },
+      "settings": {
+        "module": "settings.js",
+        "route": "ui-kit/#example-settings",
+        "group": "settings"
+      },
+      "app-shell": {
+        "module": "app-shell.js",
+        "route": "ui-kit/#example-app-shell",
+        "group": "app-shell"
+      },
+      "split-layout": {
+        "module": "shell.js",
+        "route": "ui-kit/#example-split-layout",
+        "group": "split-layout"
+      },
+      "button-group": {
+        "module": "shell.js",
+        "route": "ui-kit/#example-button-group",
+        "group": null
+      },
+      "login": {
+        "module": "account.js",
+        "route": "ui-kit/#example-login",
+        "group": "account"
+      },
+      "forgot-password": {
+        "module": "account.js",
+        "route": "ui-kit/#example-forgot-password",
+        "group": "account"
+      }
+    },
+    "native": {
+      "components": {
+        "button": {
+          "route": "components/button/",
+          "symbols": {
+            "gpui_kit_button": "include/gpui/kit.h",
+            "gpui_button_variant_t": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "checkbox": {
+          "route": "components/checkbox/",
+          "symbols": {
+            "gpui_kit_checkbox": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "switch": {
+          "route": "components/switch/",
+          "symbols": {
+            "gpui_kit_switch": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "slider": {
+          "route": "components/slider/",
+          "symbols": {
+            "gpui_kit_slider": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "progress": {
+          "route": "components/progress/",
+          "symbols": {
+            "gpui_kit_progress": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "badge": {
+          "route": "components/badge/",
+          "symbols": {
+            "gpui_kit_badge": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "tabs": {
+          "route": "components/tabs/",
+          "symbols": {
+            "gpui_kit_tabs": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "accordion": {
+          "route": "components/accordion/",
+          "symbols": {
+            "gpui_kit_accordion_header": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "dialog": {
+          "route": "components/dialog/",
+          "symbols": {
+            "gpui_kit_dialog_overlay": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "toast": {
+          "route": "components/toast/",
+          "symbols": {
+            "gpui_kit_toast": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "virtual-list": {
+          "route": "components/virtual-list/",
+          "symbols": {
+            "gpui_vlist_init": "include/gpui/kit.h",
+            "gpui_vlist_visible_range": "include/gpui/kit.h",
+            "gpui_vlist_scroll_to": "include/gpui/kit.h",
+            "gpui_vlist_set_item_height": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "data-table": {
+          "route": "components/data-table/",
+          "symbols": {
+            "gpui_table_init": "include/gpui/kit.h",
+            "gpui_table_resize_col": "include/gpui/kit.h",
+            "gpui_table_sort": "include/gpui/kit.h",
+            "gpui_table_paint_chrome": "include/gpui/kit.h",
+            "gpui_kit_fuzzy_score": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "code-editor": {
+          "route": "components/code-editor/",
+          "symbols": {
+            "gpui_editor_init": "include/gpui/kit.h",
+            "gpui_editor_insert_text": "include/gpui/kit.h",
+            "gpui_editor_backspace": "include/gpui/kit.h",
+            "gpui_editor_paint": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "dock": {
+          "route": "components/dock/",
+          "symbols": {
+            "gpui_dock_init": "include/gpui/kit.h",
+            "gpui_dock_split": "include/gpui/kit.h",
+            "gpui_dock_layout": "include/gpui/kit.h",
+            "gpui_dock_paint": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "layout": {
+          "route": "components/layout/",
+          "symbols": {
+            "gpui_layout_create": "include/gpui/layout.h",
+            "gpui_layout_add_node": "include/gpui/layout.h",
+            "gpui_layout_compute": "include/gpui/layout.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "text-engine": {
+          "route": "components/text-engine/",
+          "symbols": {
+            "gpui_text_engine_create": "include/gpui/text.h",
+            "gpui_text_shape": "include/gpui/text.h",
+            "gpui_window_paint_text": "include/gpui/app.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "reactive": {
+          "route": "components/reactive/",
+          "symbols": {
+            "gpui_entity_store_create": "include/gpui/reactive.h",
+            "gpui_reactive_create": "include/gpui/reactive.h",
+            "gpui_reactive_flush": "include/gpui/reactive.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "theme": {
+          "route": "components/theme/",
+          "symbols": {
+            "gpui_theme_t": "include/gpui/kit.h",
+            "gpui_kit_theme_dark": "include/gpui/kit.h",
+            "gpui_kit_theme_light": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "accessibility": {
+          "route": "components/accessibility/",
+          "symbols": {
+            "gpui_a11y_init": "include/gpui/kit.h",
+            "gpui_a11y_begin_frame": "include/gpui/kit.h",
+            "gpui_a11y_push": "include/gpui/kit.h",
+            "gpui_a11y_find": "include/gpui/kit.h"
+          },
+          "status": "complete",
+          "requiredFlags": []
+        },
+        "gsap-adapter": {
+          "route": "components/gsap-adapter/",
+          "symbols": {
+            "gpui_gsap_create": "include/gpui/gsap.h",
+            "gpui_gsap_bind": "include/gpui/gsap.h",
+            "gpui_gsap_to": "include/gpui/gsap.h",
+            "gpui_gsap_step": "include/gpui/gsap.h",
+            "gpui_gsap_set_reduced_motion": "include/gpui/gsap.h"
+          },
+          "status": "complete",
+          "requiredFlags": [
+            "GPUI_ENABLE_GSAP=ON"
+          ]
+        },
+        "x11-platform": {
+          "route": "components/x11-platform/",
+          "symbols": {
+            "gpui_platform_x11": "include/gpui/platform.h",
+            "gpui_platform_x11_available": "include/gpui/platform.h"
+          },
+          "status": "partial",
+          "requiredFlags": [
+            "GPUI_ENABLE_X11=ON"
+          ]
+        },
+        "vulkan-renderer": {
+          "route": "components/vulkan-renderer/",
+          "symbols": {
+            "gpui_renderer_create": "include/gpui/renderer.h",
+            "GPUI_BACKEND_VULKAN": "include/gpui/renderer.h"
+          },
+          "status": "partial",
+          "requiredFlags": [
+            "GPUI_ENABLE_VULKAN=ON"
+          ]
+        }
+      },
+      "agent": {
+        "header": "include/gpui/agent.h",
+        "idType": "uint64_t",
+        "functions": [
+          "gpui_window_agent_reserve",
+          "gpui_window_agent_patch",
+          "gpui_window_agent_truncate",
+          "gpui_window_agent_remove_range",
+          "gpui_window_agent_append",
+          "gpui_window_agent_emit",
+          "gpui_window_agent_snapshot",
+          "gpui_window_agent_find",
+          "gpui_window_agent_properties",
+          "gpui_window_agent_actions",
+          "gpui_window_agent_click",
+          "gpui_window_agent_focus",
+          "gpui_window_agent_set_checked",
+          "gpui_window_agent_set_expanded",
+          "gpui_window_agent_set_value",
+          "gpui_window_agent_select_tab",
+          "gpui_window_agent_pixel"
+        ],
+        "actions": {
+          "GPUI_AGENT_CLICK": 1,
+          "GPUI_AGENT_FOCUS": 2,
+          "GPUI_AGENT_SET_CHECKED": 4,
+          "GPUI_AGENT_SET_EXPANDED": 8,
+          "GPUI_AGENT_SET_VALUE": 16,
+          "GPUI_AGENT_SELECT_TAB": 32
+        }
+      }
+    },
+    "wasm": {
+      "scenes": {
+        "button": {
+          "sceneId": 100,
+          "route": "components/button/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 12,
+              "key": "variant",
+              "type": "select",
+              "kind": "i32",
+              "label": "Variant",
+              "default": 0,
+              "options": [
+                {
+                  "v": 0,
+                  "t": "Primary"
+                },
+                {
+                  "v": 1,
+                  "t": "Secondary"
+                },
+                {
+                  "v": 2,
+                  "t": "Ghost"
+                },
+                {
+                  "v": 3,
+                  "t": "Danger"
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "key": "disabled",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Disabled",
+              "default": 0
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "checkbox": {
+          "sceneId": 101,
+          "route": "components/checkbox/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 3,
+              "key": "checked",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Checked",
+              "default": 1
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "switch": {
+          "sceneId": 102,
+          "route": "components/switch/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 4,
+              "key": "on",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Switch On",
+              "default": 1
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "slider": {
+          "sceneId": 103,
+          "route": "components/slider/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 5,
+              "key": "value",
+              "type": "range",
+              "kind": "f32",
+              "label": "Value",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "default": 64
+            },
+            {
+              "id": 6,
+              "key": "min",
+              "type": "range",
+              "kind": "f32",
+              "label": "Min Bound",
+              "min": 0,
+              "max": 45,
+              "step": 5,
+              "default": 0
+            },
+            {
+              "id": 7,
+              "key": "max",
+              "type": "range",
+              "kind": "f32",
+              "label": "Max Bound",
+              "min": 50,
+              "max": 200,
+              "step": 10,
+              "default": 100
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "progress": {
+          "sceneId": 104,
+          "route": "components/progress/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 8,
+              "key": "fraction",
+              "type": "range",
+              "kind": "f32",
+              "label": "Fraction (0..1)",
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "default": 0.64
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "badge": {
+          "sceneId": 105,
+          "route": "components/badge/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "tabs": {
+          "sceneId": 106,
+          "route": "components/tabs/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 9,
+              "key": "tab",
+              "type": "select",
+              "kind": "i32",
+              "label": "Active Tab",
+              "default": 0,
+              "options": [
+                {
+                  "v": 0,
+                  "t": "Work"
+                },
+                {
+                  "v": 1,
+                  "t": "Files"
+                },
+                {
+                  "v": 2,
+                  "t": "Team"
+                },
+                {
+                  "v": 3,
+                  "t": "Log"
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "accordion": {
+          "sceneId": 107,
+          "route": "components/accordion/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 10,
+              "key": "expanded",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Expanded",
+              "default": 1
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "dialog": {
+          "sceneId": 108,
+          "route": "components/dialog/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 11,
+              "key": "open",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dialog Open",
+              "default": 1
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "toast": {
+          "sceneId": 109,
+          "route": "components/toast/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "virtual-list": {
+          "sceneId": 110,
+          "route": "components/virtual-list/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 14,
+              "key": "scroll",
+              "type": "range",
+              "kind": "f32",
+              "label": "Scroll Offset (px)",
+              "min": 0,
+              "max": 23999784,
+              "step": 1,
+              "default": 0
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {
+            "list": [
+              "focus",
+              "scrollBy",
+              "scrollToRow"
+            ],
+            "listitem": []
+          }
+        },
+        "data-table": {
+          "sceneId": 111,
+          "route": "components/data-table/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "code-editor": {
+          "sceneId": 112,
+          "route": "components/code-editor/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [
+            {
+              "id": 13,
+              "label": "Insert /* C23 */"
+            },
+            {
+              "id": 12,
+              "label": "Backspace"
+            }
+          ],
+          "nodeActions": {}
+        },
+        "dock": {
+          "sceneId": 113,
+          "route": "components/dock/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 13,
+              "key": "ratio",
+              "type": "range",
+              "kind": "f32",
+              "label": "Split Ratio",
+              "min": 0.15,
+              "max": 0.85,
+              "step": 0.05,
+              "default": 0.34
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "layout": {
+          "sceneId": 114,
+          "route": "components/layout/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 16,
+              "key": "gap",
+              "type": "range",
+              "kind": "f32",
+              "label": "Flex Gap (px)",
+              "min": 0,
+              "max": 40,
+              "step": 2,
+              "default": 12
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "text-engine": {
+          "sceneId": 115,
+          "route": "components/text-engine/",
+          "scalar": "partial",
+          "simd128": "partial",
+          "props": [
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "reactive": {
+          "sceneId": 116,
+          "route": "components/reactive/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 21,
+              "key": "val",
+              "type": "range",
+              "kind": "i32",
+              "label": "Entity Value",
+              "min": 0,
+              "max": 200,
+              "step": 1,
+              "default": 42
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "theme": {
+          "sceneId": 117,
+          "route": "components/theme/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Mode",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "accessibility": {
+          "sceneId": 118,
+          "route": "components/accessibility/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 3,
+              "key": "checked",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Checkbox Checked",
+              "default": 1
+            },
+            {
+              "id": 1,
+              "key": "dark",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Dark Theme",
+              "default": 1
+            }
+          ],
+          "actions": [],
+          "nodeActions": {}
+        },
+        "gsap-adapter": {
+          "sceneId": 119,
+          "route": "components/gsap-adapter/",
+          "scalar": "complete",
+          "simd128": "complete",
+          "props": [
+            {
+              "id": 17,
+              "key": "duration",
+              "type": "range",
+              "kind": "f32",
+              "label": "Duration (s)",
+              "min": 0.1,
+              "max": 2.5,
+              "step": 0.05,
+              "default": 0.65
+            },
+            {
+              "id": 18,
+              "key": "ease",
+              "type": "select",
+              "kind": "i32",
+              "label": "Easing",
+              "default": 8,
+              "options": [
+                {
+                  "v": 0,
+                  "t": "Linear"
+                },
+                {
+                  "v": 5,
+                  "t": "Power2.out"
+                },
+                {
+                  "v": 8,
+                  "t": "Power3.out"
+                },
+                {
+                  "v": 17,
+                  "t": "Expo.out"
+                },
+                {
+                  "v": 23,
+                  "t": "Back.out"
+                },
+                {
+                  "v": 26,
+                  "t": "Elastic.out"
+                },
+                {
+                  "v": 29,
+                  "t": "Bounce.out"
+                }
+              ]
+            },
+            {
+              "id": 19,
+              "key": "repeat",
+              "type": "select",
+              "kind": "i32",
+              "label": "Repeat",
+              "default": 0,
+              "options": [
+                {
+                  "v": 0,
+                  "t": "0 (once)"
+                },
+                {
+                  "v": 1,
+                  "t": "1"
+                },
+                {
+                  "v": 2,
+                  "t": "2"
+                }
+              ]
+            },
+            {
+              "id": 20,
+              "key": "yoyo",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Yoyo",
+              "default": 0
+            },
+            {
+              "id": 15,
+              "key": "reduced",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Reduced Motion",
+              "default": 0
+            }
+          ],
+          "actions": [
+            {
+              "id": 7,
+              "label": "Play / Toggle"
+            },
+            {
+              "id": 8,
+              "label": "Pause"
+            },
+            {
+              "id": 9,
+              "label": "Reverse"
+            },
+            {
+              "id": 10,
+              "label": "Seek 50%"
+            },
+            {
+              "id": 11,
+              "label": "Interrupt Mid-Flight"
+            }
+          ],
+          "nodeActions": {}
         }
       }
     }
