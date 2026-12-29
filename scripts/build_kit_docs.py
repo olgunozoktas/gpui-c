@@ -27,6 +27,7 @@ ICONS = {
     "inbox":"M4 14h5l2 3h2l2-3h5M4 14l3-9h10l3 9v6H4z",
     "tasks":"M4 4h4v14H4zM10 4h4v8h-4zM16 4h4v16h-4z",
     "invitations":"M3 5h18v14H3zM3 6l9 7 9-7",
+    "combobox":"M3 4h18v8H3zM15 7l2 2 2-2M6 16h12M6 20h8",
     "date-range-picker":"M3 5h18v16H3zM8 3v5M16 3v5M3 11h18M8 16h8",
     "settings":"M3 7h4m5 0h9M3 17h10m5 0h3M7 5h5v4H7zM13 15h5v4h-5z",
     "index":"M4 4h16v16H4zM4 10h16M10 10v10",

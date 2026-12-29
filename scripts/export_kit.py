@@ -20,6 +20,7 @@ GROUPS = {
     "app-shell": BASE + ["app-shell.css", "app-shell.js"],
     "account": BASE + ["shell.css", "shell.js", "account.css", "account.js"],
     "split-layout": BASE + ["shell.css", "shell.js"],
+    "combobox": BASE + ["combobox.css", "combobox.js"],
     "date-range-picker": BASE + ["period.css", "period.js"],
 }
 

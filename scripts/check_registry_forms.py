@@ -8,12 +8,14 @@ def check_registry_forms(page, registry):
         for slug, view in (
             ("account", "login"),
             ("account", "forgot-password"),
+            ("combobox", "combobox"),
             ("settings", "settings"),
             ("invitations", "invitations"),
         )
     }
     page.evaluate("""async declared => {
         const {mountAccount} = await import("./account.js");
+        const {mountCombobox} = await import("./combobox.js");
         const {mountSettings} = await import("./settings.js");
         const {mountInvitations} = await import("./invitations.js");
         const host = document.body.appendChild(document.createElement("div"));
@@ -69,6 +71,23 @@ def check_registry_forms(page, registry):
                     });
                 }
             } finally { account.destroy(); }
+
+            const form = host.appendChild(document.createElement("form"));
+            form.addEventListener("submit", event => event.preventDefault());
+            const picker = mountCombobox(form.appendChild(document.createElement("div")), {
+                options:[{key:"one", label:"First"}], required:true
+            });
+            try {
+                exercise("combobox", picker, check => {
+                    form.requestSubmit();
+                    check([part("input"), "required"]);
+                    picker.reset();
+                    check();
+                });
+            } finally {
+                picker.destroy();
+                form.remove();
+            }
 
             const settings = mountSettings(host);
             try {

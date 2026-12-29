@@ -8,6 +8,7 @@ import threading
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 from export_kit import export, GROUPS
@@ -94,6 +95,10 @@ def check(tmp):
         assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
     site = tmp / "demo"
     site.mkdir()
+    with ZipFile(source / "docs/combobox.zip") as example:
+        assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
+                                           "src/kit.css", "src/combobox.js", "src/combobox.css"}
+        example.extractall(site / "destination")
     files = set().union(*registry["groups"].values())
     for name in files:
         shutil.copyfile(source / name, site / name)
@@ -112,7 +117,14 @@ def check(tmp):
             browser = p.chromium.launch(executable_path=shutil.which('chromium'))
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
-            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            base = f"http://127.0.0.1:{server.server_port}/"
+            page.goto(base + "destination/")
+            field = page.get_by_role("combobox")
+            assert field.evaluate("(el, label) => el.value === label", "Lisbon")
+            field.fill("Ams")
+            page.get_by_role("option").click()
+            assert field.evaluate("(el, label) => el.value === label", "Amsterdam")
+            page.goto(base)
             check_registry_forms(page, registry)
             check_registry_mounts(page, registry)
             check_inbox(page)

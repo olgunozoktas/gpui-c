@@ -511,3 +511,18 @@ when an outside blur handler intercepts focus. Test those in Chromium.
 AnTT Polyglot 2.1.1 proved 12 contracts and 28 guards in the GPUI kernel
 and 26 contracts and 50 guards in the GSAP kernel, assuming a total of
 38 preconditions. These results exclude JavaScript and browser behavior.
+
+## Searchable combobox (#74)
+
+[Combobox.tla](specs/tla/Combobox.tla) and its adjacent configuration
+exercise one required picker with four choices, one disabled choice and
+a two-row window. TLC generated 45,872 states, found 1,596 distinct states
+and exhausted the queue at depth 6. The model abstracts filtering as match
+subsets. It checks selection, active option visibility, errors, composition,
+reset and destruction within those bounds. It does not establish substring
+search correctness, browser event order, ownership, movement to a fully
+disabled page, callback behavior or remount safety. Use
+`python3 scripts/test_combobox.py` for browser regressions. AnTT Polyglot
+f7ad188 checked 12 GPUI-C and 26 GSAP-C annotated kernel contracts with
+28 and 50 guards respectively. This leaves the JS implementation and the
+concurrent layout change outside that proof scope.

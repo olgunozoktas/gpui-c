@@ -30,6 +30,7 @@ SPECS=(
     TaskKeys
     FormReset
     FormErrors
+    Combobox
     AppShell
     Settings
     Invitations

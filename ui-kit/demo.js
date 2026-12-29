@@ -66,6 +66,22 @@ mountScales(gallery.querySelector("#scales"));
 import { mountSteps } from "./steps.js";
 mountSteps(gallery.querySelector("#steps"));
 
+import {mountCombobox} from "./combobox.js";
+mountCombobox(gallery.querySelector("#location-picker"), {
+  label:"Office location", placeholder:"Find an office", required:true,
+  hint:"Search by city or country. Use the arrows and Enter to choose.",
+  value:"cph", options:[
+    {key:"ams",label:"Amsterdam",detail:"Netherlands"},
+    {key:"ber",label:"Berlin",detail:"Germany"},
+    {key:"cph",label:"Copenhagen",detail:"Denmark"},
+    {key:"ist",label:"Istanbul",detail:"Türkiye"},
+    {key:"lis",label:"Lisbon",detail:"Portugal"},
+    {key:"lon",label:"London",detail:"United Kingdom",disabled:true},
+    {key:"par",label:"Paris",detail:"France"},
+    {key:"opo",label:"Porto",detail:"Portugal"},
+    {key:"vie",label:"Vienna",detail:"Austria"}
+  ]
+});
 import { mountDateRangePicker } from "./period.js";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}

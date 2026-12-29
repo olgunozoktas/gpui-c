@@ -1,4 +1,5 @@
 """Check the optional kit with both WASM variants and measure semantic DOM work."""
+import re
 import json
 import shutil
 import statistics
@@ -82,6 +83,17 @@ def check(browser, url, width, variant):
         if "#" in entry["route"]:
             assert page.locator("#"+entry["route"].split("#")[1]).count() == 1, entry
     assert examples.evaluate_all("""els => els.every(el=>JSON.parse((el.matches("[data-gpui-component]")?el:el.querySelector("[data-gpui-component]")).dataset.gpuiState))""")
+    combo = page.locator("#example-combobox")
+    query = combo.get_by_role("combobox")
+    query.fill("Portugal")
+    expect(combo.get_by_role("option")).to_have_count(2)
+    query.press("ArrowDown")
+    query.press("Enter")
+    expect(query).to_have_value("Porto")
+    assert "Porto" not in query.get_attribute("data-gpui-state")
+    combo.get_by_role("button", name="Reset").click()
+    expect(query).to_have_value("Copenhagen")
+    expect(page.locator("#example-datalist input")).to_have_attribute("list", re.compile("languages$"))
     otp = page.locator('[data-gpui-scope="otp-input"]')
     otp.locator("input").fill("123456")
     for item in [otp, otp.locator("input")]:

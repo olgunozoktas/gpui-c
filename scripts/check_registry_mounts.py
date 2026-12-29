@@ -5,6 +5,7 @@
 MOUNTS = {
     "account": ("account.js", "mountAccount"),
     "app-shell": ("app-shell.js", "mountAppShell"),
+    "combobox": ("combobox.js", "mountCombobox"),
     "date-range-picker": ("period.js", "mountDateRangePicker"),
     "inbox": ("inbox.js", "mountInbox"),
     "invitations": ("invitations.js", "mountInvitations"),
@@ -23,7 +24,7 @@ def check_registry_mounts(page, registry):
         assert (entry["module"], entry["mount"]) == (module, mount), slug
         conditional = {"reload": "source"} if slug == "inbox" else {}
         assert entry.get("conditionalMethods", {}) == conditional, slug
-        required = {"app-shell":["items"], "projects":["onOpen"]}.get(slug, [])
+        required = {"app-shell":["items"], "combobox":["options"], "projects":["onOpen"]}.get(slug, [])
         assert entry["requiredOptions"] == required, slug
         actual = page.evaluate("""async ([slug, module, mount]) => {
             const create = (await import("./" + module))[mount];
@@ -66,6 +67,7 @@ def check_registry_mounts(page, registry):
             }
             const options = {
                 "app-shell":{items:[{key:"home", label:"Home"}]},
+                combobox:{options:[{key:"one", label:"First"}]},
                 projects:{projects:[{key:"one", name:"Demo", status:"active"}], onOpen() {}},
                 tasks:{tasks:[{key:"one", title:"Demo", status:"todo"}]}
             };

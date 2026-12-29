@@ -26,6 +26,7 @@ PREVIEWS = {
     "app-shell": ".gk-app-root",
     "account": ".gk-account",
     "split-layout": ".gk-split",
+    "combobox": ".gk-combobox",
     "date-range-picker": ".gk-period",
 }
 
@@ -147,6 +148,19 @@ def check_detail(page, slug):
     page.locator("#show-preview").press("Enter")
     expect(source).to_be_hidden()
     expect(component).to_be_visible()
+    if slug == "combobox":
+        field = component.get_by_role("combobox")
+        assert field.evaluate("(el, label) => el.value === label", "Lisbon")
+        for city in ("Porto", "Vienna"):
+            field.fill(city.lower())
+            expect(component.get_by_role("option")).to_have_count(1)
+            check_width(page)
+            field.press("ArrowDown")
+            expect(field).to_be_focused()
+            field.press("Enter")
+            assert field.evaluate("(el, label) => el.value === label", city)
+            expect(field).to_have_attribute("aria-expanded", "false")
+            page.locator("#theme").click()
     if slug == "inbox":
         def action(name):
             return component.locator(f'[data-gpui-action="{name}"]')

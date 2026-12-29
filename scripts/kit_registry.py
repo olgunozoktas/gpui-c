@@ -29,6 +29,9 @@ COMPONENTS = {
         "forgot-password": {"email": ["required", "malformed"]},
     }),
     "split-layout": component("split-layout", "mountSplitLayout", module="shell.js"),
+    "combobox": component("combobox", "mountCombobox", "inspect", "errors", "reset", required=("options",), views={
+        "combobox": {"input": ["required"]},
+    }),
     "date-range-picker": component("date-range-picker", "mountDateRangePicker", "reset", module="period.js"),
 }
 

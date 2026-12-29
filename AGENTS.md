@@ -549,3 +549,21 @@ the host logic, replace both trusted digest literals for a swapped renderer,
 and regenerate script SRI. Never publish mixed fixtures. Preserve the
 matched-session structure for both widths and pointer positions and
 keep CPU probes separate from plain timings.
+
+## Searchable choices (#74)
+
+Keep the portable combobox independent of the native datalist. Validate
+unique keys before mounting. Keep selection, draft, highlight and visible
+window separate. IDs follow the source index within one mount, never the
+filtered rank. Recheck the actual owned node before dispatch. Retire stale
+rows and their active descendant, and release the search index even when
+the caller retains the destroyed handle. Keep keys and text out of agent
+metadata. Exercise native and canceled reset, IME, disabled pages,
+focus redirects and callback teardown in scripts/test_combobox.py and
+keep specs/tla/Combobox in sync with the modeled transitions.
+
+For search changes run scripts/bench_combobox.py against the verified
+export without concurrent builds. Compare identical final results, report
+prefix preparation separately if measured and keep mount, dispatch,
+layout, frame callbacks and heap estimates distinct. Never infer display
+latency or native parity from the portable browser example.

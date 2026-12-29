@@ -264,6 +264,43 @@ layout.main.append(panel);""",
         ],
         "agents": "Scope queries to the layout root. Activate the visible, enabled button by its data-gpui-id and read the updated output.",
     },
+    "combobox": {
+        "title": "Searchable combobox",
+        "category": "Forms",
+        "description": "Find a destination by typing, then use the arrow keys and Enter to choose a city.",
+        "code": """import { mountCombobox } from './src/combobox.js';
+
+const picker = mountCombobox(document.querySelector('#preview'), {
+  label: 'Destination',
+  hint: 'Choose one city for your next trip.',
+  placeholder: 'Search cities',
+  required: true,
+  value: 'lis',
+  options: [
+    { key: 'ams', label: 'Amsterdam', detail: 'Netherlands' },
+    { key: 'cph', label: 'Copenhagen', detail: 'Denmark' },
+    { key: 'lis', label: 'Lisbon', detail: 'Portugal' },
+    { key: 'lon', label: 'London', detail: 'United Kingdom' },
+    { key: 'mad', label: 'Madrid', detail: 'Spain', disabled: true },
+    { key: 'mil', label: 'Milan', detail: 'Italy' },
+    { key: 'par', label: 'Paris', detail: 'France' },
+    { key: 'opo', label: 'Porto', detail: 'Portugal' },
+    { key: 'vie', label: 'Vienna', detail: 'Austria' }
+  ]
+});""",
+        "api": [
+            ("options", "Supply a list of choices with unique, stable keys and visible labels. Labels can repeat. Add detail to distinguish choices or set disabled to prevent selection."),
+            ("label / hint / placeholder", "Give the field a visible name, add instructions and suggest what to type when the field is empty."),
+            ("value / picker.value", "Pass a key for the initial selection. Read picker.value for the committed key or null. Editing the field clears the selection until you choose another option."),
+            ("onChange(key)", "Receive the selected key or null when the selection is cleared."),
+            ("required", "Mount inside your own form to require a choice on submission. Read picker.value in your submit handler."),
+            ("picker.errors()", "Read published errors as {id, code} pairs. A missing required choice has code required."),
+            ("picker.inspect(id, options)", "Read control state by live ID. Request bounds or colors with true. Unavailable controls return null."),
+            ("picker.reset()", "Restore the initial selection and dismiss the list. The owning form can also reset the field."),
+            ("picker.destroy()", "Remove the picker and release its event listeners."),
+        ],
+        "agents": "Focus the input and dispatch input after editing it in code. Use Arrow Down and Arrow Up to move through matches, including those outside the current view. Follow aria-activedescendant while the list is open. Enter selects the active choice and Escape closes the list. Rediscover visible options after filtering. Keep search text and labels out of logs.",
+    },
     "date-range-picker": {
         "title": "Date range picker",
         "category": "Forms",
