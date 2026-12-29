@@ -283,7 +283,16 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="form-inspect">Inspecting form controls by ID</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-rows">Adding and removing recipients</h2>
+<p>Each cycle removes the first or next-to-last recipient and appends a new row.
+The <a href="../ui/invitations.html">editor</a> now inserts a complete row and renumbers
+only the recipients after a deletion. Median microseconds per operation, lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Rows</th><th>Removed</th>
+<th>Remove before</th><th>Remove after</th><th>Add before</th><th>Add after</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>first</td><td>164.8</td><td>167.9</td><td>539.0</td><td>430.0</td></tr><tr><td>1</td><td>500</td><td>first</td><td>2163.3</td><td>1774.2</td><td>1173.8</td><td>972.3</td></tr><tr><td>1</td><td>10</td><td>penultimate</td><td>108.5</td><td>110.0</td><td>352.9</td><td>291.9</td></tr><tr><td>1</td><td>500</td><td>penultimate</td><td>665.2</td><td>422.9</td><td>649.6</td><td>634.8</td></tr><tr><td>2</td><td>10</td><td>first</td><td>114.6</td><td>108.5</td><td>330.4</td><td>264.0</td></tr><tr><td>2</td><td>500</td><td>first</td><td>1708.3</td><td>1332.7</td><td>1128.8</td><td>798.3</td></tr><tr><td>2</td><td>10</td><td>penultimate</td><td>72.5</td><td>68.3</td><td>268.5</td><td>262.7</td></tr><tr><td>2</td><td>500</td><td>penultimate</td><td>837.1</td><td>566.0</td><td>735.6</td><td>707.9</td></tr></tbody></table></div>
+<p>Two Chromium 156 launches against 2b7c805. Each of 18 paired blocks runs 12 cycles.
+Hidden forms isolate scripted clicks and observer work. Excludes layout, paint and invalid-list
+revalidation. Small lists showed mixed removal results.
+<a href="invitation-rows.json">Raw samples and source hashes</a></p><h2 id="form-inspect">Inspecting form controls by ID</h2>
 <p>Median microseconds per lookup in idle <a href="../ui/account.html">account forms</a>, <a href="../ui/settings.html">settings</a>
 and <a href="../ui/invitations.html">team invitations</a>. Lower is faster.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Form</th>
@@ -509,7 +518,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 2b7c8054150e · Apache-2.0
+        GPUI-C vafter · 087324e5827b · Apache-2.0
       </footer>
     </main>
   </div>

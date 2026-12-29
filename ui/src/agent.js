@@ -199,6 +199,9 @@ export function inspectControl(root, el, controlId, action, {bounds = false, col
 export function inspectFormControl(root, slot, id, phase, options) {
   if (!slot || slot.el.parentNode !== slot.parent) return null;
   const {el, action} = slot;
+  // A form attribute can redirect an input or button without moving it.
+  // Non-control targets such as the settings status span have no owner.
+  if ("form" in el && el.form !== root) return null;
   const state = inspectControl(root, el, id, action, options);
   if (!state) return null;
   if (action === "reveal") state.pressed ??= false;
