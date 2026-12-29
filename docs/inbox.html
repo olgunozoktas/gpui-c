@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification inbox · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><link rel="stylesheet" href="src/kit.css" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/inbox.css" integrity="sha384-JLRtOwOM5PrVZePC48vkeAXAchrgZoRCMP3QkqsvoondCLyC2+7GwOCexkF+8CqU"><script type="module" src="docs.js" integrity="sha384-mphi8D044y8+SO9OUUuc9DQFw3qyNejIimLo5uNnpEx5lCS8M1pByNTPAEbCuqVc"></script><script type="module" src="inbox.js" integrity="sha384-D+TvwOcYE9J0qWsMFUAvb4SmhIhknL8KbtCyjxbV/dHtuma4a6WFr7NQsr+WPDXu"></script></head>
+<body><header class="mast"><div class="mast-inner">
+<button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a data-gpui-key="home" class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
+<button id="search" aria-haspopup="dialog" aria-controls="finder" aria-label="Search components"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6"/></svg><span>Search components</span><kbd>/</kbd></button>
+<a data-gpui-key="core" class="core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a>
+<button id="theme" aria-label="Toggle theme" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg></button></div></header>
+<div class="layout"><nav id="sidebar" aria-label="Components"><p>Get started</p><a data-gpui-key="index" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 10h16M10 10v10"/></svg>Overview</a><a data-gpui-key="install" href="index.html#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Installation</a><p>Layout</p><a data-gpui-key="app-shell" href="app-shell.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M9 9h12"/></svg>Application shell</a><a data-gpui-key="split-layout" href="split-layout.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16"/></svg>Split layout</a><p>Workspace</p><a data-gpui-key="inbox" href="inbox.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h5l2 3h2l2-3h5M4 14l3-9h10l3 9v6H4z"/></svg>Notification inbox</a><a data-gpui-key="tasks" href="tasks.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v14H4zM10 4h4v8h-4zM16 4h4v16h-4z"/></svg>Task board</a><a data-gpui-key="projects" href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Project browser</a><p>Forms</p><a data-gpui-key="invitations" href="invitations.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Team invitations</a><a data-gpui-key="settings" href="settings.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h10m5 0h3M7 5h5v4H7zM13 15h5v4h-5z"/></svg>Workspace settings</a><a data-gpui-key="account" href="account.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>Sign-in and recovery</a><a data-gpui-key="date-range-picker" href="date-range-picker.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM8 3v5M16 3v5M3 11h18M8 16h8"/></svg>Date range picker</a>
+<a data-gpui-key="core" class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
+<main>
+<p class="crumb">Workspace / Component</p>
+<h1>Notification inbox</h1><p class="intro">Review updates, filter unread messages and mark one or all as read.</p>
+<div class="switcher">
+<button id="show-preview" aria-pressed="true" aria-controls="preview">Preview</button>
+<button id="show-code" aria-pressed="false" aria-controls="source-code">Code</button>
+<button id="copy-code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM15 6V3H4v12h2"/></svg>Copy JS</button></div>
+<div class="stage"><div class="gk" id="preview" data-mode="light"></div>
+<pre hidden tabindex="0" id="source-code" aria-label="JavaScript example"><code>import { mountInbox } from &#x27;./src/inbox.js&#x27;;
+
+const inbox = mountInbox(document.querySelector(&#x27;#preview&#x27;), {
+  id: &#x27;updates&#x27;,
+  pageSize: 3,
+  items: [
+    { key: &#x27;review&#x27;, kind: &#x27;review&#x27;, time: &#x27;5 min&#x27;, title: &#x27;Design approved&#x27;,
+      detail: &#x27;Mia approved the new checkout flow.&#x27; },
+    { key: &#x27;comment&#x27;, time: &#x27;24 min&#x27;, title: &#x27;New comment on Atlas&#x27;,
+      detail: &#x27;Leo asked about the mobile layout.&#x27; },
+    { key: &#x27;release&#x27;, kind: &#x27;update&#x27;, time: &#x27;1 hr&#x27;, title: &#x27;Release ready&#x27;,
+      detail: &#x27;Version 2.4 is ready for testing.&#x27;, read: true },
+    { key: &#x27;notes&#x27;, time: &#x27;Yesterday&#x27;, title: &#x27;Meeting notes&#x27;,
+      detail: &#x27;Nora shared the project brief.&#x27; }
+  ]
+});</code></pre></div>
+<h2 id="install">Installation</h2>
+<p>Extract the example and serve it over local HTTP. To use your own page, copy the files below
+into <code>src/</code>. Load the stylesheets in order and run the example as a module.</p>
+<div class="files"><a data-gpui-key="source-kit-css" class="file" data-gpui-action="download" download href="src/kit.css">kit.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-agent-js" class="file" data-gpui-action="download" download href="src/agent.js">agent.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-inbox-css" class="file" data-gpui-action="download" download href="src/inbox.css">inbox.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-inbox-js" class="file" data-gpui-action="download" download href="src/inbox.js">inbox.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></div>
+<div class="download"><a data-gpui-key="example-inbox" class="solid" data-gpui-action="download" download href="inbox.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download example</a>
+<span class="size">22,682 bytes of component source</span></div>
+<h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
+<h2>API reference</h2><dl><dt>id</dt><dd>Use a distinct lowercase public slug for each inbox. A new mount on the same host replaces the old view.</dd><dt>items</dt><dd>Provide a unique key and a title. Optional fields are detail, time, read and kind (comment, review or update). Data stays local.</dd><dt>pageSize</dt><dd>Positive integer, default 5. Only the current page is mounted. Mark all read applies to every page.</dd><dt>inbox.destroy()</dt><dd>Remove the view and release its event handlers.</dd></dl>
+<h2>Agent controls</h2><p>Read filter, unread, total, page and pages from the root. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. Page zero means there are no matches.</p>
+<p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
+<code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p><footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>
+<dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"
+aria-label="Search components" placeholder="Find a component"><button id="close" aria-label="Close">×</button></div>
+<p role="status"></p><nav aria-label="Search results"><a data-gpui-key="inbox" href="inbox.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h5l2 3h2l2-3h5M4 14l3-9h10l3 9v6H4z"/></svg><span>Notification inbox</span> <small>Workspace</small></a><a data-gpui-key="tasks" href="tasks.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v14H4zM10 4h4v8h-4zM16 4h4v16h-4z"/></svg><span>Task board</span> <small>Workspace</small></a><a data-gpui-key="projects" href="projects.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Project browser</span> <small>Workspace</small></a><a data-gpui-key="invitations" href="invitations.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg><span>Team invitations</span> <small>Forms</small></a><a data-gpui-key="settings" href="settings.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h10m5 0h3M7 5h5v4H7zM13 15h5v4h-5z"/></svg><span>Workspace settings</span> <small>Forms</small></a><a data-gpui-key="app-shell" href="app-shell.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16M9 9h12"/></svg><span>Application shell</span> <small>Layout</small></a><a data-gpui-key="account" href="account.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"/></svg><span>Sign-in and recovery</span> <small>Forms</small></a><a data-gpui-key="split-layout" href="split-layout.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM12 4v16"/></svg><span>Split layout</span> <small>Layout</small></a><a data-gpui-key="date-range-picker" href="date-range-picker.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM8 3v5M16 3v5M3 11h18M8 16h8"/></svg><span>Date range picker</span> <small>Forms</small></a></nav></dialog>
+</body></html>
