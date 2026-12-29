@@ -366,3 +366,14 @@ application callbacks to fix decoration. Use a mapped window, explicit
 backend assertion and independent readback for X11 claims. Run
 test_agent_controls and test_agent_x11 and document any absent target.
 Keep Xvfb, software Vulkan and real device results separate.
+
+### Native modal input (#58)
+
+Declare the topmost nonzero overlay ID through gpui_window_agent_set_modal
+at each host transition and before drawing controls. Use zero after the last
+blocking frame. Match the pointer policy throughout both animation directions.
+Use distinct IDs for unrelated controls, restore focus in the host and clear
+any caller-owned accessibility mirror if opening after partial emission.
+Test cancellation before dispatch, valid openers, repeated declarations,
+reused IDs, replacement, closure, absent overlays and legacy dialogs.
+Maintain NativeAgentQueue and the registry when the public contract changes.

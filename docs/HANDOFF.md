@@ -1134,3 +1134,36 @@ when a host opens a modal before a queued action is painted. Clearing
 metadata after painting cannot undo callbacks. Preserve legitimate actions
 that open their own modal. Real devices, other display servers and #10
 remain separate work.
+
+## [#58](https://github.com/olgunozoktas/gpui-c/issues/58) · host-declared native modal input
+
+At 8125eeb, queue Save and open an external dialog before the next frame.
+The old button ran while the background was painted. Resetting the index
+in the overlay came too late. An immediate-mode callback cannot predict a
+later overlay, and a second paint would replay application code.
+
+Native hosts declare the topmost overlay on transitions and before controls.
+See README.md, agent.h and animated_dashboard_scene.c. Changing the ID
+cancels an outstanding request. During paint compare the declaration, the
+overlay reached so far and the last presented scope before consuming an
+action. A zero-ID legacy overlay needs a separate presence bit. Empty the
+published tree when a declared overlay has not arrived. The API cannot
+reverse earlier callbacks. The host still owns pointer routing, focus and
+any separate mirror. New code should use unique nonzero IDs. The queue
+and activation path now reuse each ID lookup to check its action mask.
+
+Independent passes covered the dashboard regression, queue model, dispatch
+review and legacy zero-ID behavior. Reproduce with test_agent_controls,
+test_agent_x11 and test_platform_acceptance. Release GSAP, release native
+and ASan+UBSan with Mesa software Vulkan passed 20, 20 and 21 tests.
+The X11-off headless contract also passed. Both WASM variants matched
+the prior hashes. Chromium checked 20 scenes at two widths, the standalone
+export and all nine docs previews at both widths. Regenerate the registry
+size report on native API changes. See BENCHMARKS.md for the mixed timing
+result and FORMAL_VERIFICATION.md for the bounded model. Design reference
+open-design-rs 3d4faee. No added dependency.
+
+Next investigate X11 tail variance with CPU scheduling and server timing
+separated. Verify focus restoration when nested overlays reuse a control
+ID and when the host replaces an active dialog. Device access and separate
+repository publication in #10 remain independent.

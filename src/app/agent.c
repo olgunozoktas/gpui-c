@@ -66,6 +66,8 @@ void gpui_agent_begin(agent_state_t *s) {
     agent_bank_t *next = &s->banks[1U - s->current];
     gpui_id_map_reset(&next->index);
     next->has_widgets = false;
+    s->painted_modal = 0;
+    s->painted_overlay = false;
     s->focus_quad = UINT32_MAX;
     s->mirror_slot = UINT32_MAX;
     s->patching = false;
@@ -245,6 +247,15 @@ void gpui_agent_commit(agent_state_t *s) {
     if (s->pending != GPUI_OK) return;
     agent_bank_t *old = &s->banks[s->current];
     agent_bank_t *next = &s->banks[1U - s->current];
+    /* A host can start an opening animation after drawing the opener.
+     * Never publish that partial background, even for custom records. */
+    if (gpui_agent_covered(s)) {
+        gpui_id_map_reset(&next->index);
+        next->has_widgets = false;
+        s->patching = false;
+    }
+    s->published_modal = s->painted_modal;
+    s->published_overlay = s->painted_overlay;
     if (s->patching) {
         if (!s->patch_count && !s->remove_count && !s->append_count) return;
         /* Distinct IDs and final capacity were checked during paint.

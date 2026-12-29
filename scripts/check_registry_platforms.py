@@ -53,6 +53,6 @@ def check_platforms(registry):
     agent = native["agent"]
     assert agent["idType"] == "uint64_t"
     actions = "click focus set_checked set_expanded set_value select_tab".split()
-    other = "reserve patch truncate remove_range append emit snapshot find properties actions pixel".split()
+    other = "reserve patch truncate remove_range append emit snapshot find properties actions pixel set_modal".split()
     assert agent["actions"] == {"GPUI_AGENT_" + s.upper():1 << i for i,s in enumerate(actions)}
     assert sorted(agent["functions"]) == sorted("gpui_window_agent_" + s for s in actions + other)

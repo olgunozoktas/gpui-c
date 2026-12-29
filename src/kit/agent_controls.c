@@ -13,18 +13,28 @@ gpui_status_t gpui_window_agent_properties(const gpui_window_t *win, uint64_t id
 
 uint32_t gpui_window_agent_actions(const gpui_window_t *win, uint64_t id) {
     const gpui_a11y_node_t *node = gpui_window_agent_find(win, id);
-    if (!node || node->disabled) return 0;
-    const agent_state_t *state = gpui_agent_read_storage(win);
-    const agent_bank_t *bank = &state->banks[state->current];
-    return bank->actions[node - bank->nodes];
+    return node ? gpui_agent_node_actions(gpui_agent_read_storage(win), node) : 0;
+}
+
+void gpui_window_agent_set_modal(gpui_window_t *win, uint64_t id) {
+    if (!win) return;
+    agent_state_t *s = gpui_agent_storage(win);
+    const uint64_t previous = s->modal_declared ? s->modal : s->published_modal;
+    const bool was_overlay = s->modal_declared ? previous != 0 : s->published_overlay;
+    s->modal_declared = true;
+    s->modal = id;
+    if (id == previous && was_overlay == (id != 0)) return;
+    s->has_click = false;
+    gpui_window_invalidate(win);
 }
 
 static gpui_status_t enqueue(gpui_window_t *win, uint64_t id, uint32_t action, double value) {
     if (!win) return GPUI_ERR_INVALID_ARG;
     agent_state_t *state = gpui_agent_storage(win);
     if (!state || state->collecting || state->has_click || gpui_window_is_dirty(win)) return GPUI_ERR_INVALID_STATE;
-    if (!gpui_window_agent_find(win, id)) return GPUI_ERR_NOT_FOUND;
-    if (!(gpui_window_agent_actions(win, id) & action)) return GPUI_ERR_INVALID_STATE;
+    const gpui_a11y_node_t *node = gpui_window_agent_find(win, id);
+    if (!node) return GPUI_ERR_NOT_FOUND;
+    if (!(gpui_agent_node_actions(state, node) & action)) return GPUI_ERR_INVALID_STATE;
     state->pending_click = id;
     state->pending_action = action;
     state->pending_value = value;

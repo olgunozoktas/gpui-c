@@ -5,6 +5,9 @@
 #define CLEAR UINT32_C(0xff123456)
 
 typedef struct controls {
+    uint64_t modal;
+    bool declare, legacy_zero, opener, skip_overlay;
+    uint32_t confirmations;
     bool checked, enabled, expanded, disabled, hide;
     gpui_a11y_tree_t *mirror;
     float slider;
@@ -16,8 +19,15 @@ static void paint(gpui_window_t *win, void *data) {
     gpui_theme_t theme = gpui_kit_theme_light();
     gpui_a11y_begin_frame(c->mirror);
     gpui_widget_ctx_t ctx = {.win=win, .theme=&theme, .a11y=c->mirror};
+    if (c->declare) gpui_window_agent_set_modal(win, c->modal);
     gpui_rect_f_t r = {6, 6, 160, 26};
-    if (!c->hide && gpui_kit_button(&ctx, SAVE_ID, r, "Save", GPUI_BTN_PRIMARY, c->disabled)) ++c->saves;
+    if (!c->hide && gpui_kit_button(&ctx, SAVE_ID, r, "Save", GPUI_BTN_PRIMARY, c->disabled)) {
+        ++c->saves;
+        if (c->opener) {
+            c->modal = 72;
+            gpui_window_agent_set_modal(win, c->modal);
+        }
+    }
     r.y += 32;
     (void)gpui_kit_checkbox(&ctx, 1, r, "Check", &c->checked);
     r.y += 32;
@@ -33,6 +43,13 @@ static void paint(gpui_window_t *win, void *data) {
     gpui_kit_progress(&ctx, 7, r, 0.4f);
     gpui_a11y_node_t custom = {.id=8, .role=GPUI_A11Y_BUTTON, .bounds=r};
     (void)gpui_window_agent_emit(win, &custom);
+    if ((c->modal || c->legacy_zero) && !c->skip_overlay) {
+        gpui_kit_dialog_overlay(&ctx, c->modal, (gpui_rect_f_t){0, 0, 180, 240},
+                                (gpui_rect_f_t){5, 8, 170, 160}, "Confirm", "Review changes");
+        /* A local ID can shadow a background control once its bank is hidden. */
+        if (gpui_kit_button(&ctx, SAVE_ID, (gpui_rect_f_t){20, 110, 130, 30},
+                            "Confirm", GPUI_BTN_PRIMARY, false)) ++c->confirmations;
+    }
 }
 
 static bool frame(gpui_window_t *win) {
@@ -142,6 +159,55 @@ static void control_contract(void) {
     TEST_ASSERT(gpui_window_agent_focus(win, 1) == GPUI_OK && frame(win));
     TEST_ASSERT(!gpui_window_agent_find(win, SAVE_ID)->focused && gpui_window_agent_find(win, 1)->focused);
     TEST_ASSERT(!gpui_a11y_find(&mirror, SAVE_ID)->focused && gpui_a11y_find(&mirror, 1)->focused);
+    c.disabled = false;
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win));
+    /* The last presented overlay protects legacy modal clicks even when
+     * the host has not yet opted into pre-paint declarations. */
+    for (unsigned i = 0; i < 2; ++i) {
+        c.legacy_zero = i == 0;
+        c.modal = i == 0 ? 0 : 69;
+        gpui_window_invalidate(win);
+        TEST_ASSERT(frame(win));
+        TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+        TEST_ASSERT(frame(win) && c.confirmations == i + 1 && c.saves == 1);
+    }
+    c.declare = true;
+    c.confirmations = 0;
+    c.modal = 0;
+    gpui_window_set_focus(win, 1);
+    TEST_ASSERT(frame(win));
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+    c.modal = 70;
+    TEST_ASSERT(frame(win));
+    TEST_ASSERT(c.saves == 1 && !c.confirmations);
+    TEST_ASSERT(gpui_window_focused_id(win) == 1);
+    TEST_ASSERT(!gpui_window_agent_find(win, 1) && mirror.count == 2);
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+    TEST_ASSERT(frame(win) && c.saves == 1 && c.confirmations == 1);
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+    c.modal = 71;
+    TEST_ASSERT(frame(win) && c.saves == 1 && c.confirmations == 1);
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+    c.modal = 0;
+    TEST_ASSERT(frame(win) && c.saves == 1 && c.confirmations == 1);
+    TEST_ASSERT(gpui_window_agent_focus(win, 4) == GPUI_OK);
+    gpui_window_agent_set_modal(win, 70);
+    gpui_window_agent_set_modal(win, 0);
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_ERR_INVALID_STATE);
+    TEST_ASSERT(frame(win) && gpui_window_focused_id(win) != 4);
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+    c.opener = true;
+    TEST_ASSERT(frame(win) && c.modal == 72 && c.saves == 2 && c.confirmations == 1);
+    TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
+    c.skip_overlay = true;
+    TEST_ASSERT(frame(win) && c.saves == 2 && c.confirmations == 1);
+    gpui_agent_snapshot_t hidden;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &hidden) == GPUI_OK && hidden.count == 0);
+    TEST_ASSERT(!mirror.count && !gpui_window_agent_actions(win, SAVE_ID));
+    c.skip_overlay = false;
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win) && c.saves == 2 && c.confirmations == 1);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
 }

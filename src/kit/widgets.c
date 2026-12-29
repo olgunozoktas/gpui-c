@@ -117,9 +117,13 @@ enum {
 static bool activate(gpui_window_t *win, uint64_t id, gpui_a11y_role_t role, uint32_t actions, bool current) {
     agent_state_t *s = gpui_agent_storage(win);
     if (!s || !s->has_click || s->pending_click != id || !s->collecting) return false;
+    /* The background and the dialog can use the same local control ID.
+     * Leave the request intact until paint reaches the presented overlay. */
+    if (gpui_agent_covered(s) || s->painted_modal != s->published_modal ||
+        s->painted_overlay != s->published_overlay) return false;
     s->has_click = false;
     const gpui_a11y_node_t *old = gpui_window_agent_find(win, id);
-    if (!old || old->role != role || gpui_window_agent_actions(win, id) != actions) return false;
+    if (!old || old->role != role || gpui_agent_node_actions(s, old) != actions) return false;
     gpui_window_set_focus(win, id);
     if (s->pending_action == GPUI_AGENT_FOCUS) return false;
     if (s->pending_action == GPUI_AGENT_SET_CHECKED || s->pending_action == GPUI_AGENT_SET_EXPANDED)
@@ -145,6 +149,9 @@ static void emit_a11y(
 #ifdef GPUI_WEB_BUILD
     (void)actions;
     if (!ctx->a11y) return;
+#else
+    agent_state_t *s = gpui_agent_storage(ctx->win);
+    if (gpui_agent_covered(s)) return;
 #endif
     gpui_a11y_node_t n = {
         .id = id,
@@ -164,7 +171,6 @@ static void emit_a11y(
     if (disabled || !id) n.focused = false;
     if (n.focused && ctx->a11y) {
         /* A caller-owned mirror may move between pushes. Never retain its address. */
-        agent_state_t *s = gpui_agent_storage(ctx->win);
         if (s->mirror_slot < ctx->a11y->count && ctx->a11y->nodes[s->mirror_slot].id == s->mirror_id)
             ctx->a11y->nodes[s->mirror_slot].focused = false;
         s->mirror_slot = ctx->a11y->count;
@@ -174,7 +180,6 @@ static void emit_a11y(
     if (ctx->a11y) (void)gpui_a11y_push(ctx->a11y, &n);
 #ifndef GPUI_WEB_BUILD
     if (gpui_window_agent_emit(ctx->win, &n) == GPUI_OK) {
-        agent_state_t *s = gpui_agent_storage(ctx->win);
         agent_bank_t *bank = &s->banks[1U - s->current];
         bank->has_widgets = true;
         if (actions && !disabled && id) bank->actions[bank->index.count - 1U] = actions;
@@ -604,8 +609,11 @@ void gpui_kit_dialog_overlay(
     agent_state_t *agents = gpui_agent_storage(ctx->win);
     /* Hide covered controls without clearing an earlier transaction error
      * or allowing a patch to mix with this dialog's built-in emission. */
-    if (agents->collecting)
+    if (agents->collecting) {
+        agents->painted_modal = id;
+        agents->painted_overlay = true;
         gpui_id_map_reset(&agents->banks[1U - agents->current].index);
+    }
     gpui_a11y_begin_frame(ctx->a11y);
 #endif
     (void)gpui_scene_push_quad(scene, &scrim);

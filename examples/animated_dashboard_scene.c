@@ -150,6 +150,17 @@ void gpui_dash_reverse_sidebar(gpui_dash_state_t *st) {
 #endif
 }
 
+/* Block background input immediately on open and through the visible fade-out. */
+static bool sync_dialog_input(const gpui_dash_state_t *st, gpui_window_t *win) {
+    bool modal = st->dialog_open || st->dialog_opacity > 0.02;
+#if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
+    if (win != nullptr) { gpui_window_agent_set_modal(win, modal ? 900ULL : 0ULL); }
+#else
+    (void)win;
+#endif
+    return modal;
+}
+
 void gpui_dash_set_dialog(gpui_dash_state_t *st, gpui_window_t *win, bool open) {
     if (st == nullptr) { return; }
     if (open && !st->dialog_open && win != nullptr) {
@@ -181,6 +192,7 @@ void gpui_dash_set_dialog(gpui_dash_state_t *st, gpui_window_t *win, bool open) 
         st->fb_dialog_op.settled = false;
     }
 #endif
+    (void)sync_dialog_input(st, win);
 }
 
 void gpui_dash_trigger_bars(gpui_dash_state_t *st, bool high) {
@@ -317,7 +329,7 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
     };
 
     gpui_widget_ctx_t modal_ctx = ctx;
-    if (st->dialog_open || st->dialog_opacity > 0.02) {
+    if (sync_dialog_input(st, win)) {
         ctx.pointer_x = ctx.pointer_y = -1.0f;
         ctx.pointer_down = ctx.pointer_just_clicked = false;
     }
@@ -348,6 +360,9 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
         }
         if (gpui_kit_button(&ctx, 102ULL, (gpui_rect_f_t){22.0f, 102.0f, sw - 20.0f, 30.0f}, "Open Dialog", GPUI_BTN_SECONDARY, false)) {
             gpui_dash_set_dialog(st, win, !st->dialog_open);
+#if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
+            if (st->dialog_open) gpui_a11y_begin_frame(&st->a11y);
+#endif
             st->action_count += 1U;
         }
         bool rm_before = st->reduced_motion;

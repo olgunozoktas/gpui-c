@@ -335,3 +335,16 @@ ordered focus pairs across seven targets, plus a disabled-source case.
 Each pair compares every RGBA pixel with the next forced repaint. Xvfb
 runs the same tests and independently samples checkbox colors on the
 server. This covers a software X11 window without a window manager.
+
+## Native modal cancellation (#58)
+
+NativeAgentQueue now covers a background and two modal IDs. TLC exhausted
+8052 generated states, 1056 distinct, depth 8, with one tracked target and
+at most two requests. ModalCancellation checks cancellation and unchanged
+callback effects when the host changes the declaration. UntilPaint and
+StableDelivery cover repeated declarations and delivery with a stable
+target. Progress requires fair painting. Three negative model mutations
+violated ModalCancellation or UntilPaint as expected. The model treats
+paint as atomic. C tests cover overlay ordering and ID reuse within paint.
+AnTT Polyglot reported no findings for the verified C kernel subset.
+This check does not cover the dashboard or authorize agent actions.

@@ -1330,6 +1330,14 @@ gpui_id_map_destroy(&amp;ids);</code></pre>
 <p><a href="agent-patch.json">Paired samples</a> · Reproduce with <code>taskset -c 2 python3 scripts/bench_agent_patch.py</code> after a release build.</p>
 <h2>Inspect and operate a control</h2>
 <p>Read <code>gpui_window_agent_properties</code> and <code>gpui_window_agent_actions</code>. Queue one supported click, focus, checked state, expansion, slider value or tab selection on a clean window. Step the frame and inspect again. Use <code>gpui_window_agent_pixel</code> for composited pixels.</p>
+<h3>Opening a native dialog</h3>
+<p>Declare the topmost dialog before drawing background controls and whenever it changes.
+Use its nonzero overlay ID throughout the opening and closing animation. Use zero
+when the background becomes interactive again. A change cancels queued agent input.</p>
+<pre><code>gpui_window_agent_set_modal(win, blocking ? 900ULL : 0ULL);</code></pre>
+<p>While waiting for the matching overlay the agent snapshot is empty after presentation.
+Keep pointer handling and focus restoration in the host. A late overlay cannot reverse a callback.</p>
+<h3>Browser controls</h3>
 <pre><code>const node = instance.inspect("104");
 if (node?.actions.includes("setChecked")) instance.setChecked(node.id, true);</code></pre>
 <p>Browser controls expose their own <code>data-gpui-id</code>, state and supported actions. Use decimal strings. Inspection includes bounds and a center pixel that may include text. The portable adapter also routes text, scrolling and dragging when the host implements them. See docs/HANDOFF.md in the source tree for platform coverage.</p>
@@ -1629,7 +1637,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1717,6 +1725,23 @@ A second X11 connection waits for the matching pixel. Each row starts at the act
 <p>300 transitions in three Xvfb sessions. The 180 × 240 window uses software rendering.
 Observation includes property checks and XGetImage polling. Physical input, scanout and GPU timing
 are outside this test. <a href="agent-x11.json">Raw samples and binary digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/agent-x11-modal.json"), encoding="utf-8") as src:
+        paired = json.load(src)
+    kit_metrics += """<h2 id="agent-modal">Checkbox timing after modal isolation</h2>
+<p>Eight pairs of Xvfb runs alternate the starting build on CPUs 2 and 3.
+Each build toggles a background checkbox 800 times with no dialog present.
+The timer starts before checking available actions. Times are pooled in microseconds.</p>
+<table><thead><tr><th>Build</th><th>Submit median / p95</th><th>Observe median / p95</th></tr></thead><tbody>"""
+    for key, label in (("baseline", "8125eeb"), ("current", "Modal isolation")):
+        timing = paired[key]["summary"]
+        kit_metrics += f"<tr><td>{label}</td>"
+        for endpoint in ("submitted", "observed"):
+            values = timing[endpoint]
+            kit_metrics += f'<td>{values["medianUs"]:.1f} / {values["p95Us"]:.1f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table><p>Both medians fell and both p95s rose. Run-to-run
+variation was large. These results do not establish a consistent speedup.
+<a href="agent-x11-modal.json">Paired samples and binary hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/platform-registry.json"), encoding="utf-8") as src:
         targets = json.load(src)
     baseline, current = (targets["format"][key] for key in ("withAgents", "withPlatforms"))

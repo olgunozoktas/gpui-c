@@ -160,6 +160,21 @@ See the [action guide and handoff](docs/HANDOFF.md) and
 [portable adapter](https://github.com/olgunozoktas/gpui-c/tree/agent-id).
 [Benchmarks and limitations](BENCHMARKS.md#native-control-lookup).
 
+For native dialogs, call the following on the UI thread when the topmost
+dialog changes and before drawing controls. Keep the same nonzero ID as
+`gpui_kit_dialog_overlay` until the dialog stops blocking the background.
+
+```c
+gpui_window_agent_set_modal(win, blocking ? 900ULL : 0ULL);
+```
+
+A changed declaration cancels queued agent input. Repeating the same ID
+preserves queued input. Step the window and inspect the resulting snapshot
+before issuing another action. A missing matching overlay produces an
+empty agent snapshot. The host owns pointer routing and focus restoration.
+Without advance declaration, a late overlay cannot undo an earlier callback.
+See the [animated dashboard](examples/animated_dashboard_scene.c).
+
 For a stable custom-only tree, emit the first frame normally. In later
 paint callbacks use the most recent snapshot revision and pass complete
 replacement nodes sorted by their old positions. The caller tracks dirty

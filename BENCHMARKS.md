@@ -1415,8 +1415,8 @@ exclude registry.json. Component code does not fetch it at runtime.
 
 ## Platform registry (#56)
 
-Run `python3 scripts/bench_kit_registry.py` and compare the output with
-[platform-registry.json](reports/benchmarks/platform-registry.json).
+At 401f534 run `python3 scripts/bench_kit_registry.py` and compare the output with
+[the original platform registry report](https://github.com/olgunozoktas/gpui-c/blob/401f534/reports/benchmarks/platform-registry.json).
 All three variants use the same reviewed source hashes for this revision.
 
 | Format | UTF-8 bytes | gzip -9 bytes |
@@ -1458,3 +1458,36 @@ cmake --build --preset release-gsap --target test_agent_x11 test_agent_controls
 ctest --test-dir build/release-gsap -R 'test_agent_(x11|controls)' --output-on-failure
 python3 scripts/bench_agent_x11.py
 ```
+
+## Ordinary checkbox input after modal isolation (#58)
+
+Eight pairs alternate which binary runs first on CPUs 2 and 3. Each process
+runs the #57 X11 fixture. The timed section is identical, with no dialog
+visible. Each row pools 800 measured transitions. Both endpoints start at
+the mask query. Times in microseconds use a nearest-rank p95.
+
+| Build | Submit median | Submit p95 | Observe median | Observe p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 8125eeb | 190.7 | 977.4 | 259.8 | 1389.0 |
+| Modal isolation | 186.4 | 1205.4 | 235.5 | 1853.0 |
+
+Both medians fell while both p95s rose. The observed per-process medians
+varied from 142 to 722 µs on the baseline and 159 to 1070 µs on the
+candidate. Scheduling and server round trips limit inference. An earlier
+unrestricted exploratory run before lookup reuse had a higher observed
+median and lower p95 on the candidate. The changes do not demonstrate
+a consistent speedup. These samples do not measure dialog animation.
+
+Build test_agent_x11 with release-gsap in two prepared source trees. Use
+a trusted local executable from 8125eeb as the baseline. From the current
+tree run the following, adjusting CPU availability as needed.
+
+```sh
+taskset -c 2,3 python3 scripts/bench_agent_x11.py --baseline ../prior/build/release-gsap/test_agent_x11
+python3 scripts/bench_kit_registry.py
+```
+
+[Paired samples](reports/benchmarks/agent-x11-modal.json) include binary
+digests. The [registry](reports/benchmarks/platform-registry.json) now lists
+18 native functions in 43196 bytes overall, or 6119 bytes at gzip level 9.
+The new declaration adds 41 raw bytes and 8 compressed bytes over #56.

@@ -5,7 +5,8 @@
  * 2. VirtualList 100K scroll + Editor insert/backspace + Dock layout
  * 3. Interrupted sidebar animation + Suspend/Resume with 5.0s wall-clock gap (ZERO animation jump!)
  * 4. Surface loss & recreation preserving persistent C state
- * 5. Zero steady-state allocations & zero memory leaks on teardown
+ * 5. Host-opened dialog cancels queued background actions
+ * 6. Zero steady-state allocations & zero memory leaks on teardown
  */
 #include "gpui/gpui.h"
 #include "animated_dashboard_scene.h"
@@ -152,7 +153,33 @@ int main(void) {
     uint64_t fb_hash = gpui_renderer_framebuffer_hash(gpui_window_renderer(win));
     CHECK(fb_hash != 0ULL);
 
-    /* 5. Clean teardown & zero memory leaks */
+    /* 5. The host opens a dialog before the queued sidebar click dispatches.
+     * Even the first frame, before the overlay is visible, must be modal. */
+    CHECK(gpui_window_agent_click(win, 100U) == GPUI_OK);
+    gpui_dash_set_dialog(&actx.dash, win, true);
+    CHECK(gpui_window_step_frame_timed(win, 6.084, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(rendered && actx.dash.dialog_opacity <= 0.02);
+    CHECK(actx.dash.action_count == 0U && !actx.dash.sidebar_expanded);
+    CHECK(gpui_window_agent_actions(win, 100U) == 0U);
+    CHECK(gpui_window_step_frame_timed(win, 6.116, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(gpui_window_agent_find(win, 100U) == nullptr);
+    CHECK(gpui_window_agent_actions(win, 901U) & GPUI_AGENT_CLICK);
+    CHECK(gpui_window_agent_click(win, 901U) == GPUI_OK);
+    CHECK(gpui_window_step_frame_timed(win, 6.132, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(!actx.dash.dialog_open && actx.dash.dialog_opacity > 0.02);
+    CHECK(gpui_window_agent_actions(win, 100U) == 0U);
+    for (uint32_t i = 1U; i <= 60U && actx.dash.dialog_opacity > 0.02; ++i) {
+        double now = 6.132 + (double)i / 60.0;
+        CHECK(gpui_window_step_frame_timed(win, now, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+        if (actx.dash.dialog_opacity > 0.02) {
+            CHECK(gpui_window_agent_actions(win, 100U) == 0U);
+        }
+    }
+    CHECK(gpui_window_agent_find(win, 901U) == nullptr);
+    CHECK(gpui_window_agent_actions(win, 100U) & GPUI_AGENT_CLICK);
+    CHECK(actx.dash.action_count == 0U && !actx.dash.sidebar_expanded);
+
+    /* 6. Clean teardown & zero memory leaks */
     gpui_vlist_destroy(&actx.vlist);
     gpui_editor_destroy(&actx.editor);
     gpui_dash_destroy(&actx.dash);

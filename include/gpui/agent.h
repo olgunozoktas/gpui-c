@@ -84,6 +84,13 @@ typedef enum gpui_agent_action : uint32_t {
 GPUI_API gpui_status_t gpui_window_agent_properties(const gpui_window_t *win, uint64_t id, gpui_a11y_node_t *out);
 GPUI_API uint32_t gpui_window_agent_actions(const gpui_window_t *win, uint64_t id);
 
+/* Declare the topmost dialog ID on the UI thread, or zero for the background.
+ * Once enabled, keep this in sync on every transition, before drawing any
+ * affected controls. Changing the ID cancels queued input and invalidates
+ * the window. Until a matching overlay is painted the agent tree is empty.
+ * An overlay drawn later cannot undo an already executed callback. */
+GPUI_API void gpui_window_agent_set_modal(gpui_window_t *win, uint64_t id);
+
 /* Queue one action on a clean, presented window. Step the frame before another
  * action. GPUI_OK means queued. A removed, retyped or disabled target drops
  * the action. Slider values clamp to the range at paint time. */
