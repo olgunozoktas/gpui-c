@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 23e6477f626d</span>
+      <span class="rev-pill" title="Source revision">rev 9674fdd98a7f</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -144,6 +144,18 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
+<h2 id="switch-profile">Where switch redraw time goes</h2>
+<p>The earlier scalar slowdown did not repeat consistently across 24 fresh Node processes.
+Software rendering accounts for most of the measured time. Each process ran both releases
+in rotated order on the same logical CPU. The switch loop includes labels and separators
+and uses separate instrumented builds.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Work</th><th>Before (µs)</th><th>After (µs)</th><th>Paired change</th><th>97.73% interval</th></tr></thead><tbody><tr><td>Scalar step</td><td>182.99</td><td>185.59</td><td>+0.18%</td><td>-3.91% to +5.26%</td></tr><tr><td>Scalar renderer</td><td>172.84</td><td>177.83</td><td>+1.17%</td><td>-4.49% to +7.64%</td></tr><tr><td>Three switches · probe</td><td>3.08</td><td>3.11</td><td>+2.42%</td><td>-3.54% to +7.54%</td></tr><tr><td>Scalar idle</td><td>0.77</td><td>0.73</td><td>+0.77%</td><td>-14.27% to +14.82%</td></tr><tr><td>SIMD128 step</td><td>134.98</td><td>139.92</td><td>+1.20%</td><td>-2.56% to +9.73%</td></tr><tr><td>SIMD128 renderer</td><td>125.45</td><td>128.34</td><td>+1.04%</td><td>-0.66% to +8.11%</td></tr><tr><td>SIMD128 idle</td><td>0.73</td><td>0.72</td><td>-1.78%</td><td>-16.47% to +11.34%</td></tr></tbody></table></div>
+<p>Before and after are medians of process medians. Changes are computed within each pair first.
+Positive means slower. The interval assumes independent process pairs with a common median.
+Shared host load and startup order can still affect results. The SIMD128 step p95 rose from
+610 to 822 µs across process medians. No browser presentation is included.</p>
+<p><a href="switch-profile.json" download>Download timings, startup costs, build hashes and run order</a></p>
 <h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">
@@ -195,7 +207,7 @@ The switch, slider, progress and theme examples changed pixels across revisions.
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (23e6477f626d) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (9674fdd98a7f) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
