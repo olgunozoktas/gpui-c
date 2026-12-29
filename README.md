@@ -329,10 +329,27 @@ an onOpen callback and validate access in the host. Recent uses input order.
 Name uses the browser locale. Pins lead both orders. Search matches a
 trimmed, lowercased substring. Reset clears search and status only.
 Pins, view and filters live until destroy or remount. Input data is copied.
-Use this for small portfolios. All cards stay mounted when filtered.
+By default all cards stay mounted when filtered.
 
 Agents can use data-gpui-id (for example team-a:pin:p1, team-a:open:p1,
 team-a:search, team-a:status, team-a:sort, team-a:grid, team-a:list and
 team-a:reset), data-gpui-action and data-gpui-state. Inspect data-status
 on the parent list item. Respect visibility, modal boundaries and disabled
 state before native click, input or change. Never log query text.
+
+### Optional paging
+
+Pass `pageSize:12` alongside `projects` to mount at most twelve cards.
+Use a positive safe integer. The gallery shows six cards per page.
+Filtering and sorting span all records and return to the first page.
+Previous and Next focus the first project. A pin or unpin follows the
+same button to its new page. Pins remain ahead of other results.
+Only displayed cards have actionable elements. On return, look up the
+control by stable ID again. Never cache detached element references.
+
+Read `data-page` and `data-pages` on the root or navigation buttons.
+They are one-based with 0 / 0 for no results. The buttons have IDs
+`team-a:previous` and `team-a:next` in the example above. Check their
+disabled state before clicking. Page navigation replaces off-page DOM
+while retaining the local record array. Search and sort still process
+the dataset in memory. This API does not fetch records from a server.
