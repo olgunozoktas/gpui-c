@@ -335,7 +335,13 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
   table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
 }
 
-/* Open Design RS 0.6.0, 1bfb94b. Use the site's theme tokens for both modes. */
+/* Open Design RS 0.6.0, 900b171. Use the site's theme tokens for both modes. */
+.trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
+.trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
+.trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
+.trace-grid small { display: block; margin: 0 0 8px; color: var(--text-muted); }
+.trace-grid .plot-row span:last-child { font-variant-numeric: tabular-nums; }
+#upstream { scroll-margin-top: 100px; }
 .wasm-plot {
   margin: 20px 0 28px;
   padding: clamp(16px, 3vw, 28px);
@@ -1006,10 +1012,47 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     all_urls.append(f"https://olgunozoktas.github.io{base_path}animation-lab/")
 
     # 4. Performance Lab
+    with open(os.path.join(root, "reports", "benchmarks", "upstream.json"), encoding="utf-8") as f:
+        direct = json.load(f)
+    write_file(os.path.join(out_dir, "performance", "upstream.json"), json.dumps(direct, indent=2) + "\n")
+    workloads = {
+        "open": ("Open a 50K-row log", "Create, scroll and release"),
+        "wheel": ("Scroll down and back", "512 wheel movements"),
+        "jump": ("Jump through the log", "512 long scrolls"),
+        "restore": ("Restore saved positions", "512 row anchors"),
+        "hover": ("Editor hover", "706 targets · 16 pointer moves"),
+        "scene": ("Dashboard scene", "12 charts · 769 quads"),
+    }
     perf_body = """
 <h1>Performance Lab &amp; Verified Benchmarks</h1>
-<p class="lead">Run bounded, repeatable WebAssembly benchmarks directly in your browser and compare against published native GPUI-C vs. Rust reference kernels modeled on GPUI.</p>
-
+<p class="lead">Compare six CPU workloads against the original Zed GPUI library, then run the WebAssembly tests on your device.</p>
+<figure class="wasm-plot" id="upstream">
+  <figcaption><span>Direct comparison · Native CPU</span><strong>GPUI-C and Zed GPUI 0.3.0</strong></figcaption>
+  <div class="plot-key">Median time per workload · Lower is faster · Each pair has its own scale</div>
+  <div class="trace-grid">
+"""
+    for key, (title, note) in workloads.items():
+        row = direct["summary"][key]
+        longest = max(row["rust_us"], row["c_us"])
+        perf_body += f'<div class="plot-group"><div class="plot-name">{title}<b>{row["ratio"]:.2f}× GPUI / C</b></div><small>{note}</small>'
+        for label, us in (("GPUI", row["rust_us"]), ("GPUI-C", row["c_us"])):
+            perf_body += f'<div class="plot-row"><span>{label}</span><svg aria-hidden="true" width="100%" height="10"><rect width="{100*us/longest:.3f}%" height="10" rx="3"/></svg><span>{us:.3f} µs</span></div>'
+        perf_body += "</div>"
+    rounds = len(direct["rounds_ns"])
+    wins = sum(row["wins"] for row in direct["summary"].values())
+    perf_body += f"""
+  </div>
+  <p>Both executables ran on one {html.escape(direct["cpu"])} thread. Across {rounds} rounds with alternating start order, GPUI-C had the lower median in {wins} of {rounds * len(workloads)} comparisons.</p>
+  <details><summary>What the tests measure</summary>
+    <p>The Rust binary links the published gpui crate with default window features disabled. ListState uses a SumTree. GPUI-C caches the stride for uniform 24 px rows until a height changes. Hover checks rectangle containment. Dashboard construction includes overlap tracking and sorting in GPUI, and insertion-order batching in GPUI-C.</p>
+    <p>Checksums cover row positions, hit stacks and scene bounds. Timing excludes text shaping, GPU rendering, window presentation and event dispatch. These results do not measure Zed editor FPS.</p>
+  </details>
+  <details><summary>Reproduce and inspect the measurements</summary>
+    <p>Run <code>python3 benchmarks/upstream/compare.py --rounds {rounds}</code> in the repository. Each round discards eight warmups, then times 32 samples per workload. Values above are medians of the round medians. GCC {html.escape(direct["gcc"])} and {html.escape(direct["rustc"].split(" (")[0])} both target the host CPU.</p>
+    <p><a href="upstream.json" download>Download samples and checksums (JSON)</a></p>
+  </details>
+</figure>
+<h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">
     <strong id="demo-status">Loading WASM runtime...</strong>
@@ -1026,18 +1069,18 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
   <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
   <div class="plot-group">
-    <div class="plot-name">Scalar<b>1.21× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="69.706%" height="10" rx="3"/></svg><span>278.82 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="57.615%" height="10" rx="3"/></svg><span>230.46 ms</span></div>
+    <div class="plot-name">Scalar<b>1.20× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.848%" height="10" rx="3"/></svg><span>255.39 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="53.295%" height="10" rx="3"/></svg><span>213.18 ms</span></div>
   </div>
   <div class="plot-group">
-    <div class="plot-name">SIMD128<b>1.54× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="36.227%" height="10" rx="3"/></svg><span>144.91 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.475%" height="10" rx="3"/></svg><span>93.90 ms</span></div>
+    <div class="plot-name">SIMD128<b>1.47× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="35.095%" height="10" rx="3"/></svg><span>140.38 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.930%" height="10" rx="3"/></svg><span>95.72 ms</span></div>
   </div>
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>
-<h2>Native performance · GPUI-C and Rust</h2>
+<h2>Earlier experiment · Standalone Rust kernels</h2>
 <p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
 <table class="data-tbl native-times">
   <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
@@ -1054,7 +1097,7 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
 """
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
-        page_shell("Performance Lab", "Live WASM benchmarks and native GPUI-C vs Rust reference results", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
+        page_shell("Performance Lab", "Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
     )
     all_urls.append(f"https://olgunozoktas.github.io{base_path}performance/")
 

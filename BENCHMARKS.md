@@ -1,13 +1,30 @@
 # GPUI-C Benchmarks & Statistical Reports
 
+## Direct comparison with Zed GPUI 0.3.0
+
+The Rust executable links the published gpui crate. One AMD EPYC 9V74 CPU thread, eight alternating rounds, 32 timed samples per round after eight warmups. Values are medians of round medians per workload. Lower is faster.
+
+| Workload | GPUI-C µs | GPUI 0.3.0 µs | GPUI / C | C wins |
+|---|---:|---:|---:|---:|
+| Open a 50K-row log · Create, scroll and release | 126.697 | 732.330 | 5.78× | 8/8 |
+| Scroll down and back · 512 wheel movements | 3.585 | 178.944 | 49.91× | 8/8 |
+| Jump through the log · 512 long scrolls | 3.805 | 609.311 | 160.13× | 8/8 |
+| Restore saved positions · 512 row anchors | 2.784 | 93.408 | 33.55× | 8/8 |
+| Editor hover · 706 targets · 16 pointer moves | 8.332 | 71.774 | 8.61× | 8/8 |
+| Dashboard scene · 12 charts · 769 quads | 12.629 | 130.052 | 10.30× | 8/8 |
+
+The list uses fixed 24 px rows and compares GPUI-C's uniform shortcut with GPUI ListState. GPUI performs additional overlap tracking and sorting during scene construction. This is a CPU comparison without windowing, text shaping, GPU drawing or screen presentation.
+
+[Method and reproduction](benchmarks/upstream/) · [Raw samples and checksums](reports/benchmarks/upstream.json) · [Performance Lab](https://olgunozoktas.github.io/gpui-c/performance/#upstream)
+
 ## WebAssembly medians for 40-frame dashboard trace
 
 Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.
 
 | Variant | Baseline | Updated | Speedup |
 |---|---:|---:|---:|
-| scalar | 278.82 ms | 230.46 ms | 1.21× |
-| simd128 | 144.91 ms | 93.90 ms | 1.54× |
+| scalar | 255.39 ms | 213.18 ms | 1.20× |
+| simd128 | 140.38 ms | 95.72 ms | 1.47× |
 
 Build the web-scalar-gsap and web-simd128-gsap presets on both revisions. Import compareTrace from benchmarks/wasm_trace.mjs and pass matching baseline and updated WebAssembly.Module objects. [Samples and module hashes](reports/benchmarks/wasm-trace.json)
 

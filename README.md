@@ -19,6 +19,23 @@ flowchart LR
 
 ---
 
+## Direct comparison with Zed GPUI 0.3.0
+
+The Rust executable links the published gpui crate. One AMD EPYC 9V74 CPU thread, eight alternating rounds, 32 timed samples per round after eight warmups. Values are medians of round medians per workload. Lower is faster.
+
+| Workload | GPUI-C µs | GPUI 0.3.0 µs | GPUI / C | C wins |
+|---|---:|---:|---:|---:|
+| Open a 50K-row log · Create, scroll and release | 126.697 | 732.330 | 5.78× | 8/8 |
+| Scroll down and back · 512 wheel movements | 3.585 | 178.944 | 49.91× | 8/8 |
+| Jump through the log · 512 long scrolls | 3.805 | 609.311 | 160.13× | 8/8 |
+| Restore saved positions · 512 row anchors | 2.784 | 93.408 | 33.55× | 8/8 |
+| Editor hover · 706 targets · 16 pointer moves | 8.332 | 71.774 | 8.61× | 8/8 |
+| Dashboard scene · 12 charts · 769 quads | 12.629 | 130.052 | 10.30× | 8/8 |
+
+The list uses fixed 24 px rows and compares GPUI-C's uniform shortcut with GPUI ListState. GPUI performs additional overlap tracking and sorting during scene construction. This is a CPU comparison without windowing, text shaping, GPU drawing or screen presentation.
+
+[Method and reproduction](benchmarks/upstream/) · [Raw samples and checksums](reports/benchmarks/upstream.json) · [Performance Lab](https://olgunozoktas.github.io/gpui-c/performance/#upstream)
+
 ## Native performance against standalone Rust reference kernels
 
 One AMD EPYC 9V74 thread, GCC 14.2 and rustc 1.101, both targeting the host CPU. Median of eight round medians. Each implementation ran first four times. The Rust code models individual workloads outside the Zed application.
