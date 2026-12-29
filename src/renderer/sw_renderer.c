@@ -7,18 +7,41 @@
 #include <stdio.h>
 #include <string.h>
 
+#if !defined(__wasm__) && !defined(GPUI_WEB_BUILD) && !defined(GPUI_WEB) && !defined(_WIN32)
+#  define GPUI_SW_PARALLEL 1
+#  include <pthread.h>
+#  include <stdatomic.h>
+#  include <unistd.h>
+#else
+#  define GPUI_SW_PARALLEL 0
+#endif
+
 #if GPUI_HAS_LIBPNG
 #  include <png.h>
 #endif
 
 #define TILE_SIZE 64U
 #define MAX_RENDERER_DIM 32768U
+#define MAX_SW_WORKERS 3U /* + calling thread = up to 4 concurrent tile-row rasterizers */
 
 typedef enum gpu_device_state : uint8_t {
     DEV_HEALTHY = 0U,
     DEV_LOST = 1U,
     DEV_RECOVERING = 2U
 } gpu_device_state_t;
+
+#if GPUI_SW_PARALLEL
+typedef struct sw_worker_stats {
+    alignas(64) uint32_t drawn;
+    uint32_t skipped;
+    uint64_t pixels_shaded;
+} sw_worker_stats_t;
+
+typedef struct sw_worker_arg {
+    struct gpui_renderer *r;
+    uint32_t slot;
+} sw_worker_arg_t;
+#endif
 
 struct gpui_renderer {
     uint32_t width;
@@ -40,6 +63,28 @@ struct gpui_renderer {
     gpui_backend_kind_t active_backend;
     gpui_render_stats_t stats;
     gpui_allocator_t backing;
+
+#if GPUI_SW_PARALLEL
+    pthread_t workers[MAX_SW_WORKERS];
+    sw_worker_arg_t worker_args[MAX_SW_WORKERS];
+    uint32_t worker_count;
+    bool pool_ready;
+    bool pool_stop;
+    pthread_mutex_t pool_mu;
+    pthread_cond_t pool_cv_work;
+    pthread_cond_t pool_cv_done;
+    uint64_t job_gen;
+    uint32_t workers_active;
+    uint32_t workers_finished;
+    alignas(64) atomic_uint next_tile_row;
+    const gpui_scene_t *cur_scene;
+    const gpui_simd_ops_t *cur_simd;
+    uint32_t cur_clear_premul;
+    const uint8_t *cur_atlas;
+    uint32_t cur_atlas_w;
+    uint32_t cur_atlas_h;
+    sw_worker_stats_t slot_stats[MAX_SW_WORKERS + 1U];
+#endif
 };
 
 static int32_t clamp_f_to_i32(float v, int32_t lo, int32_t hi, bool use_ceil) {
@@ -410,6 +455,115 @@ static bool ensure_tile_cmds_cap(gpui_renderer_t *r, size_t need) {
     return true;
 }
 
+#if GPUI_SW_PARALLEL
+static void rasterize_tile_row(
+    gpui_renderer_t *r,
+    uint32_t ty,
+    const gpui_scene_t *scene,
+    uint32_t clear_premul,
+    const uint8_t *glyph_atlas,
+    uint32_t atlas_w,
+    uint32_t atlas_h,
+    const gpui_simd_ops_t *simd,
+    uint32_t *out_drawn,
+    uint32_t *out_skipped,
+    uint64_t *out_pixels);
+
+static void *sw_worker_main(void *arg) {
+    sw_worker_arg_t *wa = (sw_worker_arg_t *)arg;
+    gpui_renderer_t *r = wa->r;
+    uint32_t slot = wa->slot;
+    uint64_t seen_gen = 0U;
+
+    for (;;) {
+        pthread_mutex_lock(&r->pool_mu);
+        while (!r->pool_stop && r->job_gen == seen_gen) {
+            pthread_cond_wait(&r->pool_cv_work, &r->pool_mu);
+        }
+        if (r->pool_stop) {
+            pthread_mutex_unlock(&r->pool_mu);
+            break;
+        }
+        seen_gen = r->job_gen;
+        const gpui_scene_t *scene = r->cur_scene;
+        const gpui_simd_ops_t *simd = r->cur_simd;
+        uint32_t clear_premul = r->cur_clear_premul;
+        const uint8_t *atlas = r->cur_atlas;
+        uint32_t atlas_w = r->cur_atlas_w;
+        uint32_t atlas_h = r->cur_atlas_h;
+        uint32_t tiles_y = r->tiles_y;
+        pthread_mutex_unlock(&r->pool_mu);
+
+        uint32_t drawn = 0U, skipped = 0U;
+        uint64_t pixels = 0U;
+        for (;;) {
+            uint32_t ty = atomic_fetch_add_explicit(&r->next_tile_row, 1U, memory_order_relaxed);
+            if (ty >= tiles_y) {
+                break;
+            }
+            rasterize_tile_row(r, ty, scene, clear_premul, atlas, atlas_w, atlas_h, simd,
+                               &drawn, &skipped, &pixels);
+        }
+        r->slot_stats[slot].drawn = drawn;
+        r->slot_stats[slot].skipped = skipped;
+        r->slot_stats[slot].pixels_shaded = pixels;
+
+        pthread_mutex_lock(&r->pool_mu);
+        r->workers_finished += 1U;
+        if (r->workers_finished == r->workers_active) {
+            pthread_cond_signal(&r->pool_cv_done);
+        }
+        pthread_mutex_unlock(&r->pool_mu);
+    }
+    return nullptr;
+}
+
+static void sw_pool_init(gpui_renderer_t *r) {
+    long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
+    uint32_t want = (ncpu > 1L) ? (uint32_t)(ncpu - 1L) : 0U;
+    if (want > MAX_SW_WORKERS) { want = MAX_SW_WORKERS; }
+    if (want == 0U) { return; }
+
+    if (pthread_mutex_init(&r->pool_mu, nullptr) != 0) { return; }
+    if (pthread_cond_init(&r->pool_cv_work, nullptr) != 0) {
+        pthread_mutex_destroy(&r->pool_mu);
+        return;
+    }
+    if (pthread_cond_init(&r->pool_cv_done, nullptr) != 0) {
+        pthread_cond_destroy(&r->pool_cv_work);
+        pthread_mutex_destroy(&r->pool_mu);
+        return;
+    }
+    atomic_init(&r->next_tile_row, 0U);
+    r->pool_ready = true;
+    for (uint32_t i = 0U; i < want; ++i) {
+        r->worker_args[i].r = r;
+        r->worker_args[i].slot = i + 1U;
+        if (pthread_create(&r->workers[i], nullptr, sw_worker_main, &r->worker_args[i]) == 0) {
+            r->worker_count += 1U;
+        } else {
+            break;
+        }
+    }
+}
+
+static void sw_pool_shutdown(gpui_renderer_t *r) {
+    if (!r->pool_ready) { return; }
+    pthread_mutex_lock(&r->pool_mu);
+    r->pool_stop = true;
+    pthread_cond_broadcast(&r->pool_cv_work);
+    pthread_mutex_unlock(&r->pool_mu);
+    for (uint32_t i = 0U; i < r->worker_count; ++i) {
+        (void)pthread_join(r->workers[i], nullptr);
+    }
+    pthread_cond_destroy(&r->pool_cv_done);
+    pthread_cond_destroy(&r->pool_cv_work);
+    pthread_mutex_destroy(&r->pool_mu);
+    r->pool_ready = false;
+    r->worker_count = 0U;
+}
+#endif
+
 gpui_renderer_t *gpui_renderer_create(
     gpui_backend_kind_t preferred_backend,
     uint32_t width,
@@ -446,6 +600,9 @@ gpui_renderer_t *gpui_renderer_create(
         return nullptr;
     }
     memset(r->framebuffer, 0, fb_bytes);
+#if GPUI_SW_PARALLEL
+    sw_pool_init(r);
+#endif
 
     r->active_backend = GPUI_BACKEND_SOFTWARE_SIMD;
     r->stats.active_backend = r->active_backend;
@@ -458,6 +615,9 @@ void gpui_renderer_destroy(gpui_renderer_t *r) {
     if (r == nullptr) {
         return;
     }
+#if GPUI_SW_PARALLEL
+    sw_pool_shutdown(r);
+#endif
     gpui_allocator_t b = r->backing;
     if (r->framebuffer != nullptr) { b.free(b.ctx, r->framebuffer, r->fb_bytes); }
     if (r->tile_counts != nullptr) { b.free(b.ctx, r->tile_counts, r->tile_grid_cap * sizeof(uint32_t)); }
@@ -596,6 +756,84 @@ static bool cmd_tile_range(
     return true;
 }
 
+static void rasterize_tile_row(
+    gpui_renderer_t *r,
+    uint32_t ty,
+    const gpui_scene_t *scene,
+    uint32_t clear_premul,
+    const uint8_t *glyph_atlas,
+    uint32_t atlas_w,
+    uint32_t atlas_h,
+    const gpui_simd_ops_t *simd,
+    uint32_t *out_drawn,
+    uint32_t *out_skipped,
+    uint64_t *out_pixels) {
+    int32_t fb_w = (int32_t)r->width;
+    int32_t fb_h = (int32_t)r->height;
+    uint32_t tiles_x = r->tiles_x;
+    int32_t y0 = (int32_t)(ty * TILE_SIZE);
+    int32_t y1 = (int32_t)((ty + 1U) * TILE_SIZE);
+    if (y1 > fb_h) { y1 = fb_h; }
+    uint32_t row_off = ty * tiles_x;
+
+    for (uint32_t tx = 0U; tx < tiles_x; ++tx) {
+        int32_t x0 = (int32_t)(tx * TILE_SIZE);
+        int32_t x1 = (int32_t)((tx + 1U) * TILE_SIZE);
+        if (x1 > fb_w) { x1 = fb_w; }
+
+        if (!tile_is_dirty(scene, x0, y0, x1, y1)) {
+            *out_skipped += 1U;
+            continue;
+        }
+        *out_drawn += 1U;
+
+        uint32_t tile_id = row_off + tx;
+        uint32_t start = r->tile_offsets[tile_id];
+        uint32_t end = r->tile_offsets[tile_id + 1U];
+        uint32_t fill = clear_premul;
+        size_t tw = (size_t)(x1 - x0);
+        /* Fuse clear and the first fill only for a fully covered tile.
+           Stay inside the same flat band as rasterize_quad_tile. */
+        if (start < end) {
+            const gpui_scene_cmd_t *first = &scene->commands[r->tile_cmds[start]];
+            if (first->kind == GPUI_PRIM_QUAD) {
+                const gpui_quad_t *q = &scene->quads[first->index];
+                gpui_rect_f_t b = q->bounds, c = q->clip;
+                float rad = q->corner_radius > 0 ? q->corner_radius : 0;
+                float bw = q->border_width > 0 ? q->border_width : 0;
+                bool sharp = rad <= 0.01f && bw <= 0.01f;
+                if (c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
+                    c.y <= (float)y0 && c.y + c.h >= (float)y1 &&
+                    ((sharp && b.x <= (float)x0 && b.x + b.w >= (float)x1 &&
+                      b.y <= (float)y0 && b.y + b.h >= (float)y1) ||
+                    (b.x + bw + 1 <= (float)x0 && b.x + b.w - bw - 1 >= (float)x1 &&
+                    b.y + rad + bw + 1 <= (float)y0 && b.y + b.h - rad - bw - 1 >= (float)y1))) {
+                    fill = blend_pixel_premul(clear_premul, gpui_rgba8_premultiply(q->bg_rgba));
+                    *out_pixels += tw * (size_t)(y1 - y0);
+                    ++start;
+                }
+            }
+        }
+        for (int32_t y = y0; y < y1; ++y) {
+            uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
+            for (size_t x = 0; x < tw; ++x) { row[x] = fill; }
+        }
+
+        for (uint32_t k = start; k < end; ++k) {
+            const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k]];
+            if (cmd->kind == GPUI_PRIM_QUAD) {
+                rasterize_quad_tile(r, &scene->quads[cmd->index], x0, y0, x1, y1, simd, out_pixels);
+            } else if (cmd->kind == GPUI_PRIM_SHADOW) {
+                const gpui_scene_cmd_t *next = k + 1U < end ? &scene->commands[r->tile_cmds[k + 1U]] : nullptr;
+                const gpui_quad_t *cover = next && next->kind == GPUI_PRIM_QUAD ? &scene->quads[next->index] : nullptr;
+                rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, simd, out_pixels);
+            } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
+                rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, out_pixels);
+            }
+        }
+    }
+}
+
 gpui_status_t gpui_renderer_render(
     gpui_renderer_t *r,
     const gpui_scene_t *scene,
@@ -672,72 +910,56 @@ gpui_status_t gpui_renderer_render(
         }
     }
 
-    /* Pass 3: Rasterize ONLY dirty tiles using ONLY their binned commands */
+    /* Pass 3: Rasterize ONLY dirty tiles using ONLY their binned commands
+     * (dynamic parallel tile-row dispatch for full frames; zero-wakeup inline for dirty rects) */
     uint32_t drawn = 0U;
     uint32_t skipped = 0U;
     uint64_t pixels_shaded = 0U;
 
-    for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
-        int32_t y0 = (int32_t)(ty * TILE_SIZE);
-        int32_t y1 = (int32_t)((ty + 1U) * TILE_SIZE);
-        if (y1 > fb_h) { y1 = fb_h; }
-        uint32_t row_off = ty * tiles_x;
+#if GPUI_SW_PARALLEL
+    bool use_parallel = (r->worker_count > 0U && tiles_y >= 4U &&
+                         (scene->full_redraw || scene->dirty_rect_count == 0U));
+    if (use_parallel) {
+        pthread_mutex_lock(&r->pool_mu);
+        r->cur_scene = scene;
+        r->cur_simd = simd;
+        r->cur_clear_premul = clear_premul;
+        r->cur_atlas = glyph_atlas;
+        r->cur_atlas_w = atlas_w;
+        r->cur_atlas_h = atlas_h;
+        r->workers_active = r->worker_count;
+        r->workers_finished = 0U;
+        atomic_store_explicit(&r->next_tile_row, 0U, memory_order_relaxed);
+        r->job_gen += 1U;
+        pthread_cond_broadcast(&r->pool_cv_work);
+        pthread_mutex_unlock(&r->pool_mu);
 
-        for (uint32_t tx = 0U; tx < tiles_x; ++tx) {
-            int32_t x0 = (int32_t)(tx * TILE_SIZE);
-            int32_t x1 = (int32_t)((tx + 1U) * TILE_SIZE);
-            if (x1 > fb_w) { x1 = fb_w; }
+        for (;;) {
+            uint32_t ty = atomic_fetch_add_explicit(&r->next_tile_row, 1U, memory_order_relaxed);
+            if (ty >= tiles_y) {
+                break;
+            }
+            rasterize_tile_row(r, ty, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
+                               &drawn, &skipped, &pixels_shaded);
+        }
 
-            if (!tile_is_dirty(scene, x0, y0, x1, y1)) {
-                skipped += 1U;
-                continue;
-            }
-            drawn += 1U;
+        pthread_mutex_lock(&r->pool_mu);
+        while (r->workers_finished < r->workers_active) {
+            pthread_cond_wait(&r->pool_cv_done, &r->pool_mu);
+        }
+        pthread_mutex_unlock(&r->pool_mu);
 
-            uint32_t tile_id = row_off + tx;
-            uint32_t start = r->tile_offsets[tile_id];
-            uint32_t end = r->tile_offsets[tile_id + 1U];
-            uint32_t fill = clear_premul;
-            size_t tw = (size_t)(x1 - x0);
-            /* Fuse clear and the first fill only for a fully covered tile.
-               Stay inside the same flat band as rasterize_quad_tile. */
-            if (start < end) {
-                const gpui_scene_cmd_t *first = &scene->commands[r->tile_cmds[start]];
-                if (first->kind == GPUI_PRIM_QUAD) {
-                    const gpui_quad_t *q = &scene->quads[first->index];
-                    gpui_rect_f_t b = q->bounds, c = q->clip;
-                    float rad = q->corner_radius > 0 ? q->corner_radius : 0;
-                    float bw = q->border_width > 0 ? q->border_width : 0;
-                    bool sharp = rad <= 0.01f && bw <= 0.01f;
-                    if (c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
-                        c.y <= (float)y0 && c.y + c.h >= (float)y1 &&
-                        ((sharp && b.x <= (float)x0 && b.x + b.w >= (float)x1 &&
-                          b.y <= (float)y0 && b.y + b.h >= (float)y1) ||
-                        (b.x + bw + 1 <= (float)x0 && b.x + b.w - bw - 1 >= (float)x1 &&
-                        b.y + rad + bw + 1 <= (float)y0 && b.y + b.h - rad - bw - 1 >= (float)y1))) {
-                        fill = blend_pixel_premul(clear_premul, gpui_rgba8_premultiply(q->bg_rgba));
-                        pixels_shaded += tw * (size_t)(y1 - y0);
-                        ++start;
-                    }
-                }
-            }
-            for (int32_t y = y0; y < y1; ++y) {
-                uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
-                for (size_t x = 0; x < tw; ++x) { row[x] = fill; }
-            }
-
-            for (uint32_t k = start; k < end; ++k) {
-                const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k]];
-                if (cmd->kind == GPUI_PRIM_QUAD) {
-                    rasterize_quad_tile(r, &scene->quads[cmd->index], x0, y0, x1, y1, simd, &pixels_shaded);
-                } else if (cmd->kind == GPUI_PRIM_SHADOW) {
-                    const gpui_scene_cmd_t *next = k + 1U < end ? &scene->commands[r->tile_cmds[k + 1U]] : nullptr;
-                    const gpui_quad_t *cover = next && next->kind == GPUI_PRIM_QUAD ? &scene->quads[next->index] : nullptr;
-                    rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, simd, &pixels_shaded);
-                } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
-                    rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, &pixels_shaded);
-                }
-            }
+        for (uint32_t i = 1U; i <= r->worker_count; ++i) {
+            drawn += r->slot_stats[i].drawn;
+            skipped += r->slot_stats[i].skipped;
+            pixels_shaded += r->slot_stats[i].pixels_shaded;
+        }
+    } else
+#endif
+    {
+        for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
+            rasterize_tile_row(r, ty, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
+                               &drawn, &skipped, &pixels_shaded);
         }
     }
 
