@@ -157,7 +157,35 @@ move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and p
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody><tr><td>button</td><td>211</td><td>148</td><td>192</td><td>123</td></tr><tr><td>checkbox</td><td>217</td><td>131</td><td>156</td><td>103</td></tr><tr><td>switch</td><td>247</td><td>138</td><td>190</td><td>130</td></tr><tr><td>slider</td><td>218</td><td>148</td><td>238</td><td>210</td></tr><tr><td>progress</td><td>176</td><td>122</td><td>141</td><td>102</td></tr><tr><td>badge</td><td>286</td><td>210</td><td>220</td><td>168</td></tr><tr><td>tabs</td><td>200</td><td>140</td><td>144</td><td>107</td></tr><tr><td>accordion</td><td>248</td><td>165</td><td>185</td><td>130</td></tr><tr><td>dialog</td><td>3087</td><td>1538</td><td>981</td><td>884</td></tr><tr><td>toast</td><td>282</td><td>211</td><td>191</td><td>101</td></tr><tr><td>virtual-list</td><td>660</td><td>449</td><td>467</td><td>429</td></tr><tr><td>data-table</td><td>383</td><td>249</td><td>455</td><td>366</td></tr><tr><td>code-editor</td><td>403</td><td>323</td><td>330</td><td>257</td></tr><tr><td>dock</td><td>289</td><td>226</td><td>400</td><td>332</td></tr><tr><td>layout</td><td>395</td><td>262</td><td>324</td><td>228</td></tr><tr><td>text-engine</td><td>291</td><td>188</td><td>365</td><td>214</td></tr><tr><td>reactive</td><td>225</td><td>177</td><td>255</td><td>200</td></tr><tr><td>theme</td><td>231</td><td>168</td><td>276</td><td>214</td></tr><tr><td>accessibility</td><td>232</td><td>160</td><td>251</td><td>192</td></tr><tr><td>gsap-adapter</td><td>223</td><td>152</td><td>202</td><td>139</td></tr></tbody></table></div>
-<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="gsap-cache">Four-track animation cache</h2>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="animation-memory">Animation memory per instance</h2>
+<p>GPUI-C now reserves one slot each for custom timing curves, motion paths and SVG
+morphs in its private GSAP-C build. The adapter uses built-in curves and exposes
+none of those three registration APIs. All 1,024 bindings and 2,048 tweens remain available
+with default settings.</p>
+<figure class="wasm-plot"><figcaption><strong>55.7% less requested memory</strong>
+<span>Linux x86-64 · default adapter including the engine · bytes</span></figcaption>
+<div class="plot-group"><div class="plot-row"><span>Stock</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>3,715,376</span></div><div class="plot-row"><span>Compact</span><svg aria-hidden="true" width="100%" height="10"><rect width="44.301%" height="10" rx="3"/></svg><span>1,645,952</span></div></div></figure>
+<p>The savings are smaller across a full web application. Both scalar and SIMD128
+could mount two simultaneous 760 × 320 dashboards with the shipping 256 MiB limit.
+We relinked the same objects with a 1 GiB maximum for the eight-instance experiment only.</p>
+<div class="scroll-table" role="region" aria-label="WASM linear memory" tabindex="0">
+<table class="data-tbl"><thead><tr><th>Linear memory</th><th>Stock</th>
+<th>Compact</th></tr></thead><tbody><tr><th scope='row'>One instance</th><td>109.00 MiB</td><td>107.12 MiB</td></tr><tr><th scope='row'>Two instances</th><td>217.75 MiB</td><td>213.88 MiB</td></tr><tr><th scope='row'>Eight · experiment</th><td>869.94 MiB</td><td>854.25 MiB</td></tr></tbody></table></div>
+<p>Linear memory stays allocated after teardown for reuse. These figures measure
+the first mount sequence before another allocation attempt. They exclude the browser
+and GPU. The scalar module shrank by 698 bytes and SIMD128 by 663 bytes.</p>
+<details><summary>Creation, first paint and animation timings</summary>
+<p>Six alternating pairs of fresh Chromium processes. Each cell reports the median
+of visit medians and pooled p95 in µs. Four warmups and twelve timed samples per
+visit. Active samples average eight redraws. Idle samples average 32,768 steps.
+Lifecycle includes creation, dashboard selection, first redraw and destruction.
+These CPU timings exclude display presentation.</p>
+<div class="scroll-table" role="region" aria-label="Adapter timings" tabindex="0">
+<table class="data-tbl"><thead><tr><th>Workload</th><th>Stock</th><th>Compact</th></tr></thead><tbody><tr><th scope='row'>SCALAR · Create</th><td>2,400.000 / 4,100.000</td><td>2,275.000 / 4,000.000</td></tr><tr><th scope='row'>SCALAR · First redraw</th><td>325.000 / 800.000</td><td>375.000 / 700.000</td></tr><tr><th scope='row'>SCALAR · Active</th><td>321.875 / 487.500</td><td>350.000 / 512.500</td></tr><tr><th scope='row'>SCALAR · Idle</th><td>0.221 / 0.269</td><td>0.220 / 0.336</td></tr><tr><th scope='row'>SCALAR · Lifecycle</th><td>2,775.000 / 4,600.000</td><td>2,700.000 / 4,400.000</td></tr><tr><th scope='row'>SIMD128 · Create</th><td>2,425.000 / 4,000.000</td><td>2,000.000 / 3,100.000</td></tr><tr><th scope='row'>SIMD128 · First redraw</th><td>300.000 / 500.000</td><td>375.000 / 600.000</td></tr><tr><th scope='row'>SIMD128 · Active</th><td>300.000 / 487.500</td><td>271.875 / 425.000</td></tr><tr><th scope='row'>SIMD128 · Idle</th><td>0.229 / 0.336</td><td>0.214 / 0.287</td></tr><tr><th scope='row'>SIMD128 · Lifecycle</th><td>2,650.000 / 6,900.000</td><td>2,400.000 / 3,100.000</td></tr></tbody></table></div></details>
+<p>First redraw medians rose by 50 µs on scalar and 75 µs on SIMD128. Active scalar
+p95 rose from 487.5 to 512.5 µs. Active SIMD128 p95 fell from 487.5 to 425 µs. At this timer resolution, memory savings are
+the clearest result. <a href="arena.json">Shipping measurements</a> ·
+<a href="arena-eight.json">Eight-instance experiment</a></p><h2 id="gsap-cache">Four-track animation cache</h2>
 <p>We compared the pinned GSAP-C 2.0 with 2.5 and 2.6 in the same GPUI-C adapter.
 Version 2.6 stores up to four active properties inside each tween. A fifth
 property takes the linked-list path. The extra space is reserved in both cases.</p>
@@ -961,11 +989,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · e40d7f822fda · Apache-2.0
+        GPUI-C v0.2.0 · 161503deb4ca · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-zWR1TvwAr9RKZm4SzJ95yyq+EeJ30kv/caYDDOaPDZgXMOMAUt582cpDStCfUrPR"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-OaYtwpSEAFwY6LgPjOg/87oGfhvwMRcjBmWvSlKWM7rJ2R8UYFicyPIzoTvdnrYT"></script>
 </body>
 </html>
