@@ -891,6 +891,16 @@
     "search": "date range picker date-range-picker period ui kit"
   },
   {
+    "id": "kit-tasks",
+    "name": "Tasks",
+    "category": "UI Kit",
+    "symbols": [
+      "tasks"
+    ],
+    "route": "ui-kit/#example-tasks",
+    "search": "tasks tasks tasks ui kit"
+  },
+  {
     "id": "kit-projects",
     "name": "Projects",
     "category": "UI Kit",

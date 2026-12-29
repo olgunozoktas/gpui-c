@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-E2Ijm9Y4YS0JIc72iJQAXUzD5Wm9MDd55v0ECcw1UGTE9b4JuG8D48XNiFxW30W4">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-qIgkzqFeAjHk2vi0VyTNKtYzuGmH5BExlTB6aUkVu+xrfWMGvvJmCn8ywNuzknDr">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 4d42404cfb38</span>
+      <span class="rev-pill" title="Source revision">rev 5740fa31ab3b</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -192,7 +192,20 @@ and updates individual errors when needed.</p>
 synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
-<a href="account-edit.json">Samples and module hashes</a></p><h2 id="project-jump">Reaching page 84</h2>
+<a href="account-edit.json">Samples and module hashes</a></p><h2 id="tasks">Editing a task board</h2>
+<p><a href="../ui-kit/#example-tasks">Try the board</a>. Each trial edits the last
+Done card, moves it to To do, deletes it and restores it. Median / p95 milliseconds.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Tasks</th>
+<th>Layout</th><th>Mount</th><th>Edit</th><th>Move</th><th>Delete</th>
+<th>Undo</th><th>Elements</th></tr></thead><tbody><tr><td>9</td><td>Shipped</td><td>7.95 / 34.30</td><td>12.90 / 110.20</td><td>2.40 / 9.40</td><td>1.05 / 6.20</td><td>1.95 / 5.50</td><td>123</td></tr><tr><td>90</td><td>Shipped</td><td>48.10 / 106.70</td><td>89.30 / 249.90</td><td>7.80 / 18.20</td><td>3.05 / 5.40</td><td>4.65 / 8.30</td><td>852</td></tr><tr><td>90</td><td>Defer earlier</td><td>16.15 / 47.00</td><td>117.15 / 333.20</td><td>81.45 / 126.30</td><td>3.10 / 6.40</td><td>3.60 / 10.30</td><td>852</td></tr><tr><td>360</td><td>Shipped</td><td>41.25 / 79.00</td><td>41.55 / 84.60</td><td>5.35 / 11.60</td><td>2.55 / 4.70</td><td>2.55 / 5.40</td><td>3282</td></tr><tr><td>360</td><td>Always render</td><td>110.85 / 153.60</td><td>190.00 / 274.00</td><td>4.70 / 10.60</td><td>2.05 / 5.60</td><td>2.75 / 6.00</td><td>3282</td></tr><tr><td>900</td><td>Shipped</td><td>96.75 / 143.40</td><td>115.30 / 143.30</td><td>12.00 / 22.10</td><td>6.50 / 11.70</td><td>5.85 / 9.40</td><td>8142</td></tr><tr><td>900</td><td>Always render</td><td>329.95 / 525.70</td><td>574.95 / 754.20</td><td>13.00 / 21.00</td><td>4.35 / 14.20</td><td>6.25 / 9.40</td><td>8142</td></tr></tbody></table></div>
+<p>Columns with more than 96 cards defer offscreen content where supported.
+The 90-task comparison forces earlier deferral. At 360 and 900 tasks the
+alternative lays out all cards. The DOM still holds every task and editing
+locks the entire board. Prefer small boards for frequent editing.</p>
+<p>Chromium 156 on Linux at 1360 × 900. Equal columns, two warmups and 20 trials
+per mode, alternating order when comparing modes. Includes forced layout,
+excludes paint, deferred observers and human input.
+<a href="tasks.json">Samples and sizes</a> · <a href="tasks-early.json">Earlier threshold experiment</a></p><h2 id="project-jump">Reaching page 84</h2>
 <p>Find the last four of 1,000 projects at 12 cards per page. Compare 83 Next clicks
 with entering 84 and activating Go. Each route verifies the final project keys
 and keyboard focus. <a href="../ui-kit/#example-projects">Try the two-page demo</a>.</p>
@@ -358,7 +371,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (4d42404cfb38) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (5740fa31ab3b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
