@@ -178,9 +178,16 @@ if (stable && gpui_window_agent_snapshot(win, &prior) == GPUI_OK) {
 
 The scheduling and emission helpers above belong to the application.
 Build updates against that same revision. For delayed work, retain the
-original revision with the batch. Use full frames for insertions, removals,
-reordering, built-in widgets and error recovery. Never mix a patch with
-emission in the same frame. [Measured tradeoffs](BENCHMARKS.md#sparse-updates-to-stable-custom-trees).
+original revision with the batch. To remove only a suffix, call
+`gpui_window_agent_truncate(win, prior.revision, keep)` **instead** during
+paint. The first `keep` records and all their parents must remain unchanged
+and self-contained. The caller guarantees that property. Passing zero
+clears the tree. Keeping every row retains the revision and previous delta.
+Use full emission for insertions, middle deletion, reordering, built-in
+widgets and error recovery. Use only one mode per frame. Read the removed
+IDs in their original order after presentation. The capacity remains
+available for reuse. [Tail benchmark](BENCHMARKS.md#native-tail-removal).
+[Measured tradeoffs](BENCHMARKS.md#sparse-updates-to-stable-custom-trees).
 
 ### Browser components
 

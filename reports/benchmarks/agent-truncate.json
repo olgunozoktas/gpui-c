@@ -1,0 +1,1819 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "summary": {
+    "patch": {
+      "p50_ms": 241.2905,
+      "p95_ms": 579.457,
+      "paint_ms": 206.0931425,
+      "outside_paint_ms": 34.300854,
+      "minor_faults": 29965.0,
+      "major_faults": 0.0,
+      "before_kib": 159850.0,
+      "after_kib": 279658.0,
+      "following_patch_ms": 1.3354795,
+      "map_clear_ms": 0.281747,
+      "map_rebuild_ms": 22.2815095
+    },
+    "truncate": {
+      "p50_ms": 0.7144999999999999,
+      "p95_ms": 2.484,
+      "paint_ms": 0.000921,
+      "outside_paint_ms": 0.7135085,
+      "minor_faults": 20.0,
+      "major_faults": 0.0,
+      "before_kib": 159888.0,
+      "after_kib": 160004.0,
+      "following_patch_ms": 0.5221465000000001,
+      "map_clear_ms": 0.18930049999999998,
+      "map_rebuild_ms": 21.708002
+    },
+    "middle": {
+      "p50_ms": 248.442,
+      "p95_ms": 400.325,
+      "paint_ms": 187.230231,
+      "outside_paint_ms": 46.7635975,
+      "minor_faults": 30442.0,
+      "major_faults": 0.0,
+      "before_kib": 159908.0,
+      "after_kib": 281636.0,
+      "following_patch_ms": 1.2920159999999998,
+      "map_clear_ms": 0.2501545,
+      "map_rebuild_ms": 21.257706
+    },
+    "full": {
+      "p50_ms": 151.0175,
+      "p95_ms": 233.273,
+      "paint_ms": 98.44770650000001,
+      "outside_paint_ms": 43.4249115,
+      "minor_faults": 20.0,
+      "major_faults": 0.0,
+      "before_kib": 280820.0,
+      "after_kib": 280948.0,
+      "following_patch_ms": 1.246419,
+      "map_clear_ms": 0.305937,
+      "map_rebuild_ms": 19.74916
+    }
+  },
+  "runs": [
+    {
+      "pair": 0,
+      "mode": "patch",
+      "following_patch_ms": 2.6783,
+      "map_clear_ms": 0.345982,
+      "map_rebuild_ms": 30.712316,
+      "paint_ms": 459.319182,
+      "outside_paint_ms": 46.415753,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159876,
+      "after_kib": 279684,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 8.534,
+      "frame_ms": {
+        "initial": 206.743,
+        "unchanged": 0.483,
+        "updated": 0.638,
+        "shrunk": 505.735
+      },
+      "patch": true,
+      "stable_peak_kib": 159876,
+      "warm_ms": [
+        [
+          0.718933,
+          0.56826
+        ],
+        [
+          0.537044,
+          0.887422
+        ],
+        [
+          0.468903,
+          0.705222
+        ],
+        [
+          0.517015,
+          0.93318
+        ],
+        [
+          0.856917,
+          0.706775
+        ],
+        [
+          1.212162,
+          0.62193
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 72.17
+    },
+    {
+      "pair": 0,
+      "mode": "truncate",
+      "following_patch_ms": 0.420562,
+      "map_clear_ms": 0.210351,
+      "map_rebuild_ms": 22.679196,
+      "paint_ms": 0.000892,
+      "outside_paint_ms": 1.088819,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159896,
+      "after_kib": 160024,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 9.099,
+      "frame_ms": {
+        "initial": 213.595,
+        "unchanged": 8.322,
+        "updated": 1.142,
+        "shrunk": 1.09
+      },
+      "patch": true,
+      "stable_peak_kib": 159896,
+      "warm_ms": [
+        [
+          0.531616,
+          0.681057
+        ],
+        [
+          0.840252,
+          1.273453
+        ],
+        [
+          0.857458,
+          0.553268
+        ],
+        [
+          0.420973,
+          0.862185
+        ],
+        [
+          0.477646,
+          1.0009
+        ],
+        [
+          0.591535,
+          1.499677
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 59.889
+    },
+    {
+      "pair": 0,
+      "mode": "middle",
+      "following_patch_ms": 0.951967,
+      "map_clear_ms": 0.219034,
+      "map_rebuild_ms": 20.196466,
+      "paint_ms": 167.193514,
+      "outside_paint_ms": 38.242324,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159916,
+      "after_kib": 281644,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 18.926,
+      "frame_ms": {
+        "initial": 162.795,
+        "unchanged": 0.442,
+        "updated": 0.678,
+        "shrunk": 205.436
+      },
+      "patch": true,
+      "stable_peak_kib": 159916,
+      "warm_ms": [
+        [
+          0.495042,
+          0.895403
+        ],
+        [
+          0.700134,
+          0.856837
+        ],
+        [
+          0.640907,
+          0.725723
+        ],
+        [
+          0.537004,
+          0.689249
+        ],
+        [
+          0.705082,
+          0.828565
+        ],
+        [
+          0.42605,
+          0.622871
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 69.597
+    },
+    {
+      "pair": 0,
+      "mode": "full",
+      "following_patch_ms": 0.878078,
+      "map_clear_ms": 0.181568,
+      "map_rebuild_ms": 12.545006,
+      "paint_ms": 88.297115,
+      "outside_paint_ms": 25.585223,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280828,
+      "after_kib": 280956,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.111,
+      "frame_ms": {
+        "initial": 235.991,
+        "unchanged": 279.54,
+        "updated": 167.002,
+        "shrunk": 113.882
+      },
+      "patch": false,
+      "stable_peak_kib": 280828,
+      "warm_ms": [
+        [
+          170.759576,
+          113.778625
+        ],
+        [
+          103.193822,
+          133.672074
+        ],
+        [
+          119.481551,
+          123.892812
+        ],
+        [
+          165.864799,
+          110.771384
+        ],
+        [
+          104.286468,
+          146.281574
+        ],
+        [
+          95.6707,
+          131.669052
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 57.059
+    },
+    {
+      "pair": 1,
+      "mode": "truncate",
+      "following_patch_ms": 1.858346,
+      "map_clear_ms": 0.166696,
+      "map_rebuild_ms": 30.887351,
+      "paint_ms": 0.000921,
+      "outside_paint_ms": 2.483151,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159896,
+      "after_kib": 160024,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 7.015,
+      "frame_ms": {
+        "initial": 141.079,
+        "unchanged": 0.639,
+        "updated": 1.9,
+        "shrunk": 2.484
+      },
+      "patch": true,
+      "stable_peak_kib": 159896,
+      "warm_ms": [
+        [
+          0.578294,
+          0.6699
+        ],
+        [
+          0.809236,
+          0.56836
+        ],
+        [
+          1.197841,
+          2.440697
+        ],
+        [
+          1.39351,
+          0.90646
+        ],
+        [
+          0.464456,
+          1.653293
+        ],
+        [
+          1.120246,
+          0.650822
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 111.657
+    },
+    {
+      "pair": 1,
+      "mode": "middle",
+      "following_patch_ms": 1.369235,
+      "map_clear_ms": 0.443175,
+      "map_rebuild_ms": 22.318946,
+      "paint_ms": 335.060496,
+      "outside_paint_ms": 54.505771,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159916,
+      "after_kib": 281644,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 39.868,
+      "frame_ms": {
+        "initial": 271.852,
+        "unchanged": 0.764,
+        "updated": 1.055,
+        "shrunk": 389.566
+      },
+      "patch": true,
+      "stable_peak_kib": 159916,
+      "warm_ms": [
+        [
+          0.455513,
+          1.168197
+        ],
+        [
+          0.861303,
+          0.891788
+        ],
+        [
+          0.445148,
+          0.584935
+        ],
+        [
+          0.456315,
+          0.603502
+        ],
+        [
+          0.777089,
+          1.752191
+        ],
+        [
+          0.614869,
+          0.609701
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 62.934
+    },
+    {
+      "pair": 1,
+      "mode": "full",
+      "following_patch_ms": 1.230429,
+      "map_clear_ms": 0.313553,
+      "map_rebuild_ms": 29.563783,
+      "paint_ms": 153.90505,
+      "outside_paint_ms": 79.367614,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280856,
+      "after_kib": 280984,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 8.737,
+      "frame_ms": {
+        "initial": 153.392,
+        "unchanged": 435.044,
+        "updated": 107.744,
+        "shrunk": 233.273
+      },
+      "patch": false,
+      "stable_peak_kib": 280856,
+      "warm_ms": [
+        [
+          83.82117,
+          121.84934
+        ],
+        [
+          101.678249,
+          132.165896
+        ],
+        [
+          113.441036,
+          108.069564
+        ],
+        [
+          103.249191,
+          105.471765
+        ],
+        [
+          153.283942,
+          122.26631
+        ],
+        [
+          105.081222,
+          152.809321
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 56.479
+    },
+    {
+      "pair": 1,
+      "mode": "patch",
+      "following_patch_ms": 2.887599,
+      "map_clear_ms": 0.211232,
+      "map_rebuild_ms": 21.736814,
+      "paint_ms": 502.466097,
+      "outside_paint_ms": 76.991127,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159896,
+      "after_kib": 279704,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.468,
+      "frame_ms": {
+        "initial": 149.739,
+        "unchanged": 1.425,
+        "updated": 1.157,
+        "shrunk": 579.457
+      },
+      "patch": true,
+      "stable_peak_kib": 159896,
+      "warm_ms": [
+        [
+          0.462814,
+          0.906349
+        ],
+        [
+          0.546597,
+          0.556994
+        ],
+        [
+          0.488502,
+          0.631544
+        ],
+        [
+          0.686325,
+          1.065686
+        ],
+        [
+          0.599516,
+          1.128268
+        ],
+        [
+          0.634318,
+          0.72425
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 83.468
+    },
+    {
+      "pair": 2,
+      "mode": "middle",
+      "following_patch_ms": 1.253774,
+      "map_clear_ms": 0.22322,
+      "map_rebuild_ms": 12.090933,
+      "paint_ms": 259.774477,
+      "outside_paint_ms": 66.937422,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 160000,
+      "after_kib": 281728,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 8.676,
+      "frame_ms": {
+        "initial": 200.81,
+        "unchanged": 0.459,
+        "updated": 0.681,
+        "shrunk": 326.712
+      },
+      "patch": true,
+      "stable_peak_kib": 160000,
+      "warm_ms": [
+        [
+          0.43976,
+          0.565346
+        ],
+        [
+          0.594849,
+          0.575431
+        ],
+        [
+          1.528459,
+          0.739463
+        ],
+        [
+          1.054879,
+          0.740564
+        ],
+        [
+          3.081765,
+          2.195186
+        ],
+        [
+          1.034269,
+          1.99544
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 116.151
+    },
+    {
+      "pair": 2,
+      "mode": "full",
+      "following_patch_ms": 1.762836,
+      "map_clear_ms": 0.298321,
+      "map_rebuild_ms": 14.174824,
+      "paint_ms": 69.131543,
+      "outside_paint_ms": 26.574134,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280872,
+      "after_kib": 281000,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 10.012,
+      "frame_ms": {
+        "initial": 155.932,
+        "unchanged": 510.015,
+        "updated": 117.707,
+        "shrunk": 95.706
+      },
+      "patch": false,
+      "stable_peak_kib": 280872,
+      "warm_ms": [
+        [
+          136.300235,
+          128.478173
+        ],
+        [
+          99.558312,
+          146.504361
+        ],
+        [
+          127.01202,
+          133.806114
+        ],
+        [
+          91.415505,
+          118.941341
+        ],
+        [
+          136.623726,
+          128.438138
+        ],
+        [
+          109.441663,
+          147.822929
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 52.026
+    },
+    {
+      "pair": 2,
+      "mode": "patch",
+      "following_patch_ms": 0.958918,
+      "map_clear_ms": 0.174578,
+      "map_rebuild_ms": 49.304525,
+      "paint_ms": 223.256344,
+      "outside_paint_ms": 34.960921,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159848,
+      "after_kib": 279656,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 4.651,
+      "frame_ms": {
+        "initial": 133.394,
+        "unchanged": 0.735,
+        "updated": 1.702,
+        "shrunk": 258.217
+      },
+      "patch": true,
+      "stable_peak_kib": 159848,
+      "warm_ms": [
+        [
+          0.433891,
+          1.035761
+        ],
+        [
+          0.44617,
+          4.292465
+        ],
+        [
+          0.720215,
+          0.741155
+        ],
+        [
+          0.518346,
+          0.634178
+        ],
+        [
+          0.502032,
+          0.723139
+        ],
+        [
+          0.55424,
+          0.772632
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 47.266
+    },
+    {
+      "pair": 2,
+      "mode": "truncate",
+      "following_patch_ms": 0.552085,
+      "map_clear_ms": 0.169059,
+      "map_rebuild_ms": 22.911352,
+      "paint_ms": 0.001192,
+      "outside_paint_ms": 0.702386,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159880,
+      "after_kib": 160008,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.427,
+      "frame_ms": {
+        "initial": 128.795,
+        "unchanged": 0.654,
+        "updated": 0.687,
+        "shrunk": 0.704
+      },
+      "patch": true,
+      "stable_peak_kib": 159880,
+      "warm_ms": [
+        [
+          0.939659,
+          0.677862
+        ],
+        [
+          0.440922,
+          0.639795
+        ],
+        [
+          0.555921,
+          1.963352
+        ],
+        [
+          0.433161,
+          0.737991
+        ],
+        [
+          0.489584,
+          0.79123
+        ],
+        [
+          0.506277,
+          0.604172
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 46.724
+    },
+    {
+      "pair": 3,
+      "mode": "full",
+      "following_patch_ms": 0.963484,
+      "map_clear_ms": 0.228487,
+      "map_rebuild_ms": 14.716606,
+      "paint_ms": 78.261206,
+      "outside_paint_ms": 70.818687,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280752,
+      "after_kib": 280880,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.36,
+      "frame_ms": {
+        "initial": 139.084,
+        "unchanged": 161.603,
+        "updated": 98.264,
+        "shrunk": 149.08
+      },
+      "patch": false,
+      "stable_peak_kib": 280752,
+      "warm_ms": [
+        [
+          84.494697,
+          131.595271
+        ],
+        [
+          121.615001,
+          110.624772
+        ],
+        [
+          88.901644,
+          106.217565
+        ],
+        [
+          76.643514,
+          94.987047
+        ],
+        [
+          91.380501,
+          95.977427
+        ],
+        [
+          86.829742,
+          111.299873
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 44.708
+    },
+    {
+      "pair": 3,
+      "mode": "patch",
+      "following_patch_ms": 20.950069,
+      "map_clear_ms": 0.565456,
+      "map_rebuild_ms": 28.199405,
+      "paint_ms": 153.269847,
+      "outside_paint_ms": 30.537062,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159852,
+      "after_kib": 279660,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.134,
+      "frame_ms": {
+        "initial": 165.65,
+        "unchanged": 0.763,
+        "updated": 0.645,
+        "shrunk": 183.807
+      },
+      "patch": true,
+      "stable_peak_kib": 159852,
+      "warm_ms": [
+        [
+          0.465167,
+          0.965377
+        ],
+        [
+          0.43254,
+          2.380419
+        ],
+        [
+          1.929171,
+          0.609421
+        ],
+        [
+          0.587889,
+          0.60191
+        ],
+        [
+          0.611844,
+          0.922935
+        ],
+        [
+          0.463926,
+          0.676851
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 68.006
+    },
+    {
+      "pair": 3,
+      "mode": "truncate",
+      "following_patch_ms": 0.423255,
+      "map_clear_ms": 0.09473,
+      "map_rebuild_ms": 6.889747,
+      "paint_ms": 0.000971,
+      "outside_paint_ms": 0.648699,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159900,
+      "after_kib": 160028,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 7.139,
+      "frame_ms": {
+        "initial": 225.217,
+        "unchanged": 1.113,
+        "updated": 1.023,
+        "shrunk": 0.65
+      },
+      "patch": true,
+      "stable_peak_kib": 159900,
+      "warm_ms": [
+        [
+          1.46792,
+          1.194055
+        ],
+        [
+          1.641536,
+          1.034279
+        ],
+        [
+          0.636046,
+          1.694525
+        ],
+        [
+          0.585085,
+          0.788145
+        ],
+        [
+          0.493179,
+          0.618364
+        ],
+        [
+          0.64271,
+          0.662419
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 52.92
+    },
+    {
+      "pair": 3,
+      "mode": "middle",
+      "following_patch_ms": 1.996149,
+      "map_clear_ms": 0.19599,
+      "map_rebuild_ms": 16.740489,
+      "paint_ms": 219.661201,
+      "outside_paint_ms": 45.321564,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159900,
+      "after_kib": 281628,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.646,
+      "frame_ms": {
+        "initial": 260.268,
+        "unchanged": 0.467,
+        "updated": 1.731,
+        "shrunk": 264.983
+      },
+      "patch": true,
+      "stable_peak_kib": 159900,
+      "warm_ms": [
+        [
+          0.55486,
+          0.840322
+        ],
+        [
+          0.731635,
+          2.661932
+        ],
+        [
+          0.667055,
+          0.625263
+        ],
+        [
+          0.548841,
+          0.935231
+        ],
+        [
+          0.445438,
+          2.188983
+        ],
+        [
+          0.463404,
+          1.353219
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 60.485
+    },
+    {
+      "pair": 4,
+      "mode": "full",
+      "following_patch_ms": 1.187004,
+      "map_clear_ms": 0.612486,
+      "map_rebuild_ms": 29.252278,
+      "paint_ms": 108.598298,
+      "outside_paint_ms": 50.198755,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280812,
+      "after_kib": 280940,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 4.985,
+      "frame_ms": {
+        "initial": 125.853,
+        "unchanged": 139.549,
+        "updated": 106.005,
+        "shrunk": 158.797
+      },
+      "patch": false,
+      "stable_peak_kib": 280812,
+      "warm_ms": [
+        [
+          112.163754,
+          126.395178
+        ],
+        [
+          105.083635,
+          123.497581
+        ],
+        [
+          95.459047,
+          128.687436
+        ],
+        [
+          108.835799,
+          136.163212
+        ],
+        [
+          110.235223,
+          144.094641
+        ],
+        [
+          131.697706,
+          156.814643
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 62.795
+    },
+    {
+      "pair": 4,
+      "mode": "middle",
+      "following_patch_ms": 1.42187,
+      "map_clear_ms": 0.3925,
+      "map_rebuild_ms": 29.613095,
+      "paint_ms": 186.99186,
+      "outside_paint_ms": 213.33354,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159872,
+      "after_kib": 281600,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 20.856,
+      "frame_ms": {
+        "initial": 268.018,
+        "unchanged": 0.761,
+        "updated": 0.946,
+        "shrunk": 400.325
+      },
+      "patch": true,
+      "stable_peak_kib": 159872,
+      "warm_ms": [
+        [
+          0.477595,
+          0.666134
+        ],
+        [
+          0.536884,
+          0.839951
+        ],
+        [
+          0.62978,
+          1.158331
+        ],
+        [
+          0.788615,
+          0.75821
+        ],
+        [
+          0.67016,
+          1.145572
+        ],
+        [
+          0.599595,
+          0.741916
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 64.247
+    },
+    {
+      "pair": 4,
+      "mode": "truncate",
+      "following_patch_ms": 0.545045,
+      "map_clear_ms": 0.253634,
+      "map_rebuild_ms": 20.736808,
+      "paint_ms": 0.000821,
+      "outside_paint_ms": 0.692713,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159872,
+      "after_kib": 160000,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 9.799,
+      "frame_ms": {
+        "initial": 200.677,
+        "unchanged": 3.005,
+        "updated": 1.792,
+        "shrunk": 0.694
+      },
+      "patch": true,
+      "stable_peak_kib": 159872,
+      "warm_ms": [
+        [
+          0.430997,
+          1.084241
+        ],
+        [
+          0.452118,
+          0.620356
+        ],
+        [
+          0.549011,
+          0.850326
+        ],
+        [
+          0.729808,
+          0.655128
+        ],
+        [
+          0.438087,
+          12.497351
+        ],
+        [
+          0.437887,
+          12.611279
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 63.658
+    },
+    {
+      "pair": 4,
+      "mode": "patch",
+      "following_patch_ms": 1.199473,
+      "map_clear_ms": 0.288506,
+      "map_rebuild_ms": 22.826205,
+      "paint_ms": 227.620857,
+      "outside_paint_ms": 33.640787,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159848,
+      "after_kib": 279656,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 8.482,
+      "frame_ms": {
+        "initial": 175.245,
+        "unchanged": 0.663,
+        "updated": 1.105,
+        "shrunk": 261.262
+      },
+      "patch": true,
+      "stable_peak_kib": 159848,
+      "warm_ms": [
+        [
+          0.426079,
+          0.657571
+        ],
+        [
+          0.635669,
+          0.610472
+        ],
+        [
+          0.922652,
+          1.364115
+        ],
+        [
+          0.435693,
+          0.972737
+        ],
+        [
+          3.027224,
+          0.783688
+        ],
+        [
+          0.426771,
+          0.599216
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 102.538
+    },
+    {
+      "pair": 5,
+      "mode": "patch",
+      "following_patch_ms": 0.948393,
+      "map_clear_ms": 0.28405,
+      "map_rebuild_ms": 17.321604,
+      "paint_ms": 119.819515,
+      "outside_paint_ms": 28.969882,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159848,
+      "after_kib": 279656,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.19,
+      "frame_ms": {
+        "initial": 155.572,
+        "unchanged": 0.484,
+        "updated": 0.691,
+        "shrunk": 148.789
+      },
+      "patch": true,
+      "stable_peak_kib": 159848,
+      "warm_ms": [
+        [
+          0.664223,
+          0.592176
+        ],
+        [
+          0.626416,
+          0.613167
+        ],
+        [
+          0.785953,
+          0.846753
+        ],
+        [
+          0.468754,
+          0.842236
+        ],
+        [
+          0.758111,
+          1.444758
+        ],
+        [
+          0.431258,
+          0.699916
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 58.447
+    },
+    {
+      "pair": 5,
+      "mode": "full",
+      "following_patch_ms": 1.288656,
+      "map_clear_ms": 4.716338,
+      "map_rebuild_ms": 56.122144,
+      "paint_ms": 121.432152,
+      "outside_paint_ms": 34.472957,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280780,
+      "after_kib": 280908,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.582,
+      "frame_ms": {
+        "initial": 121.937,
+        "unchanged": 139.918,
+        "updated": 138.787,
+        "shrunk": 155.905
+      },
+      "patch": false,
+      "stable_peak_kib": 280780,
+      "warm_ms": [
+        [
+          109.85199,
+          138.327881
+        ],
+        [
+          124.779933,
+          148.11162
+        ],
+        [
+          95.33127,
+          119.539081
+        ],
+        [
+          122.971259,
+          113.345068
+        ],
+        [
+          100.244347,
+          114.337036
+        ],
+        [
+          111.335456,
+          255.975479
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 72.29
+    },
+    {
+      "pair": 5,
+      "mode": "middle",
+      "following_patch_ms": 1.24191,
+      "map_clear_ms": 0.359365,
+      "map_rebuild_ms": 33.642605,
+      "paint_ms": 187.468602,
+      "outside_paint_ms": 41.452435,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159876,
+      "after_kib": 281604,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.205,
+      "frame_ms": {
+        "initial": 177.865,
+        "unchanged": 0.704,
+        "updated": 1.403,
+        "shrunk": 228.921
+      },
+      "patch": true,
+      "stable_peak_kib": 159876,
+      "warm_ms": [
+        [
+          0.448153,
+          1.104904
+        ],
+        [
+          1.196029,
+          1.954391
+        ],
+        [
+          0.728087,
+          0.568111
+        ],
+        [
+          0.700896,
+          1.222216
+        ],
+        [
+          0.864909,
+          0.783669
+        ],
+        [
+          1.189448,
+          0.79805
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 73.591
+    },
+    {
+      "pair": 5,
+      "mode": "truncate",
+      "following_patch_ms": 0.499248,
+      "map_clear_ms": 1.010714,
+      "map_rebuild_ms": 30.460118,
+      "paint_ms": 0.000921,
+      "outside_paint_ms": 0.850879,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159868,
+      "after_kib": 159996,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 10.238,
+      "frame_ms": {
+        "initial": 131.982,
+        "unchanged": 0.704,
+        "updated": 1.046,
+        "shrunk": 0.852
+      },
+      "patch": true,
+      "stable_peak_kib": 159868,
+      "warm_ms": [
+        [
+          1.118756,
+          0.823937
+        ],
+        [
+          0.870566,
+          0.779751
+        ],
+        [
+          0.50363,
+          0.78575
+        ],
+        [
+          0.431913,
+          0.764839
+        ],
+        [
+          0.660784,
+          0.760695
+        ],
+        [
+          0.436064,
+          0.724741
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 61.662
+    },
+    {
+      "pair": 6,
+      "mode": "truncate",
+      "following_patch_ms": 0.458488,
+      "map_clear_ms": 0.173727,
+      "map_rebuild_ms": 17.681244,
+      "paint_ms": 0.000811,
+      "outside_paint_ms": 0.724631,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159872,
+      "after_kib": 159872,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 14.201,
+      "frame_ms": {
+        "initial": 160.911,
+        "unchanged": 1.744,
+        "updated": 0.911,
+        "shrunk": 0.725
+      },
+      "patch": true,
+      "stable_peak_kib": 159872,
+      "warm_ms": [
+        [
+          0.808932,
+          0.587238
+        ],
+        [
+          0.573258,
+          0.835456
+        ],
+        [
+          0.95387,
+          1.107417
+        ],
+        [
+          0.448724,
+          0.651343
+        ],
+        [
+          0.534129,
+          0.911828
+        ],
+        [
+          0.497476,
+          1.284729
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 52.911
+    },
+    {
+      "pair": 6,
+      "mode": "patch",
+      "following_patch_ms": 1.153675,
+      "map_clear_ms": 0.245533,
+      "map_rebuild_ms": 16.669246,
+      "paint_ms": 188.929941,
+      "outside_paint_ms": 25.510795,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159816,
+      "after_kib": 279624,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.903,
+      "frame_ms": {
+        "initial": 128.917,
+        "unchanged": 0.625,
+        "updated": 1.148,
+        "shrunk": 214.441
+      },
+      "patch": true,
+      "stable_peak_kib": 159816,
+      "warm_ms": [
+        [
+          0.457787,
+          0.681437
+        ],
+        [
+          0.603102,
+          0.723099
+        ],
+        [
+          0.631824,
+          22.528812
+        ],
+        [
+          0.69657,
+          0.754025
+        ],
+        [
+          0.427442,
+          1.058565
+        ],
+        [
+          0.70996,
+          1.073057
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 46.042
+    },
+    {
+      "pair": 6,
+      "mode": "full",
+      "following_patch_ms": 1.262409,
+      "map_clear_ms": 0.230291,
+      "map_rebuild_ms": 16.883217,
+      "paint_ms": 108.654323,
+      "outside_paint_ms": 44.300615,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280800,
+      "after_kib": 280928,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.701,
+      "frame_ms": {
+        "initial": 123.992,
+        "unchanged": 149.223,
+        "updated": 132.723,
+        "shrunk": 152.955
+      },
+      "patch": false,
+      "stable_peak_kib": 280800,
+      "warm_ms": [
+        [
+          195.461657,
+          130.925736
+        ],
+        [
+          131.039468,
+          157.38334
+        ],
+        [
+          181.239006,
+          142.470259
+        ],
+        [
+          206.600208,
+          147.989801
+        ],
+        [
+          119.844127,
+          316.062718
+        ],
+        [
+          129.940145,
+          139.432501
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 110.231
+    },
+    {
+      "pair": 6,
+      "mode": "middle",
+      "following_patch_ms": 0.950145,
+      "map_clear_ms": 0.239063,
+      "map_rebuild_ms": 18.954202,
+      "paint_ms": 166.811628,
+      "outside_paint_ms": 46.150322,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159792,
+      "after_kib": 281520,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.462,
+      "frame_ms": {
+        "initial": 119.121,
+        "unchanged": 0.974,
+        "updated": 0.967,
+        "shrunk": 212.962
+      },
+      "patch": true,
+      "stable_peak_kib": 159792,
+      "warm_ms": [
+        [
+          0.503486,
+          0.604666
+        ],
+        [
+          1.525919,
+          0.889717
+        ],
+        [
+          0.501562,
+          0.628599
+        ],
+        [
+          4.082227,
+          0.605205
+        ],
+        [
+          0.429285,
+          0.738662
+        ],
+        [
+          0.499589,
+          0.948132
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 68.11
+    },
+    {
+      "pair": 7,
+      "mode": "middle",
+      "following_patch_ms": 1.330258,
+      "map_clear_ms": 0.261246,
+      "map_rebuild_ms": 24.907907,
+      "paint_ms": 184.524328,
+      "outside_paint_ms": 47.376873,
+      "minor_faults": 30442,
+      "major_faults": 0,
+      "before_kib": 159916,
+      "after_kib": 281644,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.923,
+      "frame_ms": {
+        "initial": 138.155,
+        "unchanged": 0.976,
+        "updated": 1.646,
+        "shrunk": 231.901
+      },
+      "patch": true,
+      "stable_peak_kib": 159916,
+      "warm_ms": [
+        [
+          0.744782,
+          0.990385
+        ],
+        [
+          0.58776,
+          1.39335
+        ],
+        [
+          0.683771,
+          2.102369
+        ],
+        [
+          0.453581,
+          0.579658
+        ],
+        [
+          2.397916,
+          0.576933
+        ],
+        [
+          0.939189,
+          0.745051
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 66.874
+    },
+    {
+      "pair": 7,
+      "mode": "truncate",
+      "following_patch_ms": 0.588382,
+      "map_clear_ms": 0.204874,
+      "map_rebuild_ms": 17.732471,
+      "paint_ms": 0.000921,
+      "outside_paint_ms": 0.606629,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 159896,
+      "after_kib": 159896,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 14.551,
+      "frame_ms": {
+        "initial": 179.252,
+        "unchanged": 1.237,
+        "updated": 0.726,
+        "shrunk": 0.608
+      },
+      "patch": true,
+      "stable_peak_kib": 159896,
+      "warm_ms": [
+        [
+          0.515874,
+          0.736611
+        ],
+        [
+          1.123423,
+          1.055423
+        ],
+        [
+          0.554681,
+          0.701138
+        ],
+        [
+          0.443857,
+          0.654179
+        ],
+        [
+          0.432681,
+          1.144515
+        ],
+        [
+          0.462835,
+          0.688149
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 48.29
+    },
+    {
+      "pair": 7,
+      "mode": "patch",
+      "following_patch_ms": 1.471486,
+      "map_clear_ms": 0.279444,
+      "map_rebuild_ms": 21.138207,
+      "paint_ms": 183.574403,
+      "outside_paint_ms": 40.790067,
+      "minor_faults": 29965,
+      "major_faults": 0,
+      "before_kib": 159896,
+      "after_kib": 279704,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.735,
+      "frame_ms": {
+        "initial": 234.927,
+        "unchanged": 0.667,
+        "updated": 0.727,
+        "shrunk": 224.364
+      },
+      "patch": true,
+      "stable_peak_kib": 159896,
+      "warm_ms": [
+        [
+          0.599628,
+          0.929166
+        ],
+        [
+          0.795969,
+          0.702009
+        ],
+        [
+          0.468874,
+          0.697153
+        ],
+        [
+          0.431678,
+          0.842426
+        ],
+        [
+          0.506949,
+          0.59486
+        ],
+        [
+          0.433341,
+          0.584906
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 55.133
+    },
+    {
+      "pair": 7,
+      "mode": "full",
+      "following_patch_ms": 1.485748,
+      "map_clear_ms": 0.332532,
+      "map_rebuild_ms": 22.615103,
+      "paint_ms": 82.554542,
+      "outside_paint_ms": 42.549208,
+      "minor_faults": 20,
+      "major_faults": 0,
+      "before_kib": 280840,
+      "after_kib": 280968,
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 28.537,
+      "frame_ms": {
+        "initial": 243.75,
+        "unchanged": 218.434,
+        "updated": 149.103,
+        "shrunk": 125.104
+      },
+      "patch": false,
+      "stable_peak_kib": 280840,
+      "warm_ms": [
+        [
+          136.681836,
+          100.621376
+        ],
+        [
+          127.992324,
+          136.141838
+        ],
+        [
+          129.705527,
+          105.171978
+        ],
+        [
+          115.366037,
+          92.835194
+        ],
+        [
+          99.494761,
+          163.267646
+        ],
+        [
+          116.516959,
+          112.475902
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 53.327
+    }
+  ]
+}

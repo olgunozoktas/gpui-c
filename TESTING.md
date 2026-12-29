@@ -143,3 +143,21 @@ The gallery additionally checks switching to settings and returning.
 Invitations in specs/tla/run_tlc.sh represents three concurrent rows,
 four lifetime IDs, two roles and five abstract address values. Browser
 syntax and accessibility are outside this model.
+
+### Native suffix removal (#5)
+
+Run `ctest --test-dir build/release -R test_agent --output-on-failure` and
+the full release/native/GSAP and ASan+UBSan matrix. tests/test_agent.c
+covers the old view during paint, ordered removals, wraparound collisions,
+reserve after shrink, repeat/no-op deltas, empty, full reappend, stale
+revisions, duplicate emission, modal and widget exclusion. The debug
+allocator in tests/test_agent_oom.c denies all allocations during a trim
+and then independently fails both growth stages on full re-emission.
+Check exact recovery of the last accepted removal delta.
+
+Run IdMapTruncate via specs/tla/run_tlc.sh or from specs/tla with
+`java -cp "$TLA_JAR" tlc2.TLC -workers 2 IdMapTruncate`. The model
+enumerates all home slots in eight buckets up to five live positions.
+It checks lookup reachability and absence of stale slots through pops
+and appends. It does not model hashing, resizing, frame publication,
+duplicate inputs or allocation. Use the C tests for these boundaries.

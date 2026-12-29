@@ -28,10 +28,20 @@ GPUI_API gpui_status_t gpui_window_agent_reserve(gpui_window_t *win, uint32_t ca
  * patch. Supply complete records in strictly increasing snapshot position
  * order, using the last published revision. Omitted records stay unchanged.
  * Pass nullptr and zero to retain the tree. Use full emission for structural
- * changes (including roles and parents), built-in widgets or recovery after a rejected patch. Updates are
+ * changes other than suffix removal, for built-in widgets
+ * or to recover after a rejected patch or truncation. Updates are
  * copied immediately and published only after successful presentation. */
 GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
     const gpui_a11y_node_t *updates, uint32_t count);
+
+/* During paint, retain the first keep records of the given custom-only
+ * snapshot unchanged. The caller must ensure the prefix is self-contained
+ * (no parent in the removed suffix). Zero clears the tree. Keeping all
+ * records preserves the revision and delta. As with patch, do not mix with
+ * emission or another operation. Publish removed IDs in original order
+ * only after successful presentation. Does not release reserved capacity. */
+GPUI_API gpui_status_t gpui_window_agent_truncate(gpui_window_t *win, uint64_t revision,
+    uint32_t keep);
 
 /* Built-in widgets emit automatically. Custom controls call this in paint.
  * IDs are window-local. Reserve the top 2^32 IDs for anonymous labels. */

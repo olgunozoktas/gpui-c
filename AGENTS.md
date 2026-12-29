@@ -99,3 +99,10 @@ Initialize newly inserted control metadata before moving focus. Verify
 hidden and inert actions, reset with fresh IDs, duplicate correction,
 preview invalidation and stale references. Clear private values when
 discarding owned input nodes.
+
+Native snapshot truncation relies on insertion-ordered linear probing.
+When changing slot placement, reserve or rehash, recheck reverse suffix
+removal with wrapped clusters and the IdMapTruncate TLC model. Preserve
+the previous view and delta through paint. Keep middle removal, widget
+and modal cases on the full path. Report process peaks and the next
+frame as well as the structural frame in performance comparisons.

@@ -488,3 +488,53 @@ The invitations module and CSS total 9,766 raw bytes or 3,157 bytes
 individually gzipped at level 9. With shared files the group totals
 26,660 raw bytes. Earlier #16 and #17 sizes describe the releases at
 measurement time. Shared agent.js and the shell icon set have changed.
+
+## Native tail removal
+
+Build the release library and run
+`taskset -c 2 python3 scripts/bench_agent_truncate.py` on Linux.
+[Raw trials and summary](reports/benchmarks/agent-truncate.json).
+GCC 14.2, C23, -O3 -DNDEBUG, one AMD EPYC 9V74 thread on a shared host.
+Eight rounds rotate four fresh process modes and reverse the second half.
+Each mode occupies each order position twice. Each process uses the
+million-label workload above, including six pairs of unchanged and
+1,000-update frames, then removes 10,000 IDs. These are headless 1000 ×
+1000 software frames without per-node drawing, discovery or device I/O.
+The full-record lookup pass after each frame can warm caches. Verification
+includes retained IDs, positions, values, changed indices, removal order,
+missing lookups and the revision and delta on the next unchanged patch.
+
+| Prior frames and deletion | p50 / p95 ms | Minor faults | Peak KiB before → after | Next patch ms |
+|---|---:|---:|---:|---:|
+| Full, re-emit prefix | 151.0175 / 233.273 | 20 | 280820 → 280948 | 1.246 |
+| Sparse, re-emit prefix | 241.2905 / 579.457 | 29965 | 159850 → 279658 | 1.335 |
+| Sparse, truncate suffix | 0.7145 / 2.484 | 20 | 159888 → 160004 | 0.522 |
+| Sparse, middle removal via full emission | 248.4420 / 400.325 | 30442 | 159908 → 281636 | 1.292 |
+
+P95 is the maximum of eight samples by nearest rank. Other columns are
+medians. The median of the eight paired rebuild/truncate ratios after
+sparse updates was 331×. The median times themselves have a different
+ratio. This applies only to deleting the tail with an unchanged prefix.
+The middle control deletes indices 500,000 through 509,999 and moves
+490,000 surviving records. No measured frame incurred a major page fault.
+Peak RSS is the process high-water mark from getrusage, not live bytes.
+
+### Where time went
+
+For sparse → full prefix emission the median paint callback took
+206.09 ms and the rest of the frame 34.30 ms. For truncation the callback
+only stages a count (0.00092 ms median). Commit runs outside paint
+after successful presentation. The median outside-paint time was
+0.714 ms. These medians are independent. The page fault difference
+is consistent with touching the spare bank for the first time. It does
+not isolate a time per fault.
+
+A separate warmed, batched index-only calibration after frame measurements
+clears and refills 990,000 keys without copying nodes. In the sparse →
+rebuild processes the median clear took 0.282 ms and reinsertion 22.282 ms.
+This is not a direct timing of the corresponding frame subroutines. The
+first patch after full emission can still clear a populated spare index.
+Use full emission for arbitrary edits, including appends and middle
+deletion. Use viewport virtualization when the host only needs visible
+rows. That changes the number of inspectable IDs and is not equivalent
+to this full snapshot. Probe costs depend on collision patterns.

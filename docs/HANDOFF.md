@@ -41,7 +41,7 @@ semantics or require materialization. Virtualization remains preferable if
 only visible rows must be exposed. For a stable custom tree whose producer
 already tracks changes, stage dirty records in the spare bank and update the
 published bank after successful presentation. Keep full emission for
-built-in widgets and structural changes. Invalid frames block reads until a
+built-in widgets and structural changes except suffix removal (#5). Invalid frames block reads until a
 valid full presentation. No additional runtime dependency was introduced.
 
 Independent review caught role and parent changes, malformed emission and
@@ -178,7 +178,7 @@ and responsive navigation work described under issues 8–10.
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
-2. [#5](https://github.com/olgunozoktas/gpui-c/issues/5) tracks full rebuild cost after sparse updates. Start with `taskset -c 2 python3 scripts/bench_agent_patch.py`. Measure page faults on removal and the first subsequent patch.
+2. [#5](https://github.com/olgunozoktas/gpui-c/issues/5) measured first-touch cost and added tail removal. See the native tail removal section below for the remaining full rebuild cost.
 3. [#4](https://github.com/olgunozoktas/gpui-c/issues/4) tracks real-device validation and richer operations on actual controls. Start with docs/component-map.json and tests/test_agent_controls.c. Record unsupported behavior and validate delayed actions across modal changes.
 
 ## [#16](https://github.com/olgunozoktas/gpui-c/issues/16) · responsive application shell
@@ -253,3 +253,33 @@ temporary model produced a five-state counterexample. AnTT Polyglot
 checked existing C kernels only. See TESTING.md and BENCHMARKS.md.
 Recheck all three published branches. Real-device work stays under #11.
 For a performance follow-up resume #5 on the native snapshot path.
+
+## [#5](https://github.com/olgunozoktas/gpui-c/issues/5) · native tail removal
+
+Baseline 8a33083 reproduced the full rebuild after patches. Native custom
+trees can now call gpui_window_agent_truncate during paint with the exact
+revision and retained count. See include/gpui/agent.h and README.md. Reuse
+the empty patch transaction guards. Stage only a count and wait for
+successful presentation. Copy the removed IDs in original order to the
+existing delta array. Pop the index newest first. Because insertion and
+rehash both use insertion order and first-empty linear probing, an older
+key cannot depend on a newer slot. No tombstones or second node array
+are needed for the operation. This argument must be revisited if the
+map switches to a placement policy that relocates existing keys.
+
+Keep only an unchanged prefix with no parent in the removed suffix.
+That property is a caller guarantee. Scanning the retained prefix
+would defeat the intended optimization. No reserved capacity is freed.
+Reject stale, mixed and widget operations. As for patches a rejected
+transaction requires full emission to recover. Middle removal still
+requires a full rebuild. The no-op on an unchanged count preserves the
+previous delta. No WASM ABI, standalone ID header or UI Kit change.
+
+See TESTING.md, BENCHMARKS.md and scripts/bench_agent_truncate.py.
+Four independent reviews covered native and allocator tests, TLC and
+implementation review. All 76 test executions passed across release,
+release-native, release-gsap and asan-ubsan-gsap. IdMapTruncate reached
+37,449 distinct states. AnTT Polyglot verified existing kernels only.
+The first-touch gap persists for arbitrary full emission. For follow-up,
+profile a versioned append operation separately with exact revision,
+allocation failure and failed-presentation tests before changing the map.

@@ -24,7 +24,7 @@ typedef struct agent_state {
     gpui_status_t pending;
     uint32_t current;
     bool collecting, patching;
-    uint32_t patch_count;
+    uint32_t patch_count, truncate_count;
 } agent_state_t;
 
 agent_state_t *gpui_agent_storage(gpui_window_t *win);

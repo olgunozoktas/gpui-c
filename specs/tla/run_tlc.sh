@@ -16,6 +16,7 @@ SPECS=(
     Invitations
     PointerIdle
     GenerationalHandle
+    IdMapTruncate
     EventLoopScheduler
     FrameSyncGpuLifecycle
     ReactiveDependencyGraph

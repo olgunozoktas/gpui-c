@@ -225,9 +225,153 @@ static void patch_contract(void) {
     gpui_app_destroy(app);
 }
 
+/* These IDs all hash to the last slot for tables through 4096 slots. */
+static const gpui_a11y_node_t chain[] = {
+    {.id=9349, .role=GPUI_A11Y_LABEL}, {.id=2584, .role=GPUI_A11Y_LABEL},
+    {.id=13530, .role=GPUI_A11Y_LABEL}, {.id=6765, .role=GPUI_A11Y_LABEL},
+};
+
+typedef enum tail_case {
+    BUILD, PATCH_ROW, TRIM, BAD_COUNT, OLD_REVISION, TRIM_TWICE,
+    BEFORE_PATCH, AFTER_PATCH, BEFORE_EMIT, AFTER_EMIT, BEFORE_MODAL,
+    BUILD_WIDGET, BUILD_MODAL, BUILD_DUPLICATE
+} tail_case_t;
+
+typedef struct tail_fixture {
+    tail_case_t mode;
+    uint64_t revision;
+    uint32_t keep;
+    gpui_status_t result;
+} tail_fixture_t;
+
+static void paint_tail(gpui_window_t *w, void *data) {
+    tail_fixture_t *f = data;
+    gpui_theme_t theme = gpui_kit_theme_dark();
+    gpui_widget_ctx_t ctx = {.win=w, .theme=&theme};
+    gpui_rect_f_t box = {0,0,100,80};
+    f->result = GPUI_OK;
+    if (f->mode == BUILD || f->mode >= BUILD_WIDGET) {
+        for (uint32_t i = 0; i < 4; ++i)
+            TEST_ASSERT(gpui_window_agent_emit(w, &chain[i]) == GPUI_OK);
+        if (f->mode == BUILD_DUPLICATE) f->result = gpui_window_agent_emit(w, &chain[3]);
+        if (f->mode == BUILD_WIDGET)
+            (void)gpui_kit_button(&ctx, 99, box, "Save", GPUI_BTN_PRIMARY, false);
+        if (f->mode == BUILD_MODAL) gpui_kit_dialog_overlay(&ctx, 45, box, box, "Dialog", "Test");
+        return;
+    }
+    if (f->mode == PATCH_ROW || f->mode == AFTER_PATCH) {
+        gpui_a11y_node_t row = chain[1];
+        row.value_num = 42;
+        TEST_ASSERT(gpui_window_agent_patch(w, f->revision, &row, 1) == GPUI_OK);
+        if (f->mode == PATCH_ROW) return;
+    }
+    if (f->mode == AFTER_EMIT) TEST_ASSERT(gpui_window_agent_emit(w, &chain[0]) == GPUI_OK);
+    gpui_agent_snapshot_t prior;
+    bool visible = gpui_window_agent_snapshot(w, &prior) == GPUI_OK;
+    uint64_t removed[4];
+    if (visible) {
+        TEST_ASSERT(prior.removed_count <= 4);
+        for (uint32_t i = 0; i < prior.removed_count; ++i) removed[i] = prior.removed_ids[i];
+    }
+    uint64_t revision = f->mode == OLD_REVISION ? f->revision - 1U : f->revision;
+    f->result = gpui_window_agent_truncate(w, revision, f->keep);
+    if (f->result != GPUI_OK) return;
+
+    gpui_agent_snapshot_t during;
+    TEST_ASSERT(visible && gpui_window_agent_snapshot(w, &during) == GPUI_OK);
+    TEST_ASSERT(prior.count <= 4 && during.revision == prior.revision && during.count == prior.count);
+    TEST_ASSERT(during.removed_count == prior.removed_count && during.changed_count == prior.changed_count);
+    for (uint32_t i = 0; i < prior.removed_count; ++i) TEST_ASSERT(during.removed_ids[i] == removed[i]);
+    for (uint32_t i = 0; i < prior.count; ++i)
+        TEST_ASSERT(gpui_window_agent_find(w, chain[i].id) == &during.nodes[i]);
+    if (f->mode == TRIM_TWICE) f->result = gpui_window_agent_truncate(w, f->revision, 0);
+    if (f->mode == BEFORE_PATCH) f->result = gpui_window_agent_patch(w, f->revision, nullptr, 0);
+    if (f->mode == BEFORE_EMIT) f->result = gpui_window_agent_emit(w, &chain[0]);
+    if (f->mode == BEFORE_MODAL) gpui_kit_dialog_overlay(&ctx, 45, box, box, "Dialog", "Test");
+}
+
+static void tail_frame(gpui_window_t *w, tail_fixture_t *f, tail_case_t mode, uint32_t keep,
+                       gpui_status_t expected, gpui_agent_snapshot_t *snap) {
+    f->mode = mode;
+    f->keep = keep;
+    bool rendered = false;
+    gpui_window_invalidate(w);
+    TEST_ASSERT(gpui_window_step_frame(w, 0, &rendered) == GPUI_OK && rendered);
+    TEST_ASSERT(f->result == (mode == BEFORE_MODAL ? GPUI_OK : expected));
+    TEST_ASSERT(gpui_window_agent_snapshot(w, snap) == expected);
+    if (expected == GPUI_OK) f->revision = snap->revision;
+    else TEST_ASSERT(!snap->count && !gpui_window_agent_find(w, chain[0].id));
+}
+
+static void truncate_contract(void) {
+    gpui_app_t *app = gpui_app_create(nullptr);
+    TEST_ASSERT(app);
+    gpui_window_desc_t desc = {.title="truncate", .width=120, .height=90, .scale_factor=1, .target_hz=60,
+                               .platform=GPUI_PLATFORM_HEADLESS};
+    gpui_window_t *w = gpui_window_create(app, &desc);
+    TEST_ASSERT(w);
+    tail_fixture_t f = {0};
+    gpui_agent_snapshot_t snap = {0};
+    gpui_window_set_render_cb(w, paint_tail, &f);
+    TEST_ASSERT(gpui_window_agent_truncate(nullptr, 1, 0) == GPUI_ERR_INVALID_ARG);
+    tail_frame(w, &f, TRIM, 0, GPUI_ERR_INVALID_STATE, &snap);
+    tail_frame(w, &f, BUILD, 0, GPUI_OK, &snap);
+    TEST_ASSERT(gpui_window_agent_truncate(w, f.revision, 2) == GPUI_ERR_INVALID_STATE);
+    tail_frame(w, &f, PATCH_ROW, 0, GPUI_OK, &snap);
+    uint64_t revision = snap.revision;
+    tail_frame(w, &f, TRIM, 2, GPUI_OK, &snap);
+    TEST_ASSERT(snap.previous_revision == revision && snap.revision == revision + 1U);
+    TEST_ASSERT(snap.count == 2 && !snap.changed_count && snap.removed_count == 2);
+    /* Growth must rehash only the retained prefix and move the delta. */
+    TEST_ASSERT(gpui_window_agent_reserve(w, 1024) == GPUI_OK);
+    TEST_ASSERT(gpui_window_agent_snapshot(w, &snap) == GPUI_OK);
+    TEST_ASSERT(snap.revision == revision + 1U && snap.count == 2 && snap.removed_count == 2);
+    TEST_ASSERT(snap.nodes[1].value_num == 42);
+    for (uint32_t i = 0; i < 2; ++i) {
+        TEST_ASSERT(gpui_window_agent_find(w, chain[i].id) == &snap.nodes[i]);
+        TEST_ASSERT(snap.removed_ids[i] == chain[i+2].id && !gpui_window_agent_find(w, chain[i+2].id));
+    }
+    tail_frame(w, &f, TRIM, 2, GPUI_OK, &snap);
+    TEST_ASSERT(snap.revision == revision + 1U && snap.removed_count == 2);
+    tail_frame(w, &f, BUILD, 0, GPUI_OK, &snap);
+    TEST_ASSERT(snap.count == 4 && snap.changed_count == 3 && !snap.removed_count);
+    TEST_ASSERT(snap.changed_indices[0] == 1 && snap.changed_indices[1] == 2 && snap.changed_indices[2] == 3);
+    tail_frame(w, &f, TRIM, 2, GPUI_OK, &snap);
+    tail_frame(w, &f, PATCH_ROW, 0, GPUI_OK, &snap);
+    TEST_ASSERT(snap.count == 2 && snap.changed_count == 1 && snap.changed_indices[0] == 1 && !snap.removed_count);
+    tail_frame(w, &f, TRIM, 0, GPUI_OK, &snap);
+    TEST_ASSERT(!snap.count && !snap.changed_count && snap.removed_count == 2);
+    TEST_ASSERT(snap.removed_ids[0] == chain[0].id && snap.removed_ids[1] == chain[1].id);
+    revision = snap.revision;
+    tail_frame(w, &f, TRIM, 0, GPUI_OK, &snap);
+    TEST_ASSERT(!snap.count && snap.revision == revision);
+    tail_frame(w, &f, BUILD, 0, GPUI_OK, &snap);
+    TEST_ASSERT(snap.count == 4 && snap.changed_count == 4);
+
+    for (tail_case_t mode = BAD_COUNT; mode <= BUILD_DUPLICATE; ++mode) {
+        if (mode == BUILD_WIDGET || mode == BUILD_MODAL) {
+            tail_frame(w, &f, mode, 0, GPUI_OK, &snap);
+            TEST_ASSERT(gpui_window_agent_find(w, mode == BUILD_WIDGET ? 99 : 45));
+        }
+        revision = snap.revision;
+        gpui_status_t error = mode == BAD_COUNT ? GPUI_ERR_INVALID_ARG :
+                              mode == BUILD_DUPLICATE ? GPUI_ERR_ALREADY_EXISTS : GPUI_ERR_INVALID_STATE;
+        tail_frame(w, &f, mode == BUILD_WIDGET || mode == BUILD_MODAL ? TRIM : mode,
+                   mode == BAD_COUNT ? 5 : 1, error, &snap);
+        tail_frame(w, &f, TRIM, 0, GPUI_ERR_INVALID_STATE, &snap);
+        tail_frame(w, &f, BUILD, 0, GPUI_OK, &snap);
+        TEST_ASSERT(snap.count == 4 && snap.nodes[1].value_num == 0);
+        if (mode != BUILD_WIDGET && mode != BUILD_MODAL) TEST_ASSERT(snap.revision == revision);
+        for (uint32_t i = 0; i < 4; ++i) TEST_ASSERT(gpui_window_agent_find(w, chain[i].id) == &snap.nodes[i]);
+    }
+    gpui_window_destroy(w);
+    gpui_app_destroy(app);
+}
+
 int main(void) {
     RUN_TEST(index_contract);
     RUN_TEST(snapshot_contract);
     RUN_TEST(patch_contract);
+    RUN_TEST(truncate_contract);
     TEST_SUMMARY();
 }
