@@ -13,3 +13,5 @@ const pane = mountSettings(host, {
     host.dataset.mode = appearance === 'system' ? system : appearance;
   }
 });
+const field = pane.root.querySelector('[data-gpui-part="name"]');
+const state = pane.inspect(field.dataset.gpuiId);

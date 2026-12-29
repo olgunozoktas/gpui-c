@@ -283,7 +283,14 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="task-add">Adding tasks after an import</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="form-inspect">Inspecting form controls by ID</h2>
+<p>Median microseconds per lookup in idle <a href="../ui/settings.html">settings</a>
+and <a href="../ui/invitations.html">team invitations</a>. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Form</th>
+<th>Recipients</th><th>inspect()</th><th>Exact selector</th><th>Full scan</th></tr></thead><tbody><tr><td>1</td><td>settings</td><td>—</td><td>3.70</td><td>5.36</td><td>9.38</td></tr><tr><td>1</td><td>invitations</td><td>1</td><td>2.56</td><td>2.91</td><td>5.10</td></tr><tr><td>1</td><td>invitations</td><td>10</td><td>5.73</td><td>7.88</td><td>23.35</td></tr><tr><td>1</td><td>invitations</td><td>100</td><td>6.63</td><td>15.15</td><td>154.37</td></tr><tr><td>2</td><td>settings</td><td>—</td><td>3.63</td><td>4.37</td><td>7.35</td></tr><tr><td>2</td><td>invitations</td><td>1</td><td>2.39</td><td>3.07</td><td>5.53</td></tr><tr><td>2</td><td>invitations</td><td>10</td><td>3.53</td><td>5.91</td><td>18.68</td></tr><tr><td>2</td><td>invitations</td><td>100</td><td>4.81</td><td>12.69</td><td>123.08</td></tr></tbody></table></div>
+<p>Two Chromium 156 launches at 1360 × 900. Each of 18 timed blocks queries 1,000 IDs with
+20% misses. Methods rotate and must agree on all results. DOM methods reuse the form phase.
+Excludes mounting, layout, colors and painting. <a href="form-inspect.json">Raw samples and hashes</a></p><h2 id="task-add">Adding tasks after an import</h2>
 <p>The <a href="../ui/tasks.html">task board</a> skips occupied IDs in groups of 32.
 Dense imports supply local-1 through local-N. Deleted imports remove the first two
 before adding. Sparse keys use even suffixes. Zeros adds a leading zero to each suffix.
@@ -499,7 +506,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 954389e58e13 · Apache-2.0
+        GPUI-C vafter · ef5a3a01d397 · Apache-2.0
       </footer>
     </main>
   </div>
