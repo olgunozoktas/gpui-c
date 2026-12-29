@@ -84,3 +84,11 @@
   .gk-inbox li i { grid-area:1 / 2; }
   .gk-inbox-copy, .gk-inbox small { grid-column:1 / -1; }
 }
+.gk-inbox > button[data-gpui-action=retry] {
+  display:block; margin:0 auto 1.5em;
+  color:var(--gk-accent-primary-fg); background:var(--gk-accent-primary);
+}
+.gk-inbox > button[data-gpui-action=retry]:enabled:hover {
+  color:var(--gk-fg); background:var(--gk-bg-hover);
+}
+.gk-inbox [role=status]:focus-visible { outline:2px solid var(--gk-border-focus); outline-offset:-3px; }

@@ -475,3 +475,27 @@ Page numbers start at one, or zero for no results. Button actions are all,
 unread, mark-all, toggle, prev and next. A toggle has ID team:toggle:launch
 in this example. Its pressed flag means read. Reacquire controls by ID
 after paging or switching filters. The inbox is an HTML module.
+
+### Host-supplied inbox pages
+
+Pass source instead of items to let the host own storage. The
+[offline example](https://olgunozoktas.github.io/gpui-c/ui/inbox.html)
+simulates that host. The component makes no network requests on its own.
+
+- source receives {filter, page, pageSize, signal, change}. Pages start
+  at one. Filter is all or unread. A read has change set to null.
+- For writes, apply {key, read} before reading. A null key marks all
+  records read across all pages. Use stable public keys and source order.
+- Return {total, unread, items} or a promise of that object. Return the
+  global counts and exactly one page of matching rows. Clamp to the last
+  page if results shrink. For no matches return an empty array. Duplicate
+  page keys, inconsistent counts and incomplete pages trigger an error.
+- Forward signal to your transport. Switching filters or calling
+  inbox.reload() supersedes pending reads. Saving locks actions. Destroy
+  aborts pending work. Cancellation cannot undo accepted server changes.
+  Retry fetches fresh data without repeating a possibly committed write.
+- The root reports phase loading, saving, ready or error. Read counts
+  and current page only in ready. During other phases totals are null,
+  page is zero and requested identifies the target page. Read errors
+  through the status message and activate retry on failure. Never put
+  private data in item keys or agent metadata.

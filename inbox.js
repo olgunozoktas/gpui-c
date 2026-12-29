@@ -55,17 +55,35 @@ function snapshot(items) {
   return {records, flags, initialCount};
 }
 
-/** A local snapshot. Use distinct public IDs for simultaneous mounts. */
-export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5} = {}) {
-  if (!slug(id) || !Array.isArray(items)) throw new TypeError("Invalid inbox");
+function validatePage(result, filter, requested, pageSize) {
+  const {total, unread, items} = result;
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(unread) ||
+      unread < 0 || total < unread || !Array.isArray(items)) throw new TypeError("Invalid totals");
+  const length = filter === "all" ? total : unread;
+  const page = Math.min(requested, Math.ceil(length / pageSize));
+  const offset = Math.max(0, page - 1) * pageSize;
+  if (items.length !== Math.min(pageSize, length - offset)) throw new RangeError("Invalid page length");
+  const data = snapshot(items);
+  if (filter === "unread" ? data.initialCount !== items.length :
+      data.initialCount > unread || items.length - data.initialCount > total - unread)
+    throw new RangeError("Inconsistent read flags");
+  return {...data, total, unread, offset};
+}
+
+/** Choose a local snapshot or a host that supplies one page per request. */
+export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, source} = {}) {
+  if (!slug(id) || (items !== undefined && !Array.isArray(items)) ||
+      (source !== undefined && (typeof source !== "function" || items !== undefined)))
+    throw new TypeError("Expected local items or a page source");
   if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new RangeError("Invalid page size");
-  let {records, flags, initialCount:unread} = snapshot(items);
+  let {records, flags, initialCount:unread} = snapshot(items ?? []);
+  let total = records.length;
   let filter = "all", offset = 0;
   // Only the current unread page can lose rows. Earlier pages therefore
   // keep their source boundaries until the next filter change.
   const starts = [0];
   const shown = [];
-  mounts.get(host)?.destroy();
+  const previousMount = mounts.get(host);
   const root = node(host, "section");
   root.className = "gk-inbox";
   root.dataset.gpuiScope = root.dataset.gpuiId = id;
@@ -95,6 +113,13 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
   const pageLabel = node(nav, "span");
   pageLabel.setAttribute("role", "status");
   const next = button(nav, "next", "Next");
+  const retry = source && button(root, "retry", "Retry");
+  if (source) {
+    empty.tabIndex = -1;
+    empty.setAttribute("role", "status");
+    empty.dataset.gpuiScope = id + ":status";
+    retry.hidden = true;
+  }
   const binding = connectControls(root);
   const lifetime = new AbortController();
   const buttons = new Map();
@@ -105,10 +130,12 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
     el.title = read ? "Mark unread" : "Mark read";
   }
 
+  let phase = "ready", pending, requested = 1;
+
   function publish() {
-    const pages = Math.ceil((filter === "all" ? records.length : unread) / pageSize);
+    const pages = Math.ceil((filter === "all" ? total : unread) / pageSize);
     const page = pages ? offset / pageSize + 1 : 0;
-    root.dataset.gpuiState = JSON.stringify({filter, total:records.length, unread, page, pages});
+    root.dataset.gpuiState = JSON.stringify({filter, total, unread, page, pages, phase:source ? phase : undefined});
     count.textContent = unread + " unread";
     mark.disabled = !unread;
     return {page, pages};
@@ -116,7 +143,12 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
 
   function render() {
     shown.length = 0;
-    if (filter === "unread") {
+    if (source) {
+      for (let i = 0; i < records.length; i++) shown.push(i);
+      root.setAttribute("aria-busy", "false");
+      all.disabled = only.disabled = false;
+      retry.hidden = true;
+    } else if (filter === "unread") {
       if (offset && offset >= unread) {
         starts.pop();
         offset -= pageSize;
@@ -164,10 +196,86 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
     binding.refresh();
   }
 
+  function showStatus(message) {
+    const busy = phase !== "error";
+    root.setAttribute("aria-busy", String(busy));
+    root.dataset.gpuiState = JSON.stringify({filter, phase, requested, total:null, unread:null, page:0, pages:0});
+    count.textContent = "";
+    all.setAttribute("aria-pressed", String(filter === "all"));
+    only.setAttribute("aria-pressed", String(filter === "unread"));
+    all.disabled = only.disabled = phase === "saving";
+    mark.disabled = prev.disabled = next.disabled = true;
+    nav.hidden = true;
+    retry.hidden = busy;
+    empty.textContent = message;
+    empty.hidden = false;
+    buttons.clear();
+    list.replaceChildren();
+    binding.refresh();
+  }
+
+  async function load(target, page, change = null, trigger = null, slot = -1) {
+    if (lifetime.signal.aborted || phase === "saving") return;
+    const previous = pending;
+    const request = new AbortController();
+    pending = request;
+    const current = () => pending === request && !lifetime.signal.aborted;
+    const tree = root.getRootNode();
+    const hold = trigger && tree.activeElement === trigger && trigger !== all && trigger !== only;
+    filter = target;
+    requested = page;
+    phase = change ? "saving" : "loading";
+    records = [];
+    flags = null;
+    showStatus(change ? "Updating notifications…" : "Loading notifications…");
+    previous?.abort();
+    if (!current()) return;
+    if (hold && (!tree.activeElement || tree.activeElement === trigger || tree.activeElement === document.body)) empty.focus({preventScroll:true});
+    if (!current()) return;
+    let data;
+    try {
+      const result = await source({filter, page, pageSize, signal:request.signal, change});
+      if (!current()) return;
+      data = validatePage(result, target, page, pageSize);
+    } catch {
+      if (!current()) return;
+      pending = null;
+      phase = "error";
+      showStatus(change ? "Update not confirmed. Retry to refresh." : "Could not load notifications.");
+      if (tree.activeElement === empty) retry.focus();
+      return;
+    }
+    if (!current()) return;
+    pending = null;
+    phase = "ready";
+    ({records, flags, total, unread, offset} = data);
+    requested = offset / pageSize + 1;
+    const restore = tree.activeElement === empty;
+    render();
+    if (!restore || lifetime.signal.aborted || pending) return;
+    const item = list.children[Math.min(slot, list.children.length - 1)]?.firstElementChild;
+    const pager = trigger === prev || trigger === next;
+    const fallback = filter === "all" ? all : only;
+    (item || (pager && !nav.hidden ? (trigger.disabled ? (trigger === next ? prev : next) : trigger) : fallback)).focus();
+  }
+
+  function sourceClick(el) {
+    if (el === retry) return load(filter, requested, null, el);
+    if (el === all || el === only) return load(el === all ? "all" : "unread", 1);
+    if (phase !== "ready") return;
+    if (el === next || el === prev) return load(filter, requested + (el === next ? 1 : -1), null, el);
+    if (el === mark) return load(filter, requested, {key:null, read:true}, el);
+    const key = el.dataset.item;
+    const slot = Array.prototype.indexOf.call(list.children, el.parentElement);
+    if (buttons.get(key) === el && records[slot]?.key === key)
+      return load(filter, requested, {key, read:!!flags[slot]}, el, slot);
+  }
+
   root.addEventListener("click", event => {
     const el = event.target.closest("button");
     if (!el || !root.contains(el) || !root.isConnected || el.matches(":disabled") ||
         el.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")) return;
+    if (source) return sourceClick(el);
     let slot = -1;
     if (el === all || el === only) {
       const target = el === all ? "all" : "unread";
@@ -212,17 +320,30 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
     else if (el === mark) (filter === "all" ? all : only).focus();
     else if (el.disabled) (el === next ? prev : next).focus();
   }, {signal:lifetime.signal});
-  render();
   const instance = {root, destroy() {
-    if (mounts.get(host) !== instance) return;
-    mounts.delete(host);
+    if (lifetime.signal.aborted) return;
+    if (mounts.get(host) === instance) mounts.delete(host);
     lifetime.abort();
     binding.destroy();
     records.length = shown.length = starts.length = 0;
     buttons.clear();
     flags = null;
     root.remove();
+    pending?.abort();
+    pending = null;
   }};
+  if (source) instance.reload = () => {
+    const active = root.getRootNode().activeElement;
+    const trigger = root.contains(active) ? active : null;
+    const slot = trigger ? Array.prototype.indexOf.call(list.children, trigger.parentElement) : -1;
+    return load(filter, requested, null, trigger, slot);
+  };
+  // Publish ownership first. Aborting the old request can synchronously remount.
   mounts.set(host, instance);
+  previousMount?.destroy();
+  if (mounts.get(host) === instance) {
+    if (source) instance.reload();
+    else render();
+  }
   return instance;
 }
