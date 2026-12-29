@@ -9,6 +9,7 @@ MANIFEST="${GPUI_MANIFEST:-$ROOT_DIR/deps/manifest.json}"
 REQUIRE_EXTRACTED="${GPUI_REQUIRE_EXTRACTED:-1}"
 
 python3 - "$ROOT_DIR" "$MANIFEST" "$REQUIRE_EXTRACTED" <<'PY'
+import subprocess
 import hashlib
 import json
 import os
@@ -73,6 +74,8 @@ for dep in manifest.get("dependencies", []):
         if stamp.get("sha256") != expected or stamp.get("revision") != rev or stamp.get("patches") != dep.get("patches", []):
             sys.stderr.write(f"VERIFY_FAIL: stale or mismatched extracted tree for {name}\n")
             sys.exit(8)
+        subprocess.run([sys.executable, "-I", os.path.join(root, "scripts/verify_tree.py"),
+                    archive_path, extract_dir, dep["strip_prefix"], dep["sha256"].lower()], check=True)
         for rel_src in dep.get("sources", []):
             if not os.path.isfile(os.path.join(extract_dir, rel_src)):
                 sys.stderr.write(f"VERIFY_FAIL: missing source {rel_src} in {extract_dir}\n")

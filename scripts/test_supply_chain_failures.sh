@@ -21,7 +21,7 @@ stage_copy() {
     mkdir -p "$dst/deps/cache" "$dst/deps/patches" "$dst/scripts"
     cp "$ROOT_DIR/deps/manifest.json" "$dst/deps/manifest.json"
     cp "$ROOT_DIR/deps/cache/"*.tar.gz "$dst/deps/cache/"
-    cp "$ROOT_DIR/scripts/prepare_deps.sh" "$ROOT_DIR/scripts/verify_deps.sh" "$dst/scripts/"
+    cp "$ROOT_DIR/scripts/prepare_deps.sh" "$ROOT_DIR/scripts/verify_deps.sh" "$ROOT_DIR/scripts/verify_tree.py" "$dst/scripts/"
 }
 
 # 2. Negative: missing archive in offline mode MUST fail
@@ -157,4 +157,16 @@ if GPUI_OFFLINE=1 "$T8/scripts/prepare_deps.sh" >/dev/null 2>&1; then
 fi
 echo "  -> Rejected as expected."
 
-echo "ALL 8 SUPPLY-CHAIN TESTS PASSED (1 positive offline + 7 negative failure fixtures)."
+echo "[TEST 9] Local source drift with original metadata..."
+T9="$TMP_DIR/t9"
+stage_copy "$T9"
+"$T9/scripts/prepare_deps.sh"
+printf '\n' >> "$T9/deps/src/gsap-c/src/gsap_math.c"
+for tool in prepare_deps verify_deps; do
+    if "$T9/scripts/$tool.sh" >"$T9/log" 2>&1; then
+        echo "FAIL: modified dependency accepted by $tool" >&2
+        exit 1
+    fi
+    grep -q 'source mismatch\|unexpected file metadata' "$T9/log"
+done
+echo "ALL 9 SUPPLY-CHAIN TESTS PASSED."

@@ -205,7 +205,9 @@ if(GPUI_ENABLE_GSAP)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     set(GPUI_GSAP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/src/gsap-c")
     execute_process(
-        COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify_deps.sh"
+        COMMAND "${CMAKE_COMMAND}" -E env GPUI_REQUIRE_EXTRACTED=1
+                "GPUI_MANIFEST=${CMAKE_CURRENT_SOURCE_DIR}/deps/manifest.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify_deps.sh"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         RESULT_VARIABLE GPUI_DEPS_VERIFY_RC
     )
@@ -226,7 +228,13 @@ if(GPUI_ENABLE_GSAP)
         "${GPUI_GSAP_DIR}/src/gsap_core.c"
     )
 
+    add_custom_target(gpui_verify_gsap_tree
+        COMMAND "${CMAKE_COMMAND}" -E env GPUI_REQUIRE_EXTRACTED=1
+                "GPUI_MANIFEST=${CMAKE_CURRENT_SOURCE_DIR}/deps/manifest.json"
+                "${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify_deps.sh"
+        VERBATIM)
     add_library(gpui_gsap_private OBJECT ${GPUI_GSAP_SOURCES})
+    add_dependencies(gpui_gsap_private gpui_verify_gsap_tree)
     set_target_properties(gpui_gsap_private PROPERTIES
         C_STANDARD 11
         C_STANDARD_REQUIRED ON
@@ -458,6 +466,7 @@ target_include_directories(gpui_c_obj
         ${GPUI_DEP_INCS}
 )
 if(GPUI_ENABLE_GSAP)
+    add_dependencies(gpui_c_obj gpui_verify_gsap_tree)
     target_include_directories(gpui_c_obj PRIVATE "${GPUI_GSAP_DIR}/include")
 endif()
 target_compile_definitions(gpui_c_obj

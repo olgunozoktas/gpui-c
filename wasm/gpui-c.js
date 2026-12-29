@@ -90,20 +90,26 @@ export async function loadGpuiWasmModule(options = {}) {
     }
   }
 
-  const wasmFile = manifest ? manifest[variant].file : (simdSupported ? "gpui-c-simd128.wasm" : "gpui-c-scalar.wasm");
+  const wasmFile = simdSupported ? "gpui-c-simd128.wasm" : "gpui-c-scalar.wasm";
+  if (manifest && manifest[variant].file !== wasmFile) throw new Error("Unexpected GPUI-C variant filename");
+  const pin = options.trustedSha256?.[variant];
+  if (options.trustedSha256 !== undefined && !/^[0-9a-f]{64}$/.test(pin || ""))
+    throw new Error("Expected pinned lowercase SHA-256 for the selected variant");
   const resp = await fetch(`${baseDir}/${wasmFile}`, { credentials: "same-origin" });
   if (!resp.ok) {
     throw new Error(`GPUI-C WASM fetch failed for ${wasmFile} (HTTP ${resp.status})`);
   }
   const bytes = await resp.arrayBuffer();
 
-  if (options.verifyManifest !== false && manifest) {
+  if (pin || manifest) {
     const actual = await sha256Hex(bytes);
     if (actual === null) {
-      if (!options.allowInsecureNoSubtleCrypto) {
+      if (pin || !options.allowInsecureNoSubtleCrypto) {
         throw new Error("GPUI-C INTEGRITY FAILURE: Web Crypto crypto.subtle unavailable; refusing unverified WASM instantiation");
       }
-    } else if (actual.toLowerCase() !== manifest[variant].sha256.toLowerCase()) {
+    } else if (pin && actual !== pin) {
+      throw new Error("GPUI-C INTEGRITY FAILURE: pinned WASM digest mismatch");
+    } else if (manifest && actual.toLowerCase() !== manifest[variant].sha256.toLowerCase()) {
       throw new Error(`GPUI-C INTEGRITY FAILURE for ${wasmFile}: expected ${manifest[variant].sha256}, got ${actual}`);
     }
   }

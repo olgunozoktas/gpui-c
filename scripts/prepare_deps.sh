@@ -10,6 +10,7 @@ OFFLINE="${GPUI_OFFLINE:-1}"
 ONLY_DEP="${1:-all}"
 
 python3 - "$ROOT_DIR" "$MANIFEST" "$OFFLINE" "$ONLY_DEP" <<'PY'
+import subprocess
 import hashlib
 import json
 import os
@@ -100,9 +101,11 @@ for dep in manifest.get("dependencies", []):
             with open(stamp_path, "r", encoding="utf-8") as sf:
                 have = json.load(sf)
             if have == want_stamp:
+                subprocess.run([sys.executable, "-I", os.path.join(root, "scripts/verify_tree.py"),
+                    archive_path, extract_dir, dep["strip_prefix"], dep["sha256"].lower()], check=True)
                 print(f"[prepare_deps] OK (cached & verified): {name} @ {dep['revision'][:12]} ({expected_sha[:12]})")
                 continue
-        except Exception:
+        except (OSError, ValueError):
             pass
 
     if os.path.isdir(extract_dir):
@@ -148,6 +151,8 @@ for dep in manifest.get("dependencies", []):
             sys.stderr.write(f"ERROR: expected source missing after extraction: {src_full}\n")
             sys.exit(7)
 
+    subprocess.run([sys.executable, "-I", os.path.join(root, "scripts/verify_tree.py"),
+                    archive_path, extract_dir, dep["strip_prefix"], dep["sha256"].lower()], check=True)
     with open(stamp_path, "w", encoding="utf-8") as sf:
         json.dump(want_stamp, sf, indent=2, sort_keys=True)
     print(f"[prepare_deps] EXTRACTED & VERIFIED: {name} @ {dep['revision'][:12]} ({expected_sha[:12]})")

@@ -2,6 +2,8 @@ export interface GpuiLoadOptions {
   baseDir?: string;
   forceScalar?: boolean;
   verifyManifest?: boolean;
+  /** Independently trusted lowercase SHA-256 pins, enforced even without a manifest. */
+  trustedSha256?: {scalar: string; simd128: string};
   /** Opt in to unverified bytes only if Web Crypto is unavailable. Defaults to false. */
   allowInsecureNoSubtleCrypto?: boolean;
 }
