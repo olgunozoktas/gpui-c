@@ -1342,10 +1342,10 @@ A late overlay cannot reverse a callback.</p>
 <p>Use one focus ring per active group of up to 256 controls. Rebuild it in
 keyboard order with stable, unique IDs. Skip disabled and hidden controls.</p>
 <pre><code>gpui_focus_ring_begin_frame(&amp;ring);
-for (uint32_t i = 0; i &lt; visible_count; ++i) {
+for (uint32_t i = 0; i &lt; visible_count; ++i) {{
     gpui_status_t status = gpui_focus_ring_register(&amp;ring, visible_ids[i]);
     if (status != GPUI_OK) return status;
-}
+}}
 uint64_t selected = gpui_focus_ring_current(&amp;ring);</code></pre>
 <p>Initialize the ring once with <code>gpui_focus_ring_init</code>. If the previous ID is
 missing, current returns zero. Next starts at the first entry and previous at
