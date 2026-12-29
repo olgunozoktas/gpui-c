@@ -523,6 +523,7 @@
     "segmented-control": "steps",
     "stepper": "steps",
     "date-range-picker": "period",
+    "projects": "projects",
     "invitations": "invitations",
     "settings": "settings",
     "app-shell": "app-shell",

@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-Q4kiL9QMpE9uXp3fcKcOn2ZfBQhRVg402mBFe1XTERfgfwwkZxxEfvWT5DWNpWXA">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-PG7xid3Z1+oNYFlpnWJsRxWNun9EbhpeZyoTzuowRzgvuA4ZiVO6JWqBDjOHqOxE">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev db203894d5c4</span>
+      <span class="rev-pill" title="Source revision">rev df89493b0bea</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -192,7 +192,15 @@ and updates individual errors when needed.</p>
 synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
-<a href="account-edit.json">Samples and module hashes</a></p><h2 id="form-reset">Updating agents after a form reset</h2>
+<a href="account-edit.json">Samples and module hashes</a></p><h2 id="projects">Browsing projects</h2>
+<p>Open the <a href="../ui-kit/#example-projects">project browser</a>, search for
+one match, clear the search, then pin the final card. Median / p95 in milliseconds.</p>
+<div style="overflow:auto"><table><thead><tr><th>Cards</th><th>Mount</th>
+<th>Search</th><th>Clear</th><th>Pin</th><th>Body elements</th></tr></thead><tbody><tr><td>12</td><td>6.50 / 14.80</td><td>1.20 / 2.90</td><td>2.95 / 9.90</td><td>2.00 / 4.00</td><td>121</td></tr><tr><td>120</td><td>35.05 / 79.60</td><td>5.65 / 13.60</td><td>22.40 / 57.20</td><td>9.35 / 25.70</td><td>985</td></tr><tr><td>1000</td><td>213.35 / 343.70</td><td>169.45 / 214.30</td><td>161.40 / 372.40</td><td>76.00 / 134.20</td><td>8025</td></tr></tbody></table></div>
+<p>Linux Chromium, 1360 × 900. Two warmups and 20 samples per size with
+synchronous layout. Excludes paint, module loading and deferred observers.
+Filtering retains all cards. Use small portfolios until paging is available.
+<a href="projects.json">Samples and module sizes</a></p><h2 id="form-reset">Updating agents after a form reset</h2>
 <p>Reset 12 fields in a hidden form. Compare updating the affected controls with
 refreshing the whole host, including unrelated inputs. Both methods wait for
 browser defaults and verify that agent state matches the cleared fields.</p>
@@ -327,7 +335,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (db203894d5c4) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (df89493b0bea) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
