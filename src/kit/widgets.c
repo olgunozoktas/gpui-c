@@ -141,10 +141,11 @@ static void emit_a11y(
     }
     if (ctx->a11y) (void)gpui_a11y_push(ctx->a11y, &n);
 #ifndef GPUI_WEB_BUILD
-    if (gpui_window_agent_emit(ctx->win, &n) == GPUI_OK && actions && !disabled && id) {
+    if (gpui_window_agent_emit(ctx->win, &n) == GPUI_OK) {
         agent_state_t *s = gpui_agent_storage(ctx->win);
         agent_bank_t *bank = &s->banks[1U - s->current];
-        bank->actions[bank->index.count - 1U] = actions;
+        bank->has_widgets = true;
+        if (actions && !disabled && id) bank->actions[bank->index.count - 1U] = actions;
     }
 #endif
 }

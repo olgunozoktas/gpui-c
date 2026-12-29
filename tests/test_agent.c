@@ -94,8 +94,125 @@ static void snapshot_contract(void) {
     gpui_app_destroy(app);
 }
 
+/* Deliberately ordered by paint position, not numeric ID. */
+static const gpui_a11y_node_t rows[] = {
+    {.id=UINT64_C(0x100000007), .role=GPUI_A11Y_LABEL, .label="First"},
+    {.id=12, .role=GPUI_A11Y_LABEL, .label="Middle"},
+    {.id=7, .role=GPUI_A11Y_LABEL, .label="Last"},
+};
+
+typedef enum patch_case {
+    FULL, WITH_WIDGET, CHANGE, IDENTICAL, EMPTY, STALE, MISSING, REVERSED,
+    DUPLICATE, TWICE, EMIT_FIRST, EMIT_LAST, AFTER_WIDGET
+} patch_case_t;
+
+typedef struct patch_fixture {
+    patch_case_t mode;
+    uint64_t revision;
+    gpui_status_t result;
+    bool prior_visible;
+} patch_fixture_t;
+
+static void paint_patch(gpui_window_t *w, void *data) {
+    patch_fixture_t *f = data;
+    if (f->mode == FULL || f->mode == WITH_WIDGET) {
+        for (uint32_t i = 0; i < 3; ++i) {
+            f->result = gpui_window_agent_emit(w, &rows[i]);
+            if (f->result != GPUI_OK) return;
+        }
+        if (f->mode == WITH_WIDGET) {
+            gpui_theme_t theme = gpui_kit_theme_dark();
+            gpui_widget_ctx_t ctx = {.win=w, .theme=&theme};
+            (void)gpui_kit_button(&ctx, 99, (gpui_rect_f_t){2,2,80,26}, "Save", GPUI_BTN_PRIMARY, false);
+        }
+        return;
+    }
+
+    gpui_a11y_node_t changes[] = {rows[0], rows[2]};
+    changes[0].value_num = 42;
+    changes[1].bounds.w = 31;
+    if (f->mode == REVERSED) {
+        gpui_a11y_node_t temp = changes[0];
+        changes[0] = changes[1];
+        changes[1] = temp;
+    }
+    if (f->mode == DUPLICATE) changes[1] = changes[0];
+    if (f->mode == MISSING) changes[1].id = 1000;
+    if (f->mode == EMIT_FIRST) TEST_ASSERT(gpui_window_agent_emit(w, &rows[1]) == GPUI_OK);
+    uint64_t revision = f->mode == STALE ? f->revision - 1U : f->revision;
+    f->result = f->mode == EMPTY ? gpui_window_agent_patch(w, revision, nullptr, 0) :
+                                   gpui_window_agent_patch(w, revision, changes, 2);
+    if (f->mode == TWICE || f->mode == EMIT_LAST) {
+        TEST_ASSERT(f->result == GPUI_OK);
+        f->result = f->mode == TWICE ? gpui_window_agent_patch(w, revision, nullptr, 0) :
+                                      gpui_window_agent_emit(w, &rows[1]);
+    }
+    if (f->mode == CHANGE) {
+        gpui_agent_snapshot_t prior;
+        const gpui_a11y_node_t *first = gpui_window_agent_find(w, rows[0].id);
+        f->prior_visible = gpui_window_agent_snapshot(w, &prior) == GPUI_OK &&
+            prior.revision == revision && prior.count == 3 && prior.nodes[2].bounds.w == 0 &&
+            first && first->value_num == 0;
+    }
+}
+
+static bool patch_frame(gpui_window_t *w, patch_fixture_t *f, patch_case_t mode, gpui_agent_snapshot_t *snap) {
+    f->mode = mode;
+    f->result = GPUI_ERR_INVALID_STATE;
+    bool rendered = false;
+    gpui_window_invalidate(w);
+    if (gpui_window_step_frame(w, 0, &rendered) != GPUI_OK || !rendered) return false;
+    gpui_status_t status = gpui_window_agent_snapshot(w, snap);
+    if (mode >= STALE) {
+        return f->result != GPUI_OK && status != GPUI_OK && !snap->count &&
+               !gpui_window_agent_find(w, rows[0].id);
+    }
+    if (f->result != GPUI_OK || status != GPUI_OK) return false;
+    f->revision = snap->revision;
+    return true;
+}
+
+static void patch_contract(void) {
+    gpui_app_t *app = gpui_app_create(nullptr);
+    TEST_ASSERT(app);
+    gpui_window_desc_t desc = {.title="patch", .width=120, .height=90, .scale_factor=1, .target_hz=60,
+                               .platform=GPUI_PLATFORM_HEADLESS};
+    gpui_window_t *w = gpui_window_create(app, &desc);
+    TEST_ASSERT(w);
+    patch_fixture_t f = {0};
+    gpui_agent_snapshot_t snap;
+    gpui_window_set_render_cb(w, paint_patch, &f);
+    TEST_ASSERT(patch_frame(w, &f, FULL, &snap) && snap.count == 3);
+    const uint64_t initial = snap.revision;
+    TEST_ASSERT(gpui_window_agent_patch(w, initial, nullptr, 0) != GPUI_OK);
+    TEST_ASSERT(patch_frame(w, &f, CHANGE, &snap) && f.prior_visible);
+    TEST_ASSERT(snap.previous_revision == initial && snap.revision == initial + 1U);
+    TEST_ASSERT(snap.count == 3 && snap.changed_count == 2 && snap.removed_count == 0);
+    TEST_ASSERT(snap.changed_indices[0] == 0 && snap.changed_indices[1] == 2);
+    TEST_ASSERT(snap.nodes[0].value_num == 42 && snap.nodes[2].bounds.w == 31);
+    TEST_ASSERT(snap.nodes[1].id == 12 && !strcmp(snap.nodes[1].label, "Middle"));
+    TEST_ASSERT(gpui_window_agent_find(w, 7) == &snap.nodes[2]);
+    TEST_ASSERT(patch_frame(w, &f, IDENTICAL, &snap) && snap.revision == initial + 1U);
+    TEST_ASSERT(patch_frame(w, &f, EMPTY, &snap) && snap.revision == initial + 1U);
+    TEST_ASSERT(snap.count == 3 && snap.nodes[0].value_num == 42 && snap.nodes[2].bounds.w == 31);
+
+    for (patch_case_t mode = STALE; mode <= AFTER_WIDGET; ++mode) {
+        if (mode == AFTER_WIDGET) {
+            TEST_ASSERT(patch_frame(w, &f, WITH_WIDGET, &snap) && snap.count == 4);
+            TEST_ASSERT(gpui_window_agent_find(w, 99));
+        }
+        TEST_ASSERT(patch_frame(w, &f, mode, &snap));
+        TEST_ASSERT(patch_frame(w, &f, FULL, &snap) && snap.count == 3);
+        TEST_ASSERT(snap.nodes[0].value_num == 0 && snap.nodes[2].bounds.w == 0);
+        TEST_ASSERT(gpui_window_agent_find(w, rows[0].id) == &snap.nodes[0]);
+    }
+    gpui_window_destroy(w);
+    gpui_app_destroy(app);
+}
+
 int main(void) {
     RUN_TEST(index_contract);
     RUN_TEST(snapshot_contract);
+    RUN_TEST(patch_contract);
     TEST_SUMMARY();
 }

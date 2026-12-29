@@ -65,6 +65,9 @@ static bool same(const gpui_a11y_node_t *a, const gpui_a11y_node_t *b) {
 void gpui_agent_begin(agent_state_t *s) {
     agent_bank_t *next = &s->banks[1U - s->current];
     gpui_id_map_reset(&next->index);
+    next->has_widgets = false;
+    s->patching = false;
+    s->patch_count = 0;
     s->pending = GPUI_OK;
     s->collecting = true;
 }
@@ -80,6 +83,7 @@ gpui_status_t gpui_window_agent_emit(gpui_window_t *win, const gpui_a11y_node_t 
     if (!s->collecting) return GPUI_ERR_INVALID_STATE;
     if (s->pending != GPUI_OK) return s->pending;
     agent_bank_t *next = &s->banks[1U - s->current];
+    if (s->patching) return s->pending = GPUI_ERR_INVALID_STATE;
     if (next->index.count == next->capacity) {
         uint32_t n = next->capacity;
         if (n == GPUI_MAP_MAX) return s->pending = GPUI_ERR_CAPACITY_EXCEEDED;
@@ -98,13 +102,61 @@ gpui_status_t gpui_window_agent_emit(gpui_window_t *win, const gpui_a11y_node_t 
     return GPUI_OK;
 }
 
+gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
+    const gpui_a11y_node_t *updates, uint32_t count) {
+    if (!win) return GPUI_ERR_INVALID_ARG;
+    agent_state_t *s = gpui_agent_storage(win);
+    if (!s->collecting) return GPUI_ERR_INVALID_STATE;
+    if (s->pending != GPUI_OK) return s->pending;
+    const agent_bank_t *old = &s->banks[s->current];
+    agent_bank_t *next = &s->banks[1U - s->current];
+    if (s->patching || next->index.count || old->has_widgets || s->status != GPUI_OK ||
+        !revision || revision != s->view.revision)
+        return s->pending = GPUI_ERR_INVALID_STATE;
+    if ((count && !updates) || count > old->index.count)
+        return s->pending = GPUI_ERR_INVALID_ARG;
+
+    /* Stage changed rows in the idle bank. Its map stays empty. No borrowed
+     * pointer or published delta is modified until the renderer succeeds. */
+    s->pending = grow(s, next, count);
+    if (s->pending != GPUI_OK) return s->pending;
+    s->patching = true;
+    int previous = -1;
+    for (uint32_t i = 0; i < count; ++i) {
+        int pos = gpui_id_map_find(&old->index, updates[i].id);
+        if (pos < 0) return s->pending = GPUI_ERR_NOT_FOUND;
+        if (pos == previous) return s->pending = GPUI_ERR_ALREADY_EXISTS;
+        if (pos < previous) return s->pending = GPUI_ERR_INVALID_ARG;
+        previous = pos;
+        gpui_a11y_node_t *dst = &next->nodes[s->patch_count];
+        *dst = updates[i];
+        dst->label[sizeof(dst->label)-1U] = 0;
+        if (!same(&old->nodes[pos], dst))
+            next->changed[s->patch_count++] = (uint32_t)pos;
+    }
+    return GPUI_OK;
+}
+
 /* Publish only after successful presentation. If the new tree is ambiguous
  * report an error instead of exposing a partially indexed frame. */
 void gpui_agent_commit(agent_state_t *s) {
     s->status = s->pending;
     if (s->pending != GPUI_OK) return;
-    const agent_bank_t *old = &s->banks[s->current];
+    agent_bank_t *old = &s->banks[s->current];
     agent_bank_t *next = &s->banks[1U - s->current];
+    if (s->patching) {
+        if (!s->patch_count) return;
+        for (uint32_t i = 0; i < s->patch_count; ++i) {
+            uint32_t pos = next->changed[i];
+            old->nodes[pos] = next->nodes[i];
+            old->changed[i] = pos;
+        }
+        s->view.previous_revision = s->view.revision;
+        ++s->view.revision;
+        s->view.changed_count = s->patch_count;
+        s->view.removed_count = 0;
+        return;
+    }
     /* A shrinking tree may remove every previous node. */
     s->status = grow(s, next, old->index.count);
     if (s->status != GPUI_OK) return;
@@ -113,7 +165,10 @@ void gpui_agent_commit(agent_state_t *s) {
         if (i >= old->index.count || old->actions[i] != next->actions[i] || !same(&old->nodes[i], &next->nodes[i]))
             next->changed[changed++] = i;
     }
-    if (!changed && old->index.count == next->index.count && s->view.revision) return;
+    if (!changed && old->index.count == next->index.count && s->view.revision) {
+        old->has_widgets = next->has_widgets;
+        return;
+    }
     for (uint32_t i = 0; i < old->index.count; ++i) {
         const uint64_t id = old->nodes[i].id;
         if (i < next->index.count && next->nodes[i].id == id) continue;

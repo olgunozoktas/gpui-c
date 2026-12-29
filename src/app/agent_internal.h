@@ -3,14 +3,13 @@
 #include "gpui/agent.h"
 #include "gpui/id_index.h"
 
-
-
 typedef struct agent_bank {
     gpui_a11y_node_t *nodes;
     uint32_t *actions, *changed;
     uint64_t *removed;
     gpui_id_map_t index;
     uint32_t capacity;
+    bool has_widgets;
 } agent_bank_t;
 
 typedef struct agent_state {
@@ -24,7 +23,8 @@ typedef struct agent_state {
     gpui_status_t status;
     gpui_status_t pending;
     uint32_t current;
-    bool collecting;
+    bool collecting, patching;
+    uint32_t patch_count;
 } agent_state_t;
 
 agent_state_t *gpui_agent_storage(gpui_window_t *win);

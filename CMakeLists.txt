@@ -718,6 +718,7 @@ if(NOT GPUI_WEB)
             test_concurrency
             test_agent
             test_agent_controls
+            test_agent_oom
             test_widgets_e2e
             test_property_fuzz
         )

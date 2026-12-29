@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/bench_agent_scale.sh [release-build-directory]
+# Usage: scripts/bench_agent_scale.sh [release-build-directory] [full|patch]
 # Uses an existing release library. No CMake configure or build runs here.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,4 +27,4 @@ fi
 
 "${CC:-cc}" -std=c23 -O3 -DNDEBUG -I"$root/include" "$root/benchmarks/bench_agent_scale.c" \
     "${libs[@]}" -o bench_agent_scale
-./bench_agent_scale
+./bench_agent_scale "${@:2}"

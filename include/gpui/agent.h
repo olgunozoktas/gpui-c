@@ -24,6 +24,15 @@ typedef struct gpui_agent_snapshot {
 /* Preallocate both snapshots outside paint. Growth is otherwise automatic. */
 GPUI_API gpui_status_t gpui_window_agent_reserve(gpui_window_t *win, uint32_t capacity);
 
+/* During paint, replace full emission for a custom-only snapshot with one
+ * patch. Supply complete records in strictly increasing snapshot position
+ * order, using the last published revision. Omitted records stay unchanged.
+ * Pass nullptr and zero to retain the tree. Use full emission for structural
+ * changes, built-in widgets or recovery after a rejected patch. Updates are
+ * copied immediately and published only after successful presentation. */
+GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
+    const gpui_a11y_node_t *updates, uint32_t count);
+
 /* Built-in widgets emit automatically. Custom controls call this in paint.
  * IDs are window-local. Reserve the top 2^32 IDs for anonymous labels. */
 GPUI_API gpui_status_t gpui_window_agent_emit(gpui_window_t *win, const gpui_a11y_node_t *node);
