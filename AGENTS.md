@@ -632,3 +632,11 @@ trees. Verify source archives before compilation. Check dashboard animation
 activity, changed pixels, focus, activation and agent snapshots before timing.
 Publish the private adapter cost separately from any standalone host result.
 Include requested memory, module sizes, paired visit counts and batch units.
+
+### Animation cache comparisons (#80)
+
+Check both sides of every optimized property-count boundary. Rebuild each
+archive with matching headers. Use a fresh process per revision order and
+report full animated redraws separately from step costs. Select the scene
+explicitly, require rendered frames and verify changed output. Keep the
+historical data immutable and test incomplete or divergent input.

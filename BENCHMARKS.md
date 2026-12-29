@@ -2419,3 +2419,53 @@ Retain the pin. The candidate added 12,320 requested bytes and grew scalar
 and SIMD128 by 6,386 and 6,967 bytes. No steady frame allocations or retained
 adapter allocations were observed. The separate upstream host has no
 equivalent at the pin. Its standalone results cannot predict this path.
+
+## Four-track cache trial (#80)
+
+```sh
+bash scripts/build_gsap_pair.sh ../gsap-c /tmp/adapter80 cache
+bash scripts/check_gsap_cache.sh /tmp/adapter80
+python3 scripts/bench_gsap_cache.py /tmp/adapter80 > /tmp/gsap-cache.json
+python3 scripts/test_gsap_cache.py
+```
+
+Use the same clean Linux prerequisites and GPUI-C revision as #79. The
+optional cache argument keeps its old and new trees and adds dbd6da1.
+The default two-version invocation still uses the original driver.
+[Raw data](reports/benchmarks/gsap-cache.json) identifies all revisions,
+including cache = dbd6da181e68a64580318af228b51c7c628762e2.
+The regression tests consume the committed trial. Keep future runs separate.
+The native check uses the private headers of each archive, tests the
+one/four/five boundary and records exact requested engine bytes for
+64/256/128/256 and 1024/2048/128/2048 targets/tweens/timelines/events.
+
+Six fresh Python and Chromium processes ran the six permutations of three
+versions on AMD EPYC 9V74, GCC 14.2 and Clang 19 at -O3. The trial follows
+#79 batch timing and units with new target values. Dense input arguments
+512, 2048 and 2560 encode 512 bindings times one, four and five channels.
+Each result holds setup peak bytes, weighted final property checksum and
+12 batch means in ns/op after four warmups. Dashboard substitutes null
+and the final hash for peak and checksum. Each batch times eight calls to
+gpui_web_step during sidebar motion at 16 ms simulated intervals. Excludes
+creation, initial paint, trigger, hash reading, disposal and presentation.
+Each revision must render eight times and end on matching changed pixels.
+The separate 48-step trace covers all six full modules. Framebuffer hashes
+are 32-bit comparisons. The trace also compares agent IDs, roles, flags,
+values and bounds. This trial times the private adapter and excludes the
+standalone upstream host. The earlier pilot overlapped verification at
+startup and is excluded. Process medians are the unit for comparisons.
+
+| 512 × 4 median µs | Pin | 2.5 | 2.6 | 2.6 wins vs pin | 2.6 p95 µs |
+|---|---:|---:|---:|---:|---:|
+| Native | 21.01 | 24.52 | 15.43 | 5/6 | 33.55 |
+| Scalar | 24.02 | 23.44 | 22.07 | 6/6 | 32.81 |
+| SIMD128 | 25.59 | 27.34 | 23.83 | 4/6 | 42.19 |
+
+At five properties the cache falls back to linked tracks. Against 2.5
+the 2.6 medians rose from 23.44 to 24.29 µs native and 27.73 to 28.32 µs
+SIMD128. Scalar fell from 28.52 to 26.56 µs. Dashboard results were split
+3/6 vs the pin on both WASM targets. The public table includes batch p95
+and p99 (nearest rank on 72 means, p99 is the maximum), lifecycle, idle
+and sparse costs. A 240 Hz budget is 4,166.67 µs. Step times cannot predict
+device latency. Timing noise, timer resolution and shared host scheduling
+matter here. Report absolute costs alongside win counts.

@@ -1674,3 +1674,34 @@ contracts. These checks do not establish full adapter correctness.
 Next #80 covers dbd6da1, released during this evaluation. Recheck upstream,
 quantify the cost of the enlarged tween struct, and check both sides of the
 four-property boundary. Preserve #79 as a historical comparison.
+
+## #80 · Four-track cache and redraws
+
+Keep the verified f234a8d dependency. See BENCHMARKS.md for the full recipe.
+No production source, SBOM, archive or lock change. Reviewed dbd6da1 against
+67721f0. Private C changes are in gsap.h and gsap_core.c. MIT unchanged,
+133 blobs verified against git, deterministic gzip -n -9 SHA-256
+e6af6862fa3bd398de8b027bb5a64331e1c1d9a42e888707cc069829d8f70d06.
+Always rebuild with matching headers. Tween size rose from 152 to 224
+bytes, adding 147,456 bytes over 2.5 at default capacity. Relative to
+the pin the default engine needs 159,776 additional bytes. Scalar and
+SIMD128 grew by 7,502 and 8,083 bytes respectively. Dense four-property
+medians improved but dashboard redraws did not consistently win.
+
+Independent source, behavior, formal and timing reviews. The first smoke
+test caught a static gallery. Select dashboard scene 1 explicitly and
+normalize its signed WASM i32 hash before comparing. Native boundary
+tests check callback identity and order, reverse, cancellation, overwrite,
+dirty masks, reset and recycling. All three release builds and boundary
+tests passed, including sanitizer boundary runs. Reused matching #79
+sanitizer archives for 2.0 and 2.5. Fresh 2.6 sanitizer suite passed.
+C11 upstream 225 core and 505 host tests passed. GPUI-C GSAP-off passed
+with software Vulkan. TLC explored 1,116 bridge and 749,076 host states.
+AnTT Polyglot f7ad188 verified 40 GPUI obligations with 12 assumptions
+and 91 GSAP obligations at the pin and candidate with 32 assumptions
+each. The 76 C obligations cover gsap_verified.c. Neither the models
+nor these proofs cover the inline cache itself.
+
+Next #81 profiles the 2,138,912-byte pinned engine structure and its fixed
+bulk storage. Measure before changing private capacity. Preserve public
+defaults, verify any patch and prove equivalent adapter behavior.
