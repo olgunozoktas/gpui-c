@@ -45,7 +45,7 @@
       "properties": [
         {
           "name": "git_revision",
-          "value": "18e338fb056be7255e0aea216460d35744c81fed"
+          "value": "800b169bda6803d3c95635e2f342d1a1466b661b-dirty"
         },
         {
           "name": "gsap_enabled",
