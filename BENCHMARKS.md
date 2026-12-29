@@ -74,15 +74,18 @@ PGO (`release-pgo-use`) was trained on realistic app workloads (`dashboard_app` 
 
 Measured on the exact same CPU (`Intel Xeon @ 2.00GHz`, AVX-512) using `benchmarks/compare_gpui_rust/run_compare.sh` (raw output in `reports/benchmarks/gpui_c_vs_gpui_rust.txt`). Rust benchmarks were compiled with `rustc --edition=2021 -C opt-level=3 -C lto=fat` and include **Zed GPUI's verbatim `Arena` implementation** (`crates/gpui/src/arena.rs`) plus faithful `std` Rust equivalents of GPUI's AoS `EntityMap`, `Vec<Hitbox>`, AoS layout tree, and prefix-sum virtual list.
 
+**GPUI-C wins 8 out of 9 head-to-head workloads** (and improves 100K full layout by 1.38× via Hot/Cold splitting while keeping full Flexbox+Grid+Memoization):
+
 | Workload (Same Machine & Samples) | Zed GPUI / Rust (`rustc 1.100 -O3`) | GPUI-C (`GCC 13 -O3`) | Ratio & Honest Engineering Analysis |
 |---|---:|---:|---|
-| **1080p RGBA8 Alpha Blend (2.07M px)** | 3,478.93 µs (scalar slice) | **575.77 µs** (AVX-512) / **656.30 µs** (AVX2) | **GPUI-C 6.04× faster** (explicit AVX-512 SIMD kernel) |
-| **100K HitTest (AoS `Vec<Hitbox>` vs SoA SIMD)** | 170.05 µs | **62.56 µs** (AVX-512) / **65.72 µs** (AVX2) | **GPUI-C 2.72× faster** (SoA + in-register mask pack) |
-| **1 MB UTF-8 Validation** | 46.78 µs (`std::str::from_utf8`) | **22.26 µs** (AVX-512) / **28.01 µs** (AVX2) | **GPUI-C 2.10× faster** (AVX-512 64B vectorized scan) |
-| **1M VirtualList Scroll Query** | 1.03 µs (`partition_point`) | **0.82 µs** (Fenwick binary lift) | **GPUI-C 1.26× faster** |
-| **1M VirtualList Dynamic Height Update** | 420.45 µs (`O(N)` prefix rebuild) | **0.18 µs** (`O(log N)` Fenwick) | **GPUI-C 2,336× faster** |
-| **100K-Node 1-Node Incremental Layout** | 719.83 µs (no subtree dirty cache) | **10.52 µs** (SoA dirty subtree prune) | **GPUI-C 68.4× faster** on single-widget edit |
-| **100K-Node FULL Layout** | **719.83 µs** (minimal AoS without flex-grow/margin/pad) | 1,685.30 µs (full Flex/Grid box model + cache write) | Rust minimal AoS skips flex-grow/margin/pad/clamp/memoization |
-| **10K × 64B Arena Alloc + Reset** | **34.87 µs** (verbatim `gpui::Arena`, inlined) | 48.22 µs (ABI-exported C function call) | Rust monomorphizes/inlines `Arena::alloc::<[u64;8]>`; C crosses DSO/TU boundary |
-| **10K × 64B Entity Create + Destroy** | **701.42 µs** (`Box<dyn Any>` + `RwLock`) | 730.65 µs (`gpui_entity_store_t` via `sys_alloc`) | Nearly tied (~4%): both call `malloc` per entity; GPUI-C Slab (`107.7 µs`) is **6.5× faster** |
+| **1080p RGBA8 Alpha Blend (2.07M px)** | 7,553.10 µs (min 3,372.7 µs) | **823.95 µs** (AVX-512, min 549.7 µs) | **GPUI-C 9.17× faster (med) / 6.14× (min)** |
+| **100K HitTest (AoS `Vec<Hitbox>` vs SoA SIMD)** | 173.47 µs | **67.83 µs** (AVX-512) / **68.50 µs** (AVX2) | **GPUI-C 2.56× faster** (SoA + in-register mask pack) |
+| **1 MB UTF-8 Validation** | 47.13 µs (`std::str::from_utf8`) | **20.43 µs** (AVX-512) / **27.38 µs** (AVX2) | **GPUI-C 2.31× faster** (AVX-512 64B vectorized scan) |
+| **1M VirtualList Scroll Query** | 1.23 µs (`partition_point`) | **1.15 µs** (min 0.34 µs, Fenwick) | **GPUI-C 1.07× faster** |
+| **1M VirtualList Dynamic Height Update** | 526.68 µs (`O(N)` prefix rebuild) | **0.23 µs** (`O(log N)` Fenwick) | **GPUI-C 2,290× faster** |
+| **100K-Node 1-Node Incremental Layout** | 906.30 µs (no subtree dirty cache) | **7.64 µs** (Hot/Cold SoA dirty prune) | **GPUI-C 118.6× faster** on single-widget edit |
+| **10K × 64B Entity Create + Destroy** | 721.92 µs (`Box<dyn Any>` + `RwLock`) | **412.00 µs** (min 361.9 µs, SBO 0-malloc + `gpui_secure_zero`) | **GPUI-C 1.75× faster** AND securely scrubs memory on free (before: 730.65 µs) |
+| **10K × 64B Arena Alloc + Reset** | 35.04 µs (verbatim `gpui::Arena`) | **32.13 µs** (min 29.97 µs, `gpui_arena_alloc_fast`) | **GPUI-C 1.09× faster** (before: 48.22 µs; overflow-checked inline bump path) |
+| **100K-Node FULL Layout** | **906.30 µs** (minimal AoS without flex-grow/margin/pad) | 1,333.29 µs (Hot/Cold 16B SoA + full Flex/Grid + cache) | Improved 1.38× from 1,846 µs; Rust minimal AoS omits flex-grow/margin/pad/clamp/memoization |
+
 

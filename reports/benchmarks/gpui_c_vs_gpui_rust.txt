@@ -1,36 +1,37 @@
 === HEAD-TO-HEAD COMPARISON: GPUI-C (ISO C23) vs. ZED GPUI / RUST (rustc 1.100.0) ===
-Mon Dec 28 10:49:54 PM UTC 2026
+Tue Dec 29 01:47:43 AM UTC 2026
 CPU(s):                                  4
 On-line CPU(s) list:                     0-3
 Model name:                              Intel(R) Xeon(R) CPU @ 2.00GHz
 
 === Zed GPUI / Rust Reference Benchmarks (rustc 1.100.0 -C opt-level=3) ===
-Rust/GPUI Arena 10K*64B+reset            | n= 200 | min=   34.61 | med=   34.87 | mean=   39.48 +/-  3.22 | P95=   62.51 | P99=   99.01 | max=  284.42 us
-Rust/GPUI EntityMap 10K*64B Box+RwLock   | n= 100 | min=  659.93 | med=  701.42 | mean=  715.82 +/- 11.66 | P95=  796.35 | P99=  985.81 | max= 1054.07 us
-Rust std::str::from_utf8 1MB             | n= 100 | min=   46.37 | med=   46.78 | mean=   49.86 +/-  1.95 | P95=   80.68 | P99=   92.68 | max=   97.86 us
-Rust Blend 1080p (scalar slice)          | n= 100 | min= 3296.74 | med= 3478.93 | mean= 3607.61 +/- 74.68 | P95= 4461.50 | P99= 5085.44 | max= 5349.21 us
-Rust/GPUI HitTest 100K (AoS Vec)         | n= 100 | min=  163.23 | med=  170.05 | mean=  189.55 +/- 13.54 | P95=  232.07 | P99=  251.31 | max=  836.36 us
-Rust AoS Layout FULL 100K nodes          | n= 100 | min=  659.74 | med=  719.83 | mean=  748.01 +/- 23.29 | P95=  940.44 | P99= 1368.97 | max= 1395.18 us
-Rust Vec PrefixSum 1M scroll (binsearch) | n= 500 | min=    0.41 | med=    1.03 | mean=    1.20 +/-  0.18 | P95=    1.74 | P99=    2.36 | max=   46.27 us
-Rust Vec PrefixSum 1M height update O(N) | n=  60 | min=  351.20 | med=  420.45 | mean=  439.44 +/- 23.25 | P95=  545.46 | P99=  832.66 | max=  910.55 us
+Rust/GPUI Arena 10K*64B+reset            | n= 200 | min=   34.83 | med=   35.04 | mean=   98.90 +/- 88.90 | P95=   62.17 | P99=  157.25 | max= 8153.13 us
+Rust/GPUI EntityMap 10K*64B Box+RwLock   | n= 100 | min=  665.90 | med=  721.92 | mean= 1515.11 +/-341.67 | P95= 4941.77 | P99= 5344.65 | max= 8918.60 us
+Rust std::str::from_utf8 1MB             | n= 100 | min=   46.57 | med=   47.13 | mean=   91.39 +/- 79.77 | P95=   79.59 | P99=  151.45 | max= 4118.99 us
+Rust Blend 1080p (scalar slice)          | n= 100 | min= 3372.72 | med= 7553.10 | mean= 7151.16 +/-257.30 | P95= 7812.01 | P99= 8028.64 | max= 8064.88 us
+Rust/GPUI HitTest 100K (AoS Vec)         | n= 100 | min=  163.44 | med=  173.47 | mean=  349.49 +/-159.38 | P95=  321.36 | P99= 4334.37 | max= 4345.54 us
+Rust AoS Layout FULL 100K nodes          | n= 100 | min=  707.82 | med=  906.30 | mean= 1825.37 +/-376.09 | P95= 5011.52 | P99= 5158.30 | max=11214.18 us
+Rust Vec PrefixSum 1M scroll (binsearch) | n= 500 | min=    0.76 | med=    1.23 | mean=    1.56 +/-  0.30 | P95=    2.13 | P99=    3.13 | max=   67.75 us
+Rust Vec PrefixSum 1M height update O(N) | n=  60 | min=  369.55 | med=  526.68 | mean= 1133.00 +/-363.92 | P95= 4669.45 | P99= 4829.14 | max= 4899.05 us
 
 === GPUI-C Matching Head-to-Head Benchmarks (GCC 13 -O3 -DNDEBUG) ===
-GPUI-C EntityStore 10K*64B+destroy     | n= 100 | min=  674.46 | med=  730.65 | mean=  905.62 +/- 78.67 | P90= 1430.36 | P95= 1505.09 | P99= 1926.24 | P99.9= 3387.47 | max= 3549.83 us
+GPUI-C EntityStore 10K*64B+destroy     | n= 100 | min=  361.91 | med=  412.00 | mean=  820.52 +/-243.92 | P90=  966.78 | P95= 4549.83 | P99= 4564.06 | P99.9= 4580.16 | max= 4581.95 us
 
 --- Matching GPUI-C Core Benchmarks (same machine, GCC 13 -O3 -DNDEBUG) ---
-Allocator: glibc malloc/free 10K*64B   | n= 200 | min=  248.44 | med=  253.13 | mean=  269.38 +/-  3.92 | P90=  300.83 | P95=  311.80 | P99=  359.51 | P99.9=  424.65 | max=  433.24 us
-Allocator: GPUI Arena 10K*64B+reset    | n= 200 | min=   48.19 | med=   48.22 | mean=   50.52 +/-  1.09 | P90=   52.67 | P95=   77.36 | P99=   82.09 | P99.9=   92.95 | max=   93.86 us
-Allocator: GPUI Slab 10K*64B+free      | n= 200 | min=  107.56 | med=  107.71 | mean=  113.40 +/-  1.73 | P90=  138.21 | P95=  144.73 | P99=  153.41 | P99.9=  156.51 | max=  156.97 us
-SIMD Blend 1080p [Scalar]              | n= 100 | min= 6454.23 | med= 6575.24 | mean= 6603.66 +/- 35.39 | P90= 6662.38 | P95= 6695.69 | P99= 7011.65 | P99.9= 8120.91 | max= 8244.16 us
-SIMD HitTest 100K [Scalar]             | n= 100 | min=   82.17 | med=   85.83 | mean=   90.74 +/-  2.68 | P90=  120.14 | P95=  125.90 | P99=  132.52 | P99.9=  138.50 | max=  139.17 us
-SIMD UTF-8 1MB [Scalar]                | n= 100 | min=  564.24 | med=  621.72 | mean=  628.18 +/-  9.40 | P90=  665.36 | P95=  680.92 | P99=  811.49 | P99.9=  881.88 | max=  889.71 us
-SIMD Blend 1080p [AVX2]                | n= 100 | min=  602.56 | med=  656.30 | mean=  657.47 +/-  6.60 | P90=  695.33 | P95=  716.22 | P99=  735.73 | P99.9=  753.77 | max=  755.77 us
-SIMD HitTest 100K [AVX2]               | n= 100 | min=   61.73 | med=   65.72 | mean=   69.61 +/-  2.02 | P90=   76.03 | P95=   94.90 | P99=  112.50 | P99.9=  120.02 | max=  120.86 us
-SIMD UTF-8 1MB [AVX2]                  | n= 100 | min=   27.72 | med=   28.01 | mean=   30.65 +/-  1.92 | P90=   32.36 | P95=   39.25 | P99=   77.63 | P99.9=   98.24 | max=  100.53 us
-SIMD Blend 1080p [AVX512]              | n= 100 | min=  517.94 | med=  575.77 | mean=  584.52 +/-  9.91 | P90=  656.58 | P95=  675.62 | P99=  711.20 | P99.9=  735.82 | max=  738.55 us
-SIMD HitTest 100K [AVX512]             | n= 100 | min=   59.12 | med=   62.56 | mean=   68.32 +/-  2.66 | P90=   74.06 | P95=   92.38 | P99=  124.76 | P99.9=  130.39 | max=  131.02 us
-SIMD UTF-8 1MB [AVX512]                | n= 100 | min=   22.01 | med=   22.26 | mean=   24.13 +/-  1.41 | P90=   25.95 | P95=   29.31 | P99=   61.19 | P99.9=   69.80 | max=   70.75 us
-Layout FULL 100K nodes                 | n= 100 | min= 1537.01 | med= 1685.30 | mean= 1707.24 +/- 21.16 | P90= 1818.74 | P95= 1937.87 | P99= 2071.99 | P99.9= 2075.70 | max= 2076.11 us
-Layout INCR 1-node 100K nodes          | n= 100 | min=   10.46 | med=   10.52 | mean=   11.95 +/-  1.35 | P90=   10.66 | P95=   16.23 | P99=   47.23 | P99.9=   60.25 | max=   61.70 us
-VirtualList: 1M var-height scroll      | n= 500 | min=    0.36 | med=    0.82 | mean=    0.87 +/-  0.04 | P90=    1.12 | P95=    1.22 | P99=    1.56 | P99.9=    5.94 | max=   10.11 us
-VirtualList: 1M height update O(logN)  | n= 500 | min=    0.06 | med=    0.18 | mean=    0.19 +/-  0.01 | P90=    0.24 | P95=    0.31 | P99=    0.48 | P99.9=    0.52 | max=    0.53 us
+Allocator: glibc malloc/free 10K*64B   | n= 200 | min=  247.97 | med=  255.84 | mean=  570.33 +/-157.13 | P90=  369.75 | P95= 4330.41 | P99= 4428.60 | P99.9= 7703.28 | max= 8510.95 us
+Allocator: GPUI Arena (ABI) 10K*64B    | n= 200 | min=   55.60 | med=   55.61 | mean=  119.25 +/- 68.70 | P90=   61.59 | P95=   82.56 | P99= 4123.75 | P99.9= 4127.41 | max= 4128.15 us
+Allocator: GPUI Arena Fast 10K*64B     | n= 200 | min=   29.97 | med=   32.13 | mean=   74.08 +/- 56.23 | P90=   36.10 | P95=   54.41 | P99=  110.68 | P99.9= 4101.02 | max= 4101.22 us
+Allocator: GPUI Slab 10K*64B+free      | n= 200 | min=   96.55 | med=   99.43 | mean=  205.24 +/- 88.21 | P90=  126.14 | P95=  133.45 | P99= 4166.79 | P99.9= 4173.85 | max= 4173.91 us
+SIMD Blend 1080p [Scalar]              | n= 100 | min= 9125.45 | med=14567.51 | mean=13371.42 +/-422.29 | P90=15069.85 | P95=15443.22 | P99=18594.56 | P99.9=18893.42 | max=18926.62 us
+SIMD HitTest 100K [Scalar]             | n= 100 | min=   77.46 | med=   83.46 | mean=  212.53 +/-136.78 | P90=  115.98 | P95=  166.14 | P99= 4155.15 | P99.9= 4172.43 | max= 4174.35 us
+SIMD UTF-8 1MB [Scalar]                | n= 100 | min=  585.08 | med=  623.80 | mean= 1274.26 +/-294.38 | P90= 4661.74 | P95= 4700.13 | P99= 4759.02 | P99.9= 4809.42 | max= 4815.02 us
+SIMD Blend 1080p [AVX2]                | n= 100 | min=  661.90 | med=  889.66 | mean= 1743.88 +/-353.06 | P90= 4975.78 | P95= 5043.54 | P99= 5291.45 | P99.9= 8656.33 | max= 9030.20 us
+SIMD HitTest 100K [AVX2]               | n= 100 | min=   62.08 | med=   68.50 | mean=  153.93 +/-112.55 | P90=   91.98 | P95=  105.56 | P99= 4136.18 | P99.9= 4166.10 | max= 4169.43 us
+SIMD UTF-8 1MB [AVX2]                  | n= 100 | min=   26.83 | med=   27.38 | mean=   71.96 +/- 80.32 | P90=   35.68 | P95=   59.69 | P99=  119.25 | P99.9= 3726.81 | max= 4127.65 us
+SIMD Blend 1080p [AVX512]              | n= 100 | min=  549.72 | med=  823.95 | mean= 1583.89 +/-322.68 | P90= 4829.37 | P95= 4915.48 | P99= 5052.41 | P99.9= 5103.03 | max= 5108.65 us
+SIMD HitTest 100K [AVX512]             | n= 100 | min=   66.20 | med=   67.83 | mean=  155.82 +/-112.57 | P90=   90.70 | P95=  107.62 | P99= 4140.16 | P99.9= 4165.84 | max= 4168.69 us
+SIMD UTF-8 1MB [AVX512]                | n= 100 | min=   20.02 | med=   20.43 | mean=   69.08 +/- 79.78 | P90=   45.99 | P95=   67.10 | P99=  378.32 | P99.9= 3713.53 | max= 4084.11 us
+Layout FULL 100K nodes                 | n= 100 | min= 1243.72 | med= 1333.29 | mean= 2751.63 +/-404.96 | P90= 5373.40 | P95= 5414.40 | P99= 6507.29 | P99.9= 9671.70 | max=10023.30 us
+Layout INCR 1-node 100K nodes          | n= 100 | min=    7.62 | med=    7.64 | mean=    8.10 +/-  0.66 | P90=    7.65 | P95=    7.68 | P99=   14.89 | P99.9=   37.57 | max=   40.09 us
+VirtualList: 1M var-height scroll      | n= 500 | min=    0.34 | med=    1.15 | mean=    1.29 +/-  0.16 | P90=    1.66 | P95=    1.79 | P99=    2.52 | P99.9=   23.15 | max=   40.54 us
+VirtualList: 1M height update O(logN)  | n= 500 | min=    0.06 | med=    0.23 | mean=    0.32 +/-  0.11 | P90=    0.40 | P95=    0.50 | P99=    0.65 | P99.9=   17.53 | max=   27.39 us

@@ -49,8 +49,12 @@ Status legend:
 | Dialog (`gpui_kit_dialog_overlay`) | Complete | Complete | Complete | Complete (`role=dialog`) | `/components/dialog/` | Backdrop scrim + focus-restoring pattern |
 | Toast (`gpui_kit_toast`) | Complete | Complete | Complete | Partial (`aria-live=polite`) | `/components/toast/` | Non-blocking notification banner |
 | VirtualList (`gpui_vlist_*`) | Complete | Complete | Complete | Complete (bounded visible rows) | `/components/virtual-list/` | 1,000,000 logical rows via Fenwick Tree `O(log N)` |
-| DataTable (`gpui_table_*`) | Partial | Partial | Partial | Complete (`role=table`) | `/components/data-table/` | 100K+ virtualized rows & column resize; sort comparator planned |
+| DataTable (`gpui_table_*`) | Complete | Complete | Complete | Complete (`role=table`) | `/components/data-table/` | 100K+ virtualized rows, column resize, deterministic zero-alloc `O(N log N)` Heapsort (`gpui_table_sort`) |
 | CodeEditor (`gpui_editor_*`) | Complete | Complete | Complete | Partial (canvas keyboard input) | `/components/code-editor/` | Piece-Table live editing; IME composition bridge partial |
 | Dock (`gpui_dock_*`) | Complete | Complete | Complete | Partial | `/components/dock/` | Fixed-capacity split pane tree, zero heap allocs |
 | Theme Tokens (`gpui_kit_theme_*`) | Complete | Complete | Complete | Complete | `/components/theme/` | Dark & Light semantic palettes |
 | Accessibility Tree (`gpui_a11y_*`) | Complete | Complete | Complete | Complete | `/components/accessibility/` | Mirrored live to semantic ARIA DOM in browser |
+| Fuzzy Command Scorer (`gpui_kit_fuzzy_score`) | Complete | Complete | Complete | Complete | `test_security_hardening` | Zero-alloc case-insensitive subsequence + word-boundary matcher |
+| Keyboard Focus Ring (`gpui_focus_ring_*`) | Complete | Complete | Complete | Complete | `test_security_hardening` | Zero-alloc Tab / Shift+Tab focus ring with AnTT-verified wraparound |
+| Plugin Registry ABI v1 (`gpui_plugin_*`) | Complete | Complete | Complete | N/A | `test_extensions` | Version-gated plugin lifecycle (LIFO shutdown, frame/event hooks) |
+| Fast Buffer Writer (`gpui_strbuf_t`) | Complete | Complete | Complete | N/A | `test_extensions` | Zero-`snprintf` LUT writer powering 8× faster HTML/SVG/React/Vue export |

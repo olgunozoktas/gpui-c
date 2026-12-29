@@ -67,6 +67,10 @@ GPUI_API gpui_status_t gpui_slot_map_insert(
     gpui_slot_map_t *map,
     const void *elem_data,
     gpui_handle_t *out_handle);
+GPUI_API gpui_status_t gpui_slot_map_alloc_slot(
+    gpui_slot_map_t *map,
+    void **out_slot_ptr,
+    gpui_handle_t *out_handle);
 GPUI_API void *gpui_slot_map_get_mut(gpui_slot_map_t *map, gpui_handle_t handle);
 GPUI_API const void *gpui_slot_map_get(const gpui_slot_map_t *map, gpui_handle_t handle);
 GPUI_API bool gpui_slot_map_is_valid(const gpui_slot_map_t *map, gpui_handle_t handle);

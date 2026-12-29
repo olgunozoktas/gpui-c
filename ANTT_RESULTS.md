@@ -6,7 +6,7 @@
 
 ### 1. GPUI-C Verified Core Arithmetic & Boundary Kernels (`src/core/gpui_verified.c`)
 - **Command**: `antt verify --lang c --only-antt src/core/gpui_verified.c` (plus `--json` saved to `reports/antt/gpui_verified.json`)
-- **Result**: **PASS — 25 proved [8 contracts, 17 guards], 0 refused, 0 skipped, 8 preconditions assumed, 0 toolchain failures, 0 error diagnostics**
+- **Result**: **PASS — 40 proved [12 contracts, 28 guards], 0 refused, 0 skipped, 12 preconditions assumed, 0 toolchain failures, 0 error diagnostics**
 - **Verified Functions**:
   1. `gpui_verified_clamp_i32` (signed `ℤ` mode: clamp range + `i32` overflow safety)
   2. `gpui_verified_ring_next` (unsigned `ℕ` mode: `< cap` + `u32` overflow safety)
@@ -14,8 +14,12 @@
   4. `gpui_verified_fb_bytes` (`width * height * 4 <= 268435456` for `1..8192`, `u32` overflow safety)
   5. `gpui_verified_tile_count` (`(dim + 63) / 64` in `[1..128]`, div-by-zero & overflow safety)
   6. `gpui_verified_binding_next_gen` (`gen + 1` non-zero monotonicity & overflow safety)
-  7. `gpui_verified_binding_matches` (pure `uint32_t` binding slot/generation/active validation — AnTT caught and forced fixing an initial mixed signed/unsigned `int32_t`/`uint32_t` signature!)
+  7. `gpui_verified_binding_matches` (pure `uint32_t` binding slot/generation/active validation)
   8. `gpui_verified_span_in_bounds` (`offset + len <= total_bytes` linear-memory bounds check, subtraction underflow & overflow safety)
+  9. `gpui_verified_sb_write_len` (`gpui_strbuf_t` NUL-preserving write clamp: `len + result < cap`, underflow & overflow safety)
+  10. `gpui_verified_plugin_can_register` (`gpui_plugin_registry_t` ABI version & capacity gate)
+  11. `gpui_verified_entity_is_inline` (SBO inline threshold verification)
+  12. `gpui_verified_focus_step` (keyboard focus ring forward/reverse wraparound `< count`, underflow & overflow safety)
 
 ### 2. Pinned GSAP-C Verified Kernel (`deps/src/gsap-c/src/gsap_verified.c` @ `f234a8d2daaf`)
 - **Command**: `antt verify --lang c --only-antt deps/src/gsap-c/src/gsap_verified.c`
@@ -25,9 +29,9 @@
 
 | Target | Contracts | Guards | Total Proved | Refused | Skipped | Status | Artifact |
 |---|---:|---:|---:|---:|---:|---|---|
-| `src/core/gpui_verified.c` | 8 | 17 | **25** | 0 | 0 | **PASS** | `reports/antt/gpui_verified.{txt,json}` |
+| `src/core/gpui_verified.c` | 12 | 28 | **40** | 0 | 0 | **PASS** | `reports/antt/gpui_verified.{txt,json}` |
 | `deps/src/gsap-c/src/gsap_verified.c` | 26 | 50 | **76** | 0 | 0 | **PASS** | `reports/antt/gsap_verified.txt` |
-| **Combined** | **34** | **67** | **101** | **0** | **0** | **PASS** | `scripts/run_antt_if_available.sh` |
+| **Combined** | **38** | **78** | **116** | **0** | **0** | **PASS** | `scripts/run_antt_if_available.sh` |
 
 ## Scope & Honest Boundaries
 - AnTT Polyglot proofs are zero-axiom kernel-checked mathematical proofs of the annotated C functions under their stated `@antt requires:` preconditions.

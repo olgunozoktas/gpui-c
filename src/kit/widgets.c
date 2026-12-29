@@ -425,3 +425,115 @@ void gpui_kit_toast(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *me
             message, strlen(message), th->font_size_md, th->text_primary);
     }
 }
+
+/* =========================================================================
+ * Command Palette Fuzzy Scorer & Keyboard Focus Ring (zero heap allocs)
+ * ========================================================================= */
+static inline char ascii_lower(char c) {
+    return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+}
+
+static inline bool is_word_sep(char c) {
+    return c == ' ' || c == '_' || c == '-' || c == '/' || c == '.';
+}
+
+int32_t gpui_kit_fuzzy_score(const char *query, const char *candidate) {
+    if (query == nullptr || candidate == nullptr) {
+        return -1;
+    }
+    if (query[0] == '\0') {
+        return 0;
+    }
+    int32_t score = 0;
+    size_t qi = 0U;
+    size_t prev_match = SIZE_MAX;
+    for (size_t ci = 0U; candidate[ci] != '\0' && query[qi] != '\0'; ++ci) {
+        if (ascii_lower(candidate[ci]) == ascii_lower(query[qi])) {
+            score += 10;
+            if (candidate[ci] == query[qi]) {
+                score += 2; /* Exact case bonus */
+            }
+            if (ci == 0U || is_word_sep(candidate[ci - 1U]) ||
+                (candidate[ci] >= 'A' && candidate[ci] <= 'Z')) {
+                score += 12; /* Word-boundary / camelCase bonus */
+            }
+            if (prev_match != SIZE_MAX && ci == prev_match + 1U) {
+                score += 15; /* Consecutive match bonus */
+            }
+            prev_match = ci;
+            qi += 1U;
+        } else if (prev_match != SIZE_MAX) {
+            score -= 1; /* Mild gap penalty */
+        }
+    }
+    if (query[qi] != '\0') {
+        return -1; /* Not all query chars matched */
+    }
+    return score < 0 ? 0 : score;
+}
+
+void gpui_focus_ring_init(gpui_focus_ring_t *ring) {
+    if (ring == nullptr) {
+        return;
+    }
+    memset(ring, 0, sizeof(*ring));
+}
+
+void gpui_focus_ring_begin_frame(gpui_focus_ring_t *ring) {
+    if (ring == nullptr) {
+        return;
+    }
+    ring->count = 0U;
+}
+
+gpui_status_t gpui_focus_ring_register(gpui_focus_ring_t *ring, uint64_t id) {
+    if (ring == nullptr || id == 0U) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    if (ring->count >= GPUI_FOCUS_RING_MAX) {
+        return GPUI_ERR_CAPACITY_EXCEEDED;
+    }
+    ring->ids[ring->count++] = id;
+    if (ring->has_focus && ring->focused_idx >= ring->count) {
+        ring->focused_idx = 0U;
+    }
+    return GPUI_OK;
+}
+
+uint64_t gpui_focus_ring_next(gpui_focus_ring_t *ring) {
+    if (ring == nullptr || ring->count == 0U) {
+        return 0U;
+    }
+    if (!ring->has_focus) {
+        ring->has_focus = true;
+        ring->focused_idx = 0U;
+    } else {
+        ring->focused_idx = (ring->focused_idx + 1U >= ring->count) ? 0U : (ring->focused_idx + 1U);
+    }
+    return ring->ids[ring->focused_idx];
+}
+
+uint64_t gpui_focus_ring_prev(gpui_focus_ring_t *ring) {
+    if (ring == nullptr || ring->count == 0U) {
+        return 0U;
+    }
+    if (!ring->has_focus) {
+        ring->has_focus = true;
+        ring->focused_idx = ring->count - 1U;
+    } else {
+        ring->focused_idx = (ring->focused_idx == 0U) ? (ring->count - 1U) : (ring->focused_idx - 1U);
+    }
+    return ring->ids[ring->focused_idx];
+}
+
+uint64_t gpui_focus_ring_current(const gpui_focus_ring_t *ring) {
+    if (ring == nullptr || !ring->has_focus || ring->focused_idx >= ring->count) {
+        return 0U;
+    }
+    return ring->ids[ring->focused_idx];
+}
+
+bool gpui_focus_ring_is_focused(const gpui_focus_ring_t *ring, uint64_t id) {
+    return id != 0U && gpui_focus_ring_current(ring) == id;
+}
+

@@ -2,10 +2,18 @@
 
 #include <string.h>
 
+/* Zero-copy Small-Buffer Optimization (SBO): entities <= 64 bytes live inline
+ * directly inside the dense generational slot_map with ZERO heap allocations
+ * and ZERO intermediate copies. Larger entities spill transparently to backing.
+ * Destroyed payloads are securely wiped with 64-bit gpui_secure_zero(). */
+#define GPUI_ENTITY_INLINE_CAP 64U
+
 typedef struct entity_record {
-    void *data;
+    alignas(max_align_t) uint8_t inline_buf[GPUI_ENTITY_INLINE_CAP];
+    void *heap_data;
     size_t data_size;
     uint32_t type_id;
+    bool is_inline;
     gpui_entity_dtor_fn dtor;
     void *dtor_ctx;
 } entity_record_t;
@@ -33,7 +41,7 @@ gpui_entity_store_t *gpui_entity_store_create(uint32_t max_entities, gpui_alloca
     }
     memset(s, 0, sizeof(*s));
     s->backing = backing;
-    s->live_cap = max_entities; /* Assigned BEFORE alloc so OOM unwind frees exact size */
+    s->live_cap = max_entities;
     s->slots = gpui_slot_map_create(max_entities, sizeof(entity_record_t), GPUI_TAG_ENTITY, backing);
     s->live_handles = (gpui_handle_t *)backing.alloc(backing.ctx, lh_bytes, alignof(gpui_handle_t));
     if (s->slots == nullptr || s->live_handles == nullptr) {
@@ -75,36 +83,50 @@ gpui_status_t gpui_entity_create(
     gpui_entity_dtor_fn dtor,
     void *dtor_ctx,
     gpui_handle_t *out_entity) {
-    if (store == nullptr || out_entity == nullptr || data_size == 0U) {
+    if (GPUI_UNLIKELY(store == nullptr || out_entity == nullptr || data_size == 0U)) {
         return GPUI_ERR_INVALID_ARG;
     }
-    if (store->destroying) {
+    if (GPUI_UNLIKELY(store->destroying)) {
         return GPUI_ERR_INVALID_STATE;
     }
     *out_entity = GPUI_HANDLE_INVALID;
-    void *payload = store->backing.alloc(store->backing.ctx, data_size, alignof(max_align_t));
-    if (payload == nullptr) {
-        return GPUI_ERR_OUT_OF_MEMORY;
-    }
-    if (initial_data != nullptr) {
-        memcpy(payload, initial_data, data_size);
-    } else {
-        memset(payload, 0, data_size);
-    }
 
-    entity_record_t rec = {
-        .data = payload,
-        .data_size = data_size,
-        .type_id = type_id,
-        .dtor = dtor,
-        .dtor_ctx = dtor_ctx,
-    };
+    void *slot_mem = nullptr;
     gpui_handle_t h = GPUI_HANDLE_INVALID;
-    gpui_status_t st = gpui_slot_map_insert(store->slots, &rec, &h);
-    if (st != GPUI_OK) {
-        store->backing.free(store->backing.ctx, payload, data_size);
+    gpui_status_t st = gpui_slot_map_alloc_slot(store->slots, &slot_mem, &h);
+    if (GPUI_UNLIKELY(st != GPUI_OK)) {
         return st;
     }
+
+    entity_record_t *rec = (entity_record_t *)slot_mem;
+    rec->data_size = data_size;
+    rec->type_id = type_id;
+    rec->dtor = dtor;
+    rec->dtor_ctx = dtor_ctx;
+
+    if (GPUI_LIKELY(data_size <= GPUI_ENTITY_INLINE_CAP)) {
+        rec->is_inline = true;
+        rec->heap_data = nullptr;
+        if (initial_data != nullptr) {
+            memcpy(rec->inline_buf, initial_data, data_size);
+        } else {
+            memset(rec->inline_buf, 0, data_size);
+        }
+    } else {
+        void *payload = store->backing.alloc(store->backing.ctx, data_size, alignof(max_align_t));
+        if (payload == nullptr) {
+            (void)gpui_slot_map_remove(store->slots, h);
+            return GPUI_ERR_OUT_OF_MEMORY;
+        }
+        if (initial_data != nullptr) {
+            memcpy(payload, initial_data, data_size);
+        } else {
+            memset(payload, 0, data_size);
+        }
+        rec->is_inline = false;
+        rec->heap_data = payload;
+    }
+
     store->live_handles[gpui_handle_index(h)] = h;
     *out_entity = h;
     return GPUI_OK;
@@ -118,7 +140,7 @@ void *gpui_entity_get_mut(gpui_entity_store_t *store, gpui_handle_t entity, uint
     if (rec == nullptr || (expected_type_id != 0U && rec->type_id != expected_type_id)) {
         return nullptr;
     }
-    return rec->data;
+    return rec->is_inline ? (void *)rec->inline_buf : rec->heap_data;
 }
 
 const void *gpui_entity_get(const gpui_entity_store_t *store, gpui_handle_t entity, uint32_t expected_type_id) {
@@ -129,7 +151,7 @@ const void *gpui_entity_get(const gpui_entity_store_t *store, gpui_handle_t enti
     if (rec == nullptr || (expected_type_id != 0U && rec->type_id != expected_type_id)) {
         return nullptr;
     }
-    return rec->data;
+    return rec->is_inline ? (const void *)rec->inline_buf : rec->heap_data;
 }
 
 bool gpui_entity_is_alive(const gpui_entity_store_t *store, gpui_handle_t entity) {
@@ -137,21 +159,39 @@ bool gpui_entity_is_alive(const gpui_entity_store_t *store, gpui_handle_t entity
 }
 
 gpui_status_t gpui_entity_destroy(gpui_entity_store_t *store, gpui_handle_t entity) {
-    if (store == nullptr) {
+    if (GPUI_UNLIKELY(store == nullptr)) {
         return GPUI_ERR_INVALID_ARG;
     }
     entity_record_t *rec = (entity_record_t *)gpui_slot_map_get_mut(store->slots, entity);
-    if (rec == nullptr) {
+    if (GPUI_UNLIKELY(rec == nullptr)) {
         return GPUI_ERR_INVALID_HANDLE;
     }
-    entity_record_t copy = *rec;
+
+    bool is_inline = rec->is_inline;
+    size_t sz = rec->data_size;
+    gpui_entity_dtor_fn dtor = rec->dtor;
+    void *dtor_ctx = rec->dtor_ctx;
+    void *heap_data = rec->heap_data;
     uint32_t idx = gpui_handle_index(entity);
+
+    if (GPUI_LIKELY(is_inline)) {
+        if (GPUI_UNLIKELY(dtor != nullptr)) {
+            dtor(rec->inline_buf, dtor_ctx);
+        }
+        gpui_secure_zero(rec->inline_buf, sz);
+        store->live_handles[idx] = GPUI_HANDLE_INVALID;
+        return gpui_slot_map_remove(store->slots, entity);
+    }
+
     store->live_handles[idx] = GPUI_HANDLE_INVALID;
     gpui_status_t st = gpui_slot_map_remove(store->slots, entity);
-    if (copy.dtor != nullptr) {
-        copy.dtor(copy.data, copy.dtor_ctx);
+    if (dtor != nullptr) {
+        dtor(heap_data, dtor_ctx);
     }
-    store->backing.free(store->backing.ctx, copy.data, copy.data_size);
+    if (heap_data != nullptr) {
+        gpui_secure_zero(heap_data, sz);
+        store->backing.free(store->backing.ctx, heap_data, sz);
+    }
     return st;
 }
 

@@ -150,9 +150,9 @@
       "id": "data-table",
       "name": "DataTable",
       "platforms": {
-        "native": "partial",
-        "web_scalar": "partial",
-        "web_simd128": "partial"
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
       },
       "route": "components/data-table/",
       "scene_id": 111,
@@ -289,11 +289,11 @@
       "static_verified": true
     }
   ],
-  "discovered_kit_symbols": 12,
+  "discovered_kit_symbols": 13,
   "errors": [],
   "html_pages_verified": 28,
   "native_only_total": 2,
-  "reconciled_kit_symbols": 12,
+  "reconciled_kit_symbols": 13,
   "schema_version": 1,
   "status": "passed"
 }

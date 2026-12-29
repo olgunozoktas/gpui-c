@@ -347,6 +347,28 @@ void gpui_vmem_release(void *ptr, size_t bytes) {
 #endif
 }
 
+void gpui_secure_zero(void *ptr, size_t len) {
+    if (ptr == nullptr || len == 0U) {
+        return;
+    }
+    volatile uint8_t *p = (volatile uint8_t *)ptr;
+    size_t i = 0U;
+    if ((((uintptr_t)ptr) & 7U) == 0U) {
+        volatile uint64_t *w = (volatile uint64_t *)ptr;
+        size_t words = len >> 3U;
+        for (size_t k = 0U; k < words; ++k) {
+            w[k] = 0ULL;
+        }
+        i = words << 3U;
+    }
+    for (; i < len; ++i) {
+        p[i] = 0U;
+    }
+#if defined(__GNUC__) || defined(__clang__)
+    __asm__ __volatile__("" : : "r"(ptr) : "memory");
+#endif
+}
+
 /* =========================================================================
  * Bump / Region Arena (Virtual Memory or Custom Allocator Backed)
  * ========================================================================= */

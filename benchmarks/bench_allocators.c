@@ -22,7 +22,7 @@ int main(void) {
     }
     bench_print("Allocator: glibc malloc/free 10K*64B", bench_compute_stats(samples, RUNS));
 
-    /* 2. GPUI-C Bump Arena + O(1) Reset */
+    /* 2. GPUI-C Bump Arena (ABI call) + O(1) Reset */
     gpui_arena_t arena;
     (void)gpui_arena_init(&arena, 8U * 1024U * 1024U, 2U * 1024U * 1024U);
     for (size_t w = 0U; w < 10U; ++w) {
@@ -37,7 +37,22 @@ int main(void) {
         uint64_t t1 = gpui_time_now_ns();
         samples[r] = (double)(t1 - t0) / 1e3;
     }
-    bench_print("Allocator: GPUI Arena 10K*64B+reset", bench_compute_stats(samples, RUNS));
+    bench_print("Allocator: GPUI Arena (ABI) 10K*64B", bench_compute_stats(samples, RUNS));
+
+    /* 2b. GPUI-C Bump Arena Fast (Inline checked fast path) + O(1) Reset */
+    for (size_t w = 0U; w < 10U; ++w) {
+        gpui_arena_reset_fast(&arena);
+        for (size_t i = 0U; i < OBJECTS; ++i) { ptrs[i] = gpui_arena_alloc_fast(&arena, 64U, 16U); }
+    }
+    for (size_t r = 0U; r < RUNS; ++r) {
+        uint64_t t0 = gpui_time_now_ns();
+        gpui_arena_reset_fast(&arena);
+        for (size_t i = 0U; i < OBJECTS; ++i) { ptrs[i] = gpui_arena_alloc_fast(&arena, 64U, 16U); }
+        bench_do_not_optimize_ptr(ptrs[OBJECTS - 1U]);
+        uint64_t t1 = gpui_time_now_ns();
+        samples[r] = (double)(t1 - t0) / 1e3;
+    }
+    bench_print("Allocator: GPUI Arena Fast 10K*64B", bench_compute_stats(samples, RUNS));
     gpui_arena_destroy(&arena);
 
     /* 3. GPUI-C Slab Allocator */

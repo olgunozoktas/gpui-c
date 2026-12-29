@@ -61,6 +61,8 @@ typedef struct gpui_arena {
     gpui_allocator_t backing;
 } gpui_arena_t;
 
+GPUI_API void gpui_secure_zero(void *ptr, size_t len);
+
 GPUI_API gpui_status_t gpui_arena_init(gpui_arena_t *arena, size_t reserve_bytes, size_t initial_commit_bytes);
 GPUI_API gpui_status_t gpui_arena_init_with_allocator(gpui_arena_t *arena, size_t capacity_bytes, gpui_allocator_t backing);
 GPUI_API void gpui_arena_destroy(gpui_arena_t *arena);
@@ -70,6 +72,36 @@ GPUI_API char *gpui_arena_strdup(gpui_arena_t *arena, const char *str, size_t le
 GPUI_API void gpui_arena_reset(gpui_arena_t *arena);
 GPUI_API size_t gpui_arena_mark(const gpui_arena_t *arena);
 GPUI_API void gpui_arena_rewind(gpui_arena_t *arena, size_t mark);
+
+/* Zero-call-overhead inline bump-pointer fast path with full checked-arithmetic
+ * overflow protection and automatic slow-path fallback on page commit boundary. */
+GPUI_INLINE void *gpui_arena_alloc_fast(gpui_arena_t *arena, size_t size, size_t align) {
+    if (GPUI_UNLIKELY(arena == nullptr || arena->base == nullptr || align == 0U || !gpui_is_power_of_two(align))) {
+        return gpui_arena_alloc(arena, size, align);
+    }
+    size_t req = (size == 0U) ? 1U : size;
+    uintptr_t cur = (uintptr_t)arena->base + arena->offset;
+    size_t mask = align - 1U;
+    size_t pad = (size_t)((0U - cur) & mask);
+    size_t aligned_off = 0U;
+    size_t next_off = 0U;
+    if (GPUI_UNLIKELY(gpui_ckd_add_size(&aligned_off, arena->offset, pad) ||
+                      gpui_ckd_add_size(&next_off, aligned_off, req) ||
+                      next_off > arena->committed)) {
+        return gpui_arena_alloc(arena, size, align);
+    }
+    arena->offset = next_off;
+    if (next_off > arena->peak_offset) {
+        arena->peak_offset = next_off;
+    }
+    return arena->base + aligned_off;
+}
+
+GPUI_INLINE void gpui_arena_reset_fast(gpui_arena_t *arena) {
+    if (GPUI_LIKELY(arena != nullptr)) {
+        arena->offset = 0U;
+    }
+}
 
 /* Double-Buffered Frame Arena: zero heap allocations during steady-state render loop */
 typedef struct gpui_frame_arena {

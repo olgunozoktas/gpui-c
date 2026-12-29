@@ -116,6 +116,26 @@ gpui_status_t gpui_slot_map_insert(
     return GPUI_OK;
 }
 
+gpui_status_t gpui_slot_map_alloc_slot(
+    gpui_slot_map_t *map,
+    void **out_slot_ptr,
+    gpui_handle_t *out_handle) {
+    if (map == nullptr || out_slot_ptr == nullptr || out_handle == nullptr) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    *out_slot_ptr = nullptr;
+    *out_handle = GPUI_HANDLE_INVALID;
+    if (map->free_top == 0U) {
+        return GPUI_ERR_CAPACITY_EXCEEDED;
+    }
+    uint32_t idx = map->free_stack[--map->free_top];
+    map->states[idx] = SLOT_OCCUPIED;
+    map->live_count += 1U;
+    *out_slot_ptr = map->payload + ((size_t)idx * map->elem_size);
+    *out_handle = gpui_handle_pack(idx, map->generations[idx], map->tag);
+    return GPUI_OK;
+}
+
 bool gpui_slot_map_is_valid(const gpui_slot_map_t *map, gpui_handle_t handle) {
     if (map == nullptr || gpui_handle_is_null(handle)) {
         return false;

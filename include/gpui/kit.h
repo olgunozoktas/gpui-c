@@ -232,6 +232,8 @@ typedef struct gpui_data_table {
     gpui_allocator_t backing;
 } gpui_data_table_t;
 
+typedef int (*gpui_table_cmp_fn)(uint32_t row_a, uint32_t row_b, uint32_t col_idx, void *user_ctx);
+
 GPUI_API gpui_status_t gpui_table_init(
     gpui_data_table_t *tbl,
     const gpui_table_column_t *cols,
@@ -242,6 +244,12 @@ GPUI_API gpui_status_t gpui_table_init(
     gpui_allocator_t backing);
 GPUI_API void gpui_table_destroy(gpui_data_table_t *tbl);
 GPUI_API gpui_status_t gpui_table_resize_col(gpui_data_table_t *tbl, uint32_t col_idx, float new_width);
+GPUI_API gpui_status_t gpui_table_sort(
+    gpui_data_table_t *tbl,
+    uint32_t col_idx,
+    bool ascending,
+    gpui_table_cmp_fn cmp,
+    void *user_ctx);
 GPUI_API void gpui_table_paint_chrome(gpui_widget_ctx_t *ctx, gpui_data_table_t *tbl, gpui_rect_f_t bounds);
 
 /* =========================================================================
@@ -298,6 +306,28 @@ GPUI_API gpui_status_t gpui_dock_split(
     uint32_t *out_new_leaf_idx);
 GPUI_API void gpui_dock_layout(gpui_dock_tree_t *dock, gpui_rect_f_t bounds);
 GPUI_API void gpui_dock_paint(gpui_widget_ctx_t *ctx, const gpui_dock_tree_t *dock);
+
+/* =========================================================================
+ * 8. Command Palette Fuzzy Scorer & Keyboard Focus Ring (zero heap allocs)
+ * ========================================================================= */
+GPUI_API int32_t gpui_kit_fuzzy_score(const char *query, const char *candidate);
+
+#define GPUI_FOCUS_RING_MAX 256U
+
+typedef struct gpui_focus_ring {
+    uint64_t ids[GPUI_FOCUS_RING_MAX];
+    uint32_t count;
+    uint32_t focused_idx;
+    bool has_focus;
+} gpui_focus_ring_t;
+
+GPUI_API void gpui_focus_ring_init(gpui_focus_ring_t *ring);
+GPUI_API void gpui_focus_ring_begin_frame(gpui_focus_ring_t *ring);
+GPUI_API gpui_status_t gpui_focus_ring_register(gpui_focus_ring_t *ring, uint64_t id);
+GPUI_API uint64_t gpui_focus_ring_next(gpui_focus_ring_t *ring);
+GPUI_API uint64_t gpui_focus_ring_prev(gpui_focus_ring_t *ring);
+GPUI_API uint64_t gpui_focus_ring_current(const gpui_focus_ring_t *ring);
+GPUI_API bool gpui_focus_ring_is_focused(const gpui_focus_ring_t *ring, uint64_t id);
 
 GPUI_EXTERN_C_END
 

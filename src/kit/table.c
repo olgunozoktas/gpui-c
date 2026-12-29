@@ -85,6 +85,72 @@ gpui_status_t gpui_table_resize_col(gpui_data_table_t *tbl, uint32_t col_idx, fl
     return GPUI_OK;
 }
 
+static bool table_less(
+    uint32_t a,
+    uint32_t b,
+    uint32_t col_idx,
+    bool asc,
+    gpui_table_cmp_fn cmp,
+    void *user_ctx) {
+    int d = cmp(a, b, col_idx, user_ctx);
+    return asc ? (d < 0) : (d > 0);
+}
+
+static void table_sift_down(
+    uint32_t *arr,
+    size_t root,
+    size_t end,
+    uint32_t col_idx,
+    bool asc,
+    gpui_table_cmp_fn cmp,
+    void *user_ctx) {
+    while ((root * 2U + 1U) <= end) {
+        size_t child = root * 2U + 1U;
+        size_t swap_idx = root;
+        if (table_less(arr[swap_idx], arr[child], col_idx, asc, cmp, user_ctx)) {
+            swap_idx = child;
+        }
+        if (child + 1U <= end && table_less(arr[swap_idx], arr[child + 1U], col_idx, asc, cmp, user_ctx)) {
+            swap_idx = child + 1U;
+        }
+        if (swap_idx == root) {
+            return;
+        }
+        uint32_t tmp = arr[root];
+        arr[root] = arr[swap_idx];
+        arr[swap_idx] = tmp;
+        root = swap_idx;
+    }
+}
+
+gpui_status_t gpui_table_sort(
+    gpui_data_table_t *tbl,
+    uint32_t col_idx,
+    bool ascending,
+    gpui_table_cmp_fn cmp,
+    void *user_ctx) {
+    if (tbl == nullptr || cmp == nullptr || col_idx >= tbl->col_count) {
+        return GPUI_ERR_INVALID_ARG;
+    }
+    tbl->sort_col = (int32_t)col_idx;
+    tbl->columns[col_idx].sort_asc = ascending;
+    if (tbl->row_count < 2U || tbl->row_order == nullptr) {
+        return GPUI_OK;
+    }
+    /* Deterministic worst-case O(N log N) iterative Heapsort (0 heap allocs, immune to QSort DoS) */
+    size_t n = tbl->row_count;
+    for (size_t start = (n / 2U); start > 0U; --start) {
+        table_sift_down(tbl->row_order, start - 1U, n - 1U, col_idx, ascending, cmp, user_ctx);
+    }
+    for (size_t end = n - 1U; end > 0U; --end) {
+        uint32_t tmp = tbl->row_order[end];
+        tbl->row_order[end] = tbl->row_order[0];
+        tbl->row_order[0] = tmp;
+        table_sift_down(tbl->row_order, 0U, end - 1U, col_idx, ascending, cmp, user_ctx);
+    }
+    return GPUI_OK;
+}
+
 void gpui_table_paint_chrome(gpui_widget_ctx_t *ctx, gpui_data_table_t *tbl, gpui_rect_f_t bounds) {
     if (ctx == nullptr || ctx->win == nullptr || ctx->theme == nullptr || tbl == nullptr) {
         return;
