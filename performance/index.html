@@ -283,7 +283,17 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-visible">Visible invitation forms and error focus</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="form-errors">Finding invalid fields</h2>
+<p>Both methods return the same ordered IDs. The first takes IDs from errors().
+The second calls inspect() for every known field ID. Median microseconds per list,
+lower is faster. The last fields are blank.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Form</th><th>Fields</th>
+<th>Errors</th><th>errors()</th><th>Individual inspect()</th></tr></thead><tbody><tr><td>1</td><td>settings</td><td>1</td><td>1</td><td>8.80</td><td>8.25</td></tr><tr><td>1</td><td>login</td><td>2</td><td>2</td><td>16.97</td><td>16.36</td></tr><tr><td>1</td><td>forgot-password</td><td>1</td><td>1</td><td>8.29</td><td>8.53</td></tr><tr><td>1</td><td>invitations</td><td>10</td><td>1</td><td>5.96</td><td>59.25</td></tr><tr><td>1</td><td>invitations</td><td>250</td><td>1</td><td>4.79</td><td>1002.92</td></tr><tr><td>1</td><td>invitations</td><td>250</td><td>250</td><td>1104.58</td><td>1224.58</td></tr><tr><td>2</td><td>settings</td><td>1</td><td>1</td><td>5.55</td><td>5.14</td></tr><tr><td>2</td><td>login</td><td>2</td><td>2</td><td>9.23</td><td>7.26</td></tr><tr><td>2</td><td>forgot-password</td><td>1</td><td>1</td><td>3.65</td><td>3.64</td></tr><tr><td>2</td><td>invitations</td><td>10</td><td>1</td><td>5.38</td><td>53.79</td></tr><tr><td>2</td><td>invitations</td><td>250</td><td>1</td><td>5.42</td><td>1161.04</td></tr><tr><td>2</td><td>invitations</td><td>250</td><td>250</td><td>1066.25</td><td>858.33</td></tr></tbody></table></div>
+<p>Two Chromium 156 launches, 18 paired blocks per case. Excludes setup, validation and rendering.
+Bulk lookup skipped most availability checks in lists with one error. Small forms and lists
+with every field invalid showed mixed results. <a href="form-errors.json">Samples and hashes</a> ·
+<a href="../ui/account.html">Account</a> · <a href="../ui/settings.html">Settings</a> ·
+<a href="../ui/invitations.html">Invitations</a></p><h2 id="invitation-visible">Visible invitation forms and error focus</h2>
 <p>The first preview finds a blank final field. The retry changes it to a duplicate without
 an input event. Both submissions move focus from Preview to that field.
 Median milliseconds per submission. Focus time is included in total time.</p>
@@ -546,7 +556,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 89ad1e8866dd · Apache-2.0
+        GPUI-C vafter · 2069a43a9530 · Apache-2.0
       </footer>
     </main>
   </div>

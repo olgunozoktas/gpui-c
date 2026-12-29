@@ -154,6 +154,26 @@ and modal-blocked controls are omitted. Disabled controls can still be
 inspected. Check the form phase for preview success. An empty array can
 also mean editing, unavailable controls or a destroyed editor.
 
+## Reading form errors
+
+Use `errors()` on the handle returned by mountAccount, mountSettings
+or mountInvitations. Each call returns fresh `{id, code}` pairs in field
+order. Pass the ID to the same handle’s inspect method. The codes describe
+published field validation. The query does not read current input values,
+run validation, change focus or include server responses.
+
+| View | Field | Codes |
+| --- | --- | --- |
+| Settings | Workspace name | required, too-long |
+| Login and recovery | Email | required, malformed |
+| Login | Password | required |
+| Invitations | Email | required, malformed, duplicate |
+
+An empty list can mean no validation has run, fields are hidden, the
+view was replaced, or an operation failed without field errors. Check
+phase for operation outcomes. An assignment without an input event can
+leave published feedback unchanged. Read again after submission or reset.
+
 ## Login and password recovery
 
 Copy kit.css, agent.js, shell.css, shell.js, account.css and account.js.
