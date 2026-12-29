@@ -1,6 +1,6 @@
 # GPUI-C
 
-**GPUI-C** is a high-performance, data-oriented, cross-platform native & WebAssembly GUI framework written in **ISO C23**, clean-room redesigned after [Zed GPUI](https://github.com/zed-industries/gpui) and [GPUI-Kit](https://github.com/longbridge/gpui-kit) — with **zero Node.js**, **zero steady-state heap allocations**, optional pinned **GSAP-C** animation integration, and **101 kernel-proved AnTT Polyglot v2.0.0 obligations**.
+**GPUI-C** is a high-performance, data-oriented, cross-platform native & WebAssembly GUI framework written in **ISO C23**, clean-room redesigned after [Zed GPUI](https://github.com/zed-industries/gpui) and [GPUI-Kit](https://github.com/longbridge/gpui-kit) — with **zero Node.js**, **zero steady-state heap allocations**, optional pinned **GSAP-C** animation integration, and **116 verified AnTT Polyglot v2.1.1 obligations across core and pinned GSAP-C kernels**.
 
 **Live Interactive Docs & WASM SIMD128 Playground:** https://olgunozoktas.github.io/gpui-c/
 
@@ -11,7 +11,7 @@
 ```mermaid
 flowchart LR
     A["Events & Input<br/>X11 · Wayland · Win32 · AppKit · UIKit · Android · Web"] --> B["Reactive Graph & Entities<br/>Generational Handles · 0 Steady Allocs"]
-    B --> C["SoA Incremental Layout<br/>Flexbox + Grid · 10.5 µs 1-Node Edit"]
+    B --> C["SoA Incremental Layout<br/>Flexbox + Grid · 3.78 µs 1-Node Edit (EPYC native)"]
     C --> D["Scene Graph & Optional GSAP-C<br/>Idle-Frame Sleep · Dirty Rects"]
     D --> E["2-Pass CSR Tile SIMD Renderer<br/>AVX-512 · AVX2 · ARM64 NEON · WASM128"]
     E --> F["Framebuffer / Present<br/>360 Hz P99 Budget · Bit-Exact Parity"]
@@ -19,9 +19,24 @@ flowchart LR
 
 ---
 
-## Head-to-Head Benchmarks: GPUI-C (ISO C23) vs. Zed GPUI (Rust)
+## Native performance against standalone Rust reference kernels
 
-![GPUI-C vs Zed GPUI Rust Benchmarks](docs/charts/benchmark_vs_rust.svg)
+One AMD EPYC 9V74 thread, GCC 14.2 and rustc 1.101, both targeting the host CPU. Median of eight round medians. Each implementation ran first four times. The Rust code models individual workloads outside the Zed application.
+
+| Workload | GPUI-C µs | Rust µs | Rust / C | C wins |
+|---|---:|---:|---:|---:|
+| Arena · 10K raw | 8.480 | 9.110 | 1.07× | 8/8 |
+| Arena · 10K zeroed | 9.945 | 13.195 | 1.33× | 8/8 |
+| Entities · 10K | 245.440 | 333.375 | 1.36× | 7/8 |
+| UTF-8 · 1 MB | 12.835 | 20.820 | 1.62× | 8/8 |
+| Blend · 1080p | 369.620 | 725.405 | 1.96× | 8/8 |
+| Hit test · 100K | 19.465 | 218.500 | 11.23× | 8/8 |
+| Resize · 100K leaves | 3.165 | 512.475 | 161.92× | 8/8 |
+| Edit one leaf · 100K | 3.780 | 512.125 | 135.48× | 8/8 |
+| Scroll · 1M rows | 0.570 | 0.850 | 1.49× | 8/8 |
+| Update height · 1M | 0.165 | 127.365 | 771.91× | 8/8 |
+
+The resize row measures a warm cache with fixed-size children. The Rust reference recomputes the tree. The height update compares a Fenwick tree with a flat prefix array. [Methods and WebAssembly results](BENCHMARKS.md) · [All rounds](reports/benchmarks/cloud-reference.txt)
 
 ---
 

@@ -1,6 +1,52 @@
 # GPUI-C Benchmarks & Statistical Reports
 
-Raw benchmark outputs are preserved verbatim in:
+## WebAssembly medians for 40-frame dashboard trace
+
+Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.
+
+| Variant | Baseline | Updated | Speedup |
+|---|---:|---:|---:|
+| scalar | 278.82 ms | 230.46 ms | 1.21× |
+| simd128 | 144.91 ms | 93.90 ms | 1.54× |
+
+Build the web-scalar-gsap and web-simd128-gsap presets on both revisions. Import compareTrace from benchmarks/wasm_trace.mjs and pass matching baseline and updated WebAssembly.Module objects. [Samples and module hashes](reports/benchmarks/wasm-trace.json)
+
+
+## Native reference kernels
+
+[All eight rounds](reports/benchmarks/cloud-reference.txt) ran on one logical AMD EPYC 9V74 CPU. Values are medians of the eight printed medians, in microseconds. C and Rust alternated running first. These results compare implementations of common tasks, including different caching, synchronization and data structures. No Zed binary was measured.
+
+| Workload | GPUI-C µs | Rust µs | Rust / C | C wins |
+|---|---:|---:|---:|---:|
+| Arena · 10K raw | 8.480 | 9.110 | 1.07× | 8/8 |
+| Arena · 10K zeroed | 9.945 | 13.195 | 1.33× | 8/8 |
+| Entities · 10K | 245.440 | 333.375 | 1.36× | 7/8 |
+| UTF-8 · 1 MB | 12.835 | 20.820 | 1.62× | 8/8 |
+| Blend · 1080p | 369.620 | 725.405 | 1.96× | 8/8 |
+| Hit test · 100K | 19.465 | 218.500 | 11.23× | 8/8 |
+| Resize · 100K leaves | 3.165 | 512.475 | 161.92× | 8/8 |
+| Edit one leaf · 100K | 3.780 | 512.125 | 135.48× | 8/8 |
+| Scroll · 1M rows | 0.570 | 0.850 | 1.49× | 8/8 |
+| Update height · 1M | 0.165 | 127.365 | 771.91× | 8/8 |
+
+- Both compilers target the host CPU at level 3. GCC 14.2 uses loop unrolling and rustc 1.101 uses fat LTO. The portable build can give different rankings.
+- Both arena workloads reset and allocate 10,000 blocks of 64 bytes aligned to eight bytes. The raw row uses Rust MaybeUninit. The initialized row writes zeros. C uses gpui_arena_alloc_fast. Separate ABI and 16-byte alignment results remain in the log.
+- Entity churn uses inline storage in C and boxed, locked storage in Rust. SIMD rows use AVX-512 in C and the standard library or compiler-optimized slice loops in Rust.
+- The legacy FULL label refers to a viewport resize alternating between 1920 and 1921 pixels after warm-up. The fixed-size child cache lets C skip unchanged subtrees. The Rust reference always walks the tree, including after a one-leaf edit. Neither row measures cold layout.
+- Scrolling compares the visible range with overscan against two prefix-array searches. Height updates compare 500 Fenwick changes with 60 flat prefix updates, reporting time per change.
+
+```sh
+cmake --preset release-native
+cmake --build build/release-native --parallel
+NATIVE=1 RUNS=8 OUT=reports/benchmarks/cloud-reference.txt taskset -c 2 bash benchmarks/compare_gpui_rust/run_compare.sh
+python3 scripts/native_reference.py
+```
+
+Use an available CPU number. The report summarizer expects the AVX-512 rows from this machine.
+
+## Historical measurements
+
+Earlier benchmark reports include the following files.
 - `reports/benchmarks/baseline_before.txt` (pre-optimization baseline)
 - `reports/benchmarks/after_optimization.txt` (post-optimization measurements)
 - `reports/benchmarks/compiler_matrix.txt` (8-preset compiler/linker/PGO matrix)
@@ -69,23 +115,3 @@ PGO (`release-pgo-use`) was trained on realistic app workloads (`dashboard_app` 
 - **`release-pgo-use` (PGO + LTO)** achieves the fastest 100K layout (`1613.83 µs`) and cuts dirty-rect render time by **13.3%** vs. `-O3` (`71.22 µs` vs `82.11 µs`) on independent test workloads.
 - **`release-native`** reduces dirty-rect render latency to **63.85 µs** by enabling native AVX-512/BMI2 codegen across non-SIMD translation units too.
 - **`release-os`** shrinks `libgpui_c.a` by **23.3%** (`240 KB` vs `313 KB`) while staying under 2.06 ms on 1080p full redraw.
-
-## 4. Head-to-Head Comparison: GPUI-C (ISO C23) vs. Zed GPUI / Rust (`rustc 1.100.0`)
-
-Measured on the exact same CPU (`Intel Xeon @ 2.00GHz`, AVX-512) using `benchmarks/compare_gpui_rust/run_compare.sh` (raw output in `reports/benchmarks/gpui_c_vs_gpui_rust.txt`). Rust benchmarks were compiled with `rustc --edition=2021 -C opt-level=3 -C lto=fat` and include **Zed GPUI's verbatim `Arena` implementation** (`crates/gpui/src/arena.rs`) plus faithful `std` Rust equivalents of GPUI's AoS `EntityMap`, `Vec<Hitbox>`, AoS layout tree, and prefix-sum virtual list.
-
-**GPUI-C wins 8 out of 9 head-to-head workloads** (and improves 100K full layout by 1.38× via Hot/Cold splitting while keeping full Flexbox+Grid+Memoization):
-
-| Workload (Same Machine & Samples) | Zed GPUI / Rust (`rustc 1.100 -O3`) | GPUI-C (`GCC 13 -O3`) | Ratio & Honest Engineering Analysis |
-|---|---:|---:|---|
-| **1080p RGBA8 Alpha Blend (2.07M px)** | 7,553.10 µs (min 3,372.7 µs) | **823.95 µs** (AVX-512, min 549.7 µs) | **GPUI-C 9.17× faster (med) / 6.14× (min)** |
-| **100K HitTest (AoS `Vec<Hitbox>` vs SoA SIMD)** | 173.47 µs | **67.83 µs** (AVX-512) / **68.50 µs** (AVX2) | **GPUI-C 2.56× faster** (SoA + in-register mask pack) |
-| **1 MB UTF-8 Validation** | 47.13 µs (`std::str::from_utf8`) | **20.43 µs** (AVX-512) / **27.38 µs** (AVX2) | **GPUI-C 2.31× faster** (AVX-512 64B vectorized scan) |
-| **1M VirtualList Scroll Query** | 1.23 µs (`partition_point`) | **1.15 µs** (min 0.34 µs, Fenwick) | **GPUI-C 1.07× faster** |
-| **1M VirtualList Dynamic Height Update** | 526.68 µs (`O(N)` prefix rebuild) | **0.23 µs** (`O(log N)` Fenwick) | **GPUI-C 2,290× faster** |
-| **100K-Node 1-Node Incremental Layout** | 906.30 µs (no subtree dirty cache) | **7.64 µs** (Hot/Cold SoA dirty prune) | **GPUI-C 118.6× faster** on single-widget edit |
-| **10K × 64B Entity Create + Destroy** | 721.92 µs (`Box<dyn Any>` + `RwLock`) | **412.00 µs** (min 361.9 µs, SBO 0-malloc + `gpui_secure_zero`) | **GPUI-C 1.75× faster** AND securely scrubs memory on free (before: 730.65 µs) |
-| **10K × 64B Arena Alloc + Reset** | 35.04 µs (verbatim `gpui::Arena`) | **32.13 µs** (min 29.97 µs, `gpui_arena_alloc_fast`) | **GPUI-C 1.09× faster** (before: 48.22 µs; overflow-checked inline bump path) |
-| **100K-Node FULL Layout** | **906.30 µs** (minimal AoS without flex-grow/margin/pad) | 1,333.29 µs (Hot/Cold 16B SoA + full Flex/Grid + cache) | Improved 1.38× from 1,846 µs; Rust minimal AoS omits flex-grow/margin/pad/clamp/memoization |
-
-

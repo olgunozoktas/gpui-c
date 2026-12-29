@@ -6,6 +6,7 @@ Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.x
 (default /gpui-c/). Zero Node.js, zero inline <script>, zero remote CDNs, zero innerHTML.
 """
 import argparse
+from native_reference import native_results
 import html
 import json
 import os
@@ -306,6 +307,8 @@ code { font-family: var(--font-mono); font-size: 0.88em; }
 
 table.data-tbl { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
 table.data-tbl th, table.data-tbl td { padding: 8px 10px; border: 1px solid var(--border); text-align: left; }
+table.native-times td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.native-times td:nth-child(4) { color: var(--accent-hover); font-weight: 600; }
 table.data-tbl th { background: var(--elevated); font-weight: 600; }
 
 .callout { padding: 12px 14px; border-radius: 6px; border-left: 3px solid var(--accent); background: var(--surface); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 14px 0; }
@@ -331,6 +334,31 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
   table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
 }
+
+/* Open Design RS 0.6.0, 1bfb94b. Use the site's theme tokens for both modes. */
+.wasm-plot {
+  margin: 20px 0 28px;
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.wasm-plot figcaption { display: grid; gap: 6px; }
+.wasm-plot figcaption span, .plot-key { font: 12px/1.5 var(--font-mono); color: var(--text-muted); }
+.wasm-plot figcaption strong { font-size: clamp(18px, 2.2vw, 24px); line-height: 1.25; letter-spacing: -.025em; }
+.plot-key { margin: 8px 0 20px; }
+.plot-group { margin-bottom: 22px; }
+.plot-name { display: flex; justify-content: space-between; align-items: baseline; font-weight: 650; margin-bottom: 6px; }
+.plot-name b { font-size: 13px; color: var(--text); }
+.plot-row { display: grid; align-items: center; grid-template-columns: 64px minmax(0, 1fr) 82px; gap: 8px; font-size: 13px; line-height: 2; }
+.plot-row svg { display: block; background: var(--elevated); border-radius: 3px; fill: var(--text-muted); }
+.plot-row:last-child svg { fill: var(--accent); }
+.plot-row span:last-child { font: 12px var(--font-mono); text-align: right; }
+.wasm-plot details { border-top: 1px solid var(--border); }
+.wasm-plot summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 12px 0; }
+.wasm-plot summary:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+.wasm-plot details p { font-size: 14px; line-height: 1.6; margin: 0 0 14px; }
 """
 
 
@@ -599,15 +627,36 @@ async function mountInteractiveDemo() {
       const ex = activeRuntime.exports;
       const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
       const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
-      const speedup = simdBlend > 0 ? (scBlend / simdBlend) : 1.0;
       const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
       const vlUs = ex.gpui_wasm_bench_vlist_us(200000);
-      benchOut.textContent =
-        `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):\n` +
-        `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us\n` +
-        `  Alpha Blend 518,400 px Active : ${simdBlend.toFixed(1)} us (${speedup.toFixed(2)}x)\n` +
-        `  SoA Layout 1,051 nodes        : ${layUs.toFixed(1)} us\n` +
-        `  Fenwick VirtualList 200K seek : ${vlUs.toFixed(2)} us`;
+      if (![scBlend, simdBlend, layUs, vlUs].every(t => Number.isFinite(t) && t > 0)) {
+        benchOut.textContent = "A benchmark failed or ran below clock resolution. Try again.";
+        return;
+      }
+      const handle = ex.gpui_web_create(640, 360, 1);
+      if (!handle) {
+        benchOut.textContent = "Could not create a separate dashboard for the trace.";
+        return;
+      }
+      try {
+        const start = performance.now();
+        const rc = ex.gpui_web_run_parity_trace(handle);
+        const elapsed = performance.now() - start;
+        if (rc !== 0 || ex.gpui_web_parity_trace_len(handle) !== 40) {
+          benchOut.textContent = "Dashboard trace failed. No timing recorded.";
+          return;
+        }
+        const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
+        benchOut.textContent =
+          `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):\n` +
+          `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us\n` +
+          `  Alpha Blend 518,400 px Active : ${simdBlend.toFixed(1)} us (${(scBlend / simdBlend).toFixed(2)}x)\n` +
+          `  SoA Layout 1,051 nodes        : ${layUs.toFixed(1)} us\n` +
+          `  Fenwick VirtualList 200K seek : ${vlUs.toFixed(2)} us\n` +
+          `  Dashboard 40 frames, one run  : ${elapsed.toFixed(2)} ms · hash ${hash}`;
+      } finally {
+        ex.gpui_web_destroy(handle);
+      }
     });
   }
 
@@ -959,7 +1008,7 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     # 4. Performance Lab
     perf_body = """
 <h1>Performance Lab &amp; Verified Benchmarks</h1>
-<p class="lead">Run bounded, repeatable WebAssembly benchmarks directly in your browser and compare against published native GPUI-C vs. Zed GPUI (Rust) measurements.</p>
+<p class="lead">Run bounded, repeatable WebAssembly benchmarks directly in your browser and compare against published native GPUI-C vs. Rust reference kernels modeled on GPUI.</p>
 
 <section class="demo-card">
   <div class="demo-toolbar">
@@ -973,25 +1022,39 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
   <pre id="bench-output">Click "Run Live Browser Benchmarks" to measure Scalar vs. SIMD128 alpha blend, SoA layout, and 200K VirtualList seek on this device.</pre>
 </section>
 
-<h2>Published Native Reference Benchmarks (Linux x86_64 Xeon 2.00 GHz, GCC 13 -O3 vs. rustc 1.100.0 -C opt-level=3)</h2>
-<p class="callout">Exact verbatim medians from <code>reports/benchmarks/gpui_c_vs_gpui_rust.txt</code>, including workloads where Rust was faster. Browser measurements above are device-dependent observations.</p>
-<table class="data-tbl">
-  <thead><tr><th>Workload (Median)</th><th>GPUI-C (ISO C23)</th><th>Zed GPUI / Rust</th><th>Observation</th></tr></thead>
+<figure class="wasm-plot">
+  <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
+  <div class="plot-key">Lower is faster · 0–400 ms</div>
+  <div class="plot-group">
+    <div class="plot-name">Scalar<b>1.21× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="69.706%" height="10" rx="3"/></svg><span>278.82 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="57.615%" height="10" rx="3"/></svg><span>230.46 ms</span></div>
+  </div>
+  <div class="plot-group">
+    <div class="plot-name">SIMD128<b>1.54× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="36.227%" height="10" rx="3"/></svg><span>144.91 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.475%" height="10" rx="3"/></svg><span>93.90 ms</span></div>
+  </div>
+  <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
+</figure>
+<h2>Native performance · GPUI-C and Rust</h2>
+<p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
+<table class="data-tbl native-times">
+  <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
   <tbody>
-    <tr><td>Arena 10K &times; 64B + reset (n=200)</td><td>48.22 us</td><td>34.87 us</td><td>Rust 1.38&times; faster</td></tr>
-    <tr><td>EntityStore / EntityMap 10K &times; 64B (n=100)</td><td>730.65 us</td><td>701.42 us</td><td>Rust 1.04&times; faster</td></tr>
-    <tr><td>UTF-8 Validation 1 MB (n=100)</td><td>22.26 us (AVX-512) / 28.01 us (AVX2)</td><td>46.78 us (<code>std::str</code>)</td><td>GPUI-C 2.10&times; faster (AVX-512)</td></tr>
-    <tr><td>Alpha Blend 1080p (n=100)</td><td>575.77 us (AVX-512) / 656.30 us (AVX2)</td><td>3,478.93 us (scalar slice)</td><td>GPUI-C 6.04&times; faster (AVX-512)</td></tr>
-    <tr><td>HitTest 100K rects (n=100)</td><td>62.56 us (AVX-512) / 65.72 us (AVX2)</td><td>170.05 us (AoS Vec)</td><td>GPUI-C 2.72&times; faster (AVX-512)</td></tr>
-    <tr><td>Full Layout 100K nodes (n=100)</td><td>1,685.30 us (full) / 10.52 us (1-node incr)</td><td>719.83 us (AoS full)</td><td>Rust 2.34&times; faster full; GPUI-C incremental skips 99.4%</td></tr>
-    <tr><td>VirtualList 1M scroll seek (n=500)</td><td>0.82 us (Fenwick)</td><td>1.03 us (Vec binsearch)</td><td>GPUI-C 1.26&times; faster</td></tr>
-    <tr><td>VirtualList 1M height update (n=500/60)</td><td>0.18 us (O(log N) Fenwick)</td><td>420.45 us (O(N) prefix rebuild)</td><td>GPUI-C 2,335.8&times; faster</td></tr>
+"""
+    for row in native_results(root):
+        perf_body += "<tr>" + "".join(f"<td>{html.escape(cell)}</td>" for cell in row) + "</tr>\n"
+    perf_body += """
   </tbody>
 </table>
+<p class="callout">These standalone Rust kernels model GPUI workloads. They measure different implementations, including different data structures and cache strategies. They cannot predict Zed application performance.</p>
+<p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
+<p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 """
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
-        page_shell("Performance Lab", "Live WASM benchmarks and native GPUI-C vs GPUI Rust results", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
+        page_shell("Performance Lab", "Live WASM benchmarks and native GPUI-C vs Rust reference results", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
     )
     all_urls.append(f"https://olgunozoktas.github.io{base_path}performance/")
 
