@@ -122,44 +122,109 @@ export function mountInvitations(host) {
       : phase === "invalid" ? "Check the highlighted addresses." : "";
   }
 
-  function validate(focus) {
-    const seen = new Set();
-    let first;
-    for (const {email, error} of rows.values()) {
-      const address = email.value.trim().toLowerCase();
-      const message = !address ? "Enter an email address."
-        : email.validity.typeMismatch ? "Enter a valid email address."
-        : seen.has(address) ? "This address is already listed." : "";
-      if (!message) seen.add(address);
-      if (message && !first) first = email;
-      if (error.textContent === message) continue;
-      error.textContent = message;
-      error.hidden = !message;
-      if (message) {
-        email.setAttribute("aria-invalid", "true");
-        email.setAttribute("aria-describedby", error.id);
-      } else {
-        email.removeAttribute("aria-invalid");
-        email.removeAttribute("aria-describedby");
-      }
-      // Focus handlers run before the observer publishes changed ARIA state.
-      binding.refreshSubtree(email);
+  const duplicate = "This address is already listed.";
+  let validation;
+  function readAddress(email) {
+    const address = email.value.trim().toLowerCase();
+    if (!address) return {message:"Enter an email address."};
+    if (email.validity.typeMismatch) return {message:"Enter a valid email address."};
+    return {address, message:""};
+  }
+  function showError({email, error}, message) {
+    if (error.textContent === message) return;
+    error.textContent = message;
+    error.hidden = !message;
+    if (message) {
+      email.setAttribute("aria-invalid", "true");
+      email.setAttribute("aria-describedby", error.id);
+    } else {
+      email.removeAttribute("aria-invalid");
+      email.removeAttribute("aria-describedby");
     }
+    // Focus handlers run before the observer publishes changed ARIA state.
+    binding.refreshSubtree(email);
+  }
+
+  // Preview and structural edits always read the entire form. Only an invalid
+  // draft keeps a private duplicate index, scoped to this exact row order.
+  function validate(focus) {
+    const entries = new Map(), groups = new Map();
+    let first, errors = 0;
+    for (const row of rows.values()) {
+      const {address, message} = readAddress(row.email);
+      const entry = {row, address, order:entries.size, message};
+      entries.set(row.email, entry);
+      if (address) {
+        const group = groups.get(address);
+        if (group) {
+          group.push(entry);
+          entry.message = duplicate;
+        } else groups.set(address, [entry]);
+      }
+      if (entry.message) {
+        first ??= row.email;
+        ++errors;
+      }
+      showError(row, entry.message);
+    }
+    validation = errors ? {entries, groups, errors} : undefined;
     publish(first ? "invalid" : focus ? "preview" : "editing");
     if (focus) first?.focus();
   }
 
+  function mark(entry, message) {
+    if (entry.message === message) return;
+    validation.errors += Number(!!message) - Number(!!entry.message);
+    entry.message = message;
+    showError(entry.row, message);
+  }
+  function recheck(entry) {
+    const {groups} = validation;
+    const {address, message} = readAddress(entry.row.email);
+    if (address === entry.address) {
+      if (!address) mark(entry, message);
+      return;
+    }
+    // Only the two group leaders and the edited field can change status.
+    if (entry.address) {
+      const previous = groups.get(entry.address);
+      const index = previous.indexOf(entry);
+      previous.splice(index, 1);
+      if (!previous.length) groups.delete(entry.address);
+      else if (!index) mark(previous[0], "");
+    }
+    entry.address = address;
+    const group = groups.get(address);
+    if (group) {
+      let i = group.length;
+      while (i && group[i-1].order > entry.order) --i;
+      if (!i) mark(group[0], duplicate);
+      group.splice(i, 0, entry);
+      mark(entry, i ? duplicate : "");
+    } else {
+      if (address) groups.set(address, [entry]);
+      mark(entry, message);
+    }
+    if (!validation.errors) {
+      validation = undefined;
+      publish("editing");
+    }
+  }
+
   function changed(event) {
+    if (phase !== "invalid") return publish("editing");
     // A role selection cannot change address validity or duplicate order.
-    if (phase === "invalid" && event?.target.localName === "select") return;
-    if (phase === "invalid") validate(false);
-    else publish("editing");
+    if (event?.target.localName === "select") return;
+    const entry = validation?.entries.get(event?.target);
+    if (entry) recheck(entry);
+    else validate(false);
   }
   function live(control) {
     return root.isConnected && root.contains(control) && !control.matches(":disabled")
       && !control.closest("[hidden],[inert],[aria-disabled=true],[aria-hidden=true]");
   }
   function clearRows() {
+    validation = undefined;
     for (const {email} of rows.values()) email.value = "";
     rows.clear();
     recipients.clear();

@@ -127,9 +127,16 @@ Read phase (editing, invalid or preview) and count from the form's
 data-gpui-state. Query email, role, remove, add, preview and reset parts
 on the live form. IDs are stable while a row survives. A row number is
 only a display label. Use enabled controls on a visible form, dispatch
-input or change after programmatic edits, and rediscover IDs after reset
+input or change for each programmatic edit, and rediscover IDs after reset
 or remount. Controls expose filled state and selection index. Never log
 addresses. Scripts with DOM access can still read input values.
+
+During invalid feedback the editor keeps normalized valid addresses in
+private memory for duplicate checks. An edit can promote the next matching
+row or mark a later row as a duplicate. Silent assignments can leave live
+feedback stale until Preview, which checks every field. Adding or removing
+rows while invalid rebuilds the index. Clearing the final error, resetting
+or destroying the editor releases it. No address is used as a control ID.
 
 ## Login and password recovery
 
