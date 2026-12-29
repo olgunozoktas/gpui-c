@@ -45,6 +45,9 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     if (records.size === size) throw new RangeError("Invalid task or duplicate key");
     groups[status].push(record);
   }
+  // Limit the optional index to 2 MiB, independently of public key size.
+  const limit = Math.min(records.size, 2 ** 24);
+  let occupied = null;
   const retired = new Set();
   const root = node("section");
   root.className = "gk-tasks";
@@ -156,6 +159,50 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   }
 
   let sequence = 0n;
+  function reserve(key) {
+    if (!key.startsWith("local-") || key.length > 14 || key[6] === "0") return;
+    let n = 0;
+    for (let i = 6; i < key.length; i++) {
+      const digit = key.charCodeAt(i) - 48;
+      if (digit < 0 || digit > 9) return;
+      n = n * 10 + digit;
+    }
+    if (!n || n > limit) return false;
+    occupied[(n - 1) >>> 5] |= 1 << ((n - 1) & 31);
+    return true;
+  }
+  function nextKey() {
+    // Ordinary and sparse IDs pay no indexing cost. Build only after
+    // hitting a run of 32 reserved suffixes in one allocation.
+    let collisions = 0;
+    while (!occupied) {
+      const key = "local-" + ++sequence;
+      if (!records.has(key) && !retired.delete(key)) return key;
+      if (++collisions === 32 && sequence < limit) {
+        occupied = new Uint32Array(Math.ceil(limit / 32));
+        for (const live of records.keys()) reserve(live);
+        for (const deleted of retired) if (reserve(deleted)) retired.delete(deleted);
+      }
+    }
+    // Bit i reserves local-(i+1) even after deletion. The cursor covers
+    // every key generated since the index was built.
+    let index = Number(sequence);
+    while (index < limit) {
+      const word = index >>> 5;
+      const free = ~occupied[word] & (-1 << (index & 31));
+      if (free) {
+        index = word * 32 + 31 - Math.clz32(free & -free);
+        if (index >= limit) break; // padding in the final word
+        sequence = BigInt(index + 1);
+        return "local-" + sequence;
+      }
+      index = (word + 1) * 32;
+    }
+    sequence = BigInt(limit);
+    occupied = null;
+    return nextKey(); // sequence >= limit, so the index cannot be rebuilt
+  }
+
   let draft = null;
   let removed = null;
   const owners = new WeakMap();
@@ -294,8 +341,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
       record.title = record.edit.textContent = title;
       finish(record.edit, "Task updated");
     } else {
-      let key;
-      do { key = "local-" + ++sequence; } while (records.has(key) || retired.delete(key));
+      const key = nextKey();
       const created = {key, title, status};
       records.set(key, created);
       insert(created);
@@ -356,7 +402,8 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     records.delete(key);
     // Only deleted, initially supplied IDs still ahead of the allocator
     // can collide. Keep them reserved even after Undo has been replaced.
-    if (/^local-[1-9][0-9]*$/.test(key) && BigInt(key.slice(6)) > sequence) retired.add(key);
+    if (/^local-[1-9][0-9]*$/.test(key) && BigInt(key.slice(6)) > (occupied ? limit : sequence))
+      retired.add(key);
     item.remove();
     if (paged) renderPage(lane, lane.page);
     undo.hidden = undo.disabled = false;
@@ -416,6 +463,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     removed = draft = null;
     records.clear();
     retired.clear();
+    occupied = null;
     columns.clear();
     root.remove();
     mounts.delete(host);
