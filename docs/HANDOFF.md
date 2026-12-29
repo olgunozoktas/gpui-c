@@ -113,6 +113,11 @@ focus on both themes. Short accent is still suitable for dark-surface text.
 Override the solid color pair for branded filled buttons. Older overrides
 of --gk-accent alone no longer change those fills.
 
+One concurrent 390px touch run timed out finding the back action. An isolated
+repeat passed. The probe now waits for the preceding asynchronous canvas
+and asserts the mode after each tap. The two successful 16-case reports
+matched. Early interaction during layout changes remains part of #11.
+
 The underlying C theme and WASM were unchanged. Native switches and tracks
 need separate contrast review in dark mode. Check widgets.c against actual
 rendered samples before changing non-text contrast. Device work stays #11.

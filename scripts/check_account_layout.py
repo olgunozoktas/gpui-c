@@ -15,6 +15,8 @@ def probe(browser, url, width, mobile):
                             reduced_motion="reduce")
     page.set_default_timeout(6000)
     page.goto(url + "#example-login")
+    # The asynchronous panel sits above the forms and can move the tap target.
+    expect(page.locator("#kit-demo canvas")).to_be_visible()
     account = page.locator("#account")
     submit = account.locator('[type="submit"]')
     expect(submit).to_be_visible()
@@ -42,6 +44,8 @@ def probe(browser, url, width, mobile):
             records.append(data)
             link = account.locator(f'[data-gpui-part="{action}"]')
             (link.tap if mobile else link.click)()
+            expected = "forgot-password" if action == "recover" else "login"
+            expect(account.locator("form")).to_have_attribute("data-gpui-scope", expected)
     print(json.dumps({"engine":browser.version,"width":width,"touch":mobile,"cases":records}),flush=True)
     page.close()
 
