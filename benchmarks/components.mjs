@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 
 const scenes = JSON.parse(readFileSync(new URL("../docs/catalog.json", import.meta.url)))
     .components.filter(c => c.browser_capable);
-const rounds = 8;
+const controlsOnly = process.argv[2] === "--controls";
+const rounds = controlsOnly ? 40 : 8;
 const frames = 16;
 
 function open(path) {
@@ -45,10 +46,11 @@ function median(values) {
     return (a[a.length/2-1] + a[a.length/2])/2;
 }
 
-const modules = process.argv.slice(2).map(open);
+const modules = process.argv.slice(controlsOnly ? 3 : 2).map(open);
 assert.equal(modules.length, 4, "old-scalar old-simd128 new-scalar new-simd128");
 const runs = {};
 for (const {id, scene_id} of scenes) {
+    if (controlsOnly && !["switch", "slider", "progress"].includes(id)) continue;
     const results = modules.map(() => ({samples: [], hashes: []}));
     for (let r = 0; r < rounds; r++) {
         for (const i of (r % 2 ? [3,2,1,0] : [0,1,2,3])) {

@@ -1,0 +1,14 @@
+light surface idle: off 5.468 on 6.398 slider 3.169 progress 3.169 min vs surface 3.596
+light surface hover: off 4.798 on 5.610 slider 3.169 progress 3.169 min vs surface 3.596
+light surface down: off 7.569 on 8.725 slider 3.169 progress 3.169 min vs surface 3.596
+light elevated idle: off 5.468 on 6.398 slider 3.169 progress 3.169 min vs surface 3.158
+light elevated hover: off 4.798 on 5.610 slider 3.169 progress 3.169 min vs surface 3.158
+light elevated down: off 7.569 on 8.725 slider 3.169 progress 3.169 min vs surface 3.158
+dark surface idle: off 6.418 on 8.613 slider 3.265 progress 3.265 min vs surface 3.753
+dark surface hover: off 6.907 on 9.047 slider 3.265 progress 3.265 min vs surface 3.753
+dark surface down: off 4.289 on 5.606 slider 3.265 progress 3.265 min vs surface 3.753
+dark elevated idle: off 6.418 on 8.613 slider 3.265 progress 3.265 min vs surface 3.306
+dark elevated hover: off 6.907 on 9.047 slider 3.265 progress 3.265 min vs surface 3.306
+dark elevated down: off 4.289 on 5.606 slider 3.265 progress 3.265 min vs surface 3.306
+  [PASS] control_contrast
+Summary: 1 passed, 0 failed

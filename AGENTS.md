@@ -65,3 +65,9 @@ before updating the kit lock. Run scripts/test_theme_tokens.py,
 scripts/check_theme_native.py with a host C23 compiler, and the browser
 suite. Test text, fills and focus in both modes, including pressed states.
 Keep native parity claims limited to the fields and controls actually tested.
+
+After palette changes, check the emitted default controls with
+test_control_contrast and scripts/check_widget_pixels.py. Report changes
+against adjacent surfaces as well as inside controls. Preserve custom
+theme inputs, validate both actual WASM variants and record any intentional
+hash changes and the exact builds used for timing comparisons.

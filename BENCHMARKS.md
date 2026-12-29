@@ -151,7 +151,44 @@ The test in scripts/test_ui_kit.py alternates order for twelve rounds of
 This measures the DOM update only, excluding WASM painting, layout and GPU
 presentation. [Samples](reports/benchmarks/agent-dom.json)
 
-## Component redraws
+## Control contrast and redraws · 8431de7 to ea00771
+
+Linux, AMD EPYC 9V74, CPU 2, Node 24.22.3, 760 × 320 WASM with GSAP.
+Median of 40 round medians in µs. Four warmup and 16 timed pointer redraws
+per round, alternating module order. Excludes browser presentation.
+
+| Control | Scalar before | Scalar after | SIMD128 before | SIMD128 after |
+| --- | ---: | ---: | ---: | ---: |
+| Switch | 178.3 | 219.8 | 141.7 | 141.5 |
+| Slider | 314.6 | 326.3 | 263.4 | 250.8 |
+| Progress | 153.7 | 154.6 | 120.6 | 106.6 |
+
+The earlier eight-round sample showed SIMD128 switch time rising from
+127.2 to 139.5 µs and scalar falling from 214.6 to 180.7 µs. The longer
+run shows a slower scalar switch and near-equal SIMD128 medians. Both
+variants won only 17 of 40 paired switch rounds. Individual frame p95
+reached 1.71 ms. These noisy samples do not establish a general speedup.
+Scalar grew 453 bytes and SIMD128 grew 451 bytes. Each revision matched
+scalar vs SIMD128 final low 32-bit framebuffer hashes in every measured
+round. Switch, slider, progress and theme changed pixels between revisions.
+No per-frame allocation was observed by the WASM counter.
+
+Run `taskset -c 2 node benchmarks/components.mjs --controls old-scalar.wasm old-simd128.wasm new-scalar.wasm new-simd128.wasm`.
+Omit --controls for the full eight-round suite.
+[Focused run](reports/benchmarks/redraw-controls.json) ·
+[All scenes with GSAP](reports/benchmarks/redraw-gsap.json) ·
+[All scenes without GSAP](reports/benchmarks/redraw-plain.json).
+
+Run `python3 scripts/check_widget_pixels.py` against the generated site.
+[Idle browser pixels](reports/benchmarks/control-pixels.json) and
+[native output](reports/benchmarks/control-contrast.txt) measure opaque
+interiors. Dark fill vs rail improved from 2.23 to 3.27 and off-switch
+thumb vs track from 2.94 to 6.42. Light fill vs rail dropped from 4.50
+to 3.17 to raise empty rail vs elevated surface from 1.25 to 3.16.
+The minimum tested contrast against either default surface was 3.158.
+This checks sampled boundaries, not full WCAG conformance.
+
+## Historical component redraws
 
 Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.
 

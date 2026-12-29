@@ -1451,14 +1451,40 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += '<p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p>'
     perf_body += """<h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 12.1 µs per synchronization with stable DOM nodes and 58.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
-<h2 id="components">Component redraws</h2>
+<h2 id="components">Historical component redraws</h2>
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
     for cid, rows in ui["runs"].items():
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
-    perf_body += f"""</tbody></table></div>
-<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>
+    perf_body += """</tbody></table></div>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
+    for file in ("redraw-gsap.json", "redraw-plain.json", "redraw-controls.json",
+                 "control-pixels.json", "control-contrast.txt"):
+        shutil.copyfile(os.path.join(root, "reports", "benchmarks", file),
+                        os.path.join(out_dir, "performance", file))
+    with open(os.path.join(root, "reports/benchmarks/redraw-controls.json"), encoding="utf-8") as src:
+        focused = json.load(src)
+    perf_body += """<h2 id="contrast">Control contrast and redraw time</h2>
+<p>8431de7 → ea00771. We sampled opaque interior pixels in Chromium using scalar and SIMD128 WebAssembly.
+In dark mode, slider and progress fill against track rose from 2.23:1 to 3.27:1.
+The idle off-switch rose from 2.94:1 to 6.42:1. Light rail contrast dropped from 4.50:1 to 3.17:1
+to make the empty track visible on light backgrounds. Native tests also check hover, press and elevated surfaces.</p>
+<p><a href="control-pixels.json">Browser pixels</a> · <a href="control-contrast.txt">Native measurements</a></p>
+<p>Median microseconds per redraw on one AMD EPYC 9V74 thread with GSAP enabled.
+40 alternating rounds of 16 pointer updates per module, after four warmups per round.
+These timings cover the WASM step and exclude browser presentation.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
+    for cid, rows in focused["runs"].items():
+        perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.1f}</td>' for row in rows) + "</tr>"
+    perf_body += """</tbody></table></div>
+<p><a href="redraw-controls.json">40-round raw samples</a> · All 20 scenes, eight rounds
+<a href="redraw-gsap.json">with GSAP</a> and <a href="redraw-plain.json">without GSAP</a>.
+In the longer run the scalar switch was slower, while SIMD128 switch medians were almost equal.
+The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
+Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
+The switch, slider, progress and theme examples changed pixels across revisions.</p>
 <h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">

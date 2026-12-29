@@ -122,6 +122,25 @@ The underlying C theme and WASM were unchanged. Native switches and tracks
 need separate contrast review in dark mode. Check widgets.c against actual
 rendered samples before changing non-text contrast. Device work stays #11.
 
+## Issue 13 • native and WASM control contrast
+
+8431de7 → ea00771. A separate rail palette preserves button contrast, public
+struct layout, hitboxes and agent actions. Only exact default color
+combinations select the new colors. Revisit those comparisons in widgets.c
+when editing theme.c. Keep custom colors on the original path. The native
+test_control_contrast checks framebuffer interiors and geometry, both
+surfaces, both switch positions, idle, hover and pointer-down.
+The browser probe checks idle controls in both modes. Both variants must
+actually load. See BENCHMARKS.md for all samples, including slower scalar
+switch results. Keep historical hashes tied to their recorded binaries.
+
+76 native test runs passed across release, release-native, release-gsap and
+asan-ubsan-gsap. AgentControls TLC covered the existing 36-state identity
+model. AnTT Polyglot verified existing C kernels only. Neither measures
+color. Run the pixel tests and all four package builds after palette changes.
+Next isolate switch paint cost from full-frame rasterization on a quiet
+machine before making any performance claim.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
