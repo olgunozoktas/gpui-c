@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev fa9332fd4116</span>
+      <span class="rev-pill" title="Source revision">rev 54bff55c5503</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -90,6 +90,12 @@ if (gpui_id_map_reserve(&amp;ids, 1000000) == 0) {
 }
 gpui_id_map_destroy(&amp;ids);</code></pre>
 <p>One headless GPUI-C window with 1,000,000 semantic nodes measured 58.08 ns per mixed query. First publication took 566.5 ms. Updating 1,000 nodes while emitting the full tree took 110.6 ms. This single run excludes drawing individual widgets. Virtualize large views. <a href="agent-scale.json">Window data</a></p>
+<h2 id="patch">One million custom nodes</h2>
+<p>Four paired runs on one EPYC 9V74 CPU thread. Each path contributed 24 warm frames per workload. The caller already knows which records changed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Headless frame</th><th>Full p50 / p95 ms</th><th>Patch p50 / p95 ms</th></tr></thead><tbody><tr><td>Unchanged</td><td>112.393 / 157.136</td><td>0.609 / 0.874</td></tr><tr><td>1,000 value changes</td><td>131.987 / 170.519</td><td>0.795 / 1.524</td></tr></tbody></table></div>
+<p>Median peak RSS before structural changes was 280,790 KiB with full emission and 159,872 KiB with patches. Both reserve the same virtual space. Removing 10,000 rows required full emission and took 147.6 ms after full updates and 288.6 ms after patches. The spare buffer can incur first-touch costs. No per-node drawing or platform delivery is timed.</p>
+<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes or recovery on the next frame.</p>
+<p><a href="agent-patch.json">Paired samples</a> · Reproduce with <code>taskset -c 2 python3 scripts/bench_agent_patch.py</code> after a release build.</p>
 <h2>Inspect and operate a control</h2>
 <p>Read <code>gpui_window_agent_properties</code> and <code>gpui_window_agent_actions</code>. Queue one supported click, focus, checked state, expansion, slider value or tab selection on a clean window. Step the frame and inspect again. Use <code>gpui_window_agent_pixel</code> for composited pixels.</p>
 <pre><code>const node = instance.inspect("104");
@@ -140,7 +146,7 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (fa9332fd4116) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (54bff55c5503) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

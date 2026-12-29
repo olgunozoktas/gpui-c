@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev fa9332fd4116</span>
+      <span class="rev-pill" title="Source revision">rev 54bff55c5503</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -111,7 +111,10 @@
     <p><a href="upstream.json" download>Download samples and checksums (JSON)</a></p>
   </details>
 </figure>
-<h2>Native control lookup</h2><div class="scroll-table"><table class="data-tbl">
+<h2 id="patch">One million custom nodes</h2>
+<p>Four paired runs on one EPYC 9V74 CPU thread. Each path contributed 24 warm frames per workload. The caller already knows which records changed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Headless frame</th><th>Full p50 / p95 ms</th><th>Patch p50 / p95 ms</th></tr></thead><tbody><tr><td>Unchanged</td><td>112.393 / 157.136</td><td>0.609 / 0.874</td></tr><tr><td>1,000 value changes</td><td>131.987 / 170.519</td><td>0.795 / 1.524</td></tr></tbody></table></div>
+<p>Median peak RSS before structural changes was 280,790 KiB with full emission and 159,872 KiB with patches. Both reserve the same virtual space. Removing 10,000 rows required full emission and took 147.6 ms after full updates and 288.6 ms after patches. The spare buffer can incur first-touch costs. No per-node drawing or platform delivery is timed.</p><p><a href="../agent-id/#patch">Patch API and raw samples</a></p><h2>Native control lookup</h2><div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Nodes</th><th>Scan ns</th><th>Window ns</th><th>Scan / window</th><th>Header ns</th><th>Rebuild ns</th></tr></thead>
 <tbody><tr><td>8</td><td>14.18</td><td>5.47</td><td>2.59×</td><td>1.88</td><td>31.7</td></tr><tr><td>64</td><td>35.64</td><td>5.25</td><td>6.79×</td><td>1.73</td><td>76.1</td></tr><tr><td>256</td><td>81.11</td><td>5.18</td><td>15.67×</td><td>1.77</td><td>234.0</td></tr><tr><td>512</td><td>152.43</td><td>6.99</td><td>21.81×</td><td>2.91</td><td>658.0</td></tr></tbody></table></div><p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p><h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 12.1 µs per synchronization with stable DOM nodes and 58.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
@@ -171,7 +174,7 @@
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (fa9332fd4116) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (54bff55c5503) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

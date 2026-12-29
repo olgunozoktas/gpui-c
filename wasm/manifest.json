@@ -29,7 +29,7 @@
       "sha256": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
     }
   },
-  "git_revision": "fa9332fd4116792a45ff4aa702a4d29f24e4b8ce-dirty",
+  "git_revision": "54bff55c5503d3ae10da90ed129029032d8cb1ac",
   "gsap_enabled": true,
   "imports": [
     "env.now_ms"
