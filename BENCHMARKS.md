@@ -897,3 +897,24 @@ forced layout and a microtask yield. This excludes presentation and
 physical keyboard latency. An earlier run with concurrent tests measured
 0.691 ms median. Host variability limits comparisons.
 [Recorded blocks](reports/benchmarks/kit-finder.json).
+
+### Changing invitation roles (#36)
+
+Run scripts/bench_invitation_roles.py with f647e7a available locally.
+[Chromium 156 results](reports/benchmarks/invitation-roles.json) compare
+the old invitations module against the new one with identical support
+files. Each hidden form starts with empty, invalid emails. Toggle the
+first role, dispatch input and change, and read the published role index.
+After four warmup blocks, alternate order for 24 paired blocks of 50.
+Median block averages in microseconds per change:
+
+| Recipients | Before | After |
+|---:|---:|---:|
+| 1 | 40 | 40 |
+| 10 | 43 | 36 |
+| 100 | 56 | 35 |
+| 500 | 166 | 35 |
+
+This isolates event handling and excludes rendering and observer delivery.
+The run shared a host with browser tests. Address changes while invalid
+and submission still validate the entire list.

@@ -127,6 +127,42 @@ def check_mounts(page, token):
             a.root.reset();
             return ready;
         }""")
+        # Read inside the event stack, before MutationObserver callbacks.
+        assert fixture.evaluate("""({a:{root}}) => {
+            const field = root.querySelector("input");
+            const invalid = node => JSON.parse(node.dataset.gpuiState).invalid === true;
+            let focused = false;
+            root.querySelector('[data-gpui-part="preview"]').focus();
+            field.addEventListener("focus", () => { focused = invalid(field); }, {once:true});
+            root.requestSubmit();
+            if (!focused || !invalid(field)) return false;
+            field.value = "one@example.invalid";
+            field.dispatchEvent(new Event("input", {bubbles:true}));
+            if (invalid(field)) return false;
+            root.querySelector('[data-gpui-part="add"]').click();
+            const duplicate = root.querySelectorAll("input")[1];
+            duplicate.value = field.value;
+            root.requestSubmit();
+            if (!invalid(duplicate)) return false;
+            const select = root.querySelector("select");
+            select.selectedIndex = 1;
+            for (const type of ["input", "change"])
+                select.dispatchEvent(new Event(type, {bubbles:true}));
+            if (!invalid(duplicate) || JSON.parse(select.dataset.gpuiState).index !== 1 ||
+                JSON.parse(root.dataset.gpuiState).phase !== "invalid") return false;
+            root.querySelector('[data-gpui-part="remove"]').click();
+            const promoted = !invalid(duplicate) && !duplicate.hasAttribute("aria-describedby");
+            root.reset();
+            const add = root.querySelector('[data-gpui-part="add"]');
+            add.click();
+            add.click();
+            root.querySelectorAll('[data-gpui-part="remove"]')[2].click();
+            const survivors = [...root.querySelectorAll('[data-gpui-part="remove"]')];
+            const correct = survivors.length === 2 && survivors.every((button, i) =>
+                !button.disabled && button.getAttribute("aria-label") === "Remove recipient " + (i + 1));
+            root.reset();
+            return promoted && correct;
+        }"""), "Invitation error state must agree with ARIA before focus and event return"
         original = control_ids(rows.first)
         preview.press("Enter")
         check_phase(form, "invalid", 1)

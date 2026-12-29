@@ -71,7 +71,7 @@ const editor = mountInvitations(host);""",
             ("editor.root", "Access the form. Hide its host to retain a draft or use Reset to start with one empty row."),
             ("editor.destroy()", "Clear the fields and remove the form."),
         ],
-        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. Never log email addresses.",
+        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. On error, read the focused field’s invalid state and follow aria-describedby. Dispatch input after changing an address in code. Changing a role keeps existing address errors. Never log email addresses.",
     },
     "settings": {
         "title": "Workspace settings",

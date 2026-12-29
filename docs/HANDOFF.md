@@ -680,3 +680,15 @@ and downloads publish a download action. Refresh input state on clear.
 The slash shortcut defers to editors. Escape returns from a sidebar
 search to Menu on narrow screens. Run scripts/test_kit_docs.py after
 building docs. Check assistive technology announcements on devices next.
+
+### Invitation error timing (#36)
+
+On f647e7a a synchronous requestSubmit moved focus before agents saw the
+error. Reproduced via scripts/check_invitations.py. Refresh changed inputs
+before moving focus, including duplicate errors resolved by removing an
+earlier row. The role handler skips redundant email checks while invalid.
+Hosts must dispatch input after assigning an email value. A subsequent
+role change alone will not report a silent edit. Submit still rechecks
+every address. Tail removal can skip relabeling when multiple rows remain.
+See FORMAL_VERIFICATION.md, BENCHMARKS.md and the invitation editor docs.
+Next measure visible input latency with mixed valid and duplicate rows.

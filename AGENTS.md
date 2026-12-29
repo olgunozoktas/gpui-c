@@ -190,3 +190,8 @@ Use public semantic keys for documentation links. Never derive agent IDs
 from URLs, user queries or paths. Mark downloads with the download action.
 Keep visual result order, arrow navigation, Tab order and active page state
 in sync. Test clearing search and restoring focus on mobile.
+
+For forms, test agent validation state inside focus handlers and before
+input dispatch returns. Include sibling errors affected by duplicate
+values. Playwright assertions after observer delivery alone can hide
+a stale state. Dispatch input after editing a field programmatically.

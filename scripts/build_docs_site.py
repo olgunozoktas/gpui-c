@@ -1626,7 +1626,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1815,6 +1815,19 @@ The two narrow widths use simulated touch. Scroll anchoring was disabled to expo
 movement that a browser can otherwise compensate for.
 <a href="gallery-startup.json">Before and after coordinates</a></p>
 <h2 id="invitations">Editing a team list</h2>
+<p>A role change keeps address errors intact. The <a href="../ui/invitations.html">invitation editor</a>
+now skips scanning the address list when only a role changes. Submitting still checks all rows.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Recipients</th>
+<th>Before (µs)</th><th>After (µs)</th></tr></thead><tbody>"""
+    with open(os.path.join(root, "reports/benchmarks/invitation-roles.json"), encoding="utf-8") as src:
+        for case in json.load(src)["cases"]:
+            medians = case["median_us"]
+            kit_metrics += (f'<tr><td>{case["rows"]}</td><td>{medians["before"]:.1f}</td>'
+                            f'<td>{medians["after"]:.1f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Median time per role change in 24 paired blocks of 50 changes, Chromium 156.
+Includes input and change events and an agent check. Hidden invalid forms exclude
+layout and presentation. <a href="invitation-roles.json">Raw samples and hashes</a></p>
 <p>In a ten-row <a href="../ui-kit/#example-invitations">invitation editor</a>, each cycle removes
 the sixth row, adds one at the end and checks that the nine remaining rows keep their controls
 and agent IDs. Two forced layouts and the identity checks are included.</p>

@@ -17,32 +17,41 @@ Errors == {i \in DOMAIN rows :
 
 Init == issued = 1 /\ rows = <<Blank(1)>> /\ Idle
 
+First == IF Errors = {} THEN 0 ELSE
+    CHOOSE i \in Errors : \A j \in Errors : i <= j
+
+Revalidate ==
+    /\ preview' = 0
+    /\ firstError' = IF firstError = 0 THEN 0 ELSE First'
+
 AddOrReset ==
     /\ issued < 4
     /\ issued' = issued + 1
-    /\ preview' = 0 /\ firstError' = 0
-    /\ \/ Len(rows) < 3 /\ rows' = Append(rows, Blank(issued'))
-       \/ rows' = <<Blank(issued')>>
+    /\ \/ Len(rows) < 3 /\ rows' = Append(rows, Blank(issued')) /\ Revalidate
+       \/ rows' = <<Blank(issued')>> /\ preview' = 0 /\ firstError' = 0
 
 Remove(i) ==
     /\ Len(rows) > 1
     /\ rows' = SubSeq(rows, 1, i-1) \o SubSeq(rows, i+1, Len(rows))
     /\ UNCHANGED issued
-    /\ preview' = 0 /\ firstError' = 0
+    /\ Revalidate
 
 Edit(i) ==
-    /\ \/ \E a \in Addresses : rows' = [rows EXCEPT ![i].address = a]
-       \/ rows' = [rows EXCEPT ![i].role = 1 - @]
+    /\ \E a \in Addresses : rows' = [rows EXCEPT ![i].address = a]
     /\ UNCHANGED issued
-    /\ preview' = 0 /\ firstError' = 0
+    /\ Revalidate
+
+Role(i) ==
+    /\ rows' = [rows EXCEPT ![i].role = 1 - @]
+    /\ UNCHANGED <<issued, firstError>>
+    /\ preview' = 0
 
 Check ==
     /\ UNCHANGED <<rows, issued>>
     /\ preview' = IF Errors = {} THEN Len(rows) ELSE 0
-    /\ firstError' = IF Errors = {} THEN 0 ELSE
-          CHOOSE i \in Errors : \A j \in Errors : i <= j
+    /\ firstError' = First
 
-Next == AddOrReset \/ Check \/ (\E i \in DOMAIN rows : Remove(i) \/ Edit(i))
+Next == AddOrReset \/ Check \/ (\E i \in DOMAIN rows : Remove(i) \/ Edit(i) \/ Role(i))
 
 KeyedRows ==
     /\ Len(rows) \in 1..3
@@ -65,7 +74,8 @@ Validation ==
         /\ ~ValidPrefix(firstError)
 
 Safety ==
-    [][ /\ rows' # rows => Idle'
+    [][ /\ rows' # rows => preview' = 0
+        /\ (firstError # 0 /\ Ids \intersect Ids' # {}) => firstError' = First'
         /\ (Ids' \ Ids) \subseteq (issued+1)..issued'
         /\ (Ids' # Ids) =>
             SelectSeq(rows, LAMBDA r : r.id \in Ids') =

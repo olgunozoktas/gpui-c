@@ -62,3 +62,13 @@ clamping, append visibility and undo at any allowed insertion rank. A
 temporary mutation forcing undo to reveal the last page failed at depth
 six. The model abstracts record identity, ordering, DOM and real focus.
 See TaskBoard for editing and scripts/check_task_pages.py for browser tests.
+
+### Invitation roles and live validation (#36)
+
+Invitations.tla models up to three live rows, four lifetime IDs, two
+roles and five abstract address values. While invalid, role changes
+preserve the first error. Editing, adding or removing re-evaluates the
+first invalid prefix. Reset clears the error. TLC generated 211,241
+states and explored 10,200 distinct states to depth 12. Replacing the
+role transition with one that clears firstError violated Safety at
+depth three. Browser tests cover DOM and focus timing outside this model.
