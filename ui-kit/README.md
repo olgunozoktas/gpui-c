@@ -138,6 +138,12 @@ feedback stale until Preview, which checks every field. Adding or removing
 rows while invalid rebuilds the index. Clearing the final error, resetting
 or destroying the editor releases it. No address is used as a control ID.
 
+Preview checks the form owner and exact order of the original controls.
+A missing, moved, disabled or hidden field blocks the entire preview.
+Unchanged invalid retries reuse duplicate groups after rereading the
+fields. A different normalized address or a change between blank and
+malformed input causes a full rebuild. The first error receives focus.
+
 ## Login and password recovery
 
 Copy kit.css, agent.js, shell.css, shell.js, account.css and account.js.

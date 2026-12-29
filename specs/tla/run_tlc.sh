@@ -28,6 +28,7 @@ SPECS=(
     Invitations
     InvitationLabels
     InvitationEdits
+    InvitationRetry
     Inbox
     InboxCursor
     InboxRequest

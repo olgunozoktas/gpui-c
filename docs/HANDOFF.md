@@ -990,3 +990,25 @@ No changed C kernels for AnTT. Next compare lazy index creation with
 eager grouping on small forms. Measure first correction, repeated preview
 and large same-address groups before choosing a threshold. Standalone
 repository access remains tracked in #10.
+
+## #52 · Invitation preview from d05847c
+
+Supersedes the unconditional preview rebuild in #51. Check the shared
+form path once, then the exact owned row paths, native form associations
+and role values. Reject reordered controls before reading addresses.
+Only reuse an invalid index after checking every normalized address and
+distinguishing malformed from blank. On mismatch validate the whole
+list. First preview and invalid structural changes still build groups.
+Keep eager grouping for edits. Delaying index creation would move work
+to the first correction and requires separate measurement.
+
+Four independent passes covered dense duplicates, guard tests, TLC and
+code review. A broad selector prototype had inconsistent timings and
+rejected unrelated hidden helpers. Direct path checks replaced it.
+Review also prompted a separate guard pass before address reads.
+See BENCHMARKS.md for --preview timings and FORMAL_VERIFICATION.md for
+the retry invariant. Verify the kit lock, rebuild and run test_ui_kit,
+test_kit_export and test_kit_docs. Reference open-design-rs at 88bf914.
+No C changes for AnTT. Next isolate visible focus cost, initial preview
+and silent edits near the end of a large form. Track standalone access
+under #10.

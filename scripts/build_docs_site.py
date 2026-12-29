@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,24 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/invitation-preview.json"), encoding="utf-8") as src:
+        previews = json.load(src)
+    kit_metrics += """<h2 id="invitation-preview">Retrying an unchanged invitation list</h2>
+<p>The last field is blank. Other fields contain distinct addresses (unique) or copies of one
+address (dense). The <a href="../ui/invitations.html">editor</a> rereads every address before
+reusing duplicate groups. The first edit after each retry changes the first address.
+Median microseconds per operation, lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Rows</th><th>Group</th>
+<th>Retry before</th><th>Retry after</th><th>Edit before</th><th>Edit after</th></tr></thead><tbody>"""
+    for case in previews["cases"]:
+        med = case["median"]
+        kit_metrics += (f'<tr><td>{case["session"]}</td><td>{case["size"]}</td><td>{html.escape(case["scenario"])}</td>'
+                        f'<td>{med["beforePreview"]:.1f}</td><td>{med["afterPreview"]:.1f}</td>'
+                        f'<td>{med["beforeCorrection"]:.1f}</td><td>{med["afterCorrection"]:.1f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Two Chromium 156 launches against d05847c. Each of 18 paired blocks runs 24 cycles at 10 rows
+or six at 500. Hidden forms exclude layout and paint. Retry improved at 500 rows. Small forms
+and first edits gave mixed results. <a href="invitation-preview.json">Samples and source hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/invitation-edits.json"), encoding="utf-8") as src:
         edits = json.load(src)
     kit_metrics += """<h2 id="invitation-edits">Correcting an invalid invitation list</h2>
@@ -1710,7 +1728,7 @@ The last field stays empty. Each edit updates affected rows. Preview still check
                         f'<td>{med["beforePreview"]:.1f}</td><td>{med["afterPreview"]:.1f}</td></tr>')
     kit_metrics += """</tbody></table></div>
 <p>Two Chromium 156 launches against 087324e. Each of 18 paired blocks runs 24 input events
-and four repeated invalid previews. Hidden forms exclude layout and paint. Preview rebuilds
+and four repeated invalid previews. Hidden forms exclude layout and paint. In that revision preview rebuilt
 the duplicate index and took longer in several runs, especially at 10 rows.
 <a href="invitation-edits.json">Samples and source hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/invitation-rows.json"), encoding="utf-8") as src:

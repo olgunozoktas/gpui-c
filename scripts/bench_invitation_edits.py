@@ -1,4 +1,5 @@
 """Paired invitation invalid-list edits in hidden Chromium forms."""
+import argparse
 import hashlib
 import json
 import platform
@@ -77,14 +78,72 @@ WORK = """async ({size, scenario}) => {
 }"""
 
 
-def run(directory):
+PREVIEW_BASE = "d05847c1c58f6f993cafc22a172da2b92317a8e1"
+PREVIEW = """async ({size, scenario}) => {
+  const samples = {};
+  const fixtures = {};
+  const host = document.querySelector("main");
+  for (const version of ["before", "after"]) {
+    const {mountInvitations} = await import("./"+version+"/invitations.js");
+    const scope = host.appendChild(document.createElement("div")).attachShadow({mode:"open"});
+    const app = mountInvitations(scope);
+    const add = app.root.querySelector('[data-gpui-part="add"]');
+    for (let i = 1; i < size; ++i) add.click();
+    const fields = [...app.root.querySelectorAll("input")];
+    fields.forEach((el,i) => el.value = (scenario === "dense" ? 0 : i)+"@example.invalid");
+    fields.at(-1).value = "";
+    app.root.requestSubmit();
+    fixtures[version] = {app, fields};
+    samples[version+"Correction"] = [];
+    samples[version+"Preview"] = [];
+  }
+  await Promise.resolve();
+  for (let round = -3; round < 18; ++round) {
+    for (const version of round % 2 ? ["before","after"] : ["after","before"]) {
+      const {app, fields} = fixtures[version];
+      const edit = value => {
+        fields[0].value = value;
+        fields[0].dispatchEvent(new Event("input", {bubbles:true}));
+      };
+      let preview = 0, correction = 0;
+      const cycles = size > 100 ? 6 : 24;
+      for (let i=0; i<cycles; ++i) {
+        const start = performance.now();
+        app.root.requestSubmit();
+        await Promise.resolve();
+        const middle = performance.now();
+        preview += middle-start;
+        edit("fresh@example.invalid");
+        await Promise.resolve();
+        correction += performance.now()-middle;
+        const invalid = el => app.inspect(el.dataset.gpuiId).invalid;
+        if (invalid(fields[0]) || invalid(fields[1]) || !invalid(fields.at(-1)))
+          throw Error("Wrong correction");
+        edit("0@example.invalid");
+        if (invalid(fields[1]) !== (scenario === "dense")) throw Error("Wrong duplicate order");
+        await Promise.resolve();
+      }
+      if (round >= 0) {
+        samples[version+"Correction"].push(correction*1000/cycles);
+        samples[version+"Preview"].push(preview*1000/cycles);
+      }
+    }
+  }
+  for (const {app} of Object.values(fixtures)) app.destroy();
+  return samples;
+}"""
+
+
+def run(directory, preview=False):
+    base = PREVIEW_BASE if preview else BASE
+    scenarios = ("unique", "dense") if preview else ("malformed", "duplicate")
     current = verify()
     hashes = {"before": {}, "after": {}}
     for version in hashes:
         dest = directory / version
         dest.mkdir()
         for name in ("agent.js", "shell.js", "invitations.js"):
-            data = subprocess.check_output(["git", "show", f"{BASE}:ui-kit/{name}"], cwd=KIT) \
+            data = subprocess.check_output(["git", "show", f"{base}:ui-kit/{name}"], cwd=KIT) \
                 if version == "before" else (KIT / name).read_bytes()
             digest = hashlib.sha256(data).hexdigest()
             if version == "after" and digest != current[name]:
@@ -102,21 +161,27 @@ def run(directory):
             errors = []
             page.on("pageerror", lambda e: errors.append(e))
             page.goto(f"http://127.0.0.1:{server.server_port}/")
-            for scenario in ("malformed", "duplicate"):
+            for scenario in scenarios:
                 for size in (10, 500):
-                    samples = page.evaluate(WORK, dict(scenario=scenario, size=size))
+                    samples = page.evaluate(PREVIEW if preview else WORK, dict(scenario=scenario, size=size))
                     if errors:
                         raise errors[0]
                     cases.append(dict(session=session, scenario=scenario, size=size, samples=samples,
                                       median={k:statistics.median(v) for k,v in samples.items()}))
             browser.close()
         server.shutdown()
-    return dict(base=BASE, hashes=hashes, chromium=browser.version, platform=platform.platform(),
+    workload = ("24 cycles at 10 rows or six at 500. Each times a repeated invalid preview and first edit. "
+                "The last row is empty. Other addresses are distinct or all identical. Restoration is untimed."
+                if preview else "24 edits and four repeated invalid previews.")
+    return dict(base=base, hashes=hashes, chromium=browser.version, platform=platform.platform(),
                 viewport=VIEWPORT, cases=cases, scope="Hidden forms in separate shadow roots, no CSS or paint. Synthetic input and repeated preview "
                 "through a microtask checkpoint. Three warmups, 18 alternating paired blocks of "
-                "24 edits and four repeated invalid previews. Microseconds per operation. Assertions outside timing.")
+                + workload + " Microseconds per operation. Assertions outside timing.")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preview", action="store_true")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temp:
-        print(json.dumps(run(Path(temp)), indent=2))
+        print(json.dumps(run(Path(temp), args.preview), indent=2))

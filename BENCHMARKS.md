@@ -1311,3 +1311,29 @@ measurements combine DOM, observer and validation costs. They exclude
 construction, paint, layout and network work. Index storage scales with
 live rows. Edits can scan and shift both affected groups, so costs for
 many copies of the same address may differ.
+
+## Unchanged invalid invitation preview (#52)
+
+Run `python3 scripts/bench_invitation_edits.py --preview` with d05847c
+available. [Samples and hashes](reports/benchmarks/invitation-preview.json)
+cover two Chromium 156 launches, separate hidden shadow roots, three
+warmups and 18 paired blocks with alternating version order. Each block
+runs 24 cycles at ten rows or six cycles at 500. The last address is
+blank. Other addresses are distinct or identical. Each cycle times a
+repeat preview and then the first edit to a fresh address in row one.
+Restoration and checks for duplicate ownership fall outside timing.
+
+Median microseconds per operation at 500 rows, in launch order.
+
+| Group | Preview before | Preview after | First edit before | First edit after |
+| --- | ---: | ---: | ---: | ---: |
+| Distinct | 3326.7 / 4112.5 | 1972.9 / 2922.9 | 92.9 / 141.7 | 62.9 / 156.7 |
+| Identical | 4953.7 / 3482.5 | 2724.2 / 2465.8 | 272.9 / 212.9 | 239.2 / 203.8 |
+
+500-row retries took 29–45% less time. First edits varied. At ten rows,
+three preview pairs improved 6–11% and one regressed 8.9% (425.6 to
+463.3 µs). No consistent small-form gain. These measurements cover
+synthetic events and microtask checkpoints. They exclude initial setup,
+changed drafts between previews, style, paint and device input latency.
+The measurements combine direct field path checks and duplicate index
+reuse. They do not isolate a single cause.

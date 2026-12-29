@@ -249,3 +249,20 @@ The model abstracts away native validity, index storage and error counts.
 check_invitation_edits.py compares a 40-row editor with a full scan and
 blocks an unrelated value read. check_invitation_recheck.py exercises
 preview after silent assignments, removal, reset and focus in Chromium.
+
+## Invitation retry equivalence (#52)
+
+InvitationRetry compares all 15,625 pairs of three-row drafts over five
+abstract inputs. Two values represent equivalent case variants. There
+are only two distinct valid keys, so every prior three-row draft has an
+error. ReuseSafe requires equal normalized vectors to produce identical
+ordered feedback under an independent prefix comparison. TLC exhausted
+the state space with no errors. A temporary mutation merging blank and
+malformed input failed the invariant. The routine runner includes this
+model. InvitationEdits, InvitationLabels and Invitations also passed
+with 1,024, 2,294 and 10,200 distinct states respectively.
+
+These checks concern abstract values. check_invitation_guards.py exercises
+native ownership paths, disabled controls, blocked retries and error
+focus. check_invitation_dense.py covers 128 rows, silent replacements,
+duplicate ordering and controls redirected to another form.

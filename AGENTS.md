@@ -298,8 +298,17 @@ pass. Benchmark editing separately from invalid-list revalidation.
 
 Keep address grouping private and limited to invalid feedback. Key row
 identity by its owned control. Use browser email validity and the existing
-trimmed lowercase comparison. Rebuild on every preview and structural
-change while invalid. Release the index on correction, reset and teardown.
+trimmed lowercase comparison. Rebuild on structural change while invalid.
+Release the index on final correction, reset and teardown.
 Require an input or change event per programmatic edit. Test synchronous
 field state against a full scan, including first-occurrence changes in
 both affected groups. Run InvitationEdits and benchmark preview separately.
+
+## Invitation preview (#52)
+
+Check the full owned control path, native association, availability and
+role before reading any email. Always reread addresses on preview.
+Reuse invalid feedback only for identical ordered normalized keys and
+unchanged blank or malformed classifications. Test silent assignments,
+first-error focus, dense duplicates, unrelated hidden helpers and late
+blockers. Report first-correction cost separately from retry timing.
