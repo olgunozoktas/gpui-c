@@ -83,6 +83,12 @@ GPUI_API gpui_interner_t *gpui_app_interner(gpui_app_t *app);
 GPUI_API gpui_window_t *gpui_window_create(gpui_app_t *app, const gpui_window_desc_t *desc);
 GPUI_API void gpui_window_destroy(gpui_window_t *win);
 
+/* Called on the frame thread before default dispatch. Returning true skips
+ * keymap dispatch only. Event storage expires on return. Do not destroy the
+ * window or reenter frame processing here. Pass NULL to detach. */
+typedef bool (*gpui_event_handler_fn)(gpui_window_t *, const gpui_event_t *, void *);
+GPUI_API void gpui_window_set_event_handler(gpui_window_t *win, gpui_event_handler_fn handler, void *ctx);
+
 GPUI_API void gpui_window_set_render_cb(gpui_window_t *win, gpui_render_callback_fn cb, void *user_ctx);
 GPUI_API void gpui_window_set_animation_cb(gpui_window_t *win, gpui_anim_step_fn cb, void *user_ctx);
 GPUI_API void gpui_window_invalidate(gpui_window_t *win);

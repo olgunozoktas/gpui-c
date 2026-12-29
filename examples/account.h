@@ -1,0 +1,20 @@
+#ifndef GPUI_EXAMPLE_ACCOUNT_H
+#define GPUI_EXAMPLE_ACCOUNT_H
+#include "gpui/gpui.h"
+
+enum {
+    ACCOUNT_EMAIL = 8301, ACCOUNT_PASSWORD, ACCOUNT_SUBMIT,
+    ACCOUNT_EMAIL_ERROR, ACCOUNT_PASSWORD_ERROR, ACCOUNT_SUCCESS
+};
+
+typedef struct account {
+    char email[128];
+    size_t password_length; /* Offline demo only needs a count. */
+    uint64_t pressed;
+    bool email_error, password_error, success, dark;
+} account_t;
+
+void account_init(account_t *state);
+void account_paint(account_t *state, gpui_window_t *win);
+bool account_event(account_t *state, gpui_window_t *win, const gpui_event_t *event);
+#endif

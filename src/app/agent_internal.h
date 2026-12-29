@@ -23,7 +23,7 @@ typedef struct agent_state {
     bool painted_overlay, published_overlay, focus_overlay;
     uint64_t modal, painted_modal, published_modal, focus_modal;
     /* One previously painted focus decoration, by index to avoid borrowed pointers. */
-    uint32_t focus_node, focus_quad, unfocused_bg, unfocused_border;
+    uint32_t focus_node, focus_quad, caret_quad, unfocused_bg, unfocused_border;
     float unfocused_width;
     uint64_t mirror_id;
     uint32_t mirror_slot;

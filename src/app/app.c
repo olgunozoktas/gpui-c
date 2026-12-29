@@ -37,6 +37,8 @@ struct gpui_window {
 
     gpui_render_callback_fn render_cb;
     void *render_ctx;
+    gpui_event_handler_fn event_handler;
+    void *event_ctx;
     gpui_anim_step_fn anim_cb;
     void *anim_ctx;
     gpui_focus_id_t focused_id;
@@ -242,6 +244,18 @@ void gpui_window_destroy(gpui_window_t *win) {
     a.free(a.ctx, win, sizeof(gpui_window_t));
 }
 
+void gpui_window_set_event_handler(gpui_window_t *win, gpui_event_handler_fn handler, void *ctx) {
+    if (!win) return;
+#if GPUI_HAS_X11
+    if (win->platform->kind == GPUI_PLATFORM_LINUX_X11) {
+        extern void gpui_x11_set_close_handler(gpui_platform_window_t *, bool);
+        gpui_x11_set_close_handler(win->plat_win, handler != nullptr);
+    }
+#endif
+    win->event_handler = handler;
+    win->event_ctx = ctx;
+}
+
 void gpui_window_set_render_cb(gpui_window_t *win, gpui_render_callback_fn cb, void *user_ctx) {
     if (win != nullptr) {
         win->render_cb = cb;
@@ -306,6 +320,7 @@ static gpui_status_t window_step_impl(
 
     gpui_event_t ev;
     while (gpui_event_pop(win->events, &ev)) {
+        const bool handled = win->event_handler && win->event_handler(win, &ev, win->event_ctx);
         if (ev.kind == GPUI_EVENT_WINDOW_RESIZE && ev.width > 0U && ev.height > 0U) {
             (void)gpui_window_resize(win, ev.width, ev.height, win->scale_factor);
         } else if (ev.kind == GPUI_EVENT_APP_SUSPEND) {
@@ -320,7 +335,7 @@ static gpui_status_t window_step_impl(
             win->surface_lost = false;
             win->dirty = true;
         } else if (ev.kind == GPUI_EVENT_KEY_DOWN) {
-            (void)gpui_keymap_dispatch(win->keymap, ev.key_code, ev.modifiers);
+            if (!handled) (void)gpui_keymap_dispatch(win->keymap, ev.key_code, ev.modifiers);
             win->dirty = true;
         } else {
             win->dirty = true;
@@ -471,7 +486,9 @@ void gpui_agent_clear_decoration(gpui_window_t *win) {
             quad->border_rgba = s->unfocused_border;
             quad->border_width = s->unfocused_width;
         }
-        s->focus_quad = UINT32_MAX;
+        if (s->caret_quad < win->scene.quad_count)
+            win->scene.quads[s->caret_quad].bg_rgba = 0;
+        s->focus_quad = s->caret_quad = UINT32_MAX;
     }
 }
 #endif

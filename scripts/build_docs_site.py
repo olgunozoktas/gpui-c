@@ -18,6 +18,7 @@ import html
 import json
 import os
 import shutil
+from pathlib import Path
 from statistics import median
 import subprocess
 import sys
@@ -262,6 +263,9 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 }
 .nav-link:hover { background: var(--elevated); color: var(--text); }
 .nav-link.active { background: rgba(59, 130, 246, 0.14); color: var(--accent); font-weight: 600; }
+.account-shots { display:grid; grid-template-columns: 1fr 2.8fr; gap:1rem; align-items:center; }
+.account-shots img { width:100%; height:auto; border-radius:12px; border:1px solid var(--border); }
+@media (max-width:640px) { .account-shots { grid-template-columns: 1fr; } }
 .tag-native { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .main-content { flex: 1 1 auto; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 32px 40px 64px; }
@@ -1065,6 +1069,20 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
 </div>
 """
 
+    if c["id"] == "field":
+        preview = """
+<h2>Native account example</h2>
+<p>These are frames from the C renderer. The compact view shows validation after submitting an empty form. The desktop view starts with email focused.</p>
+<div class="account-shots">
+<a href="compact.png"><img src="compact.png" width="390" height="640" alt="Light compact form with errors under both fields"></a>
+<a href="desktop.png"><img src="desktop.png" width="1120" height="760" alt="Dark desktop sign-in form with email focused"></a>
+</div>
+<pre><code>cmake --preset release-gsap
+cmake --build --preset release-gsap --target account_app
+./build/release-gsap/account_app --light</code></pre>
+<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. It supports X11 input. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+<p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
+"""
     prev_link = f'<a href="{rp}{prev_c["route"]}">&larr; {html.escape(prev_c["name"])}</a>' if prev_c else "<span></span>"
     next_link = f'<a href="{rp}{next_c["route"]}">{html.escape(next_c["name"])} &rarr;</a>' if next_c else "<span></span>"
 
@@ -3128,6 +3146,12 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         next_c = components[idx + 1] if idx + 1 < len(components) else None
         rp = rel_prefix(c["route"])
         body = render_component_page(c, prev_c, next_c, rp)
+        if c["id"] == "field":
+            target = Path(out_dir) / c["route"]
+            target.mkdir(parents=True, exist_ok=True)
+            for view in ("desktop", "compact"):
+                shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
+            shutil.copyfile(Path(root) / "reports/benchmarks/native-account.json", target / "samples.json")
         write_file(
             os.path.join(out_dir, c["route"], "index.html"),
             page_shell(
@@ -3168,7 +3192,6 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     # Bind entry assets to this generated release. HTML still requires a trusted origin.
     import base64
     import hashlib
-    from pathlib import Path
     import re
     site = Path(out_dir)
     pins = {kind:web_man[kind]["sha256"] for kind in ("scalar", "simd128")}

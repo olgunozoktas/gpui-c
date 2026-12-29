@@ -3,9 +3,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Private hook for gpui_window_set_event_handler. */
+void gpui_x11_set_close_handler(gpui_platform_window_t *win, bool enabled);
+
 #if GPUI_HAS_X11
 #  include <X11/Xlib.h>
 #  include <X11/Xutil.h>
+#  include <X11/keysym.h>
 #endif
 
 #if GPUI_HAS_X11
@@ -13,6 +17,8 @@ typedef struct x11_window_impl {
     Display *display;
     XImage *image; /* Reuse the conversion buffer between equal-sized presents. */
     Window window;
+    Atom protocols;
+    Atom delete_window;
     GC gc;
     uint32_t width;
     uint32_t height;
@@ -65,12 +71,29 @@ static gpui_status_t x11_create(
     if (desc->title != nullptr) {
         XStoreName(d, w->window, desc->title);
     }
-    XSelectInput(d, w->window, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | StructureNotifyMask);
+    XSelectInput(d, w->window, ExposureMask | KeyPressMask | ButtonPressMask | ButtonReleaseMask |
+                               PointerMotionMask | StructureNotifyMask | FocusChangeMask);
     w->gc = DefaultGC(d, screen);
     XMapWindow(d, w->window);
     XFlush(d);
     *out_win = (gpui_platform_window_t *)w;
     return GPUI_OK;
+}
+
+void gpui_x11_set_close_handler(gpui_platform_window_t *win, bool enabled) {
+    x11_window_impl_t *w = (x11_window_impl_t *)win;
+    if (!w || enabled == (w->delete_window != None)) return;
+    /* Without a close callback the window manager must retain its normal
+     * close behavior. The X11 backend currently owns just this protocol. */
+    if (enabled) {
+        w->protocols = XInternAtom(w->display, "WM_PROTOCOLS", False);
+        w->delete_window = XInternAtom(w->display, "WM_DELETE_WINDOW", False);
+        XSetWMProtocols(w->display, w->window, &w->delete_window, 1);
+    } else {
+        XDeleteProperty(w->display, w->window, w->protocols);
+        w->delete_window = None;
+    }
+    XSync(w->display, False);
 }
 
 static void x11_destroy(gpui_platform_window_t *win) {
@@ -85,6 +108,53 @@ static void x11_destroy(gpui_platform_window_t *win) {
     }
     gpui_allocator_t b = w->backing;
     b.free(b.ctx, w, sizeof(x11_window_impl_t));
+}
+
+static uint8_t x11_modifiers(unsigned state) {
+    uint8_t mods = GPUI_MOD_NONE;
+    if (state & ShiftMask) mods |= GPUI_MOD_SHIFT;
+    if (state & ControlMask) mods |= GPUI_MOD_CTRL;
+    if (state & Mod1Mask) mods |= GPUI_MOD_ALT;
+    if (state & Mod4Mask) mods |= GPUI_MOD_SUPER;
+    return mods;
+}
+
+static void x11_key_press(XKeyEvent *key, gpui_event_queue_t *queue) {
+    gpui_event_t down = {
+        .kind = GPUI_EVENT_KEY_DOWN,
+        .key_code = key->keycode,
+        .modifiers = x11_modifiers(key->state),
+    };
+    char bytes[16];
+    KeySym sym = NoSymbol;
+    int count = XLookupString(key, bytes, sizeof(bytes), &sym, nullptr);
+    switch (sym) {
+        case XK_ISO_Left_Tab:
+        case XK_Tab: down.text[0] = '\t'; break;
+        case XK_KP_Enter:
+        case XK_Return: down.text[0] = '\r'; break;
+        case XK_BackSpace: down.text[0] = '\b'; break;
+        case XK_Escape: down.text[0] = '\x1b'; break;
+        default: break;
+    }
+    if (down.text[0]) down.text_len = 1U;
+    if (gpui_event_push(queue, &down) != GPUI_OK || down.text_len ||
+        (down.modifiers & (GPUI_MOD_CTRL | GPUI_MOD_ALT | GPUI_MOD_SUPER))) return;
+
+    /* XLookupString emits Latin-1. Deliver printable characters as UTF-8. */
+    if (count != 1) return;
+    unsigned char c = (unsigned char)bytes[0];
+    if (c < 32U || (c >= 127U && c < 160U)) return;
+    gpui_event_t text = {.kind = GPUI_EVENT_TEXT_INPUT, .modifiers = down.modifiers};
+    if (c < 128U) {
+        text.text[0] = (char)c;
+        text.text_len = 1U;
+    } else {
+        text.text[0] = (char)(0xc0U | (c >> 6U));
+        text.text[1] = (char)(0x80U | (c & 63U));
+        text.text_len = 2U;
+    }
+    (void)gpui_event_push(queue, &text);
 }
 
 static gpui_status_t x11_poll(gpui_platform_window_t *win, gpui_event_queue_t *out_queue, uint32_t wait_timeout_ms) {
@@ -102,24 +172,36 @@ static gpui_status_t x11_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
             exposed = true;
         } else if (xev.type == MotionNotify) {
             ev.kind = GPUI_EVENT_POINTER_MOVE;
+            ev.modifiers = x11_modifiers(xev.xmotion.state);
             ev.x = (float)xev.xmotion.x;
             ev.y = (float)xev.xmotion.y;
             (void)gpui_event_push(out_queue, &ev);
         } else if (xev.type == ButtonPress) {
             ev.kind = GPUI_EVENT_POINTER_DOWN;
+            ev.modifiers = x11_modifiers(xev.xbutton.state);
             ev.button = (uint8_t)xev.xbutton.button;
             ev.x = (float)xev.xbutton.x;
             ev.y = (float)xev.xbutton.y;
             (void)gpui_event_push(out_queue, &ev);
         } else if (xev.type == ButtonRelease) {
             ev.kind = GPUI_EVENT_POINTER_UP;
+            ev.modifiers = x11_modifiers(xev.xbutton.state);
             ev.button = (uint8_t)xev.xbutton.button;
             ev.x = (float)xev.xbutton.x;
             ev.y = (float)xev.xbutton.y;
             (void)gpui_event_push(out_queue, &ev);
         } else if (xev.type == KeyPress) {
-            ev.kind = GPUI_EVENT_KEY_DOWN;
-            ev.key_code = (uint32_t)xev.xkey.keycode;
+            x11_key_press(&xev.xkey, out_queue);
+        } else if (xev.type == MappingNotify) {
+            XRefreshKeyboardMapping(&xev.xmapping);
+        } else if (xev.type == FocusIn || xev.type == FocusOut) {
+            ev.kind = GPUI_EVENT_FOCUS_CHANGE;
+            ev.button = xev.type == FocusIn ? 1U : 0U;
+            (void)gpui_event_push(out_queue, &ev);
+        } else if (xev.type == ClientMessage && w->delete_window != None &&
+                   xev.xclient.message_type == w->protocols &&
+                   xev.xclient.format == 32 && (Atom)xev.xclient.data.l[0] == w->delete_window) {
+            ev.kind = GPUI_EVENT_WINDOW_CLOSE;
             (void)gpui_event_push(out_queue, &ev);
         } else if (xev.type == ConfigureNotify) {
             if (xev.xconfigure.width > 0 && xev.xconfigure.height > 0) {
@@ -240,6 +322,11 @@ const gpui_platform_vtable_t *gpui_platform_x11(void) {
     return &kX11Vtable;
 }
 #else
+void gpui_x11_set_close_handler(gpui_platform_window_t *win, bool enabled) {
+    (void)win;
+    (void)enabled;
+}
+
 bool gpui_platform_x11_available(void) {
     return false;
 }

@@ -110,6 +110,11 @@ typedef struct gpui_widget_ctx {
     bool pointer_just_clicked;
 } gpui_widget_ctx_t;
 
+/* Single-line presentation and focus. Caller owns editing and supplies only
+ * masked display text for private fields. Only the static label is published. */
+GPUI_API void gpui_kit_field(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t bounds,
+                            const char *label, const char *display, const char *placeholder, bool invalid);
+
 GPUI_API bool gpui_kit_button(
     gpui_widget_ctx_t *ctx,
     uint64_t id,

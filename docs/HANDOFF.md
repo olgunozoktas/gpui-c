@@ -1781,3 +1781,42 @@ only. See BENCHMARKS.md for throughput and slower redraws.
 Next #83 starts the shared native account UI with a Linux executable,
 mobile-width tests and separate real-device milestones (#4 and #11).
 #85 tracks the plain WASM sixth remount loss. Do not raise the memory cap.
+
+## #83 · First native account form
+
+Starting from 68dca43, the X11 backend only forwarded raw key codes and
+the window loop discarded text input. A narrow event hook now runs before
+default dispatch. A true return consumes the keymap binding only. Detach
+before freeing the context. On X11 installing the hook opts into handling
+WINDOW_CLOSE. The callback must arrange loop exit outside the frame.
+See examples/account_app.c, examples/account.c, tests/test_account*.c and
+the [field page](https://olgunozoktas.github.io/gpui-c/components/field/).
+The form uses the existing theme and renderer. The open-design-rs app
+guide at edf48c9 informed the single primary task and initial email focus.
+
+Run the release-gsap preset and account_app on Linux X11 (--light, --smoke).
+Use artificial data. Printable ASCII only, append/backspace up to 127 bytes,
+no selection, paste, IME, transport or real authentication. Only a count
+is stored for the password in the model. Input events and visible email
+are not private storage. Do not use this demo for real credentials.
+Stable IDs 8301–8303 support focus and click. Labels 8304–8306 report
+errors and local success. Never give agents field text. A later focus
+change clears the previous caret and ring in the same frame.
+
+Run ctest with the release, release-gsap and asan-ubsan-gsap builds.
+Use VK_DRIVER_FILES pointing at lvp_icd.json for the software Vulkan test.
+Xvfb checks native X events and WM protocol registration. Headless tests
+cover compact, desktop, 2x, both themes and cancel/retry. Benchmarks and
+reference frames are in BENCHMARKS.md. TLC AccountForm (specs/tla) checked
+1,101 distinct abstract states, 15,415 generated. The model abstracts syntax
+and password lengths above eight. AnTT Polyglot covered existing verified
+core kernels only. Independent reviews covered tests, X11, model and focus.
+
+Keep #83, #11 and #4 open. Next compare equivalent browser and native
+scenes including error messages. The browser also has recovery and
+asynchronous handlers. Normalize platform keys before enabling interaction
+outside X11. macOS key codes are physical and need a window-close hook.
+Wayland lacks text delivery. Test Windows execution, macOS, Android and
+iOS with real keyboards, accessibility and touch, including short windows
+where scaling down can make controls too small. Recheck on device before
+claiming visual parity. #85 remains separate WASM memory work.

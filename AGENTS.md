@@ -665,3 +665,9 @@ Test the interner at entry and bucket growth boundaries under allocation
 failure. Check duplicate lookup, stable addresses, full pool and rollback
 in native and direct WASM fixtures. Report peak mounts and remounts
 separately. Preserve the default WASM ceiling and the previous raw trial.
+
+For native input, route text separately from physical key codes. Verify
+keyboard, pointer cancellation, focus changes during paint, stale targets,
+close and teardown on each enabled host. Test a narrow frame and HiDPI.
+Use only sample input in offline demos. Never send raw passwords to the
+text renderer or publish editable values through agent metadata.

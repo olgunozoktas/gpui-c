@@ -205,6 +205,53 @@ static void emit_a11y(
 #endif
 }
 
+void gpui_kit_field(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t bounds,
+                    const char *label, const char *display, const char *placeholder, bool invalid) {
+    if (!ctx || !ctx->win || !ctx->theme || !label || !id) return;
+    const gpui_theme_t *th = ctx->theme;
+    gpui_scene_t *scene = gpui_window_scene(ctx->win);
+#ifndef GPUI_WEB_BUILD
+    (void)activate(ctx->win, id, GPUI_A11Y_TEXT_INPUT, BUTTON_ACTIONS, false);
+#endif
+    if (ctx->pointer_just_clicked && pointer_over(ctx, bounds)) gpui_window_set_focus(ctx->win, id);
+    gpui_quad_t q = {
+        .bounds = bounds, .bg_rgba = th->bg_canvas, .border_width = 1,
+        .border_rgba = invalid ? th->accent_danger : th->border_subtle, .corner_radius = th->radius_md
+    };
+    (void)gpui_scene_push_quad(scene, &q);
+    focus_outline(ctx, id, bounds, th->radius_md);
+    (void)gpui_scene_push_hitbox(scene, id, bounds, true);
+    const bool filled = display && *display;
+    gpui_rect_f_t inner = label_area(bounds, th->font_size_sm, th->font_size_sm);
+    const char *text = filled ? display : placeholder;
+    float width = 0, height = 0;
+    if (filled) {
+        (void)gpui_text_measure(gpui_window_text(ctx->win), text, strlen(text),
+                                th->font_size_md, &width, &height);
+    }
+    if (inner.w > 0 && gpui_scene_push_clip(scene, inner) == GPUI_OK) {
+        float offset = fmaxf(0, width + 3 - inner.w);
+        gpui_rect_f_t run = {inner.x - offset, inner.y, inner.w + offset, inner.h};
+        if (!filled && widget_focused(ctx, id)) run = label_area(run, 4, 0);
+        paint_label(ctx, run, text, th->font_size_md, filled ? th->text_primary : th->text_muted, false);
+        if (widget_focused(ctx, id)) {
+            gpui_quad_t caret = {
+                .bounds = {inner.x - offset + width + 1, inner.y + (inner.h - th->font_size_lg) / 2,
+                           1, th->font_size_lg}, .bg_rgba = th->text_primary
+            };
+#ifndef GPUI_WEB_BUILD
+            const uint32_t slot = scene->quad_count;
+#endif
+            (void)gpui_scene_push_quad(scene, &caret);
+#ifndef GPUI_WEB_BUILD
+            if (scene->quad_count > slot) gpui_agent_storage(ctx->win)->caret_quad = slot;
+#endif
+        }
+        gpui_scene_pop_clip(scene);
+    }
+    emit_a11y(ctx, id, GPUI_A11Y_TEXT_INPUT, bounds, label, false, false, false, 0, BUTTON_ACTIONS);
+}
+
 bool gpui_kit_button(
     gpui_widget_ctx_t *ctx,
     uint64_t id,

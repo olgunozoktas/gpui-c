@@ -1,6 +1,6 @@
 {
   "browser_capable_total": 20,
-  "catalog_total": 22,
+  "catalog_total": 23,
   "components": [
     {
       "browser_capable": true,
@@ -264,6 +264,19 @@
     },
     {
       "browser_capable": false,
+      "id": "field",
+      "name": "Text field",
+      "platforms": {
+        "native": "partial",
+        "web_scalar": "unavailable",
+        "web_simd128": "unavailable"
+      },
+      "route": "components/field/",
+      "scene_id": -1,
+      "static_verified": true
+    },
+    {
+      "browser_capable": false,
       "id": "x11-platform",
       "name": "Linux X11 Platform",
       "platforms": {
@@ -289,11 +302,11 @@
       "static_verified": true
     }
   ],
-  "discovered_kit_symbols": 13,
+  "discovered_kit_symbols": 14,
   "errors": [],
-  "html_pages_verified": 42,
-  "native_only_total": 2,
-  "reconciled_kit_symbols": 13,
+  "html_pages_verified": 43,
+  "native_only_total": 3,
+  "reconciled_kit_symbols": 14,
   "schema_version": 1,
   "status": "passed"
 }

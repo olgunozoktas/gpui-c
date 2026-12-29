@@ -2579,3 +2579,24 @@ python3 scripts/bench_interner.py > /tmp/interner-cpu.json
 python3 scripts/bench_gsap_arena.py --stock ../previous/dist/web-gsap --compact dist/web-gsap > /tmp/interner.json
 python3 scripts/test_plain_mounts.py ../previous/dist/web dist/web > /tmp/interner-plain.json
 ```
+
+## Native account example
+
+Linux x86-64, AMD EPYC 9V74 cloud host, GCC 14.2 C23 -O3, release-gsap.
+Run `cmake --preset release-gsap`, `cmake --build --preset release-gsap --target bench_account`
+and `python3 scripts/bench_account.py` (Linux wait4, ImageMagick convert for PNG export).
+[Raw process samples](reports/benchmarks/native-account.json) include 101
+forced frame steps after ten warmups per process, five processes per view.
+The script checks identical PPM bytes within each view on that host.
+
+| View | Startup median | Peak RSS median | Redraw median | Redraw p95 |
+|---|---:|---:|---:|---:|
+| 390 × 640 light, both errors | 16.56 ms | 16,028 KiB | 94 µs | 289 µs |
+| 1120 × 760 dark, initial form | 17.69 ms | 18,324 KiB | 131 µs | 227 µs |
+
+Startup includes app creation through the first empty frame. Peak process RSS
+includes PPM output. Redraw percentiles pool 505 cached-content headless
+software frames per view. These are different scenes. They exclude display
+presentation, typing and network, and establish no comparison with Zed,
+browser engines or mobile hardware. The GSAP WASM packages grew by 1,650 B
+(scalar) and 1,466 B (SIMD128) over 68dca43 with the added API surface.

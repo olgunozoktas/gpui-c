@@ -3,6 +3,8 @@
 ![Release stage — Alpha](docs/charts/alpha.svg)
 
 [UI Kit docs and examples](https://olgunozoktas.github.io/gpui-c/ui/) · [Copyable UI Kit source](https://github.com/olgunozoktas/gpui-c-ui)
+[Native account example](https://olgunozoktas.github.io/gpui-c/components/field/) · [C source](examples/account.c) · [Measurements](BENCHMARKS.md#native-account-example)
+
 
 GPUI-C is in **alpha**. APIs, component contracts and layouts may change between revisions. Pin a tested revision before integrating.
 

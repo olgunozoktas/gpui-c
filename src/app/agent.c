@@ -70,7 +70,7 @@ void gpui_agent_begin(agent_state_t *s) {
     s->painted_modal = 0;
     s->painted_overlay = false;
     s->focus_node = UINT32_MAX;
-    s->focus_quad = UINT32_MAX;
+    s->focus_quad = s->caret_quad = UINT32_MAX;
     s->mirror_slot = UINT32_MAX;
     s->patching = false;
     s->patch_count = 0;
