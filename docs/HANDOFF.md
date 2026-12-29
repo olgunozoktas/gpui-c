@@ -1,0 +1,38 @@
+# GPUI-C engineering handoff
+
+Read [AGENTS.md](../AGENTS.md), [open issues](https://github.com/olgunozoktas/gpui-c/issues) and [the task template](../.github/ISSUE_TEMPLATE/upgrade.md) before editing. Start with `git status -sb` and `git log -5 --oneline`. Update this log on each upgrade. Release evidence and final commit links belong in the issue too.
+
+## Product goals and prior decisions
+
+- Make the C core fast and portable. Keep the optional UI kit independent. Measure real workloads against [Zed GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui) and GSAP-C integration with [reproducible workloads](../BENCHMARKS.md). Existing Linux GPU comparisons used software rendering. Physical hardware, end-to-end display latency and mobile device comparisons remain open. Require profiles before introducing a compiler or language change.
+- Preserve visual quality and accessibility across themes and viewports. The original badge example exposed bitmap typography and spacing issues. Review the whole catalog using rendered controls and keyboard tests. GPUI Kit and open-design-rs are design references. Verify tool provenance and version before use. [NSH](https://github.com/longbridge/nsh) topics are inventoried in [component-map.json](component-map.json). Related examples do not establish feature parity.
+- [Vercel UI](https://github.com/vercel-labs/ui) was a design reference for discoverability. The project contract lives in [catalog.json](catalog.json), the widgets themselves and [ui-kit/agent.js](../ui-kit/agent.js). Commits 5e89824, 4cc2a0e and ee50f74 introduced browser state, the optional kit and coverage checks. Commit 1f6dd88 added window deltas and mobile samples. See [prior review scope](../reports/ocr-review.json) and [publication runbook](PUBLICATION_RUNBOOK.md).
+- Minimize dependency risk with reviewed pins, hashes and local distribution. Keep external assets off Pages. Treat host permissions, compiler provenance and deployment credentials as residual risks. [Alibaba Open Code Review](https://github.com/alibaba/open-code-review) delegate mode prepares review inputs. Preparation alone cannot certify code.
+
+## Issue 1 • a207b4e to fa9332f
+
+The existing fixed C99 header accommodates 512 IDs. Preserve it for small clients. Native windows now use [id_map.h](../include/gpui/id_map.h) with dense positions and linear probing. C99 keeps the index reusable across C and C++ projects. C23 remains the native API. Pre-reserve both banks to avoid growth in paint. The second bank preserves the published snapshot during collection. A duplicate or allocation error makes the affected frame unavailable. Compare action masks as well as state when advancing revisions. Copy borrowed data before reserve, repaint or teardown.
+
+### Operations and constraints
+
+| Surface | Discovery | Operations and caveats |
+|---|---|---|
+| Native | [agent.h](../include/gpui/agent.h) properties, action bits, revision deltas and bounds | Queue one click, focus, checked state, expansion, slider value or tab selection. Step a frame and inspect again. Sliders clamp. Pixel sampling reads composited RGBA. Custom emits are inspection-only. |
+| WASM | Use the actual control's data-gpui-id, data-gpui-state and data-gpui-actions. Read instance.inspect(id) and getProp(key). | Use activate, focus, setChecked, setExpanded, setValue or select when advertised. Browser sliders reject invalid ranges. A sampled center pixel may contain text. The demo accessibility tree has its own limit. |
+| [Portable adapter](https://github.com/olgunozoktas/gpui-c/tree/agent-id) | aid_inspect returns public host data including bounds and colors. | aid_perform checks revisions and dispatches ten typed operations, including text, scroll and drag. The application must implement effects, enforce policy and update revisions. |
+| Android and iOS samples | Dashboard accessibility bridges | Host-side coverage only. Device-level action parity remains open in #4. |
+
+Use stable application IDs and decimal strings for JSON. Keep the top 2³² IDs for native anonymous items. Avoid using anonymous positions for persistent actions. Never recycle a live ID across roles. A numeric ID grants no permissions. Exclude secrets and editable values from properties. An action accepted into a queue can be dropped if the target changes.
+
+### Verification and findings
+
+- Release-native, release, release-gsap and asan-ubsan-gsap passed 17, 16, 17 and 18 tests respectively. Run `cmake --preset release && cmake --build build/release && ctest --test-dir build/release --output-on-failure`. The expanded test initially reused modal ID 8 in a new large list. Removal was correctly absent. The fixture now uses a disjoint ID and checks 4,096 removals.
+- Run `scripts/bench_agent_scale.sh` after release. See [raw frame measurements](../reports/benchmarks/agent-scale.json), [index results](../reports/benchmarks/agent-map.json) and [method](../BENCHMARKS.md#native-control-lookup). The map compared favorably with sorted pairs on these workloads. Full emission remains linear. The window test exercises one million semantic nodes without drawing them. The standalone benchmark covers up to ten million keys.
+- Package web-scalar and web-simd128 together and repeat with the -gsap presets. Run web_package, web_verify and web_test on the matching scalar preset. Run `cmake --build --preset web-scalar-gsap --target docs_verify`, `python3 scripts/test_component_previews.py` and `python3 scripts/test_ui_kit.py`. The catalog contains 20 browser and two native-only entries. Chromium checks used widths 390 and 1360. The DOM test varied under load. Repeat before attributing a timing change to code.
+- From specs/tla run `java -cp "$TLA_JAR" tlc2.TLC NativeAgentQueue`. TLC reached 352 distinct states without an error for two requests and one target. The model omits allocation and rendering. `bash scripts/run_antt_if_available.sh` ran [AnTT Polyglot](https://github.com/olgunozoktas/antt-polyglot) on the existing verified C kernels only. Check that the tool actually ran. `python3 scripts/review.py --base a207b4e` prepared 11 files and excluded seven for the runtime commit.
+
+## Next work
+
+1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
+2. [#3](https://github.com/olgunozoktas/gpui-c/issues/3) tracks lower full-frame cost and peak memory. Start with scripts/bench_agent_scale.sh and profile first-touch costs separately. Compare virtualization and sparse updates before changing src/app/agent.c.
+3. [#4](https://github.com/olgunozoktas/gpui-c/issues/4) tracks real-device validation and richer operations on actual controls. Start with docs/component-map.json and tests/test_agent_controls.c. Record unsupported behavior and validate delayed actions across modal changes.

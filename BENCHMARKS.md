@@ -51,15 +51,32 @@ over 1,024 iterations per round. Neither lookup includes painting or IPC.
 
 | Nodes | Scan | Window API | Scan / window | Header | Rebuild |
 |---:|---:|---:|---:|---:|---:|
-|8|12.38|8.04|1.54×|3.29|32.1|
-|64|27.53|6.38|4.31×|2.02|103.5|
-|256|69.56|5.78|12.04×|2.79|386.2|
-|512|174.08|8.35|20.84×|2.87|1553.3|
+|8|14.18|5.47|2.59×|1.88|31.7|
+|64|35.64|5.25|6.79×|1.73|76.1|
+|256|81.11|5.18|15.67×|1.77|234.0|
+|512|152.43|6.99|21.81×|2.91|658.0|
+
+### Growing index and headless window
+
+[Portable benchmark](https://github.com/olgunozoktas/gpui-c/tree/agent-id)
+and [raw results](reports/benchmarks/agent-map.json). On one EPYC 9V74 thread,
+10M IDs used 147,108,864 retained array bytes. Median mixed lookup took
+104.225 ns versus 1,201.745 ns for binary search, seven 262,144-query
+batches with 25% misses. This measures the index alone.
+
+Run `taskset -c 2 scripts/bench_agent_scale.sh` after building release.
+[One headless run](reports/benchmarks/agent-scale.json) of 1M semantic
+nodes averaged 58.083 ns per query with 12.5% misses. The first two frames
+took 566 and 574 ms as the two buffers were populated. A full traversal
+with 1,000 updates took 111 ms and 10,000 removals took 129 ms.
+The benchmark verifies every ID after each frame. It omits per-node
+drawing, DOM creation, device delivery and interprocess calls. Virtualize
+large lists. These times cannot predict GPU performance.
 
 ## Agent controls in Chromium
 
 Three unchanged checkbox nodes, Chromium 156.0.8078.79. Reusing keyed nodes
-took 7.1 µs per sync vs 52.2 µs when clearing and recreating the same nodes.
+took 12.1 µs per sync vs 58.2 µs when clearing and recreating the same nodes.
 The test in scripts/test_ui_kit.py alternates order for twelve rounds of
 500 synchronizations after two warmup rounds and checks identical markup.
 This measures the DOM update only, excluding WASM painting, layout and GPU

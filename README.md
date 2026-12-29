@@ -147,5 +147,9 @@ Run `bash scripts/test_id_index.sh` for isolated C99 and C++11 builds.
 The [native API](include/gpui/agent.h) exposes each presented window's
 indexed nodes and one revision of changes. Query on the UI thread.
 Copy data before another frame. Use stable application-owned IDs
-and expose only public labels. The index holds 512 keys.
+and expose only public labels. The fixed header holds 512 keys. Native windows
+use the growing [id_map.h](include/gpui/id_map.h) and start with two 32-node
+buffers. Reserve both with gpui_window_agent_reserve before a large workload.
+See the [action guide and handoff](docs/HANDOFF.md) and
+[portable adapter](https://github.com/olgunozoktas/gpui-c/tree/agent-id).
 [Benchmarks and limitations](BENCHMARKS.md#native-control-lookup).
