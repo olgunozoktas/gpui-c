@@ -15,7 +15,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev 7850de2e837e</span>
+      <span class="rev-pill" title="Source revision">rev 2684f0f587d8</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -73,7 +73,25 @@
     <main class="main-content" id="main-content" tabindex="-1">
       
 <h1>Performance Lab &amp; Verified Benchmarks</h1>
-<p class="lead">Compare six CPU workloads against the original Zed GPUI library, then run the WebAssembly tests on your device.</p>
+<p class="lead">Compare GPUI-C with Zed’s original GPUI library on Linux, then run the WebAssembly tests on your device.</p>
+<figure class="wasm-plot" id="desktop">
+  <figcaption><span>Linux desktop · Zed GPUI 0.3.0</span><strong>Rendering, windows, text &amp; memory</strong></figcaption>
+  <p><strong>Software Vulkan on a CPU.</strong> The Vulkan paths used Mesa llvmpipe. All 40 frames matched the SIMD output byte for byte. This host had no physical GPU. Window timings use Xvfb.</p>
+  <div class="plot-key">Median per workload · Lower is better · Each pair has its own scale</div>
+  <div class="trace-grid">
+<div class="plot-group"><div class="plot-name">Render pass<b>3.14× GPUI / C</b></div><small>Driver timestamps · no readback</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>1.445 ms</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="31.875%" height="10" rx="3"/></svg><span>0.460 ms</span></div></div><div class="plot-group"><div class="plot-name">Vulkan offscreen<b>2.98× GPUI / C</b></div><small>96 bars · C Vulkan vs GPUI wgpu</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>2.189 ms</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="33.546%" height="10" rx="3"/></svg><span>0.734 ms</span></div></div><div class="plot-group"><div class="plot-name">Software offscreen<b>12.57× GPUI / C</b></div><small>Same output · C SIMD vs GPUI wgpu</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>2.189 ms</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="7.956%" height="10" rx="3"/></svg><span>0.174 ms</span></div></div><div class="plot-group"><div class="plot-name">Window mapped<b>162.48× GPUI / C</b></div><small>Open call to X11 map event</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>156.893 ms</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="0.615%" height="10" rx="3"/></svg><span>0.966 ms</span></div></div><div class="plot-group"><div class="plot-name">First paint<b>10.36× GPUI / C</b></div><small>Open call to visible cyan center pixel</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>184.542 ms</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="9.650%" height="10" rx="3"/></svg><span>17.809 ms</span></div></div><div class="plot-group"><div class="plot-name">Repeated code<b>18.31× GPUI / C</b></div><small>64 copies of the same line</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>7.161 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="5.460%" height="10" rx="3"/></svg><span>0.391 µs</span></div></div><div class="plot-group"><div class="plot-name">Changing code<b>6.18× GPUI / C</b></div><small>64 new lines per batch</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>1.273 ms</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="16.175%" height="10" rx="3"/></svg><span>0.206 ms</span></div></div><div class="plot-group"><div class="plot-name">Scrolling code<b>2.50× GPUI / C</b></div><small>63 lines reused · 1 new line</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>27.293 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="39.996%" height="10" rx="3"/></svg><span>10.916 µs</span></div></div><div class="plot-group"><div class="plot-name">50K rows<b>4.75× GPUI / C</b></div><small>Additional anonymous resident memory</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>3724 KiB</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="21.053%" height="10" rx="3"/></svg><span>784 KiB</span></div></div><div class="plot-group"><div class="plot-name">500K rows<b>4.73× GPUI / C</b></div><small>Additional anonymous resident memory</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>36956 KiB</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="21.149%" height="10" rx="3"/></svg><span>7816 KiB</span></div></div>
+  </div>
+  <details><summary>What counts as a finished frame?</summary>
+    <p>The pass test uses Vulkan timestamp queries and GPUI’s take_gpu_stats on separate draws without readback. Offscreen timing starts after scene construction and includes readback to an owned 640 × 480 RGBA image. The optional C Vulkan path accepts opaque rectangles with integral bounds. GPUI uses its general headless renderer. Neither measures monitor refresh or editor FPS.</p>
+    <p>An external X11 client observes three new windows per round. The first paint check samples one pixel at intervals of at least 100 µs. Initialization before the open call is excluded.</p>
+  </details>
+  <details><summary>Text, memory and raw measurements</summary>
+    <p>Each batch shapes 3,392 glyphs in DejaVu Sans Mono at 16 px. Glyph ID checksums match. Batch widths in pixels were 32701.00 for GPUI-C and 32674.50 for GPUI. The two engines handle spacing and caching independently.</p>
+    <p>List memory measures the increase in anonymous RSS after 512 anchor checks. It excludes application startup and video memory.</p>
+    <p>Values summarize 8 alternating rounds. Rendering and shaping use 32 timed samples after eight warmups. Each list size runs in a fresh process.</p>
+  </details>
+  <p><a href="desktop.json" download>Download desktop samples and validation data (JSON)</a></p>
+</figure>
 <figure class="wasm-plot" id="upstream">
   <figcaption><span>Direct comparison · Native CPU</span><strong>GPUI-C and Zed GPUI 0.3.0</strong></figcaption>
   <div class="plot-key">Median time per workload · Lower is faster · Each pair has its own scale</div>
@@ -107,14 +125,14 @@
   <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
   <div class="plot-group">
-    <div class="plot-name">Scalar<b>1.20× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.848%" height="10" rx="3"/></svg><span>255.39 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="53.295%" height="10" rx="3"/></svg><span>213.18 ms</span></div>
+    <div class="plot-name">Scalar<b>1.31× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="83.735%" height="10" rx="3"/></svg><span>334.94 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.927%" height="10" rx="3"/></svg><span>255.71 ms</span></div>
   </div>
   <div class="plot-group">
-    <div class="plot-name">SIMD128<b>1.47× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="35.095%" height="10" rx="3"/></svg><span>140.38 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.930%" height="10" rx="3"/></svg><span>95.72 ms</span></div>
+    <div class="plot-name">SIMD128<b>1.48× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="39.592%" height="10" rx="3"/></svg><span>158.37 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.814%" height="10" rx="3"/></svg><span>107.26 ms</span></div>
   </div>
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>
@@ -141,7 +159,7 @@
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (7850de2e837e) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (2684f0f587d8) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

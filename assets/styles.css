@@ -195,7 +195,7 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
 .trace-grid small { display: block; margin: 0 0 8px; color: var(--text-muted); }
 .trace-grid .plot-row span:last-child { font-variant-numeric: tabular-nums; }
-#upstream { scroll-margin-top: 100px; }
+#desktop, #upstream { scroll-margin-top: 100px; }
 .wasm-plot {
   margin: 20px 0 28px;
   padding: clamp(16px, 3vw, 28px);
