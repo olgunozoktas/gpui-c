@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 4d80bd683dab</span>
+      <span class="rev-pill" title="Source revision">rev 4d42404cfb38</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -192,7 +192,18 @@ and updates individual errors when needed.</p>
 synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
-<a href="account-edit.json">Samples and module hashes</a></p><h2 id="project-pages">Project browser · optional paging</h2>
+<a href="account-edit.json">Samples and module hashes</a></p><h2 id="project-jump">Reaching page 84</h2>
+<p>Find the last four of 1,000 projects at 12 cards per page. Compare 83 Next clicks
+with entering 84 and activating Go. Each route verifies the final project keys
+and keyboard focus. <a href="../ui-kit/#example-projects">Try the two-page demo</a>.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Route</th>
+<th>Script operations</th><th>Mount</th><th>One Next</th><th>One Previous</th>
+<th>First to last</th></tr></thead><tbody><tr><td>Next</td><td>83</td><td>6.05 / 12.30</td><td>4.10 / 8.80</td><td>3.35 / 8.70</td><td>398.45 / 586.90</td></tr><tr><td>Jump</td><td>2</td><td>6.05 / 17.10</td><td>3.15 / 19.60</td><td>3.70 / 14.60</td><td>2.15 / 5.10</td></tr></tbody></table></div>
+<p>Median / p95 milliseconds. Linux Chromium 156 at 1360 × 900. Same build,
+20 alternating pairs after two warmups. Each trial mounts and steps forward
+and back before the timed trip. One scripted edit replaces the entire field.
+Includes forced layout after each operation, excludes asynchronous observers,
+display and human typing. <a href="project-jump.json">Raw samples and counts</a></p><h2 id="project-pages">Project browser · original paging benchmark</h2>
 <p>With 1,000 projects, enabling 12 cards per page brings the initial DOM
 from 8,025 to 128 elements. The full data stays local. Rendering later cards
 is deferred until you navigate. <a href="../ui-kit/#example-projects">Try six per page</a>.</p>
@@ -347,7 +358,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (4d80bd683dab) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (4d42404cfb38) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

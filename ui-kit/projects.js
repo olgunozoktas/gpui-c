@@ -91,27 +91,96 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   let page = 0;
   let mounted = [];
   const owners = new WeakMap();
-  let pager, previous, next;
+  let draftRevision = 0;
+  let pager, end, positionText, entry, jump, error;
+  const steps = [];
+  function available(nav, el) {
+    return el.isConnected && root.contains(nav) && nav.contains(el) &&
+      !el.closest("[hidden],[inert],:disabled");
+  }
+  function step(nav, delta, suffix = "") {
+    const key = (delta < 0 ? "previous" : "next") + suffix;
+    const label = (delta < 0 ? "Previous" : "Next") + (suffix ? " projects" : " page");
+    const button = control("button", key, label, key);
+    button.append(icon(delta < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"));
+    nav.append(button);
+    steps.push({button, delta});
+    listen(button, "click", () => {
+      if (available(nav, button)) navigate(page + delta);
+    });
+  }
+  function navigate(target) {
+    if (target < 0 || target * pageSize >= matches.length) return;
+    renderPage(target);
+    mounted[0].open.focus();
+  }
+  function clearError() {
+    entry.removeAttribute("aria-invalid");
+    entry.removeAttribute("aria-describedby");
+    error.textContent = "";
+    error.hidden = true;
+    binding?.refreshSubtree(entry);
+  }
+  function restorePage() {
+    entry.value = matches.length ? String(page + 1) : "";
+    clearError();
+  }
+  function commitPage() {
+    if (!available(pager, entry) || !available(pager, jump)) return;
+    const limit = Math.ceil(matches.length / pageSize);
+    const value = Number(entry.value);
+    if (!/^[0-9]+$/.test(entry.value) || value < 1 || value > limit) {
+      error.hidden = false;
+      error.textContent = "Enter a page from 1 to " + limit + ".";
+      entry.setAttribute("aria-invalid", "true");
+      entry.setAttribute("aria-describedby", error.id);
+      binding.refreshSubtree(entry);
+      entry.focus();
+      entry.select();
+      return;
+    }
+    navigate(value - 1);
+  }
   if (paged) {
     pager = node("nav");
     pager.setAttribute("aria-label", "Project pages");
-    previous = control("button", "previous", "Previous page", "previous");
-    next = control("button", "next", "Next page", "next");
-    previous.append(icon("M15 5l-7 7 7 7"));
-    next.append(icon("M9 5l7 7-7 7"));
     count.replaceWith(pager);
-    pager.append(count, previous, next);
-    listen(previous, "click", () => navigate(-1));
-    listen(next, "click", () => navigate(1));
-  }
-  function navigate(delta) {
-    const target = page + delta;
-    const button = delta < 0 ? previous : next;
-    if (!button.isConnected || !root.contains(pager) || !pager.contains(button) ||
-        button.closest("[hidden],[inert],:disabled") ||
-        target < 0 || target * pageSize >= matches.length) return;
-    renderPage(target);
-    mounted[0].open.focus();
+    pager.append(count);
+    entry = control("input", "page", "Page number", "set");
+    entry.type = "text";
+    entry.inputMode = "numeric";
+    entry.autocomplete = "off";
+    entry.enterKeyHint = "go";
+    jump = control("button", "jump", "Go to page", "jump");
+    jump.textContent = "Go";
+    const group = node("div");
+    group.append(node("span", "Page"), entry, jump);
+    pager.append(group);
+    step(pager, -1);
+    step(pager, 1);
+    error = node("span");
+    error.id = "gk-" + id + "-page-error";
+    error.setAttribute("role", "alert");
+    pager.append(error);
+    listen(entry, "input", () => {
+      draftRevision++;
+      clearError();
+    });
+    listen(entry, "focus", () => entry.select());
+    listen(entry, "keydown", event => {
+      if (event.isComposing || !["Escape", "Enter"].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === "Escape") restorePage();
+      else commitPage();
+    });
+    listen(jump, "click", commitPage);
+    end = node("nav");
+    end.setAttribute("aria-label", "End of project list");
+    step(end, -1, "-end");
+    positionText = node("span");
+    end.append(positionText);
+    step(end, 1, "-end");
+    root.append(end);
   }
   function createCard(row) {
     const {key, name, status, index} = row;
@@ -162,7 +231,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
       } else cursor = cursor.nextSibling;
     }
   }
-  function renderPage(index) {
+  function renderPage(index, keepDraft = false) {
     const total = matches.length;
     const pages = Math.ceil(total / pageSize);
     page = Math.max(0, Math.min(index, pages - 1));
@@ -180,13 +249,17 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     const position = pages ? page + 1 : 0;
     root.dataset.page = position;
     root.dataset.pages = pages;
-    previous.disabled = page === 0;
-    next.disabled = position >= pages;
-    for (const button of [previous, next]) {
-      button.dataset.page = position;
-      button.dataset.pages = pages;
-      binding?.refreshSubtree(button);
+    end.hidden = pages < 2;
+    positionText.textContent = "Page " + position + " of " + pages;
+    entry.disabled = jump.disabled = pages < 2;
+    for (const {button, delta} of steps)
+      button.disabled = delta < 0 ? page === 0 : position >= pages;
+    for (const el of [entry, jump, ...steps.map(step => step.button)]) {
+      el.dataset.page = position;
+      el.dataset.pages = pages;
+      if (el !== entry) binding?.refreshSubtree(el);
     }
+    if (!keepDraft || entry.disabled) restorePage();
     summary(total, pages ? " · Page " + position + " of " + pages : "");
   }
   function summary(visible, suffix = "") {
@@ -195,13 +268,13 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     if (count.textContent !== message) count.textContent = message;
     reset.hidden = !!visible || !rows.length;
   }
-  function update() {
+  function update({keepDraft = false} = {}) {
     const query = search.value.trim().toLowerCase();
     const status = filter.value;
     const match = row => (status === "all" || status === row.status) && row.search.includes(query);
     if (paged) {
       matches = query || status !== "all" ? rows.filter(match) : rows;
-      renderPage(0);
+      renderPage(0, keepDraft);
       return;
     }
     let visible = 0;
@@ -233,10 +306,26 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   mounts.get(host)?.destroy();
   host.replaceChildren(root);
   binding = connectControls(root);
+  // Native reset changes inputs without input/change events. Wait for the
+  // default action, then read live controls so newer edits take precedence.
+  const form = search.form;
+  if (form) form.addEventListener("reset", event => {
+    if (event.target !== form) return;
+    const revision = draftRevision;
+    setTimeout(() => {
+      if (event.defaultPrevented || controller.signal.aborted || !root.isConnected ||
+          !host.contains(root) || search.form !== form || filter.form !== form ||
+          sort.form !== form || (entry && entry.form !== form)) return;
+      rows.sort(compare);
+      if (!paged) reconcile(rows);
+      update({keepDraft:revision !== draftRevision});
+    }, 0);
+  }, {capture:true, signal:controller.signal});
   const api = {root, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();
     search.value = "";
+    if (entry) entry.value = "";
     binding.destroy();
     root.remove();
     mounts.delete(host);
