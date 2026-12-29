@@ -18,13 +18,13 @@ from verify_kit import verify
 BASE = "cfcaed0e9b64806854bc3c9764dc8d50c4526883"
 
 
-def setup(site):
+def setup(site, base=BASE):
     verify()
     (site / "index.html").write_text('<!doctype html><html lang="en"><title>Input benchmark</title><body></body>')
     sources = {}
     for name in ("agent.js", "shell.js", "account.js"):
         current = (ROOT / "ui-kit" / name).read_bytes()
-        old = subprocess.check_output(["git", "show", f"{BASE}:ui-kit/{name}"], cwd=ROOT)
+        old = subprocess.check_output(["git", "show", f"{base}:ui-kit/{name}"], cwd=ROOT)
         if name != "account.js" and current != old:
             raise RuntimeError("Shared dependencies differ. Review baseline before comparing.")
         (site / name).write_bytes(current)

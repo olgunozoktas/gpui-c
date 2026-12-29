@@ -692,3 +692,21 @@ role change alone will not report a silent edit. Submit still rechecks
 every address. Tail removal can skip relabeling when multiple rows remain.
 See FORMAL_VERIFICATION.md, BENCHMARKS.md and the invitation editor docs.
 Next measure visible input latency with mixed valid and duplicate rows.
+
+### Account request cancellation (#37)
+
+At 7bb4287, switching modes from a blur handler while entering pending
+could invoke the old callback with cleared inputs. Recursive teardown
+could remove the same form twice. Reproduce with check_lifetime in
+scripts/check_account.py. Validate and snapshot the payload before
+disabling controls, then check the view again after both focus boundaries.
+Give each dispatched handler a fresh second argument containing signal.
+The original payload stays unchanged. Existing one-argument callbacks
+work. Forward the signal to a cancellable host request when applicable.
+
+Detach the old view and clear its fields before aborting. An abort handler
+may synchronously replace the new view or destroy the whole mount. Ignore
+late resolutions and rejections. The offline example performs no network
+requests. See AccountCancellation.tla, BENCHMARKS.md and issue #11 for
+remaining device coverage. Next test with host-owned focus dialogs on
+WebKit and Android before making cross-platform focus claims.

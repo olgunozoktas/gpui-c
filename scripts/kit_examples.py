@@ -148,7 +148,7 @@ const account = mountAccount(document.querySelector('#preview'), {
 });""",
         "api": [
             ("mode", "Start in login or forgot-password mode. Without callbacks, both forms only validate locally."),
-            ("onSignIn / onRecover", "Supply async handlers for authentication or recovery. Reject on failure. The host manages sessions and cancellation."),
+            ("onSignIn / onRecover", "Handlers receive (data, {signal}). Forward the signal to your request to cancel pending work on mode change or destroy. Reject on failure. The host manages sessions."),
             ("account.setMode(mode)", "Switch forms and ignore late results from the prior view."),
             ("account.destroy()", "Clear input values and remove the layout."),
         ],

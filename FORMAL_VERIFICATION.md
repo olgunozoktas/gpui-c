@@ -72,3 +72,14 @@ first invalid prefix. Reset clears the error. TLC generated 211,241
 states and explored 10,200 distinct states to depth 12. Replacing the
 role transition with one that clears firstError violated Safety at
 depth three. Browser tests cover DOM and focus timing outside this model.
+
+### Account request cancellation (#37)
+
+AccountCancellation.tla bounds the system to three attempts across three
+view generations. Separate preparation and dispatch allow a view to close
+during focus transfer. The model tracks ownership, outstanding work,
+cancellation, settlement and applied results. TLC visited 4,552 distinct
+states (8,837 generated, depth 13). Removing the dispatch ownership guard
+violated Cancellation at depth four. This verifies the bounded transition
+system. Browser tests separately exercise JavaScript focus and abort events.
+A host or remote server may continue processing after client cancellation.

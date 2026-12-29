@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 
 
 def check_account(page):
+    check_lifetime(page)
     host = page.locator("#account")
     form = host.locator("form[data-gpui-scope]")
     email_value = f"{uuid4().hex}@example.invalid"
@@ -295,3 +296,96 @@ def check_account(page):
         assert not state(toggle)["pressed"] and not state(toggle)["disabled"]
     finally:
         keyboard.dispatch_event("dispose")
+
+
+def check_lifetime(page):
+    page.evaluate("""async () => {
+        const {mountAccount} = await import('./account.js');
+        const check = (value, step) => { if (!value) throw Error(step); };
+        const host = document.body.appendChild(document.createElement("div"));
+        const fill = form => {
+            form.querySelector("input").value = "sample@example.invalid";
+            const password = form.querySelector("input[type=password]");
+            if (password) password.value = "offline sample";
+        };
+        const state = el => JSON.parse(el.dataset.gpuiState);
+        for (const mode of ["login", "forgot-password"]) {
+            const next = mode === "login" ? "forgot-password" : "login";
+            for (const step of ["blur", "focus"]) {
+                let calls = 0;
+                const handler = () => { calls++; };
+                const app = mountAccount(host, {mode, onSignIn:handler, onRecover:handler});
+                const form = host.querySelector("form");
+                fill(form);
+                const field = form.querySelector("input");
+                field.focus();
+                (step === "focus" ? form : field).addEventListener(step, () => app.setMode(next), {once:true});
+                form.requestSubmit();
+                check(!calls && !form.isConnected, "callback after " + step + " navigation");
+                app.destroy();
+            }
+            for (const destroy of [false, true]) {
+                const app = mountAccount(host, {mode});
+                const field = host.querySelector("input");
+                field.focus();
+                field.addEventListener("blur", () => destroy ? app.destroy() : app.setMode(next), {once:true});
+                app.setMode(next);
+                check(host.querySelectorAll("form").length === (destroy ? 0 : 1), "nested teardown");
+                app.destroy();
+            }
+            const attempts = [];
+            function submit(data, context) {
+                return new Promise((resolve, reject) => attempts.push({context, resolve, reject}));
+            }
+            const app = mountAccount(host, {mode, onSignIn:submit, onRecover:submit});
+            const form = host.querySelector("form");
+            const fields = [...form.querySelectorAll("input")];
+            let published = false;
+            fields[0].addEventListener("focus", () => {
+                published = state(form).status === "invalid" && fields.every(el =>
+                    state(el).invalid && document.getElementById(el.getAttribute("aria-describedby")).textContent);
+            }, {once:true});
+            form.requestSubmit();
+            check(published, "validation before focus");
+            fill(form);
+            for (const [i, field] of fields.entries()) {
+                field.dispatchEvent(new Event("input", {bubbles:true}));
+                check(!state(field).invalid && state(field).filled, "corrected field");
+                check(state(form).status === (i + 1 === fields.length ? "idle" : "invalid"), "live errors");
+            }
+            form.requestSubmit();
+            const first = attempts[0].context.signal;
+            check(first instanceof AbortSignal && !first.aborted, "fresh signal");
+            attempts[0].reject(new Error("retry"));
+            await Promise.resolve();
+            form.requestSubmit();
+            const second = attempts[1].context.signal;
+            check(first !== second && !second.aborted, "retry signal");
+            let cleared = false;
+            second.addEventListener("abort", () => {
+                cleared = !form.isConnected && fields.every(el => !el.value);
+                app.setMode(mode);
+            });
+            app.setMode(mode);
+            check(!second.aborted, "same view canceled");
+            app.setMode(next);
+            check(cleared && second.aborted && !first.aborted, "abort after cleanup");
+            const replacement = host.querySelector("form");
+            check(host.querySelectorAll("form").length === 1 && replacement !== form &&
+                  replacement.dataset.gpuiComponent === mode, "reentrant mode switch");
+            attempts[1].reject(new Error("late"));
+            await Promise.resolve();
+            check(state(replacement).status === "idle", "stale rejection");
+            fill(replacement);
+            replacement.requestSubmit();
+            const third = attempts[2].context.signal;
+            third.addEventListener("abort", () => app.destroy());
+            app.destroy();
+            app.destroy();
+            check(third.aborted && !host.childElementCount, "destroy pending");
+            attempts[2].resolve();
+            await Promise.resolve();
+            check(!host.childElementCount, "stale completion");
+        }
+        host.remove();
+    }""")

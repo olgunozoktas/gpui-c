@@ -1626,7 +1626,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1655,6 +1655,24 @@ synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
 <a href="account-edit.json">Samples and module hashes</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/account-submit.json"), encoding="utf-8") as src:
+        submits = json.load(src)
+    kit_metrics += """<h2 id="account-submit">Account submission with cancellation support</h2>
+<p>Each <a href="../ui/account.html">account form</a> passes an AbortSignal to the host.
+Switching views or destroying a pending form signals cancellation. The host must
+forward the signal to its request. These measurements cover successful local callbacks.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Form</th>
+<th>Before (µs)</th><th>With cancellation (µs)</th></tr></thead><tbody>"""
+    for case in submits["cases"]:
+        label = "Sign in" if case["mode"] == "login" else "Recovery"
+        medians = case["median_us"]
+        kit_metrics += (f'<tr><td>{label}</td><td>{medians["baseline"]:.1f}</td>'
+                        f'<td>{medians["account"]:.1f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Median time per submission across 72 paired blocks of 25 submissions in three Chromium 156
+launches. Includes validation, a resolved promise, state checks and field clearing.
+Hidden forms exclude rendering, network activity and real authentication.
+<a href="account-submit.json">Raw samples and module hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/task-pages.json"), encoding="utf-8") as src:
         lane_samples = json.load(src)
     kit_metrics += """<h2 id="task-pages">Independent task columns</h2>

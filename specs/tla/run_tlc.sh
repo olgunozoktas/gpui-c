@@ -13,6 +13,7 @@ SPECS=(
     AgentControls
     AccountVisibility
     AccountEdit
+    AccountCancellation
     ProjectBrowser
     ProjectPages
     ProjectJump

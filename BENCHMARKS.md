@@ -918,3 +918,19 @@ Median block averages in microseconds per change:
 This isolates event handling and excludes rendering and observer delivery.
 The run shared a host with browser tests. Address changes while invalid
 and submission still validate the entire list.
+
+### Account submission with cancellation support (#37)
+
+Run scripts/bench_account_submit.py with 7bb4287 available locally.
+[Raw observations](reports/benchmarks/account-submit.json) cover three
+Chromium 156 launches. Each alternates 24 paired blocks of 25 submissions
+after four warmups. Median block averages rose from 616 to 632 µs for
+login and from 432 to 446 µs for recovery. The account module grew from
+9,702 to 10,469 bytes. A single-launch pilot measured 694 to 768 µs
+and 446 to 424 µs respectively. Browser tests shared this host, so the
+small differences may reflect run variation.
+
+The hidden forms use synthetic values and an immediately resolved promise.
+Includes successful validation, callback dispatch, agent state verification,
+microtask yields and input clearing. This does not measure cancellation
+latency, presentation, keyboard interaction or external authentication.

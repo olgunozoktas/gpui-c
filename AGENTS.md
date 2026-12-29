@@ -195,3 +195,9 @@ For forms, test agent validation state inside focus handlers and before
 input dispatch returns. Include sibling errors affected by duplicate
 values. Playwright assertions after observer delivery alone can hide
 a stale state. Dispatch input after editing a field programmatically.
+
+Treat focus, blur and abort subscribers as synchronous host callbacks.
+For cancellable account operations, check view lifetime after moving focus
+and before invoking the host. Use a fresh signal per attempt. Clear and
+detach old forms before notifying cancellation listeners. Test navigation
+during blur, pending focus and abort, plus destruction inside teardown.
