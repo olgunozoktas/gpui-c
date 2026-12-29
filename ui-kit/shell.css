@@ -98,9 +98,9 @@
   max-width: 100%;
   padding: 9px 17px;
   border: 1px solid transparent;
-  border-radius: calc(var(--gk-radius) * .6);
-  color: var(--gk-bg);
-  background: var(--gk-accent);
+  border-radius: var(--gk-radius-md);
+  color: var(--gk-accent-primary-fg);
+  background: var(--gk-accent-primary);
   font: inherit;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -112,9 +112,16 @@
   border-color: var(--gk-line);
 }
 .gk-button[data-variant=quiet] { color: var(--gk-accent); background: transparent; }
-.gk-button[data-variant=danger] { color: white; background: #b52043; }
+.gk-button[data-variant=danger] { color: var(--gk-accent-primary-fg); background: var(--gk-accent-danger); }
 .gk-button:enabled:hover { box-shadow: inset 0 0 0 100vmax #77769a26; }
 .gk-button:enabled:active { box-shadow: inset 0 0 0 100vmax #77769a44; }
+.gk-button:is([data-variant=primary],[data-variant=danger]):enabled:hover {
+  box-shadow: inset 0 0 0 100vmax rgb(255 255 255 / 6.25%);
+}
+.gk-button:is([data-variant=primary],[data-variant=danger]):enabled:active {
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 20%);
+}
+.gk-button[aria-pressed=true] { outline: 2px solid var(--gk-border-focus); outline-offset: 2px; }
 .gk-button:disabled { cursor: default; opacity: .55; }
 .gk-button[aria-busy=true] { cursor: progress; }
 .gk-button[aria-busy=true]::before {

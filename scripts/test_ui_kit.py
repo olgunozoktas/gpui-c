@@ -13,6 +13,7 @@ from check_scales import check_scales
 from check_account import check_account
 from check_period import check_period
 from check_steps import check_steps
+from check_theme_web import check_theme_web
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -63,7 +64,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_choices, check_scales, check_steps, check_period, check_account):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account):
         check_module(page)
     buttons = page.locator("#buttons")
     expect(buttons.locator('[aria-busy=true]')).to_be_disabled()

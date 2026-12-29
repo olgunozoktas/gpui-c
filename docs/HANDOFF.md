@@ -99,6 +99,24 @@ Playwright downloads returned HTTP 403. Repeat with --engine webkit and
 Safari, Android and desktop device checks including IME, software keyboard
 and large text. Do not equate engine tests with native support.
 
+## Issue 12 • one source for theme defaults
+
+From 9bf42cc. Keep the literal C constructors authoritative. The generated
+section of kit.css ships inside the standalone kit. No runtime extraction,
+network font or new dependency. The kit verifier rejects stale themes even
+when updating the lock. Follow AGENTS.md for regeneration. The host probe
+compiles theme.c independently and compares its 42 values with CSS. A
+post-initializer mutation and missing mode once escaped the parser. Both
+are regression cases in test_theme_tokens.py. check_theme_web.py covers
+primary and danger buttons including pressed colors, account fields and
+focus on both themes. Short accent is still suitable for dark-surface text.
+Override the solid color pair for branded filled buttons. Older overrides
+of --gk-accent alone no longer change those fills.
+
+The underlying C theme and WASM were unchanged. Native switches and tracks
+need separate contrast review in dark mode. Check widgets.c against actual
+rendered samples before changing non-text contrast. Device work stays #11.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.

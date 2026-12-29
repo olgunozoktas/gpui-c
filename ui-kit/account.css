@@ -23,14 +23,14 @@
   align-items: center;
   margin-top: 6px;
   border: 1px solid color-mix(in srgb, var(--gk-fg) 45%, var(--gk-bg));
-  border-radius: 10px;
+  border-radius: var(--gk-radius-md);
   background: var(--gk-bg);
 }
 .gk-account [data-gpui-part=entry]:has(input[aria-invalid=true]) {
   border-color: var(--account-error);
 }
 .gk-account [data-gpui-part=entry]:has(input:focus) {
-  outline: 2px solid var(--gk-accent);
+  outline: 2px solid var(--gk-border-focus);
   outline-offset: 2px;
 }
 .gk-account input {
@@ -63,6 +63,6 @@
 .gk-account [role=status]:not(:empty) {
   padding: 12px;
   margin-top: 12px;
-  border-radius: 10px;
+  border-radius: var(--gk-radius-md);
   background: var(--gk-soft);
 }

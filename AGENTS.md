@@ -58,3 +58,10 @@ in DOM attributes or agent payloads. Offline demos must not submit data.
 Keep the independent ui-kit branch generated from reviewed files with
 scripts/export_kit.py. Run scripts/test_kit_export.py and verify the branch
 against the generated tree before closing a distribution issue.
+
+Use src/kit/theme.c and gpui_theme_t for shared default tokens. Regenerate
+with python3 scripts/theme_tokens.py --write. Review the diff and contrast
+before updating the kit lock. Run scripts/test_theme_tokens.py,
+scripts/check_theme_native.py with a host C23 compiler, and the browser
+suite. Test text, fills and focus in both modes, including pressed states.
+Keep native parity claims limited to the fields and controls actually tested.

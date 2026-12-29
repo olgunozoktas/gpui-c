@@ -1,5 +1,15 @@
 # GPUI-C Benchmarks & Statistical Reports
 
+## Default theme CSS footprint
+
+From 9bf42cc to the shared theme, kit.css grew from 3,086 to 4,502 bytes,
+or 1,148 to 1,457 bytes with Python gzip level 9. Including shell.css and
+account.css the three independently compressed files grew by 411 bytes.
+These are local file sizes, not measured HTTP transfers. No WASM changes.
+The C and CSS defaults agree on 42 values. White primary button text
+has 6.40:1 contrast in light mode and 5.32:1 in dark mode at rest,
+computed from opaque sRGB defaults by scripts/check_theme_web.py.
+
 ## Web · account and date range interactions
 
 Run `python3 scripts/bench_forms.py` on the generated gallery. Chromium 156

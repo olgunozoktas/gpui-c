@@ -4,6 +4,8 @@ import hashlib
 import json
 import sys
 
+import theme_tokens
+
 KIT = Path(__file__).resolve().parents[1] / 'ui-kit'
 LOCK = KIT.parent / 'deps/ui-kit.sha256.json'
 PUBLIC = ('LICENSE', 'account.css', 'account.js', 'agent.js', 'choices.css', 'choices.js', 'documents.css', 'documents.js', 'fields.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'period.css', 'period.js', 'scales.css', 'scales.js', 'shell.css', 'shell.js', 'steps.css', 'steps.js', 'workspace.css', 'workspace.js')
@@ -16,6 +18,7 @@ def verify(update=False):
         p.is_symlink() or not p.is_file() for p in KIT.iterdir()
     ):
         raise ValueError('Unexpected UI kit files')
+    theme_tokens.check()
     package = json.loads((KIT / 'package.json').read_text())
     allowed = {'name', 'version', 'type', 'license', 'exports', 'files'}
     if set(package) != allowed or sorted(package['files']) != sorted(PUBLIC):

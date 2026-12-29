@@ -1076,6 +1076,9 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <section id="kit-gallery" class="gk gk-stack gk-gap-4">
 <h2>Browser controls · {len(coverage["browser_examples"])} examples</h2>
 <p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
+<h3>Shared native and web theme</h3>
+<p>The default C theme supplies 21 colors and dimensions in each mode. Switch themes above to compare form surfaces, button fills and focus rings. The browser uses system fonts. Native controls and mobile keyboards can differ.</p>
+<p>Use <code>--gk-accent-primary</code> with <code>--gk-accent-primary-fg</code> for solid buttons. See the integration guide above for overrides.</p>
 <h2>Account screens</h2>
 <p>Try validation with sample data only. No account is accessed and no email is sent.</p>
 <div id="account"></div>
