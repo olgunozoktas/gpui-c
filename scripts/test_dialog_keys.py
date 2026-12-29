@@ -26,6 +26,7 @@ def check(browser, url, width, scalar):
         const runtime = await loadGpuiWasmModule({forceScalar});
         const opts = {sceneId:108, width:Math.min(innerWidth - 20, 640), height:320};
         window.mountDefault = () => runtime.mountCanvas(first, opts);
+        window.mountShadow = root => runtime.mountCanvas(first, {...opts,a11yRoot:root});
         window.mountFirst = () => runtime.mountCanvas(first, {...opts, a11yRoot:mirror});
         window.apps = [mountFirst(), runtime.mountCanvas(second, {...opts, a11yRoot:other})];
         document.addEventListener("keydown", ev => { window.lastKey = ev; }, true);
@@ -232,6 +233,26 @@ def check(browser, url, width, scalar):
         fallback.destroy();
         if (document.querySelector("dialog")) throw Error("Leaked fallback dialog");
     }""")
+    page.evaluate("""() => {
+        const shadow = mirror.attachShadow({mode:"open"});
+        const root = shadow.appendChild(document.createElement("div"));
+        const api = mountShadow(root);
+        let redundant = 0;
+        root.addEventListener("focus", ev => {
+            if (ev.target.dataset.gpuiId === "1032") {
+                const native = ev.target.focus.bind(ev.target);
+                ev.target.focus = opts => { redundant++; native(opts); };
+            }
+        },true);
+        for (const [action,expected] of [["1030","1032"],["1032","1030"]]) {
+            if (!api.activate(action)) throw Error("Rejected shadow action");
+            api.stepNow(performance.now());
+            if (shadow.activeElement?.dataset.gpuiId !== expected ||
+                !api.inspect(expected).state.focused || redundant)
+                throw Error("Incorrect shadow focus transfer");
+        }
+        api.destroy();
+    }""")
     assert not errors, errors
 
     page.goto(url + "components/dialog/?variant=" + ("scalar" if scalar else "auto"))
@@ -239,10 +260,8 @@ def check(browser, url, width, scalar):
     opener = layer.get_by_role("button", name="Archive project", exact=True)
     dialog = layer.get_by_role("dialog", name="Archive project?", exact=True)
 
-    def check_alignment(button):
-        button.scroll_into_view_if_needed()
-        expect(button).to_be_in_viewport()
-        assert button.evaluate("""el => {
+    page.evaluate("""() => {
+        window.aligned = el => {
             const api = window.__gpuiDocs.instance;
             const canvas = api.canvas.getBoundingClientRect();
             const target = el.getBoundingClientRect();
@@ -251,13 +270,30 @@ def check(browser, url, width, scalar):
             return Math.abs(target.left - canvas.left - x*sx) < 1 &&
                    Math.abs(target.top - canvas.top - y*sy) < 1 &&
                    Math.abs(target.width - w*sx) < 1 && Math.abs(target.height - h*sy) < 1;
-        }"""), button.bounding_box()
+        };
+        // A later frame can repair geometry after a host focus handler saw it.
+        document.addEventListener("focus", ({target}) => {
+            const id = target.dataset.gpuiId;
+            if (id === "1032" || id === "1030")
+                window.firstFocus[id] ??= aligned(target);
+        }, true);
+        window.firstFocus = {};
+    }""")
+
+    def click_and_check_focus(button, destination, expected_id):
+        button.scroll_into_view_if_needed()
+        expect(button).to_be_in_viewport()
+        assert button.evaluate("el => aligned(el)"), button.bounding_box()
+        page.evaluate("window.firstFocus = {}")
+        button.click()
+        expect(destination).to_be_focused()
+        assert page.evaluate("id => firstFocus[id]", expected_id), (expected_id, page.viewport_size)
 
     expect(page.locator(".inspector")).not_to_have_attribute("open", "")
     for w, action in ((390 if width == 1360 else 1360, "Cancel"), (width, "Archive")):
-        check_alignment(opener)
-        opener.click()
-        expect(dialog.get_by_role("button", name="Cancel")).to_be_focused()
+        opener.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+        click_and_check_focus(opener, dialog.get_by_role("button", name="Cancel"), "1032")
+        assert dialog.evaluate("el => el.scrollTop === 0 && el.scrollLeft === 0")
         expect(page.locator("#ctrl-open")).to_be_checked()
         page.set_viewport_size({"width": w, "height": 850})
         page.wait_for_function("""() => {
@@ -266,9 +302,7 @@ def check(browser, url, width, scalar):
         }""")
         expect(dialog.get_by_role("button", name="Cancel")).to_be_focused()
         target = dialog.get_by_role("button", name=action, exact=True)
-        check_alignment(target)
-        target.click()
-        expect(opener).to_be_focused()
+        click_and_check_focus(target, opener, "1030")
         expect(page.locator("#ctrl-open")).not_to_be_checked()
     expect(page.locator(".inspector")).not_to_have_attribute("open", "")
     assert not errors, errors

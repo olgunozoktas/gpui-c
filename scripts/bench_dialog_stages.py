@@ -40,27 +40,37 @@ PROFILE = """async ({samples, bursts}) => {
   wrap(HTMLDialogElement.prototype,"showModal","show");
   wrap(HTMLDialogElement.prototype,"close","close");
   wrap(a.canvas,"getBoundingClientRect","rect");
-  // Start at the first overlay DOM read (legacy canvas rect or layer
-  // firstElementChild) and stop at the last positioning write.
-  const layer = document.querySelector(".dialog-layer");
   let overlayStart;
-  const first = Object.getOwnPropertyDescriptor(Element.prototype,"firstElementChild").get;
-  Object.defineProperty(layer,"firstElementChild",{get() {
-    if (active) overlayStart ??= now();
-    return first.call(layer);
-  }});
-  const rect = a.canvas.getBoundingClientRect;
-  a.canvas.getBoundingClientRect = function() {
-    if (active) overlayStart ??= now();
-    return rect.call(this);
-  };
-  const assign = Object.assign;
-  Object.assign = function(target,...sources) {
-    const result = assign(target,...sources);
-    if (active && overlayStart != null && target instanceof CSSStyleDeclaration && "left" in sources[0])
-      active.overlay = now()-overlayStart;
-    return result;
-  };
+  if (a._positionDialog) {
+    // Geometry is now read before DOM mutation, separately from writes.
+    const position = a._positionDialog;
+    a._positionDialog = function(rect) {
+      const start = now();
+      position.call(a,rect);
+      if (active) active.overlay = active.rect + (now()-start);
+    };
+  } else {
+    // Start at the first overlay DOM read (legacy canvas rect or layer
+    // firstElementChild) and stop at the last positioning write.
+    const layer = document.querySelector(".dialog-layer");
+    const first = Object.getOwnPropertyDescriptor(Element.prototype,"firstElementChild").get;
+    Object.defineProperty(layer,"firstElementChild",{get() {
+      if (active) overlayStart ??= now();
+      return first.call(layer);
+    }});
+    const rect = a.canvas.getBoundingClientRect;
+    a.canvas.getBoundingClientRect = function() {
+      if (active) overlayStart ??= now();
+      return rect.call(this);
+    };
+    const assign = Object.assign;
+    Object.assign = function(target,...sources) {
+      const result = assign(target,...sources);
+      if (active && overlayStart != null && target instanceof CSSStyleDeclaration && "left" in sources[0])
+        active.overlay = now()-overlayStart;
+      return result;
+    };
+  }
   const cb = a.onFrame;
   a.onFrame = function(info) {
     if (info.rendered) {
@@ -132,7 +142,8 @@ def measure(browser, url, width, variant, workload):
     page.wait_for_function("() => window.__gpuiDocs?.instance")
     result = page.evaluate(PROFILE, workload)
     page.close()
-    if errors or result["variant"] != variant or len(result["metrics"]["open.overlay"]) != workload["samples"]:
+    if errors or result["variant"] != variant or any(
+            len(result["metrics"][key]) != workload["samples"] for key in ("open.overlay","cancel.overlay")):
         raise RuntimeError((errors, result["variant"]))
     return result
 

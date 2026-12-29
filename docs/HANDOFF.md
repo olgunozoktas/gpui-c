@@ -1406,3 +1406,26 @@ sessions matters because a fixed alternation otherwise labels every
 follow-up as an agent issue. No extra paints remained, but synchronous
 burst medians rose. Track focus and timing in #70. Continue with #69
 for the dialog tail. Standalone UI Kit publishing remains in #10.
+
+## #69 · Dialog controls at first focus
+
+The previous docs page positioned buttons in onFrame. Native showModal
+and explicit opener restoration had already delivered focus by then.
+A host reading the button rectangle during focus could see a different
+location from the painted C control. Keep the opt-in dialogOverlay
+mount setting for a separate overlay aligned to the unscaled canvas.
+The top layer uses document coordinates. Read the canvas rectangle
+before DOM writes and assign absolute bounds from C before either focus
+transfer. Use the active element of the control's root to avoid focusing
+Cancel again inside a shadow root. The default standalone mirror and
+canvas fallback require no special positioning.
+
+Four agents covered focus timing, first-event regression tests, model
+and kernel checks, and independent experiment review. Design reference
+open-design-rs b54e108. The earlier profile script now accounts for the
+separate geometry read and positioning write pass. Keep historical and
+new results distinct. Only the two current sites are eligible for the
+release comparison. Never deploy the four locally mixed historical
+fixtures. Continue with agent command costs in #70. Standalone UI Kit
+distribution remains tracked in #10.
+See #71 for isolating elapsed mirror time from scheduling delays.

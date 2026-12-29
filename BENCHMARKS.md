@@ -1868,3 +1868,71 @@ while its p95 fell 20.3%. See #70 for timing isolation. Timers and
 event probes add overhead. Width and binary vary together. This
 headless run cannot establish mobile hardware latency. Each WASM
 variant grew 74 bytes and the JS host was unchanged.
+
+## Dialog host and renderer isolation (#69)
+
+Run these commands in a full checkout with the Pages history, verified
+candidate in _site and a fresh directory outside the repository.
+
+```sh
+python3 scripts/prepare_dialog_matrix.py "$DIRECTORY"
+cp -a _site "$DIRECTORY/candidate"
+python3 scripts/bench_dialog_matrix.py "$DIRECTORY" > "$DIRECTORY/raw.json"
+python3 scripts/analyze_dialog_matrix.py "$DIRECTORY/raw.json" > reports/benchmarks/dialog-matrix.json
+python3 scripts/test_shadow_parity.py "$DIRECTORY"
+```
+
+The local fixtures pair the ae9646b and 671be4b hosts with the original
+and optimized shadow WASM from Pages 5dcf1c6 and 8a7f58e. The first bit
+in h0r0 names the host and the second names the renderer. Each pair
+uses the checked binaries and source loader, with fresh manifest pins
+and SRI. The independent release comparison uses da6e8c3 from Pages
+eb67ede and the current candidate with identical WASM.
+
+Eight fresh headless Chromium sessions run SIMD128 at 1360 and 390 px
+with a height of 900. A seeded shuffle followed by the reverse order
+gives ABBA or BAAB for each pair. The order of widths and timing modes
+also alternates. Each mode warms up twice and records 12 bursts of
+four open and cancel pairs per session. Each activation plus refresh
+is timed synchronously. Focus, native modality, C snapshots, frame
+hash checks and idle probes are outside those intervals. Plain runs
+use no stage wrappers. Traced runs time additional calls. The mirror
+includes show, close and explicit focus. Geometry reads occur inside
+the host or the mirror depending on the version. Never add overlapping
+stages or subtract percentiles to infer a component time.
+
+The [raw report](reports/benchmarks/dialog-matrix.json) stores stage
+sums per burst, timings and estimates in microseconds. For median and
+p95 the analysis resamples complete paired sessions 2,000 times with
+seed 6901, then recomputes pooled statistics and contrasts. Main effects
+average the two differences holding the other factor constant. The
+interaction is h1r1 − h1r0 − h0r1 + h0r0. The release delta is candidate
+minus base. Negative changes favor the update. Intervals use the 2.5th
+and 97.5th percentiles. With only eight sessions and a shared host these
+intervals are exploratory. No device or compositor latency is measured.
+
+Linux x86_64 6.18.64, Chromium 156.0.8078.79. Median / p95 in ms for
+96 samples per row and release. The last column is the paired 95%
+interval for the p95 change in ms.
+
+|Width|Mode|da6e8c3|Early positioning|p95 change interval|
+|---:|---|---:|---:|---:|
+|1360|Plain|25.390 / 58.125|26.330 / 57.545|−18.440 to +20.380|
+|390|Plain|22.488 / 43.315|24.105 / 36.660|−108.060 to +11.370|
+|1360|Traced|25.655 / 73.680|27.533 / 65.445|−19.395 to +118.610|
+|390|Traced|23.235 / 37.950|24.248 / 39.275|−11.950 to +9.025|
+
+All current release change intervals include zero for both statistics.
+The plain p95 point estimates fell while median times rose. Retain the
+change for first-focus geometry. The historical renderer contrast for
+the plain median was −3.618 ms at 1360 (−5.559 to −0.754) and −3.401 ms
+at 390 (−6.789 to −0.345). All historical p95 contrasts span zero.
+The earlier p95 rise cannot reliably be attributed to the renderer.
+
+The slowest traced candidate burst at 1360 spent 177.250 ms of 193.405
+in mirror synchronization, including 10.845 in showModal and 22.640 in
+explicit focus. At 390 the slowest spent 113.985 of 182.050 in mirror
+synchronization and 29.520 in presentation. These are elapsed call
+durations. Without a scheduling trace they cannot separate descheduling
+from browser execution. The JS host grew 1,217 bytes and declarations
+grew 178 bytes. Both WASM binaries are unchanged from da6e8c3.

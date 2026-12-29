@@ -487,3 +487,16 @@ overlaid CSS hover and direct canvas header transitions after a layout
 change. To attribute follow-ups, run scripts/bench_accordion_visible.py
 with DIRECTORY --trace using the same visible controls. Keep pointer
 placement, event order, parked controls and frame hashes in the report.
+
+### First-focus alignment and dialog experiments (#69)
+
+For scene 108, position the overlay before showModal and before
+restoring the opener. Verify coordinates inside a capture-phase focus
+listener. Preserve the default mirror and canvas fallback, native
+modality, shadow-root focus and reentrant teardown guards. Use
+scripts/test_dialog_keys.py and scripts/test_shadow_parity.py.
+Keep the historical matrix local. Pin host and renderer revisions,
+verify both variant digests and generate fresh SRI for each pairing.
+Keep the current base and candidate separate from historical cells.
+Pair whole sessions across builds when estimating intervals. Do not
+attribute long tails to a component solely from aggregate percentiles.

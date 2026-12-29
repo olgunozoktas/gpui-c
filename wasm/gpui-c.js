@@ -187,6 +187,7 @@ export class GpuiCanvasInstance {
     this.canvas = canvas;
     this.ctx = ctx;
     this.a11yRoot = opts.a11yRoot || canvas;
+    this._dialogOverlay = opts.dialogOverlay === true && this.a11yRoot !== canvas;
     this._nodes = new Map();
     this._epoch = 0;
     this.onFrame = opts.onFrame || null;
@@ -325,6 +326,24 @@ export class GpuiCanvasInstance {
     const modal = this._dialog.modal;
     this._dialog.modal = null;
     modal?.close();
+  }
+
+  _positionDialog(rect) {
+    const bound = (i, axis) => this.ex.gpui_web_a11y_bound(this.handle, i, axis);
+    const view = this.canvas.ownerDocument.defaultView;
+    const sx = rect ? rect.width / this.canvas.width : 1;
+    const sy = rect ? rect.height / this.canvas.height : 1;
+    const left = bound(0, 0)*sx, top = bound(0, 1)*sy;
+    const dx = rect ? rect.left + view.scrollX : 0;
+    const dy = rect ? rect.top + view.scrollY : 0;
+    for (const el of this._nodes.values()) {
+      const i = el._gpuiIndex;
+      Object.assign(el.style, {
+        left:(i ? bound(i,0)*sx-left : dx+left)+"px",
+        top:(i ? bound(i,1)*sy-top : dy+top)+"px",
+        width:bound(i,2)*sx+"px", height:bound(i,3)*sy+"px"
+      });
+    }
   }
 
   _syncDialogNode(el, label) {
@@ -761,6 +780,10 @@ export class GpuiCanvasInstance {
   _syncA11y() {
     const spec = COMPONENTS[this.sceneId];
     const root = this.canvas;
+    // Read document geometry before mirror changes. The top-layer modal
+    // needs document coordinates, the opener uses local canvas pixels.
+    const modalRect = this._dialog && this._dialogOverlay && this.getPropI32(11)
+      ? root.getBoundingClientRect() : null;
     attr(root, "data-gpui-scene", String(this.sceneId));
     attr(root, "data-gpui-component", spec?.id || "scene");
     attr(root, "data-gpui-part", "root");
@@ -855,10 +878,12 @@ export class GpuiCanvasInstance {
       if (el._gpuiEpoch !== epoch) { el.remove(); this._nodes.delete(key); }
     }
     if (dialog && this._dialog === dialog && this._epoch === epoch) {
+      // Native autofocus runs synchronously inside showModal().
+      if (this._dialogOverlay) this._positionDialog(modalRect);
       const modal = dialog.modal;
       if (modal?.isConnected && !modal.open) modal.showModal();
       if (this._dialog !== dialog || this._epoch !== epoch) return;
-      if (dialogFocus && dialogFocus.ownerDocument.activeElement !== dialogFocus)
+      if (dialogFocus && dialogFocus.getRootNode().activeElement !== dialogFocus)
         dialogFocus.focus({preventScroll:true});
       dialog.syncing = false;
     }

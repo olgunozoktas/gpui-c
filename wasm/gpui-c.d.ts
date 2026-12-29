@@ -24,6 +24,9 @@ export interface GpuiMountOptions {
   height?: number;
   sceneId?: number;
   a11yRoot?: HTMLElement | null;
+  /** Position scene 108 controls before focus. Requires a separate overlay
+   * aligned to the unscaled canvas and absolute, borderless modal CSS. */
+  dialogOverlay?: boolean;
   /** Set false to skip full framebuffer hashing. fbHash then reports zero. */
   measureHash?: boolean;
   onFrame?: (t: GpuiFrameTelemetry) => void;

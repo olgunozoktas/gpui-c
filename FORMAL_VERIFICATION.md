@@ -470,3 +470,12 @@ clipping and callback timing. Playwright exercises the new hover check
 with actual mouse movement and direct WASM coordinates at the edges.
 AnTT Polyglot 2.1.1 passed the existing verified C kernel subset with
 the 12-obligation minimum. The check does not cover the WASM adapter.
+
+## Overlay alignment at first focus (#69)
+
+TLC rechecked DialogKeys containment, lifecycle and dispatch over 8,805
+generated states, 1,040 distinct, depth 11. AnTT Polyglot checked the
+existing verified C kernel subset with zero SARIF findings. Neither
+method establishes DOM geometry, shadow focus or browser timing.
+The new browser tests sample bounds during capture of the first focus
+event, before a later layout pass can repair an incorrect hitbox.
