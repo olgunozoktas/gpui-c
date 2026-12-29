@@ -1570,12 +1570,31 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
-    perf_body += """<h2 id="account-visibility">Publishing password visibility</h2>
+    with open(os.path.join(root, "reports/benchmarks/form-reset.json"), encoding="utf-8") as src:
+        reset = json.load(src)
+    perf_body += """<h2 id="form-reset">Updating agents after a form reset</h2>
+<p>Reset 12 fields in a hidden form. Compare updating the affected controls with
+refreshing the whole host, including unrelated inputs. Both methods wait for
+browser defaults and verify that agent state matches the cleared fields.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Unrelated inputs</th><th>Affected controls p50 / p95 ms</th>
+<th>Whole host p50 / p95 ms</th></tr></thead><tbody>"""
+    for case in reset["cases"]:
+        perf_body += f'<tr><td>{case["siblings"]:,}</td>'
+        for mode in ("targeted", "full"):
+            row = case["summary"][mode]["throughTaskMs"]
+            perf_body += f'<td>{row["median"]:.2f} / {row["p95"]:.2f}</td>'
+        perf_body += '</tr>'
+    perf_body += """</tbody></table></div>
+<p>30 pairs per size in Linux Chromium 156. Times include timer scheduling.
+With no other inputs, the targeted method had a slightly higher p95.
+These measurements exclude paint. <a href="form-reset.json">Raw reset trials</a></p>
+<h2 id="account-visibility">Publishing password visibility</h2>
 <p>In the <a href="../ui-kit/#example-login">sign-in form</a>, the reveal button reports
 its pressed state before a click returns. Updating just this button took 124.0 µs per
 toggle at the median, compared with 167.25 µs for refreshing the full form.

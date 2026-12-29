@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 from export_kit import export
 from test_ui_kit import Handler
 from check_account import check_account
+from check_form_reset import check_form_reset
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_invitations import check_invitations
@@ -52,6 +53,7 @@ def check(tmp):
             check_settings(page)
             check_app_shell(page)
             check_account(page)
+            check_form_reset(page)
             check_period(page)
             print("Standalone groups passed", {name:sum((site/f).stat().st_size for f in group)
                   for name,group in registry["groups"].items()})

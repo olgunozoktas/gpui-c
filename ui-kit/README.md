@@ -163,6 +163,9 @@ is pending, the reveal button is disabled. Rejection retains the value
 masked for retry. Success and teardown clear inputs. The reveal button's
 data-gpui-state reports pressed and disabled synchronously. Read these
 flags before activating it and rediscover controls after switching modes.
+A native reset clears validation and masks the field in a later task.
+A newer submission takes precedence. During a pending request, the
+account form cancels resets to preserve the draft for retry.
 Masking is a display feature. Scripts with DOM access can read the value.
 Errors are generic. Agent state
 includes invalid, filled and busy flags and never copies the input values.
@@ -228,6 +231,15 @@ Do not store credentials, arbitrary text or file paths in metadata.
 For custom markup call connectControls(host) from agent.js and destroy
 the binding on unmount. Call refresh() after programmatic changes that
 do not emit DOM events. The module never sends telemetry.
+
+Native HTML resets publish current input, textarea and select state in
+a timer task after the default action. Wait for the expected state or
+a subsequent timer task before reading it. A microtask can run too soon.
+Canceled resets leave publication to the controller. Detached controls
+and disposed bindings are skipped. Bind within the same document or
+shadow root as the form, and rebind if moving across roots. For immediate
+reads after a programmatic reset, call refresh() on your own binding
+after form.reset() returns. Account-specific feedback settles separately.
 
 ### Reusable browser components
 

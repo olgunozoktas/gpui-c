@@ -89,7 +89,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
         if (input.ariaInvalid !== String(!!message)) input.setAttribute("aria-invalid", String(!!message));
         return !message;
       }
-      fields.push({input, validate});
+      fields.push({input, validate, error});
       input.addEventListener("input", () => {
         if (error.textContent) validate();
         if (!submit.disabled) update(fields.some(f => f.input.ariaInvalid === "true") ? "invalid" : "idle");
@@ -99,7 +99,8 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
 
     const email = field("email", "Email address", login ? "username" : "email");
     const password = login && field("password", "Password", "current-password");
-    let reveal;
+    let reveal, setVisible;
+    let submission = 0, visibilityRevision = 0;
     if (login) {
       reveal = button(password.parentElement, "reveal", "Show", () => {
         if (reveal.disabled || !active()) return;
@@ -107,12 +108,13 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
         // Capture listeners run before the toggle. Publish before click returns.
         binding.refreshSubtree(reveal);
       });
-      function setVisible(show) {
+      setVisible = show => {
+        ++visibilityRevision;
         password.type = show ? "text" : "password";
         reveal.textContent = show ? "Hide" : "Show";
         reveal.setAttribute("aria-label", reveal.textContent + " password");
         reveal.setAttribute("aria-pressed", String(show));
-      }
+      };
       reveal.setAttribute("aria-controls", password.id);
       setVisible(false);
       form.addEventListener("submit", () => { if (password.type !== "password") setVisible(false); }, options);
@@ -144,8 +146,30 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     function active() {
       return !events.signal.aborted && form.isConnected && host.contains(root) && root.contains(form);
     }
+    form.addEventListener("reset", event => {
+      // Retain the submitted draft for retry while the host is working.
+      if (submit.disabled) {
+        event.preventDefault();
+        return;
+      }
+      const prior = submission, priorVisibility = visibilityRevision;
+      setTimeout(() => {
+        if (event.defaultPrevented || !active()) return;
+        if (login && priorVisibility === visibilityRevision && password.type === "text") {
+          setVisible(false);
+          binding.refreshSubtree(reveal);
+        }
+        if (prior !== submission) return;
+        for (const {input, error} of fields) {
+          error.textContent = "";
+          input.removeAttribute("aria-invalid");
+        }
+        update("idle");
+      }, 0);
+    }, options);
     form.addEventListener("submit", async () => {
       if (!active() || submit.disabled) return;
+      ++submission;
       const invalid = fields.filter(field => !field.validate());
       if (invalid.length) {
         update("invalid");

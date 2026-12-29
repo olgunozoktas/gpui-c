@@ -694,3 +694,30 @@ sample averages 200 programmatic clicks with an immediate state check
 and microtask yield after each. The nearest-rank p95 is over block
 averages. This measures event and metadata work without physical input,
 display presentation, host callbacks or network time.
+
+## Native HTML reset publication
+
+[Raw trials](reports/benchmarks/form-reset.json) for #24. Run
+`python3 scripts/bench_form_reset.py` on the generated site. Linux
+Chromium 156.0.8078.79, one hidden host, 12 text fields, zero or 1,000
+unrelated inputs. Four warm-up pairs, 30 measured pairs, alternating
+order. Each trial starts with filled fields and matching metadata.
+Verify restored defaults, filled flags and stable IDs after delivery.
+For the reference, a test-only capture listener replaces the targeted
+handler with a deferred refresh of the entire host, retaining native
+defaults. Both paths schedule the same subsequent observation timer.
+
+| Siblings | Refresh | Dispatch p50 ms | Through timer p50 / p95 ms |
+|---:|---|---:|---:|
+| 0 | Affected controls | 0.20 | 8.30 / 20.90 |
+| 0 | Whole host | 0.10 | 8.50 / 20.30 |
+| 1,000 | Affected controls | 0.10 | 7.15 / 15.10 |
+| 1,000 | Whole host | 0.10 | 14.35 / 23.30 |
+
+Through-timer measurements include synchronous dispatch, native reset,
+publication and scheduler delay. Nearest-rank p95 for the small form
+was slightly higher with targeted refresh. Timer variability and clock
+resolution limit interpretation of small differences. These timings
+exclude visible layout and display delivery. The shared agent module
+grew from 4,241 to 6,395 bytes uncompressed. The standalone account
+group grew from 26,895 to 29,926 bytes including shared modules.

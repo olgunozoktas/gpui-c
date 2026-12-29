@@ -67,6 +67,46 @@ def check_account(page):
     expect(password).to_have_attribute("type", "password")
     assert controls("login") == ids
 
+    # Native reset must clear validation and visibility after browser defaults.
+    page.evaluate("""async () => {
+        const form = document.querySelector('#account form');
+        const field = part => form.querySelector('[data-gpui-part="' + part + '"]');
+        const tick = () => new Promise(ok => setTimeout(ok, 0));
+        const state = node => JSON.parse(node.dataset.gpuiState);
+        const check = (ok, step) => { if (!ok) throw Error(step); };
+        field('reveal').click();
+        form.addEventListener('reset', e => e.preventDefault(), {once:true});
+        form.reset();
+        await tick();
+        check(field('password').type === 'text' && state(field('password')).filled, 'canceled reset');
+        form.reset();
+        await tick();
+        check(!state(field('email')).filled && !state(field('password')).filled, 'native reset flags');
+        check(field('password').type === 'password' && !state(field('reveal')).pressed, 'reset masks');
+        form.requestSubmit();
+        check(state(form).status === 'invalid', 'validation');
+        form.reset();
+        await tick();
+        check(state(form).status === 'idle' && !state(field('email')).invalid &&
+              [...form.querySelectorAll('[role=alert]')].every(e => !e.textContent), 'reset errors');
+        form.reset();
+        form.requestSubmit();
+        await tick();
+        check(state(form).status === 'invalid', 'reset must not erase later submission');
+        form.reset();
+        field('email').value = 'sample@example.invalid';
+        field('email').dispatchEvent(new Event('input', {bubbles:true}));
+        field('reveal').click();
+        await tick();
+        check(state(form).status === 'idle' && state(field('email')).filled &&
+              field('email').value === 'sample@example.invalid' && state(field('reveal')).pressed &&
+              !state(field('password')).invalid, 'new edit after reset');
+        field('reveal').click();
+    }""")
+    assert controls("login") == ids
+    email.fill(email_value)
+    password.fill(sample)
+
     requests = []
 
     def observe(request):
@@ -173,6 +213,8 @@ def check_account(page):
             visibility(false, true, 'masked after callback returns');
             reveal.click();
             reveal.dispatchEvent(new MouseEvent('click', {bubbles:true}));
+            form().reset();
+            check(part('password').value === sample && state().busy, 'pending reset blocked');
             form().requestSubmit();
             await tick();
             visibility(false, true, 'pending activation ignored');

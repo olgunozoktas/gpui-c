@@ -135,3 +135,10 @@ consistent before an action returns. Test native keyboard activation,
 deferred host callbacks, rejected requests, retries and late completion
 after switching views. Do not rely on MutationObserver delivery for a
 synchronous state guarantee. Never serialize typed values in test reports.
+
+Native HTML reset runs default actions after dispatch. Test method,
+pointer and keyboard resets. A microtask can run before defaults.
+Read live state at delivery, respect cancellation and recheck binding
+identity, ownership and connection. Include nested radio groups, external
+form-associated controls, same-turn edits, pending work and disposal.
+Never synthesize input or change events just to update metadata.

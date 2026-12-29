@@ -436,3 +436,38 @@ cleared an email field but filled stayed true after a task. Start with
 a failing fixture in scripts/check_account.py. Separately profile idle
 input events that refresh an unchanged form. Keep validation flags
 accurate when the overall form status stays invalid.
+
+## [#24](https://github.com/olgunozoktas/gpui-c/issues/24) · native HTML reset
+
+At 6eb0227 reset cleared email but left filled true. A microtask saw
+defaults for form.reset() called from JavaScript yet old state for
+pointer and Enter activation. Use one capturing listener per bound
+document or shadow root. Capture binding identities for form.elements,
+including external controls. On a timer task check cancellation,
+connection, binding lifetime and membership before reading live values.
+Deduplicate writes to fields separately from owning radio groups.
+The listener is removed with the last explicitly destroyed binding.
+Rebind after changing roots. Programmatic changes without events outside
+this reset window still require refresh().
+
+Account reset clears stale validation and remasks a revealed field.
+Newer submissions and visibility choices take precedence. Cancel native
+reset during a pending host request to keep the draft available for
+retry. Custom settings and invitation controllers retain their own
+canceled reset behavior. No dependency or WASM ABI change.
+
+Four independent checks covered native events, lifecycle, the model
+and browser fixtures. Initial fixes missed outer group state and left
+an untouched field invalid after reset followed by an immediate edit.
+Both now have regressions. The final TLC model uses one shared delivery
+and checks 1,396 distinct states. Mutations publishing defaults instead
+of live state at remount and delivery failed their respective properties.
+AnTT Polyglot checked the existing C kernels only. See TESTING.md and
+BENCHMARKS.md for commands, size growth and the small-form tail cost.
+
+Standalone export passed. During concurrent checking, the prior #23
+keyboard fixture once missed focus on Recover after Tab at 1360px.
+Twelve isolated repetitions and an unchanged full rerun passed on
+390 scalar and 1360 auto. Cause not established. Recheck under load.
+Next profile idle account input updates in scripts/check_account.py,
+preserving immediate validation, reset ordering and the pending guard.

@@ -255,3 +255,22 @@ and stale completions over up to three renders and three outstanding
 callbacks. Disabled activations and duplicate submits stutter. Browser
 tests exercise those assumptions, field clearing, focus and actual events.
 The model contains no field data or authentication protocol.
+
+### Native HTML reset (#24)
+
+Run scripts/test_ui_kit.py on the generated site and
+scripts/test_kit_export.py for the standalone package. Both call
+scripts/check_form_reset.py. Exercise real clicks and Enter, form.reset(),
+cancellation, textarea defaults, numeric and range fields, select indices,
+checked states, nested radio groups, independent fieldsets, external form
+associations, detached controls and disposed bindings. Check stable IDs
+and no extra input/change events. scripts/check_account.py also checks
+pending rejection, invalid state cleanup, masking, cancellation and
+intervening edits, toggles and submissions.
+
+From specs/tla run `java -cp "$TLA_JAR" tlc2.TLC -workers 1 FormReset`.
+The model checks a single reset and one public bit with two nested
+binding generations per owner. Changes in ownership abstract connection,
+containment and form association. Fair dispatch and timer execution are
+assumptions. DOM timing, controllers and individual field types are
+covered separately by Chromium tests.
