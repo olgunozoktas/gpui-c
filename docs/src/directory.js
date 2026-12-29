@@ -204,28 +204,58 @@ export function mountDirectory(host, {members=example,onChange}={}) {
     }
     publish();
   }
-  function apply() {
+  function apply(narrow=false) {
     page = 0;
-    count = rows.length;
-    matches = null;
-    if (query || status!=="all") {
+    if (!query && status==="all") {
+      matches = null;
+    } else if (narrow && matches && matches.length<=PAGE) {
+      // A text extension with unchanged status and order can only drop rows.
+      matches = matches.filter(i=>rows[i].text.includes(query));
+    } else {
+      // Read the larger strings in source order. Only the byte flags are
+      // accessed indirectly when projecting matches into the sorted view.
+      const flags = order ? new Uint8Array(rows.length) : null;
       matches = [];
       for (let i=0;i<rows.length;i++) {
-        const index = order ? order[i] : i;
-        const row = rows[index];
-        if ((status==="all" || row.status===status) && (!query || row.text.includes(query))) matches.push(index);
+        const row = rows[i];
+        if ((status==="all" || row.status===status) && (!query || row.text.includes(query))) {
+          if (flags) flags[i] = 1;
+          else matches.push(i);
+        }
       }
-      count = matches.length;
+      if (flags) {
+        for (let i=0;i<order.length;i++) {
+          const index = order[i];
+          if (flags[index]) matches.push(index);
+        }
+      }
     }
+    count = matches ? matches.length : rows.length;
     draw();
   }
   function sortBy(key) {
-    descending = sort===key && !descending;
-    if (sort!==key) sortKeys = rows.map(row=>row[key].toLowerCase());
-    sort = key;
-    const direction = descending ? -1 : 1;
-    order = rows.map((_,i)=>i);
-    order.sort((a,b)=>sortKeys[a]===sortKeys[b] ? a-b : sortKeys[a]<sortKeys[b] ? -direction : direction);
+    if (sort===key) {
+      // Reverse the groups, then restore source order inside each tie.
+      descending = !descending;
+      order.reverse();
+      for (let start=0;start<order.length;) {
+        let end = start+1;
+        const value = sortKeys[order[start]];
+        while (end<order.length && sortKeys[order[end]]===value) end++;
+        for (let a=start,b=end-1;a<b;a++,b--) {
+          const tmp = order[a];
+          order[a] = order[b];
+          order[b] = tmp;
+        }
+        start = end;
+      }
+    } else {
+      descending = false;
+      sort = key;
+      sortKeys = rows.map(row=>row[key].toLowerCase());
+      order = rows.map((_,i)=>i);
+      order.sort((a,b)=>sortKeys[a]===sortKeys[b] ? a-b : sortKeys[a]<sortKeys[b] ? -1 : 1);
+    }
     apply();
   }
   function finishReset() {
@@ -252,8 +282,9 @@ export function mountDirectory(host, {members=example,onChange}={}) {
       search.value = draft;
     }
     if (!composing && allowed(search)) {
+      const previous = query;
       query = search.value.trim().toLowerCase();
-      apply();
+      apply(query.startsWith(previous));
     }
   }
   search.addEventListener("compositionstart",()=>{composing=true;},{signal});
