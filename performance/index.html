@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-mB3fFgHMlOxYxBnMaaO+NBo+B4dyojFDU4PRFvSTKP9U53IJZx7ZtQDaMGjJG9H6">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-IxMbKIjY6ujK/UsAfywNlhI+UnCe9A318ztDbmw1RicoCTwRxZza1XTlHzBwvKTL">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -158,7 +158,29 @@ move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and p
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody><tr><td>button</td><td>211</td><td>148</td><td>192</td><td>123</td></tr><tr><td>checkbox</td><td>217</td><td>131</td><td>156</td><td>103</td></tr><tr><td>switch</td><td>247</td><td>138</td><td>190</td><td>130</td></tr><tr><td>slider</td><td>218</td><td>148</td><td>238</td><td>210</td></tr><tr><td>progress</td><td>176</td><td>122</td><td>141</td><td>102</td></tr><tr><td>badge</td><td>286</td><td>210</td><td>220</td><td>168</td></tr><tr><td>tabs</td><td>200</td><td>140</td><td>144</td><td>107</td></tr><tr><td>accordion</td><td>248</td><td>165</td><td>185</td><td>130</td></tr><tr><td>dialog</td><td>3087</td><td>1538</td><td>981</td><td>884</td></tr><tr><td>toast</td><td>282</td><td>211</td><td>191</td><td>101</td></tr><tr><td>virtual-list</td><td>660</td><td>449</td><td>467</td><td>429</td></tr><tr><td>data-table</td><td>383</td><td>249</td><td>455</td><td>366</td></tr><tr><td>code-editor</td><td>403</td><td>323</td><td>330</td><td>257</td></tr><tr><td>dock</td><td>289</td><td>226</td><td>400</td><td>332</td></tr><tr><td>layout</td><td>395</td><td>262</td><td>324</td><td>228</td></tr><tr><td>text-engine</td><td>291</td><td>188</td><td>365</td><td>214</td></tr><tr><td>reactive</td><td>225</td><td>177</td><td>255</td><td>200</td></tr><tr><td>theme</td><td>231</td><td>168</td><td>276</td><td>214</td></tr><tr><td>accessibility</td><td>232</td><td>160</td><td>251</td><td>192</td></tr><tr><td>gsap-adapter</td><td>223</td><td>152</td><td>202</td><td>139</td></tr></tbody></table></div>
-<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="interner">WebAssembly startup memory</h2>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="remount">Capacity after reopening dashboards</h2>
+<p>We opened as many 760 × 320 dashboards as would fit in one 256 MiB WebAssembly
+module. We then closed and reopened them ten times. Both scalar and SIMD128
+kept their original capacity with the new allocator.</p>
+<figure class="wasm-plot mount-plot"><figcaption><strong>Live dashboards after ten cycles</strong>
+<span>Chromium · One additional failed creation per cycle</span></figcaption>
+<div class="plot-group"><div class="plot-row"><span>Plain · Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="62.5%" height="10" rx="3"/></svg><span>5 of 8</span></div><div class="plot-row"><span>Plain · After</span><svg aria-hidden="true" width="100%" height="10"><rect width="75.0%" height="10" rx="3"/></svg><span>6 of 8</span></div><div class="plot-row"><span>GSAP · Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="50.0%" height="10" rx="3"/></svg><span>4 of 8</span></div><div class="plot-row"><span>GSAP · After</span><svg aria-hidden="true" width="100%" height="10"><rect width="62.5%" height="10" rx="3"/></svg><span>5 of 8</span></div></div></figure>
+<p>First-fit reuse could spend a large block on a small request. The allocator now
+splits free space, merges adjacent regions and reuses the released end of the heap.
+The module retains pages after teardown. Its addressable size does not measure
+live allocations or physical RAM.</p>
+<details><summary>Capacity, retained memory and timing costs</summary>
+<p>Each row shows the initial and final dashboard counts and final retained MiB.
+At the limit, an extra failed creation can still grow memory. The slot ceiling is eight.</p>
+<div class="scroll-table" role="region" tabindex="0" aria-label="Repeated mount capacity">
+<table class="data-tbl"><thead><tr><th>Scenario</th><th>Before</th><th>MiB</th>
+<th>After</th><th>MiB</th></tr></thead><tbody><tr><th scope="row">Plain · At limit</th><td>6 → 5</td><td>255.69</td><td>6 → 6</td><td>254.69</td></tr><tr><th scope="row">Plain · Full teardown</th><td>6 → 5</td><td>255.69</td><td>6 → 6</td><td>254.69</td></tr><tr><th scope="row">Plain · Alternating slots</th><td>6 → 6</td><td>255.69</td><td>6 → 6</td><td>254.69</td></tr><tr><th scope="row">GSAP · At limit</th><td>5 → 4</td><td>255.81</td><td>5 → 5</td><td>255.88</td></tr><tr><th scope="row">GSAP · Full teardown</th><td>5 → 5</td><td>229.88</td><td>5 → 5</td><td>214.06</td></tr><tr><th scope="row">GSAP · Alternating slots</th><td>5 → 5</td><td>227.81</td><td>5 → 5</td><td>214.06</td></tr></tbody></table></div>
+<p>GSAP timings in µs, median of visit medians and pooled p95. The first run used
+six alternating pairs. A repeat used ten pairs on two logical CPUs. Each visit
+used four warmups and twelve samples. Active samples average eight frames without
+display presentation. Lifecycle includes creation, one dashboard step and teardown.</p>
+<div class="scroll-table" role="region" tabindex="0" aria-label="Repeated timing comparison">
+<table class="data-tbl"><thead><tr><th>Run</th><th>Metric</th><th>Before</th><th>After</th></tr></thead><tbody><tr><th scope="row">Initial · scalar</th><td>create</td><td>2225.000 / 5100.000</td><td>2375.000 / 4700.000</td></tr><tr><th scope="row">Initial · scalar</th><td>first render</td><td>400.000 / 800.000</td><td>400.000 / 700.000</td></tr><tr><th scope="row">Initial · scalar</th><td>active</td><td>359.375 / 700.000</td><td>359.375 / 725.000</td></tr><tr><th scope="row">Initial · scalar</th><td>idle</td><td>0.224 / 0.302</td><td>0.218 / 0.458</td></tr><tr><th scope="row">Initial · scalar</th><td>lifecycle</td><td>2600.000 / 5800.000</td><td>2675.000 / 3600.000</td></tr><tr><th scope="row">Initial · simd128</th><td>create</td><td>1925.000 / 5900.000</td><td>2050.000 / 3900.000</td></tr><tr><th scope="row">Initial · simd128</th><td>first render</td><td>325.000 / 600.000</td><td>300.000 / 600.000</td></tr><tr><th scope="row">Initial · simd128</th><td>active</td><td>268.750 / 462.500</td><td>293.750 / 587.500</td></tr><tr><th scope="row">Initial · simd128</th><td>idle</td><td>0.205 / 0.323</td><td>0.212 / 0.345</td></tr><tr><th scope="row">Initial · simd128</th><td>lifecycle</td><td>2075.000 / 3600.000</td><td>2225.000 / 4700.000</td></tr><tr><th scope="row">Repeat · scalar</th><td>create</td><td>2500.000 / 6400.000</td><td>2400.000 / 6700.000</td></tr><tr><th scope="row">Repeat · scalar</th><td>first render</td><td>475.000 / 1500.000</td><td>475.000 / 1000.000</td></tr><tr><th scope="row">Repeat · scalar</th><td>active</td><td>406.250 / 1312.500</td><td>400.000 / 900.000</td></tr><tr><th scope="row">Repeat · scalar</th><td>idle</td><td>0.248 / 0.534</td><td>0.243 / 0.507</td></tr><tr><th scope="row">Repeat · scalar</th><td>lifecycle</td><td>2825.000 / 8000.000</td><td>2800.000 / 7200.000</td></tr><tr><th scope="row">Repeat · simd128</th><td>create</td><td>2050.000 / 5900.000</td><td>2125.000 / 6200.000</td></tr><tr><th scope="row">Repeat · simd128</th><td>first render</td><td>375.000 / 800.000</td><td>400.000 / 1100.000</td></tr><tr><th scope="row">Repeat · simd128</th><td>active</td><td>303.125 / 637.500</td><td>315.625 / 862.500</td></tr><tr><th scope="row">Repeat · simd128</th><td>idle</td><td>0.233 / 0.412</td><td>0.271 / 0.500</td></tr><tr><th scope="row">Repeat · simd128</th><td>lifecycle</td><td>2350.000 / 4200.000</td><td>2500.000 / 6600.000</td></tr></tbody></table></div></details><p>Raw JSON · <a href="mount-before.json">before</a> · <a href="mount-after.json">after</a> · <a href="mount-timing.json">timing</a> · <a href="mount-repeat.json">repeat</a></p><h2 id="interner">WebAssembly startup memory · earlier interner trial</h2>
 <p>String storage now grows on the first insertion. The application can open more
 760 × 320 dashboards under the same 256 MiB maximum. Existing symbols keep their
 addresses through growth.</p>
@@ -167,7 +189,7 @@ addresses through growth.</p>
 <div class="scroll-table" role="region" aria-label="Simultaneous dashboards" tabindex="0">
 <table class="data-tbl"><thead><tr><th>Configuration</th><th>First load</th>
 <th>After teardown</th></tr></thead><tbody><tr><th scope='row'>Before · GSAP</th><td>2</td><td>2</td></tr><tr><th scope='row'>Before · Plain</th><td>2</td><td>2</td></tr><tr><th scope='row'>After · GSAP</th><td>5</td><td>5</td></tr><tr><th scope='row'>After · Plain</th><td>6</td><td>5</td></tr></tbody></table></div>
-<p>The plain build lost one slot on remount. Both variants retained pages after
+<p>In this earlier trial the plain build lost one slot on remount. See <a href="#remount">current remount results</a>. Both variants retained pages after
 teardown. Linear memory measures addressable bytes in the module, excluding
 browser and GPU memory. We tested two mount passes and checked stale handles.</p>
 <details><summary>Timing, throughput and trade-offs</summary>
@@ -1017,11 +1039,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 8cab26492b52 · Apache-2.0
+        GPUI-C v0.2.0 · c06f3f686a39 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-qgd9UDf8/n0R4hiDR+6OiQ+SlJIZhgGbOdLQSZ41sAWXmSTpufuwMIxSesgng4ut"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-6SFIWeD3QCv6UjgohVCY0DeJNcz5ufY51dja0aNRZUZKSoT0ziQ6FdVOxvtRkt3h"></script>
 </body>
 </html>
