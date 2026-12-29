@@ -341,7 +341,7 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
 .trace-grid small { display: block; margin: 0 0 8px; color: var(--text-muted); }
 .trace-grid .plot-row span:last-child { font-variant-numeric: tabular-nums; }
-#upstream { scroll-margin-top: 100px; }
+#desktop, #upstream { scroll-margin-top: 100px; }
 .wasm-plot {
   margin: 20px 0 28px;
   padding: clamp(16px, 3vw, 28px);
@@ -1023,9 +1023,53 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
         "hover": ("Editor hover", "706 targets · 16 pointer moves"),
         "scene": ("Dashboard scene", "12 charts · 769 quads"),
     }
+    with open(os.path.join(root, "reports", "benchmarks", "desktop.json"), encoding="utf-8") as f:
+        desktop = json.load(f)
+    write_file(os.path.join(out_dir, "performance", "desktop.json"), json.dumps(desktop, indent=2) + "\n")
+    cases = {
+        "pass": ("Render pass", "Driver timestamps · no readback"),
+        "vulkan": ("Vulkan offscreen", "96 bars · C Vulkan vs GPUI wgpu"),
+        "simd": ("Software offscreen", "Same output · C SIMD vs GPUI wgpu"),
+        "map": ("Window mapped", "Open call to X11 map event"),
+        "paint": ("First paint", "Open call to visible cyan center pixel"),
+        "text_repeat": ("Repeated code", "64 copies of the same line"),
+        "text_change": ("Changing code", "64 new lines per batch"),
+        "text_scroll": ("Scrolling code", "63 lines reused · 1 new line"),
+        "rows_50000": ("50K rows", "Additional anonymous resident memory"),
+        "rows_500000": ("500K rows", "Additional anonymous resident memory"),
+    }
     perf_body = """
 <h1>Performance Lab &amp; Verified Benchmarks</h1>
-<p class="lead">Compare six CPU workloads against the original Zed GPUI library, then run the WebAssembly tests on your device.</p>
+<p class="lead">Compare GPUI-C with Zed’s original GPUI library on Linux, then run the WebAssembly tests on your device.</p>
+<figure class="wasm-plot" id="desktop">
+  <figcaption><span>Linux desktop · Zed GPUI 0.3.0</span><strong>Rendering, windows, text &amp; memory</strong></figcaption>
+  <p><strong>Software Vulkan on a CPU.</strong> The Vulkan paths used Mesa llvmpipe. All 40 frames matched the SIMD output byte for byte. This host had no physical GPU. Window timings use Xvfb.</p>
+  <div class="plot-key">Median per workload · Lower is better · Each pair has its own scale</div>
+  <div class="trace-grid">
+"""
+    for key, (title, note) in cases.items():
+        row = desktop["summary"][key]
+        longest = max(row["rust"], row["c"])
+        perf_body += f'<div class="plot-group"><div class="plot-name">{title}<b>{row["ratio"]:.2f}× GPUI / C</b></div><small>{note}</small>'
+        for label, value in (("GPUI", row["rust"]), ("GPUI-C", row["c"])):
+            formatted = f"{value:.0f} KiB" if row["unit"] == "KiB" else (
+                f"{value/1000:.3f} ms" if longest >= 1000 else f"{value:.3f} µs")
+            perf_body += f'<div class="plot-row"><span>{label}</span><svg aria-hidden="true" width="100%" height="10"><rect width="{100*value/longest:.3f}%" height="10" rx="3"/></svg><span>{formatted}</span></div>'
+        perf_body += "</div>"
+    widths = desktop["validation"]["widths_px"]
+    perf_body += f"""
+  </div>
+  <details><summary>What counts as a finished frame?</summary>
+    <p>The pass test uses Vulkan timestamp queries and GPUI’s take_gpu_stats on separate draws without readback. Offscreen timing starts after scene construction and includes readback to an owned 640 × 480 RGBA image. The optional C Vulkan path accepts opaque rectangles with integral bounds. GPUI uses its general headless renderer. Neither measures monitor refresh or editor FPS.</p>
+    <p>An external X11 client observes three new windows per round. The first paint check samples one pixel at intervals of at least 100 µs. Initialization before the open call is excluded.</p>
+  </details>
+  <details><summary>Text, memory and raw measurements</summary>
+    <p>Each batch shapes 3,392 glyphs in DejaVu Sans Mono at 16 px. Glyph ID checksums match. Batch widths in pixels were {widths["c"][0]:.2f} for GPUI-C and {widths["rust"][0]:.2f} for GPUI. The two engines handle spacing and caching independently.</p>
+    <p>List memory measures the increase in anonymous RSS after 512 anchor checks. It excludes application startup and video memory.</p>
+    <p>Values summarize {len(desktop["rounds"])} alternating rounds. Rendering and shaping use 32 timed samples after eight warmups. Each list size runs in a fresh process.</p>
+  </details>
+  <p><a href="desktop.json" download>Download desktop samples and validation data (JSON)</a></p>
+</figure>
 <figure class="wasm-plot" id="upstream">
   <figcaption><span>Direct comparison · Native CPU</span><strong>GPUI-C and Zed GPUI 0.3.0</strong></figcaption>
   <div class="plot-key">Median time per workload · Lower is faster · Each pair has its own scale</div>
@@ -1069,14 +1113,14 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
   <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
   <div class="plot-group">
-    <div class="plot-name">Scalar<b>1.20× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.848%" height="10" rx="3"/></svg><span>255.39 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="53.295%" height="10" rx="3"/></svg><span>213.18 ms</span></div>
+    <div class="plot-name">Scalar<b>1.31× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="83.735%" height="10" rx="3"/></svg><span>334.94 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.927%" height="10" rx="3"/></svg><span>255.71 ms</span></div>
   </div>
   <div class="plot-group">
-    <div class="plot-name">SIMD128<b>1.47× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="35.095%" height="10" rx="3"/></svg><span>140.38 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.930%" height="10" rx="3"/></svg><span>95.72 ms</span></div>
+    <div class="plot-name">SIMD128<b>1.48× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="39.592%" height="10" rx="3"/></svg><span>158.37 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="26.814%" height="10" rx="3"/></svg><span>107.26 ms</span></div>
   </div>
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>

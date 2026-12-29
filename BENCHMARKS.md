@@ -1,5 +1,26 @@
 # GPUI-C Benchmarks & Statistical Reports
 
+## Linux desktop vs Zed GPUI 0.3.0
+
+**CPU software rendering on Mesa llvmpipe, with Xvfb for windows.** This host has no physical GPU. Both sides use the same CPU set. Values are medians of eight alternating round medians. Lower is better. Ratios divide GPUI by GPUI-C.
+
+| Workload | GPUI-C | Zed GPUI | Ratio | C wins |
+|---|---:|---:|---:|---:|
+| Render pass only · driver queries | 0.460 ms | 1.445 ms | 3.14× | 8/8 |
+| Vulkan rectangles → RGBA vs wgpu | 0.734 ms | 2.189 ms | 2.98× | 8/8 |
+| Software SIMD → RGBA vs wgpu | 0.174 ms | 2.189 ms | 12.57× | 8/8 |
+| Open to X11 MapNotify | 0.966 ms | 156.893 ms | 162.48× | 8/8 |
+| Open to first cyan center pixel | 17.809 ms | 184.542 ms | 10.36× | 8/8 |
+| Shape 64 repeated lines | 0.391 µs | 7.161 µs | 18.31× | 8/8 |
+| Shape 64 new lines | 0.206 ms | 1.273 ms | 6.18× | 8/8 |
+| Shape 63 reused lines and one new line | 10.916 µs | 27.293 µs | 2.50× | 8/8 |
+| 50K rows · anonymous RSS increase | 784 KiB | 3,724 KiB | 4.75× | 8/8 |
+| 500K rows · anonymous RSS increase | 7,816 KiB | 36,956 KiB | 4.73× | 8/8 |
+
+The optional Vulkan 1.3 surface handles opaque integer rectangles. Zed uses its general-purpose wgpu renderer. The pass test excludes readback. Both RGBA rows include an owned image and compare against the same GPUI run. All 40 dashboard images matched byte for byte. Window timings exclude app startup and monitor latency. Glyph ID hashes matched for 3,392 glyphs per batch, with total advances of 32,701 px in C and 32,674.5 px in GPUI. Memory covers the incremental cost of a live list, excluding application baseline and VRAM.
+
+[Reproduce the desktop suite](benchmarks/upstream/README.md#linux-desktop-suite) · [Raw measurements](reports/benchmarks/desktop.json) · [Interactive report](https://olgunozoktas.github.io/gpui-c/performance/#desktop)
+
 ## Direct comparison with Zed GPUI 0.3.0
 
 The Rust executable links the published gpui crate. One AMD EPYC 9V74 CPU thread, eight alternating rounds, 32 timed samples per round after eight warmups. Values are medians of round medians per workload. Lower is faster.
@@ -23,8 +44,8 @@ Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) a
 
 | Variant | Baseline | Updated | Speedup |
 |---|---:|---:|---:|
-| scalar | 255.39 ms | 213.18 ms | 1.20× |
-| simd128 | 140.38 ms | 95.72 ms | 1.47× |
+| scalar | 334.94 ms | 255.71 ms | 1.31× |
+| simd128 | 158.37 ms | 107.26 ms | 1.48× |
 
 Build the web-scalar-gsap and web-simd128-gsap presets on both revisions. Import compareTrace from benchmarks/wasm_trace.mjs and pass matching baseline and updated WebAssembly.Module objects. [Samples and module hashes](reports/benchmarks/wasm-trace.json)
 
