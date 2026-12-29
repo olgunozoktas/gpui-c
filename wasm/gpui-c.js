@@ -18,7 +18,7 @@ const COMPONENTS = {
   104: {"id":"progress","name":"Progress","props":[{"id":8,"key":"fraction","type":"range","kind":"f32","label":"Fraction (0..1)","min":0,"max":1,"step":0.01,"default":0.64},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   105: {"id":"badge","name":"Badge","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   106: {"id":"tabs","name":"Tabs","props":[{"id":9,"key":"tab","type":"select","kind":"i32","label":"Active Tab","default":0,"options":[{"v":0,"t":"Work"},{"v":1,"t":"Files"},{"v":2,"t":"Team"},{"v":3,"t":"Log"}]},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
-  107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Invite people","default":1},{"id":22,"key":"undo_expanded","type":"bool","kind":"i32","label":"Undo an edit","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Invite people","default":1},{"id":22,"key":"undo_expanded","type":"bool","kind":"i32","label":"Undo an edit","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[],"batchActions":["activateMany"]},
   108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   109: {"id":"toast","name":"Toast","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[],"nodeActions":{"list":["focus","scrollBy","scrollToRow"],"listitem":[]}},
@@ -283,6 +283,8 @@ export class GpuiCanvasInstance {
     const groupFocus = ev => {
       if (this._dialog?.syncing || !this._isGroupControl(ev.target)) return;
       const entering = ev.type === "focusin";
+      // A nested focusin handler may already have redirected this event.
+      if (entering && this._accordion && ev.target.getRootNode().activeElement !== ev.target) return;
       if (!entering && this._isGroupControl(ev.relatedTarget)) return;
       const id = entering ? BigInt(ev.target.dataset.gpuiId) : 0n;
       if (this.ex.gpui_web_focus(this.handle, this.sceneId, id) === 0) this.requestFrame();
@@ -757,6 +759,65 @@ export class GpuiCanvasInstance {
   }
 
   activate(id) { return this._act(String(id), "activate"); }
+  activateMany(ids) {
+    const group = this._accordion;
+    if (!group || this._destroyed || this._dialogBlocked()) return false;
+    let touched = 0, odd = 0, last;
+    // Read caller input once. An accessor can replace the scene, detach
+    // a button or throw. No state is committed while reading the array.
+    try {
+      if (!Array.isArray(ids)) return false;
+      const count = ids.length;
+      if (!Number.isInteger(count) || count <= 0 || count > 0xffffffff) return false;
+      for (let i = 0; i < count; ++i) {
+        if (!Object.hasOwn(ids, i)) return false;
+        last = ids[i];
+        const bit = last === "1020" ? 1 : last === "1021" ? 2 : 0;
+        if (!bit) return false;
+        touched |= bit;
+        odd ^= bit;
+      }
+    } catch {
+      return false;
+    }
+    if (this._accordion !== group || this._destroyed || this._dialogBlocked() ||
+        !this.canvas.isConnected || this.a11yRoot.ownerDocument !== this.canvas.ownerDocument) return false;
+    const doc = this.canvas.ownerDocument;
+    let modal = null;
+    for (let active = doc.activeElement; active; active = active.shadowRoot?.activeElement)
+      modal = active.closest("dialog:modal") || modal;
+    if (!modal) {
+      // With blurred focus there is no reliable ordering of stacked dialogs.
+      for (const d of doc.getElementsByTagName("dialog")) {
+        if (!d.matches(":modal")) continue;
+        if (modal) return false;
+        modal = d;
+      }
+    }
+    for (let i = 0; i < 2; ++i) {
+      if (!(touched & (1 << i))) continue;
+      const node = this._nodes.get(i ? "1021" : "1020");
+      if (!this._isGroupControl(node) || !node.isConnected || node.matches(":disabled"))
+        return false;
+      // Canvas fallback children are focusable without layout boxes.
+      const surface = this.a11yRoot === this.canvas ? this.canvas : node;
+      if (surface.checkVisibility && !surface.checkVisibility({visibilityProperty:true})) return false;
+      let allowed = !modal;
+      for (let el = node; el; el = el.getRootNode().host) {
+        if (el.closest("[hidden],[inert],[aria-hidden=true],[aria-disabled=true]")) return false;
+        if (modal?.contains(el)) allowed = true;
+      }
+      if (!allowed) return false;
+    }
+    const target = this._nodes.get(last);
+    if (this.ex.gpui_web_accordion_batch(this.handle, touched, odd, BigInt(last)) !== 0) return false;
+    // Commit before focus. A host callback can redirect, remount, or
+    // destroy the instance. Never replay commands after it returns.
+    this.requestFrame();
+    if (target.getRootNode().activeElement !== target) target.focus({preventScroll:true});
+    return true;
+  }
+
   focus(id) { return this._act(id, "focus"); }
   setChecked(id, checked) { return typeof checked === "boolean" && this._act(id, "setChecked", checked); }
   setExpanded(id, expanded) { return typeof expanded === "boolean" && this._act(id, "setExpanded", expanded); }
@@ -814,6 +875,7 @@ export class GpuiCanvasInstance {
         el?.remove();
         el = document.createElement(this._dialog && role === "dialog" ? "dialog" : clickable ? "button" : "div");
         if (clickable) {
+          if (spec.batchActions) el.dataset.gpuiBatchActions = JSON.stringify(spec.batchActions);
           el.type = "button";
           el.dataset.gpuiAction = "activate";
           el.onclick = () => { if (this._nodes.get(id) === el) this.activate(id); };
@@ -911,7 +973,7 @@ export class GpuiCanvasInstance {
     this._list = null;
     for (const el of this._nodes.values()) { el.onclick = null; el.remove(); }
     this._nodes.clear();
-    for (const key of ["scene", "component", "part", "state", "props", "actions", "id"])
+    for (const key of ["scene", "component", "part", "state", "props", "actions", "batch-actions", "id"])
       this.canvas.removeAttribute("data-gpui-" + key);
   }
 
@@ -929,6 +991,7 @@ export class GpuiCanvasInstance {
     if (spec) {
       attr(this.canvas, "data-gpui-props", JSON.stringify(spec.props));
       attr(this.canvas, "data-gpui-actions", JSON.stringify(spec.actions));
+      if (spec.batchActions) attr(this.canvas, "data-gpui-batch-actions", JSON.stringify(spec.batchActions));
     }
   }
 

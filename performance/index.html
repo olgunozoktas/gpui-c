@@ -288,7 +288,23 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="dialog-matrix">Dialog position at first focus</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="accordion-batch">Eight Accordion toggles</h2>
+<p>When only the last header needs focus, one <code>activateMany</code> call
+cuts median time through synchronous paint by 20–57% versus eight calls in
+the same build. The next animation callback still takes about 16–17 ms.
+Ordinary calls preserve intermediate focus events. Their median through paint
+rose in six of eight cases compared with 96f5f06.</p>
+<p>Four fresh Chromium sessions, 48 samples per row and method. The 390 px
+view uses scalar WASM and 1360 px uses SIMD128. Even counts restore both
+answers. Odd counts change both. All times are medians in µs.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Width · pointer</th><th>Counts</th><th>Method</th><th>Dispatch</th>
+<th>Through paint</th><th>Through next frame</th></tr></thead><tbody><tr><td>390 · heading</td><td>Even</td><td>96f5f06 × 8</td><td>1,402.5</td><td>2,115.0</td><td>16,542.5</td></tr><tr><td>390 · heading</td><td>Even</td><td>Current × 8</td><td>3,050.0</td><td>4,080.0</td><td>16,442.5</td></tr><tr><td>390 · heading</td><td>Even</td><td>Batch × 1</td><td>710.0</td><td>1,755.0</td><td>16,665.0</td></tr><tr><td>390 · heading</td><td>Odd</td><td>96f5f06 × 8</td><td>1,175.0</td><td>2,080.0</td><td>17,030.0</td></tr><tr><td>390 · heading</td><td>Odd</td><td>Current × 8</td><td>1,542.5</td><td>2,685.0</td><td>17,247.5</td></tr><tr><td>390 · heading</td><td>Odd</td><td>Batch × 1</td><td>727.5</td><td>2,142.5</td><td>17,197.5</td></tr><tr><td>390 · parked</td><td>Even</td><td>96f5f06 × 8</td><td>2,482.5</td><td>3,815.0</td><td>16,435.0</td></tr><tr><td>390 · parked</td><td>Even</td><td>Current × 8</td><td>2,225.0</td><td>3,275.0</td><td>16,280.0</td></tr><tr><td>390 · parked</td><td>Even</td><td>Batch × 1</td><td>685.0</td><td>1,587.5</td><td>16,397.5</td></tr><tr><td>390 · parked</td><td>Odd</td><td>96f5f06 × 8</td><td>1,575.0</td><td>3,005.0</td><td>16,630.0</td></tr><tr><td>390 · parked</td><td>Odd</td><td>Current × 8</td><td>1,535.0</td><td>2,790.0</td><td>16,845.0</td></tr><tr><td>390 · parked</td><td>Odd</td><td>Batch × 1</td><td>762.5</td><td>1,860.0</td><td>16,512.5</td></tr><tr><td>1360 · heading</td><td>Even</td><td>96f5f06 × 8</td><td>2,205.0</td><td>3,282.5</td><td>16,350.0</td></tr><tr><td>1360 · heading</td><td>Even</td><td>Current × 8</td><td>2,480.0</td><td>4,180.0</td><td>16,435.0</td></tr><tr><td>1360 · heading</td><td>Even</td><td>Batch × 1</td><td>717.5</td><td>1,850.0</td><td>16,395.0</td></tr><tr><td>1360 · heading</td><td>Odd</td><td>96f5f06 × 8</td><td>1,857.5</td><td>3,202.5</td><td>17,245.0</td></tr><tr><td>1360 · heading</td><td>Odd</td><td>Current × 8</td><td>2,222.5</td><td>3,925.0</td><td>17,162.5</td></tr><tr><td>1360 · heading</td><td>Odd</td><td>Batch × 1</td><td>760.0</td><td>2,237.5</td><td>17,007.5</td></tr><tr><td>1360 · parked</td><td>Even</td><td>96f5f06 × 8</td><td>1,995.0</td><td>2,770.0</td><td>16,542.5</td></tr><tr><td>1360 · parked</td><td>Even</td><td>Current × 8</td><td>2,247.5</td><td>3,270.0</td><td>16,497.5</td></tr><tr><td>1360 · parked</td><td>Even</td><td>Batch × 1</td><td>787.5</td><td>2,112.5</td><td>16,587.5</td></tr><tr><td>1360 · parked</td><td>Odd</td><td>96f5f06 × 8</td><td>1,292.5</td><td>2,257.5</td><td>16,562.5</td></tr><tr><td>1360 · parked</td><td>Odd</td><td>Current × 8</td><td>1,715.0</td><td>2,760.0</td><td>16,715.0</td></tr><tr><td>1360 · parked</td><td>Odd</td><td>Batch × 1</td><td>742.5</td><td>2,015.0</td><td>16,715.0</td></tr></tbody></table></div>
+<p>Each measured sequence produced one paint, matching final state and frame
+hashes, and no extra paint on drain or idle. These shared-host measurements
+include browser scheduling. They do not measure display latency.
+<a href="accordion-batch.json">Samples, p95 and separate focus traces</a> ·
+<a href="../agent-id/#accordion-batch">Command contract</a></p><h2 id="dialog-matrix">Dialog position at first focus</h2>
 <p>Cancel and the restored opener now match their painted buttons when the browser
 first announces focus. Both builds keep native modal behavior. Each sample measures
 four open and cancel pairs with SIMD128 in headless Chromium.</p>
@@ -733,11 +749,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 96f5f06ad78c · Apache-2.0
+        GPUI-C v0.2.0 · 622d6040e6b5 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-0bO/2Ii81igIJRoIxPleqNfwGRA6/bV8kV0krIROiObbHjFDjYbzBTL2F6fylCO0"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-Hxp4B5Orjx+bGDW0sKFxn5coFeHeLarea2RSS5/vuya5EDSD+kWpcRLqJwosbNWi"></script>
 </body>
 </html>

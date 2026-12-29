@@ -1,11 +1,11 @@
 {
-  "bytes": 275204,
+  "bytes": 275603,
   "custom_sections": [
     "name",
     "producers",
     "target_features"
   ],
-  "export_count": 344,
+  "export_count": 345,
   "exports": [
     "memory",
     "gpui_web_gsap_enabled",
@@ -121,8 +121,9 @@
     "gpui_web_a11y_bound",
     "gpui_web_dialog_description_ptr",
     "gpui_web_accordion_answer_ptr",
-    "gpui_web_set_expanded",
+    "gpui_web_accordion_batch",
     "gpui_a11y_find",
+    "gpui_web_set_expanded",
     "gpui_web_focus",
     "gpui_window_focused_id",
     "gpui_web_activate",
@@ -353,7 +354,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-simd128.wasm",
-  "function_count": 503,
+  "function_count": 504,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -393,7 +394,7 @@
       "shared": false
     }
   ],
-  "sha256": "f62291138d146cceed753f10e033ebae40751b31f8397ef44045dbd7ebdc53ee",
+  "sha256": "c59a802e039225096e7f8359be956c926c69b3fc33d51c9619a3f74a16af2f1f",
   "simd128_opcodes": 2215,
   "version": 1
 }

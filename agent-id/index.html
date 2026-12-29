@@ -170,6 +170,25 @@ if (instance.setExpanded("1021", true)) {
 <p>Repeated writes of the same value preserve focus. Multiple changes can share a
 paint. Read the new bounds after presentation if the first answer changed.
 <a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-events">See timings</a></p>
+<h3 id="accordion-batch">Toggle several headers with one focus change</h3>
+<p>Read <code>instance.describe()?.batchActions</code> or the JSON in
+<code>data-gpui-batch-actions</code> on the canvas and header buttons.
+Only Accordion (107) advertises this command. IDs belong to this mount.</p>
+<pre><code>if (instance.describe()?.batchActions?.includes("activateMany")) {
+    const committed = instance.activateMany(["1020", "1021"]);
+    if (committed) instance.stepNow(performance.now());
+}</code></pre>
+<p>Pass a dense, nonempty array of the exact strings above. Each occurrence
+toggles its answer. Even repetitions cancel but still require a valid target.
+Only the final header receives a focus request. Use individual
+<code>activate</code> calls when intermediate focus events matter.</p>
+<p>Unsupported scenes, stale mounts, invalid IDs, unavailable controls and
+pending pointer presses or clicks return false before any batch writes.
+A true result commits both properties before focus. There is no subsequent
+cancellation or replay. Effects of caller getters and focus handlers, including
+redirects or nested commands, remain in effect. Read pending properties with
+<code>getProp</code> and inspect the mirror after the frame if still mounted.
+<a href="../performance/#accordion-batch">Compare eight toggles</a></p>
 <h3 id="tab-actions">Navigate a tab group</h3>
 <p>Tab enters the selected tab and leaves the group on the next press.
 Left and Right wrap. Home and End activate the endpoints. Each button
@@ -254,11 +273,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 96f5f06ad78c · Apache-2.0
+        GPUI-C v0.2.0 · 622d6040e6b5 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-0bO/2Ii81igIJRoIxPleqNfwGRA6/bV8kV0krIROiObbHjFDjYbzBTL2F6fylCO0"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-Hxp4B5Orjx+bGDW0sKFxn5coFeHeLarea2RSS5/vuya5EDSD+kWpcRLqJwosbNWi"></script>
 </body>
 </html>

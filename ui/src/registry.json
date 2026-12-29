@@ -1195,7 +1195,10 @@
             }
           ],
           "actions": [],
-          "nodeActions": {}
+          "nodeActions": {},
+          "batchActions": [
+            "activateMany"
+          ]
         },
         "dialog": {
           "sceneId": 108,

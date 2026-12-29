@@ -54,6 +54,7 @@ export interface GpuiComponent {
   state: Record<string, number | boolean>;
   props: Array<{ id: number; key: string; kind: "i32" | "f32"; type: string; label: string; default: number;
     min?: number; max?: number; step?: number; options?: Array<{v: number; t: string}> }>;
+  batchActions?: Array<"activateMany">;
   nodeActions?: Record<string, GpuiNodeAction[]>;
   actions: Array<{ id: number; label: string }>;
 }
@@ -87,6 +88,10 @@ export class GpuiCanvasInstance {
   inspect(id: string): GpuiNodeInspection | null;
   /** Actions return false when unsupported, disabled, stale or invalid. */
   activate(id: string): boolean;
+  /** Scene 107 only. Validate the entire nonempty sequence of decimal
+   * header IDs before toggling. Only the last receives focus. True means
+   * committed, even if a focus listener subsequently changes the scene. */
+  activateMany(ids: readonly string[]): boolean;
   focus(id: string): boolean;
   setChecked(id: string, checked: boolean): boolean;
   setExpanded(id: string, expanded: boolean): boolean;

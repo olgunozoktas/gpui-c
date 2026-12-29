@@ -102,4 +102,6 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - login: ui-kit/#example-login
 - forgot-password: ui-kit/#example-forgot-password
 
+Accordion batchActions and final focus: agent-id/#accordion-batch
+
 Native IDs and snapshot API: agent-id/ (headers: agent-id/id_map.h and agent-id/id_index.h)
