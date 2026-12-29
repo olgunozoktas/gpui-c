@@ -218,6 +218,15 @@ int main(void) {
     SEC_CHECK(GPUI_ISFINITE(rr.x) && GPUI_ISFINITE(rr.y) && GPUI_ISFINITE(rr.w) && GPUI_ISFINITE(rr.h));
     gpui_layout_destroy(le);
 
-    printf("[test_security_hardening] PASS (overflow, SBO zero-malloc, UAF, double-free, heapsort, fuzzy, focus-ring)\n");
+    /* 9. RFC 8259 JSON string control-character escaping */
+    {
+        char jbuf[128];
+        gpui_strbuf_t jsb;
+        gpui_sb_init(&jsb, jbuf, sizeof(jbuf));
+        gpui_sb_json_esc(&jsb, "a\"b\\c\bd\fe\nf\rg\th\x01\x1fZ");
+        SEC_CHECK(strcmp(jbuf, "a\\\"b\\\\c\\bd\\fe\\nf\\rg\\th\\u0001\\u001fZ") == 0);
+    }
+
+    printf("[test_security_hardening] PASS (overflow, SBO zero-malloc, UAF, double-free, heapsort, fuzzy, focus-ring, json-esc)\n");
     return 0;
 }

@@ -123,33 +123,36 @@ GPUI_INLINE float rounded_rect_sdf_row(float px, float cx, float hx_r, float qy,
     return (qx > qy ? qx : qy) - r;
 }
 
+GPUI_INLINE uint32_t swar_sat_add_pairs(uint32_t a, uint32_t b) {
+    uint32_t sum = a + b;
+    uint32_t ov = ((sum >> 8U) & 0x00010001U) * 0xFFU;
+    return (sum | ov) & 0x00FF00FFU;
+}
+
 GPUI_INLINE uint32_t blend_pixel_premul(uint32_t dst, uint32_t src_premul) {
-    uint32_t sa = (src_premul >> 24U) & 0xFFU;
+    uint32_t sa = src_premul >> 24U;
     if (sa == 0U) { return dst; }
     if (sa == 255U) { return src_premul; }
     uint32_t inv_a = 255U - sa;
-    uint32_t r = ((dst & 0xFFU) * inv_a + 128U);
-    r = (src_premul & 0xFFU) + ((r + (r >> 8U)) >> 8U);
-    uint32_t g = (((dst >> 8U) & 0xFFU) * inv_a + 128U);
-    g = ((src_premul >> 8U) & 0xFFU) + ((g + (g >> 8U)) >> 8U);
-    uint32_t b = (((dst >> 16U) & 0xFFU) * inv_a + 128U);
-    b = ((src_premul >> 16U) & 0xFFU) + ((b + (b >> 8U)) >> 8U);
-    uint32_t a = (((dst >> 24U) & 0xFFU) * inv_a + 128U);
-    a = sa + ((a + (a >> 8U)) >> 8U);
-    if (r > 255U) { r = 255U; }
-    if (g > 255U) { g = 255U; }
-    if (b > 255U) { b = 255U; }
-    if (a > 255U) { a = 255U; }
-    return r | (g << 8U) | (b << 16U) | (a << 24U);
+    uint32_t d_rb = (dst & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t d_ga = ((dst >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t rb = swar_sat_add_pairs(src_premul & 0x00FF00FFU, d_rb);
+    uint32_t ga = swar_sat_add_pairs((src_premul >> 8U) & 0x00FF00FFU, d_ga);
+    return rb | (ga << 8U);
 }
 
 GPUI_INLINE uint32_t scale_rgba_alpha(uint32_t straight_rgba, uint32_t cov_u8) {
-    uint32_t a = div255_exact(((straight_rgba >> 24U) & 0xFFU) * cov_u8);
+    uint32_t a = div255_exact((straight_rgba >> 24U) * cov_u8);
     if (a == 0U) { return 0U; }
-    uint32_t r = div255_exact((straight_rgba & 0xFFU) * a);
+    if ((straight_rgba & 0x00FFFFFFU) == 0U) {
+        return a << 24U;
+    }
+    uint32_t rb = (straight_rgba & 0x00FF00FFU) * a + 0x00800080U;
+    rb = ((rb + ((rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
     uint32_t g = div255_exact(((straight_rgba >> 8U) & 0xFFU) * a);
-    uint32_t b = div255_exact(((straight_rgba >> 16U) & 0xFFU) * a);
-    return r | (g << 8U) | (b << 16U) | (a << 24U);
+    return rb | (g << 8U) | (a << 24U);
 }
 
 static bool rect_intersects_tile(gpui_rect_f_t r, int32_t tx0, int32_t ty0, int32_t tx1, int32_t ty1) {
@@ -240,33 +243,80 @@ static void rasterize_quad_tile(
     float right = fabsf((float)flat_x1 - 0.5f - cx);
     float max_qx = (left > right ? left : right) - hx_r;
 
+    /* Hoisted circular arc radii for OPT-11 row-level corner culling & interior SIMD widening */
+    const float rad_out = rad + 0.5f;
+    const float rad_out2 = rad_out * rad_out;
+    const float rad_in = rad - (bw > 0.5f ? bw : 0.5f) - 0.5f;
+    const float rad_in2 = (rad_in > 0.0f) ? (rad_in * rad_in) : -1.0f;
+
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
         float qy = fabsf(py - cy) - hy_r;
+        if (qy >= rad_out) {
+            continue;
+        }
         float my = qy > 0.0f ? qy : 0.0f;
         float my2 = my * my;
-        int32_t span_x0 = rx0, span_x1 = rx0;
+        int32_t arc_x0 = rx0;
+        int32_t arc_x1 = rx1;
+        if (qy > 0.0f) {
+            float dx_out = hx_r + sqrtf(rad_out2 - my2) + 1.0f;
+            arc_x0 = clamp_f_to_i32(cx - dx_out, rx0, rx1, false);
+            arc_x1 = clamp_f_to_i32(cx + dx_out, rx0, rx1, true);
+            if (arc_x1 <= arc_x0) {
+                continue;
+            }
+        }
+        int32_t span_x0 = arc_x0, span_x1 = arc_x0;
         uint32_t color = bg_premul;
         if (y >= inner_y0 && y < inner_y1 && inner_x1 > inner_x0) {
-            span_x0 = inner_x0;
-            span_x1 = inner_x1;
+            span_x0 = inner_x0 > arc_x0 ? inner_x0 : arc_x0;
+            span_x1 = inner_x1 < arc_x1 ? inner_x1 : arc_x1;
+        } else if (qy > 0.0f && rad_in > 0.0f && my < rad_in) {
+            /* Widen corner interior span up to the circular inner arc (d <= -bw - 0.5) */
+            float dx_in = hx_r + sqrtf(rad_in2 - my2) - 1.0f;
+            if (dx_in > 0.0f) {
+                int32_t ix0 = clamp_f_to_i32(cx - dx_in, arc_x0, arc_x1, true);
+                int32_t ix1 = clamp_f_to_i32(cx + dx_in, arc_x0, arc_x1, false);
+                if (ix1 > ix0) {
+                    float d_l = rounded_rect_sdf_row((float)ix0 + 0.5f, cx, hx_r, qy, my, my2, rad);
+                    float d_r = rounded_rect_sdf_row((float)(ix1 - 1) + 0.5f, cx, hx_r, qy, my, my2, rad);
+                    float thresh = -(bw > 0.5f ? bw : 0.5f);
+                    if (d_l <= thresh && d_r <= thresh) {
+                        span_x0 = ix0;
+                        span_x1 = ix1;
+                    }
+                }
+            }
         } else if (flat_x1 > flat_x0 && max_qx <= 0.0f && max_qx <= qy) {
-            span_x0 = flat_x0;
-            span_x1 = flat_x1;
-            float d = rounded_rect_sdf_row((float)flat_x0 + 0.5f, cx, hx_r, qy, my, my2, rad);
-            color = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+            span_x0 = flat_x0 > arc_x0 ? flat_x0 : arc_x0;
+            span_x1 = flat_x1 < arc_x1 ? flat_x1 : arc_x1;
+            if (span_x1 > span_x0) {
+                float d = rounded_rect_sdf_row((float)flat_x0 + 0.5f, cx, hx_r, qy, my, my2, rad);
+                color = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+            }
         }
-        for (int32_t x = rx0; x < span_x0; ++x) {
+        if (span_x1 <= span_x0) {
+            span_x0 = arc_x0;
+            span_x1 = arc_x0;
+        }
+        for (int32_t x = arc_x0; x < span_x0; ++x) {
+            float qx = fabsf(((float)x + 0.5f) - cx) - hx_r;
+            if (qx > 0.0f && qy > 0.0f && (qx * qx + my2) >= rad_out2) { continue; }
             float d = rounded_rect_sdf_row((float)x + 0.5f, cx, hx_r, qy, my, my2, rad);
-            row[x] = blend_pixel_premul(row[x], quad_sdf_color_fast(q, d, bw, bg_premul, border_premul));
+            uint32_t sc = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+            if (sc != 0U) { row[x] = blend_pixel_premul(row[x], sc); }
         }
         if (span_x1 > span_x0 && (color >> 24U) != 0U) {
             simd->blend_solid_rgba8(row + span_x0, color, (size_t)(span_x1 - span_x0));
         }
-        for (int32_t x = span_x1; x < rx1; ++x) {
+        for (int32_t x = span_x1; x < arc_x1; ++x) {
+            float qx = fabsf(((float)x + 0.5f) - cx) - hx_r;
+            if (qx > 0.0f && qy > 0.0f && (qx * qx + my2) >= rad_out2) { continue; }
             float d = rounded_rect_sdf_row((float)x + 0.5f, cx, hx_r, qy, my, my2, rad);
-            row[x] = blend_pixel_premul(row[x], quad_sdf_color_fast(q, d, bw, bg_premul, border_premul));
+            uint32_t sc = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+            if (sc != 0U) { row[x] = blend_pixel_premul(row[x], sc); }
         }
     }
 }
@@ -275,6 +325,89 @@ GPUI_INLINE uint32_t shadow_color(uint32_t color, float d, float blur, float inv
     if (!(d < blur)) { return 0U; }
     float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
     return scale_rgba_alpha(color, (uint32_t)((t * t) * 255.0f));
+}
+
+GPUI_INLINE uint32_t blend_black_alpha_swar(uint32_t dst, uint32_t sa) {
+    uint32_t inv_a = 255U - sa;
+    uint32_t d_rb = (dst & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t d_ga = ((dst >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t ga = swar_sat_add_pairs(sa << 16U, d_ga);
+    return d_rb | (ga << 8U);
+}
+
+static void rasterize_shadow_span_scalar(
+    uint32_t *row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t color_rgba,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float blur,
+    float inv_blur,
+    float max_d2) {
+    const uint32_t base_a = color_rgba >> 24U;
+    const bool is_black = ((color_rgba & 0x00FFFFFFU) == 0U);
+    if (qy <= 0.0f) {
+        const float hx = hx_r + rad;
+        if (is_black) {
+            for (int32_t x = x0; x < x1; ++x) {
+                float d = fabsf(((float)x + 0.5f) - cx) - hx;
+                if (!(d < blur)) { continue; }
+                float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
+                uint32_t sa = div255_exact(base_a * (uint32_t)((t * t) * 255.0f));
+                if (sa != 0U) {
+                    row[x] = (sa == 255U) ? 0xFF000000U : blend_black_alpha_swar(row[x], sa);
+                }
+            }
+        } else {
+            for (int32_t x = x0; x < x1; ++x) {
+                float d = fabsf(((float)x + 0.5f) - cx) - hx;
+                uint32_t sc = shadow_color(color_rgba, d, blur, inv_blur);
+                if (sc != 0U) { row[x] = blend_pixel_premul(row[x], sc); }
+            }
+        }
+        return;
+    }
+
+    if (is_black) {
+        for (int32_t x = x0; x < x1; ++x) {
+            float qx = fabsf(((float)x + 0.5f) - cx) - hx_r;
+            float d;
+            if (qx > 0.0f) {
+                float d2 = qx * qx + my2;
+                if (d2 >= max_d2) { continue; }
+                d = sqrtf(d2) - rad;
+            } else {
+                d = my - rad;
+            }
+            if (!(d < blur)) { continue; }
+            float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
+            uint32_t sa = div255_exact(base_a * (uint32_t)((t * t) * 255.0f));
+            if (sa != 0U) {
+                row[x] = (sa == 255U) ? 0xFF000000U : blend_black_alpha_swar(row[x], sa);
+            }
+        }
+    } else {
+        for (int32_t x = x0; x < x1; ++x) {
+            float qx = fabsf(((float)x + 0.5f) - cx) - hx_r;
+            float d;
+            if (qx > 0.0f) {
+                float d2 = qx * qx + my2;
+                if (d2 >= max_d2) { continue; }
+                d = sqrtf(d2) - rad;
+            } else {
+                d = my - rad;
+            }
+            uint32_t sc = shadow_color(color_rgba, d, blur, inv_blur);
+            if (sc != 0U) { row[x] = blend_pixel_premul(row[x], sc); }
+        }
+    }
 }
 
 static void rasterize_shadow_tile(
@@ -287,6 +420,10 @@ static void rasterize_shadow_tile(
     int32_t ty1,
     const gpui_simd_ops_t *simd,
     uint64_t *pixels_shaded) {
+    uint32_t full_premul = scale_rgba_alpha(s->color_rgba, 255U);
+    if (full_premul == 0U) {
+        return;
+    }
     float blur = (GPUI_ISFINITE(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
     float bx0 = s->bounds.x + s->offset_x - blur;
     float by0 = s->bounds.y + s->offset_y - blur;
@@ -330,30 +467,94 @@ static void rasterize_shadow_tile(
     int32_t right = clamp_f_to_i32(cx + hx_r, rx0, rx1, false);
     bool flat = right > left && fabsf((float)left + 0.5f - cx) <= hx_r &&
                 fabsf((float)(right - 1) + 0.5f - cx) <= hx_r;
+
+    const float max_d = rad + blur;
+    const float max_d2 = max_d * max_d;
+    const float rad2 = rad * rad;
+    int32_t mid_left = clamp_f_to_i32(cx - hx, rx0, rx1, true);
+    int32_t mid_right = clamp_f_to_i32(cx + hx, rx0, rx1, false);
+    bool mid_ok = mid_right > mid_left && fabsf((float)mid_left + 0.5f - cx) <= hx &&
+                  fabsf((float)(mid_right - 1) + 0.5f - cx) <= hx;
+
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
         float qy = fabsf(py - cy) - hy_r;
+        if (qy >= max_d) {
+            continue;
+        }
         float my = qy > 0.0f ? qy : 0.0f;
         float my2 = my * my;
-        bool covered = skip_right > skip_left && y >= skip_top && y < skip_bottom;
-        int32_t begin = covered ? skip_left : flat ? left : rx0;
-        int32_t end = covered ? skip_right : flat ? right : rx0;
-        if (covered) {
-            *pixels_shaded -= (uint64_t)(end - begin);
-        } else if (flat) {
-            float d = rounded_rect_sdf_row((float)left + 0.5f, cx, hx_r, qy, my, my2, rad);
-            uint32_t color = shadow_color(s->color_rgba, d, blur, inv_blur);
-            if (color) simd->blend_solid_rgba8(row + left, color, (size_t)(right - left));
-        }
-        for (int32_t x = rx0; x < rx1;) {
-            if (x == begin && end > begin) {
-                x = end;
+        int32_t arc_x0 = rx0;
+        int32_t arc_x1 = rx1;
+        if (qy > 0.0f) {
+            float dx_out = hx_r + sqrtf(max_d2 - my2) + 1.0f;
+            arc_x0 = clamp_f_to_i32(cx - dx_out, rx0, rx1, false);
+            arc_x1 = clamp_f_to_i32(cx + dx_out, rx0, rx1, true);
+            if (arc_x1 <= arc_x0) {
                 continue;
             }
-            float d = rounded_rect_sdf_row((float)x + 0.5f, cx, hx_r, qy, my, my2, rad);
-            row[x] = blend_pixel_premul(row[x], shadow_color(s->color_rgba, d, blur, inv_blur));
-            ++x;
+        }
+        bool covered = skip_right > skip_left && y >= skip_top && y < skip_bottom;
+        if (covered) {
+            *pixels_shaded -= (uint64_t)(skip_right - skip_left);
+            if (skip_left > arc_x0) {
+                rasterize_shadow_span_scalar(row, arc_x0, skip_left < arc_x1 ? skip_left : arc_x1,
+                                             s->color_rgba, cx, hx_r, qy, my, my2, rad, blur, inv_blur, max_d2);
+            }
+            if (arc_x1 > skip_right) {
+                rasterize_shadow_span_scalar(row, skip_right > arc_x0 ? skip_right : arc_x0, arc_x1,
+                                             s->color_rgba, cx, hx_r, qy, my, my2, rad, blur, inv_blur, max_d2);
+            }
+            continue;
+        }
+
+        /* Determine widest exact constant-color SIMD span [simd_x0, simd_x1) for this row */
+        int32_t simd_x0 = arc_x0, simd_x1 = arc_x0;
+        uint32_t simd_col = full_premul;
+        if (qy <= 0.0f && mid_ok) {
+            /* Middle vertical band: entire card width |px - cx| <= hx has d <= 0 -> full_premul! */
+            simd_x0 = mid_left > arc_x0 ? mid_left : arc_x0;
+            simd_x1 = mid_right < arc_x1 ? mid_right : arc_x1;
+        } else if (qy > 0.0f && my < rad) {
+            /* Inside rounded shadow core: |px - cx| <= hx_r + sqrt(rad^2 - my^2) has d <= 0 -> full_premul! */
+            float dx_in = hx_r + sqrtf(rad2 - my2) - 1.0f;
+            if (dx_in > 0.0f) {
+                int32_t ix0 = clamp_f_to_i32(cx - dx_in, arc_x0, arc_x1, true);
+                int32_t ix1 = clamp_f_to_i32(cx + dx_in, arc_x0, arc_x1, false);
+                if (ix1 > ix0) {
+                    float d_l = rounded_rect_sdf_row((float)ix0 + 0.5f, cx, hx_r, qy, my, my2, rad);
+                    float d_r = rounded_rect_sdf_row((float)(ix1 - 1) + 0.5f, cx, hx_r, qy, my, my2, rad);
+                    if (d_l <= 0.0f && d_r <= 0.0f) {
+                        simd_x0 = ix0;
+                        simd_x1 = ix1;
+                    }
+                }
+            }
+        } else if (flat) {
+            simd_x0 = left > arc_x0 ? left : arc_x0;
+            simd_x1 = right < arc_x1 ? right : arc_x1;
+            if (simd_x1 > simd_x0) {
+                float d = rounded_rect_sdf_row((float)left + 0.5f, cx, hx_r, qy, my, my2, rad);
+                simd_col = shadow_color(s->color_rgba, d, blur, inv_blur);
+            }
+        }
+
+        if (simd_x1 > simd_x0) {
+            if (simd_x0 > arc_x0) {
+                rasterize_shadow_span_scalar(row, arc_x0, simd_x0,
+                                             s->color_rgba, cx, hx_r, qy, my, my2, rad, blur, inv_blur, max_d2);
+            }
+            if (simd_col != 0U) {
+                simd->blend_solid_rgba8(row + simd_x0, simd_col, (size_t)(simd_x1 - simd_x0));
+            }
+            if (arc_x1 > simd_x1) {
+                rasterize_shadow_span_scalar(row, simd_x1, arc_x1,
+                                             s->color_rgba, cx, hx_r, qy, my, my2, rad, blur, inv_blur, max_d2);
+            }
+        } else {
+            rasterize_shadow_span_scalar(row, arc_x0, arc_x1,
+                                         s->color_rgba, cx, hx_r, qy, my, my2, rad, blur, inv_blur, max_d2);
         }
     }
 }

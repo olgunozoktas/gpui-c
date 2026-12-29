@@ -159,4 +159,27 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 - **Correctness Verification**: Bit-exact differential parity across all 4 SIMD levels (`Scalar == SSE4.2 == AVX2 == AVX-512`) in `test_simd` and `test_property_fuzz`; verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, Release-GSAP, and Node-free WASM Scalar + SIMD128.
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-11: Bit-Exact SWAR Pixel Blending, Row-Hoisted Circular Arc Culling & Widened SIMD Interior Spans for Rounded Quads and Soft Shadows
+
+- **Problem**: Rendering modern UI cards (`corner_radius > 0`, `border_width > 0`, `blur_radius > 0`) in `src/renderer/sw_renderer.c` took `144.9–148.3 ms` median for 1,500 shadowed 1080p cards (`bench_renderer`), ~10× slower than sharp quads.
+- **Root Cause**:
+  1. `blend_pixel_premul` and `scale_rgba_alpha` ran 4 scalar channel multiplies, 4 `div255_exact` calls, and 4 overflow clamp branches on every corner anti-aliasing and shadow blur pixel.
+  2. `rasterize_quad_tile` and `rasterize_shadow_tile` only emitted SIMD spans across the inner flat core (`|x - cx| <= hx - rad`), leaving the entire circular corner interior (`d <= -bw - 0.5` / `d <= 0`) and middle shadow flanks (`|x - cx| <= hx`) on scalar per-pixel `sqrtf()` loops, and even invoked `sqrtf()` on completely transparent pixels outside the circular arc (`qx^2 + my^2 >= (rad + blur)^2`).
+  3. `rasterize_shadow_span_scalar` re-branched on `qy <= 0` and `(color_rgba & 0x00FFFFFFU) == 0` per pixel instead of hoisting loop invariants.
+- **Proposed Solution**:
+  - Replace `blend_pixel_premul` and `scale_rgba_alpha` with branchless 2-lane SWAR (`swar_sat_add_pairs` + exact `RB`/`GA` `div255`) and a zero-RGB-multiply `blend_black_alpha_swar` fast path for black drop shadows.
+  - Hoist circular outer-arc culling (`sqrtf(rad_out2 - my2)` / `sqrtf(max_d2 - my2)`) and inner solid-arc SIMD span widening (`sqrtf(rad_in2 - my2)` / `sqrtf(rad2 - my2)`, endpoint-verified for fractional exactness) once per row in `rasterize_quad_tile` and `rasterize_shadow_tile`, plus full card-width `[cx - hx, cx + hx]` SIMD blending in the shadow middle band (`qy <= 0`).
+  - Specialize `rasterize_shadow_span_scalar` by `qy <= 0` vs `qy > 0` and `is_black` outside the inner `x` loop, with squared-radius early reject before `sqrtf()`.
+- **Before / After Measurements (Matched A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 2×60 runs)**:
+  - `Render 1080p 1.5K rounded+shadow (FULL)`: **144,896.42–148,256.46 µs → 75,884.26–75,893.98 µs median (1.91×–1.95× faster; min 121.90–138.63 ms → 63.87–72.03 ms, 1.91×–2.17×; P90 157.19–173.39 ms → 80.29–86.79 ms, 1.96×–2.16×)**
+  - Zero steady-state heap allocations (`frame_allocs = 0`).
+- **Correctness Verification**:
+  - Added exhaustive pixel-for-pixel differential test `test_rounded_quad_and_shadow_bit_exact_reference` in `tests/test_scene_renderer.c` (20,480 pixels covering translucent bordered cards, opaque cover-skipped cards, black + colored soft shadows, fractional bounds, and 64px tile boundaries): **0 / 20,480 pixel mismatches**.
+  - Added RFC 8259 control-byte (`0x00..0x1F`) escaping hardening to `gpui_sb_json_esc` (`src/core/strbuf.c`) with regression test in `tests/test_security_hardening.c`.
+  - Verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, Release-GSAP, and Node-free WASM Scalar + SIMD128.
+- **Final Decision**: **KEPT**.
+
+
 
