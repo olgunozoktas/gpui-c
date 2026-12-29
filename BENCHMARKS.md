@@ -38,6 +38,24 @@ The list uses fixed 24 px rows and compares GPUI-C's uniform shortcut with GPUI 
 
 [Method and reproduction](benchmarks/upstream/) · [Raw samples and checksums](reports/benchmarks/upstream.json) · [Performance Lab](https://olgunozoktas.github.io/gpui-c/performance/#upstream)
 
+## Native control lookup
+
+[Standalone C99 / C++11 header](include/gpui/id_index.h) and
+[measurements](reports/benchmarks/agent-index.json). Run `build/release/bench_agent`.
+One AMD EPYC 9V74 CPU thread, GCC 14.2. For each size, eight rounds
+alternate scan and indexed window lookups, with 65,536 shuffled queries
+and 8,192 misses per sample. Odd keys hit and adjacent even keys miss.
+Times are medians in ns. The separate header-only loop returns positions.
+Rebuild includes reset, inserting every key and checking a result, averaged
+over 1,024 iterations per round. Neither lookup includes painting or IPC.
+
+| Nodes | Scan | Window API | Scan / window | Header | Rebuild |
+|---:|---:|---:|---:|---:|---:|
+|8|12.38|8.04|1.54×|3.29|32.1|
+|64|27.53|6.38|4.31×|2.02|103.5|
+|256|69.56|5.78|12.04×|2.79|386.2|
+|512|174.08|8.35|20.84×|2.87|1553.3|
+
 ## Agent controls in Chromium
 
 Three unchanged checkbox nodes, Chromium 156.0.8078.79. Reusing keyed nodes
@@ -49,30 +67,30 @@ presentation. [Samples](reports/benchmarks/agent-dom.json)
 
 ## Component redraws
 
-Published 8e01541 vs agent-enabled 5e89824, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 260,992 and 211,918 to 268,871 bytes.
+Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.
 
 |Component|Old scalar|Old SIMD128|New scalar|New SIMD128|
 |---|---:|---:|---:|---:|
-|button|257|190|251|148|
-|checkbox|245|138|187|111|
-|switch|206|125|161|128|
-|slider|277|199|256|223|
-|progress|199|124|166|115|
-|badge|218|178|239|159|
-|tabs|194|141|146|109|
-|accordion|251|163|172|121|
-|dialog|3129|1546|895|809|
-|toast|241|164|140|90|
-|virtual-list|507|438|438|355|
-|data-table|322|213|389|334|
-|code-editor|388|274|300|236|
-|dock|281|205|389|312|
-|layout|289|218|257|242|
-|text-engine|230|171|281|200|
-|reactive|214|154|271|212|
-|theme|227|163|285|227|
-|accessibility|215|181|256|186|
-|gsap-adapter|225|155|200|153|
+|button|211|148|192|123|
+|checkbox|217|131|156|103|
+|switch|247|138|190|130|
+|slider|218|148|238|210|
+|progress|176|122|141|102|
+|badge|286|210|220|168|
+|tabs|200|140|144|107|
+|accordion|248|165|185|130|
+|dialog|3087|1538|981|884|
+|toast|282|211|191|101|
+|virtual-list|660|449|467|429|
+|data-table|383|249|455|366|
+|code-editor|403|323|330|257|
+|dock|289|226|400|332|
+|layout|395|262|324|228|
+|text-engine|291|188|365|214|
+|reactive|225|177|255|200|
+|theme|231|168|276|214|
+|accessibility|232|160|251|192|
+|gsap-adapter|223|152|202|139|
 
 Run `node benchmarks/components.mjs old-scalar.wasm old-simd128.wasm new-scalar.wasm new-simd128.wasm` with the published modules. [Samples, p95 and hashes](reports/benchmarks/components.json)
 

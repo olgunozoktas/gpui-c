@@ -57,6 +57,7 @@ def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
         ("showcase/", "6 Interactive Scenes"),
         ("animation-lab/", "GSAP-C Animation Lab"),
         ("ui-kit/", "UI Kit & Agents"),
+        ("agent-id/", "Native ID Index"),
         ("performance/", "Performance Lab"),
         ("api/", "API, ABI & Security"),
     ]
@@ -1064,6 +1065,53 @@ console.log(panel.instance.describe())
         for slug in coverage["browser_examples"]:
             f.write(f"- {slug}: ui-kit/#example-{slug}\n")
 
+    # Independent, dependency-free download also used by native windows.
+    agent_dir = os.path.join(out_dir, "agent-id")
+    os.makedirs(agent_dir, exist_ok=True)
+    for src in ("include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
+        shutil.copyfile(os.path.join(root, src), os.path.join(agent_dir, os.path.basename(src)))
+    with open(os.path.join(agent_dir, "agent-index.json"), encoding="utf-8") as f:
+        result = json.load(f)
+    with open(os.path.join(agent_dir, "id_index.c"), encoding="utf-8") as f:
+        example = f.read()
+    agent_rows = "".join(f'<tr><td>{v["nodes"]}</td><td>{v["linear_median_ns"]:.2f}</td>'
+                         f'<td>{v["agent_median_ns"]:.2f}</td><td>{v["speedup"]:.2f}×</td>'
+                         f'<td>{v["header_ns"]:.2f}</td><td>{v["rebuild_ns"]:.1f}</td></tr>'
+                         for v in result["results"])
+    agent_table = f"""<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Nodes</th><th>Scan ns</th><th>Window ns</th><th>Scan / window</th><th>Header ns</th><th>Rebuild ns</th></tr></thead>
+<tbody>{agent_rows}</tbody></table></div>"""
+    agent_body = f"""
+<h1>Native ID Index</h1>
+<p>Find a control by its 64-bit ID. Use the standalone header in C99 or C++11, or query the last frame presented by a GPUI-C window.</p>
+<p><a class="btn-primary" href="id_index.h" download>Download id_index.h</a>
+<a class="btn-ghost" href="id_index.c" download>Example</a>
+<a class="btn-ghost" href="LICENSE" download>Apache 2.0</a></p>
+<h2>One header, no runtime dependencies</h2>
+<p>Assign a persistent 32-bit domain and local key. Keep the same pair across platforms. An ID is a lookup key, never authorization. Use decimal strings when passing 64-bit IDs through JSON.</p>
+<pre><code>{html.escape(example)}</code></pre>
+<p>Save both files in a directory and compile with <code>cc -std=c99 -O2 id_index.c -o lookup</code>. The index returns insertion positions. Store your own records in that order. Duplicate and full errors are negative. Reset invalidates all positions.</p>
+<h2>Lookup and construction</h2>
+{agent_table}
+<p>Eight paired rounds on one AMD EPYC 9V74 CPU thread, GCC 14.2 release build. Each sample queries 65,536 shuffled IDs, including 8,192 misses. Odd IDs hit, adjacent even IDs miss. Scan and window order alternates. Median lookup excludes paint, indexing, IPC and OS accessibility delivery. The standalone header returns a position. The window API returns a node. Rebuild measures reset, insertion of all keys and one verification query, averaged over 1,024 builds per sample.</p>
+<p>Run <code>bench_agent</code> from the release build. <a href="agent-index.json" download>Download measurements</a>. A scan can cost less for a single query. Expected constant-time lookup depends on key distribution. Clustered keys can take linear time.</p>
+<h2>Follow a native window</h2>
+<pre><code>gpui_agent_snapshot_t view;
+if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {{
+    const gpui_a11y_node_t *node = gpui_window_agent_find(win, 104);
+    if (node) inspect(node-&gt;label, node-&gt;checked);
+}}</code></pre>
+<p>Read on the UI thread. Skip a revision you already hold. If your previous revision matches <code>view.previous_revision</code>, remove <code>removed_ids</code>, apply <code>changed_indices</code> by position and resize to <code>count</code>. Otherwise copy the complete view. Borrowed pointers expire at the next render or teardown.</p>
+<p>Built-in controls publish automatically. Call <code>gpui_window_agent_emit</code> during paint for custom nodes. Use stable IDs and public labels. The top 512 IDs are reserved for anonymous parts whose positions may change. A modal hides earlier controls. Duplicate IDs or overflow make that frame unavailable.</p>
+<p>The standalone index occupies {result["index_bytes"]:,} bytes here. Each native window reserves 133,216 bytes on this Linux x86-64 build for two snapshots, indexes and deltas. Capacity is 512 emitted nodes. No per-frame allocation or remote service is needed.</p>
+<h2>Platform scope</h2>
+<p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
+"""
+    write_file(os.path.join(agent_dir, "index.html"), page_shell("Native ID Index", "Reusable C and C++ ID lookup and native window metadata", "agent-id/", base_path, components, rev, version, agent_body, {}))
+    all_urls.append(f"https://olgunozoktas.github.io{base_path}agent-id/")
+    with open(os.path.join(out_dir, "llms.txt"), "a", encoding="utf-8") as f:
+        f.write("\nNative IDs and snapshot API: agent-id/ (header: agent-id/id_index.h)\n")
+
     # 1. Home & Quickstart
     matrix_rows = []
     for c in components:
@@ -1272,10 +1320,12 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
         ui = json.load(f)
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
     shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
+    perf_body += '<h2>Native control lookup</h2>' + agent_table
+    perf_body += '<p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p>'
     perf_body += """<h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 7.1 µs per synchronization with stable DOM nodes and 52.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
 <h2 id="components">Component redraws</h2>
-<p>Published 8e01541 vs agent-enabled 5e89824, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 260,992 and 211,918 to 268,871 bytes.</p>
+<p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
     for cid, rows in ui["runs"].items():

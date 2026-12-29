@@ -136,3 +136,16 @@ Apache License 2.0 (`LICENSE`). Optional `GSAP-C` dependency is MIT-licensed.
 provides its ID, typed properties, actions and current public state on
 the canvas. The core host exposes `instance.describe()` and
 `instance.activate(id)` without the kit. See [component rules](AGENTS.md).
+
+### Native control lookup
+
+[Download the standalone header and example](https://olgunozoktas.github.io/gpui-c/agent-id/)
+or copy [id_index.h](include/gpui/id_index.h) directly. No GPUI library,
+allocator or dependencies beyond the standard C headers are required.
+Run `bash scripts/test_id_index.sh` for isolated C99 and C++11 builds.
+
+The [native API](include/gpui/agent.h) exposes each presented window's
+indexed nodes and one revision of changes. Query on the UI thread.
+Copy data before another frame. Use stable application-owned IDs
+and expose only public labels. The index holds 512 keys.
+[Benchmarks and limitations](BENCHMARKS.md#native-control-lookup).

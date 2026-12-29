@@ -24,3 +24,10 @@ Register web examples in docs/component-map.json and verify individual
 elements after interaction in scripts/test_ui_kit.py. Review UI kit file
 changes before explicitly refreshing deps/ui-kit.sha256.json using
 python3 scripts/verify_kit.py --update. Never auto-refresh it during builds.
+
+For native controls emit a public role, stable numeric ID, bounds, focus
+and current state in paint through gpui_window_agent_emit or a built-in
+widget. Reserve the highest 512 IDs for anonymous items. Verify discovery
+without a caller-supplied tree, modal exclusion, removal, duplicate ID
+handling and unchanged-frame behavior. Send 64-bit IDs as strings to JS.
+Never treat a numeric ID as a permission or expose editable contents.

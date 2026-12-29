@@ -1,9 +1,9 @@
 {
-  "scope": "GPUI-C working tree based on 29e9860 through ee50f74 and final verification files. Host reviewers performed targeted checks using Alibaba OCR 1.15.5 delegate rules. Findings describe the initial review, with status updated during follow-up. Line numbers predate fixes. Excluded files do not count in the coverage denominator. No exhaustive audit or mobile runtime verification.",
-  "candidate_files": 344,
-  "excluded_count": 151,
-  "total_files": 193,
-  "reviewed_files": 193,
+  "scope": "GPUI-C working tree based on 29e9860 through 1f6dd88 and final verification files. Host reviewers performed targeted checks using Alibaba OCR 1.15.5 delegate rules. Findings describe the initial review, with status updated during follow-up. Line numbers predate fixes. Excluded files do not count in the coverage denominator. No exhaustive audit or mobile runtime verification.",
+  "candidate_files": 354,
+  "excluded_count": 153,
+  "total_files": 201,
+  "reviewed_files": 201,
   "skipped_files": 0,
   "coverage_rate": 1.0,
   "reviewed_paths": [
@@ -52,7 +52,9 @@
     "examples/code_editor_demo.c",
     "examples/dashboard_app.c",
     "examples/gui_smoke_runner.c",
+    "examples/id_index.c",
     "examples/stress_100k.c",
+    "include/gpui/agent.h",
     "include/gpui/app.h",
     "include/gpui/collections.h",
     "include/gpui/config.h",
@@ -61,6 +63,7 @@
     "include/gpui/gpui.h",
     "include/gpui/gsap.h",
     "include/gpui/handle.h",
+    "include/gpui/id_index.h",
     "include/gpui/kit.h",
     "include/gpui/layout.h",
     "include/gpui/memory.h",
@@ -80,10 +83,12 @@
     "ports/android/app/src/main/java/io/gpui/c/GpuiActivity.java",
     "ports/android/settings.gradle",
     "ports/ios/GpuiAppDelegate.m",
+    "ports/ios/GpuiIosView.h",
     "ports/ios/build_xcframework.sh",
     "ports/macos/build_universal_app.sh",
     "reports/antt/gpui_verified.json",
     "reports/benchmarks/agent-dom.json",
+    "reports/benchmarks/agent-index.json",
     "reports/benchmarks/components.json",
     "reports/benchmarks/desktop.json",
     "reports/benchmarks/upstream.json",
@@ -114,6 +119,7 @@
     "scripts/review.py",
     "scripts/run_antt_if_available.sh",
     "scripts/serve_static.py",
+    "scripts/test_id_index.sh",
     "scripts/test_supply_chain_failures.sh",
     "scripts/verify_deps.sh",
     "scripts/verify_docs_site.py",
@@ -121,6 +127,8 @@
     "scripts/verify_kit.py",
     "scripts/verify_tree.py",
     "specs/tla/run_tlc.sh",
+    "src/app/agent.c",
+    "src/app/agent_internal.h",
     "src/app/animation.c",
     "src/app/app.c",
     "src/app/event.c",
@@ -227,6 +235,7 @@
     "SECURITY.md",
     "TESTING.md",
     "THREADING.md",
+    "benchmarks/bench_agent.c",
     "benchmarks/bench_allocators.c",
     "benchmarks/bench_common.h",
     "benchmarks/bench_layout.c",
@@ -329,6 +338,7 @@
     "specs/tla/WindowResourceLifecycle.tla",
     "src/text/ui_font.OFL.txt",
     "tests/cbmc/verify_core.c",
+    "tests/test_agent.c",
     "tests/test_collections.c",
     "tests/test_concurrency.c",
     "tests/test_extensions.c",
@@ -423,28 +433,28 @@
       "severity": "high",
       "content": "Lines 25\u201347 start a display link without assigning self.window or attaching the GPUI view to a root view controller. ios_create in src/platform/platform_ios.m only allocates a detached GpuiIosView. The dashboard cannot appear on launch. Expose the platform view to the delegate, install it in a root controller and make the window visible.",
       "category": "bug",
-      "status": "open"
+      "status": "changed in 1f6dd88, mobile SDK and device verification pending"
     },
     {
       "path": "ports/android/app/src/main/cpp/jni_bridge.c",
       "severity": "high",
       "content": "Lines 31\u201359 use the new surface only for the first window creation. The platform setter changes a global, while android_present keeps using the native_win acquired by android_create. SURFACE_RECREATED only clears a flag in app.c. Rotation or surface replacement leaves the old buffer and dimensions in use. Rebind the active window, release the old native reference and propagate the new size and scale before resuming presentation.",
       "category": "bug",
-      "status": "open"
+      "status": "changed in 1f6dd88, mobile SDK and device verification pending"
     },
     {
       "path": "ports/android/app/src/main/cpp/jni_bridge.c",
       "severity": "high",
       "content": "Lines 81\u201391 enqueue touches but never update g_state.dash.ptr_x, ptr_y, ptr_down or ptr_clicked. The app event loop only marks pointer input dirty, and gpui_dash_render reads those fields directly. Android touches cannot activate the controls. Route touch state into the dashboard and consume the click once after rendering, as the web bridge does.",
       "category": "bug",
-      "status": "open"
+      "status": "changed in 1f6dd88, mobile SDK and device verification pending"
     },
     {
       "path": "ports/android/app/src/main/java/io/gpui/c/GpuiActivity.java",
       "severity": "medium",
       "content": "Lines 40\u201343, 54, 80 and 92\u201395 post the same frame callback independently. Every motion event during animation adds another callback that can reschedule itself on the same frame clock. Coalesce requests with a pending flag, clear it at doFrame entry and remove pending callbacks when paused or when the surface is destroyed. Only schedule when both resumed and surface-ready.",
       "category": "performance",
-      "status": "open"
+      "status": "changed in 1f6dd88, mobile SDK and device verification pending"
     },
     {
       "path": "ports/android/settings.gradle",
@@ -486,7 +496,7 @@
       "severity": "medium",
       "content": "Lines 44\u201345 and 86\u201398 default to an absolute path under one developer\u2019s home and ignore both frame and PNG save status. Running the example without arguments on a fresh checkout can print Rendered and return success without creating an image. Default to a local path and report save or render failures after cleanup.",
       "category": "bug",
-      "status": "open"
+      "status": "addressed in 1f6dd88 and tested on Linux"
     },
     {
       "path": "wasm/gpui-c.js",
