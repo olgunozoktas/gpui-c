@@ -283,7 +283,15 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="task-pages">Independent task columns</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox">Notification inbox</h2>
+<p>The <a href="../ui/inbox.html">inbox</a> keeps the full snapshot in memory and mounts ten
+notifications per page for this test. Filtering scans the records. Mark all read applies
+to the whole list. Timings are medians in milliseconds.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Items</th><th>Elements</th>
+<th>Mount</th><th>Toggle one</th><th>Unread filter</th><th>Mark all read</th></tr></thead><tbody><tr><td>10</td><td>113</td><td>4.90</td><td>0.90</td><td>3.20</td><td>1.10</td></tr><tr><td>1,000</td><td>113</td><td>5.40</td><td>0.70</td><td>4.10</td><td>1.20</td></tr><tr><td>100,000</td><td>113</td><td>49.10</td><td>0.70</td><td>10.20</td><td>1.10</td></tr></tbody></table></div>
+<p>Chromium 156 at 1360 × 900, 760 px host, three warmups and 15 rounds.
+Includes forced layout. Excludes sample generation, deferred observers and presentation.
+<a href="inbox.json">Raw samples and source hashes</a></p><h2 id="task-pages">Independent task columns</h2>
 <p>Compare a full board and six cards per column. Both start with the same
 visible task. Edit it, move it from To do to In progress, delete and undo.
 The last pair starts with all 900 tasks in To do.
@@ -407,7 +415,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 0f29b0758f39 · Apache-2.0
+        GPUI-C v0.2.0 · b6b926b9bc9d · Apache-2.0
       </footer>
     </main>
   </div>

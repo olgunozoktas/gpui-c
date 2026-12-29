@@ -444,3 +444,31 @@ example, use sprint:previous:todo and sprint:next:todo with the previous
 and next actions. Check visibility and disabled flags before activation.
 Only current cards have controls. Resolve by ID again after paging or undo.
 Records remain local in memory. Paging bounds DOM size, not input size.
+
+## [Notification inbox](https://olgunozoktas.github.io/gpui-c/ui/inbox.html)
+
+Copy the inbox group and load kit.css then inbox.css inside a page with
+a .gk host. Use public slugs starting with a lowercase letter, followed
+by up to 47 lowercase letters, digits or hyphens. Give simultaneous inboxes
+distinct IDs. Omitted IDs are generated per host. Item keys must be unique within their inbox.
+
+```js
+import {mountInbox} from "./inbox.js";
+const inbox = mountInbox(document.querySelector(".gk"), {
+  id: "team", pageSize: 5,
+  items: [{key:"launch", title:"Release ready", kind:"update", time:"Today"}]
+});
+```
+
+The component takes a local snapshot. It never fetches or persists messages.
+Optional fields are detail, time, read and kind (comment, review, update).
+Titles and details display as plain text. Keep sensitive data out of public
+keys. Only the current page is mounted. Filtering scans the local records.
+Mark all read affects every page. Select a row again in All to mark it unread.
+Use inbox.destroy() to unmount. Remounting on the same host replaces its inbox.
+
+Read filter, total, unread, page and pages in the root data-gpui-state.
+Page numbers start at one, or zero for no results. Button actions are all,
+unread, mark-all, toggle, prev and next. A toggle has ID team:toggle:launch
+in this example. Its pressed flag means read. Reacquire controls by ID
+after paging or switching filters. The inbox is an HTML module.
