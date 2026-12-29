@@ -103,22 +103,44 @@ static void avx512_hit_test_rects_soa(
     float px,
     float py,
     uint8_t *GPUI_RESTRICT out_mask) {
-    __m512 vpx = _mm512_set1_ps(px);
-    __m512 vpy = _mm512_set1_ps(py);
+    const __m512 vpx = _mm512_set1_ps(px);
+    const __m512 vpy = _mm512_set1_ps(py);
+    const __m256i ones256 = _mm256_set1_epi8(1);
+    const __m128i ones128 = _mm_set1_epi8(1);
     size_t i = 0U;
+    for (; i + 32U <= count; i += 32U) {
+        __m512 x0a = _mm512_loadu_ps(rx + i);
+        __m512 y0a = _mm512_loadu_ps(ry + i);
+        __m512 x1a = _mm512_add_ps(x0a, _mm512_loadu_ps(rw + i));
+        __m512 y1a = _mm512_add_ps(y0a, _mm512_loadu_ps(rh + i));
+        __mmask16 ma = _mm512_cmp_ps_mask(vpx, x0a, _CMP_GE_OQ);
+        ma = _mm512_mask_cmp_ps_mask(ma, vpx, x1a, _CMP_LT_OQ);
+        ma = _mm512_mask_cmp_ps_mask(ma, vpy, y0a, _CMP_GE_OQ);
+        ma = _mm512_mask_cmp_ps_mask(ma, vpy, y1a, _CMP_LT_OQ);
+
+        __m512 x0b = _mm512_loadu_ps(rx + i + 16U);
+        __m512 y0b = _mm512_loadu_ps(ry + i + 16U);
+        __m512 x1b = _mm512_add_ps(x0b, _mm512_loadu_ps(rw + i + 16U));
+        __m512 y1b = _mm512_add_ps(y0b, _mm512_loadu_ps(rh + i + 16U));
+        __mmask16 mb = _mm512_cmp_ps_mask(vpx, x0b, _CMP_GE_OQ);
+        mb = _mm512_mask_cmp_ps_mask(mb, vpx, x1b, _CMP_LT_OQ);
+        mb = _mm512_mask_cmp_ps_mask(mb, vpy, y0b, _CMP_GE_OQ);
+        mb = _mm512_mask_cmp_ps_mask(mb, vpy, y1b, _CMP_LT_OQ);
+
+        __mmask32 m32 = (__mmask32)ma | ((__mmask32)mb << 16U);
+        __m256i res = _mm256_maskz_mov_epi8(m32, ones256);
+        _mm256_storeu_si256((__m256i *)(void *)(out_mask + i), res);
+    }
     for (; i + 16U <= count; i += 16U) {
         __m512 x0 = _mm512_loadu_ps(rx + i);
         __m512 y0 = _mm512_loadu_ps(ry + i);
         __m512 x1 = _mm512_add_ps(x0, _mm512_loadu_ps(rw + i));
         __m512 y1 = _mm512_add_ps(y0, _mm512_loadu_ps(rh + i));
-        __mmask16 m = (__mmask16)(
-            _mm512_cmp_ps_mask(vpx, x0, _CMP_GE_OQ) &
-            _mm512_cmp_ps_mask(vpx, x1, _CMP_LT_OQ) &
-            _mm512_cmp_ps_mask(vpy, y0, _CMP_GE_OQ) &
-            _mm512_cmp_ps_mask(vpy, y1, _CMP_LT_OQ));
-        __m128i ones = _mm_set1_epi8(1);
-        __m128i res = _mm_maskz_mov_epi8(m, ones);
-        _mm_storeu_si128((__m128i *)(void *)(out_mask + i), res);
+        __mmask16 m = _mm512_cmp_ps_mask(vpx, x0, _CMP_GE_OQ);
+        m = _mm512_mask_cmp_ps_mask(m, vpx, x1, _CMP_LT_OQ);
+        m = _mm512_mask_cmp_ps_mask(m, vpy, y0, _CMP_GE_OQ);
+        m = _mm512_mask_cmp_ps_mask(m, vpy, y1, _CMP_LT_OQ);
+        _mm_storeu_si128((__m128i *)(void *)(out_mask + i), _mm_maskz_mov_epi8(m, ones128));
     }
     for (; i < count; ++i) {
         out_mask[i] = ((px >= rx[i]) & (px < rx[i] + rw[i]) & (py >= ry[i]) & (py < ry[i] + rh[i])) ? 1U : 0U;

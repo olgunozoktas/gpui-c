@@ -1,13 +1,20 @@
 #include "simd/simd_internal.h"
+#include <string.h>
 
-GPUI_INLINE uint8_t div255_u16(uint32_t x) {
-    uint32_t t = x + 128U;
-    return (uint8_t)((t + (t >> 8U)) >> 8U);
+GPUI_INLINE uint32_t swar_sat_add_pairs(uint32_t a, uint32_t b) {
+    /* Each 16-bit lane holds [0..255]; sum is in [0..510] (no inter-lane carry).
+     * Bit 8 (0x0100) marks overflow; subtracting (ov >> 8) yields 0x00FF mask. */
+    uint32_t s = a + b;
+    uint32_t ov = s & 0x01000100U;
+    return (s | (ov - (ov >> 8U))) & 0x00FF00FFU;
 }
 
-GPUI_INLINE uint8_t sat_add_u8(uint32_t a, uint32_t b) {
-    uint32_t s = a + b;
-    return (uint8_t)(s > 255U ? 255U : s);
+GPUI_INLINE uint32_t swar_blend_premul_pixel(uint32_t d, uint32_t src_rb, uint32_t src_ga, uint32_t inv_a) {
+    uint32_t d_rb = (d & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    uint32_t d_ga = ((d >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+    d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+    return swar_sat_add_pairs(src_rb, d_rb) | (swar_sat_add_pairs(src_ga, d_ga) << 8U);
 }
 
 void gpui_scalar_blend_solid_rgba8(uint32_t *GPUI_RESTRICT dst, uint32_t src, size_t count) {
@@ -21,23 +28,12 @@ void gpui_scalar_blend_solid_rgba8(uint32_t *GPUI_RESTRICT dst, uint32_t src, si
         }
         return;
     }
-    uint32_t inv_a = 255U - sa;
-    uint32_t sr = src & 0xFFU;
-    uint32_t sg = (src >> 8U) & 0xFFU;
-    uint32_t sb = (src >> 16U) & 0xFFU;
+    const uint32_t inv_a = 255U - sa;
+    const uint32_t src_rb = src & 0x00FF00FFU;
+    const uint32_t src_ga = (src >> 8U) & 0x00FF00FFU;
 
     for (size_t i = 0U; i < count; ++i) {
-        uint32_t d = dst[i];
-        uint32_t dr = d & 0xFFU;
-        uint32_t dg = (d >> 8U) & 0xFFU;
-        uint32_t db = (d >> 16U) & 0xFFU;
-        uint32_t da = (d >> 24U) & 0xFFU;
-
-        uint32_t or_ = sat_add_u8(sr, div255_u16(dr * inv_a));
-        uint32_t og = sat_add_u8(sg, div255_u16(dg * inv_a));
-        uint32_t ob = sat_add_u8(sb, div255_u16(db * inv_a));
-        uint32_t oa = sat_add_u8(sa, div255_u16(da * inv_a));
-        dst[i] = or_ | (og << 8U) | (ob << 16U) | (oa << 24U);
+        dst[i] = swar_blend_premul_pixel(dst[i], src_rb, src_ga, inv_a);
     }
 }
 
@@ -52,13 +48,7 @@ void gpui_scalar_blend_span_rgba8(uint32_t *GPUI_RESTRICT dst, const uint32_t *G
             dst[i] = s;
             continue;
         }
-        uint32_t inv_a = 255U - sa;
-        uint32_t d = dst[i];
-        uint32_t or_ = sat_add_u8(s & 0xFFU, div255_u16((d & 0xFFU) * inv_a));
-        uint32_t og = sat_add_u8((s >> 8U) & 0xFFU, div255_u16(((d >> 8U) & 0xFFU) * inv_a));
-        uint32_t ob = sat_add_u8((s >> 16U) & 0xFFU, div255_u16(((d >> 16U) & 0xFFU) * inv_a));
-        uint32_t oa = sat_add_u8(sa, div255_u16(((d >> 24U) & 0xFFU) * inv_a));
-        dst[i] = or_ | (og << 8U) | (ob << 16U) | (oa << 24U);
+        dst[i] = swar_blend_premul_pixel(dst[i], s & 0x00FF00FFU, (s >> 8U) & 0x00FF00FFU, 255U - sa);
     }
 }
 
@@ -161,9 +151,18 @@ bool gpui_scalar_validate_utf8_non_ascii_run(const uint8_t *data, size_t len, si
 
 bool gpui_scalar_validate_utf8_from(const uint8_t *data, size_t len, size_t i) {
     while (i < len) {
-        if (data[i] < 0x80U) {
+        while (i + 8U <= len) {
+            uint64_t w;
+            memcpy(&w, data + i, 8U);
+            if ((w & 0x8080808080808080ULL) != 0ULL) {
+                break;
+            }
+            i += 8U;
+        }
+        while (i < len && data[i] < 0x80U) {
             i += 1U;
-        } else if (!gpui_scalar_validate_utf8_non_ascii_run(data, len, &i)) {
+        }
+        if (i < len && !gpui_scalar_validate_utf8_non_ascii_run(data, len, &i)) {
             return false;
         }
     }
