@@ -44,6 +44,9 @@ class Matrix(unittest.TestCase):
                 for key,delta in dict(jsOldWasm=4,jsNewWasm=4,wasmOldJs=3,wasmNewJs=3,
                                       historical=7,release=-2).items():
                     self.assertEqual(effects[key],dict(delta=delta,low=delta,high=delta))
+        pair = dict(data,trials=[t for t in trials if t["site"] in SITES[-2:]])
+        for row in analyze(pair,SITES[-2:]):
+            self.assertEqual(row["effects"]["median"],{"release":dict(delta=-2,low=-2,high=-2)})
         for invalid in (trials[:-1],trials+[trials[0]]):
             with self.assertRaises(ValueError):
                 analyze(dict(data,trials=invalid))

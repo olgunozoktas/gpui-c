@@ -2005,7 +2005,7 @@ the repository. The host is Pages 7cc17cb. The adapter (j) and renderer
 loader checks both a manifest and separate pins in docs-app.js.
 Update the pins to the verified renderer digests and recompute SRI
 on the local copies. Discard these sites after measurement.
-Extract Pages 83d9fc5 under DIR/base and the generated update under
+Extract Pages 83d9fc5 under DIR/base and the 81254df build under
 DIR/candidate. Both scalar and SIMD128 binaries match across this
 release pair. The JS adapter grows by 1,030 bytes and docs-app.js by 48.
 
@@ -2045,7 +2045,7 @@ For example, the newer renderer with the older adapter raised the
 parked median by 667.5 µs. Both historical adapters preserved the
 redirect in the DOM. Only the newer adapter reflected it in C.
 
-The current release pair reduced duplicate C notifications and closed
+The pre-merge pair reduced duplicate C notifications and closed
 menu writes from seven each to zero on every traced burst. Median
 membership time across instrumented cases moved from 62.5 to 52.5 µs.
 Parked 1360 px dispatch fell from 2,027.5 to 1,365 µs (paired change
@@ -2060,3 +2060,24 @@ width. Each build and width had 160 idle checks and 96 additional
 parked-pointer windows with no extra paint. Outside the measured windows
 the baseline logged one paint at each width and the update logged two
 at 390 px and zero at 1360 px. The report preserves these counters.
+
+### Combined release check (#72)
+
+An independent change to native tile scheduling (7510e9b) landed
+during publication. The POSIX thread pool is disabled for WASM, but
+the renderer refactor changed both binaries. With DIR/base still at
+83d9fc5, use the site built at 62611fb for DIR/candidate. Rerun the
+three measurement commands above, adding --pair to bench_accordion_matrix
+and analyze_accordion_matrix only. The pair mode runs two sites in fresh
+sessions and excludes the historical sites. Do not combine samples or
+attribute differences between experiments to individual changes.
+[Combined results](reports/benchmarks/accordion-merged.json) include
+the repeated #68 gate. Scalar grew from 267,822 to 267,829 bytes and
+SIMD128 from 275,603 to 275,612 bytes.
+
+Through-paint medians rose in all four merged cases. Only the 390 px
+parked interval excluded zero, 1,662.5 → 1,980 µs (+317.5 µs, 95%
+interval +82.5 to +547.5 µs). All p95 intervals crossed zero. Both builds
+passed the idle and follow-up gates. The merged build logged two
+outside-window paints at 390 px and one at 1360 px, the base zero.
+The experiment does not isolate the renderer from the adapter. See #75.

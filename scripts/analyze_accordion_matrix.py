@@ -9,13 +9,15 @@ from bench_accordion_matrix import SITES
 
 
 def contrasts(values):
+    if len(values)==2:
+        return dict(release=values[1]-values[0])
     old, wasm, adapter, both, base, candidate = values
     return dict(jsOldWasm=adapter-old, jsNewWasm=both-wasm,
                 wasmOldJs=wasm-old, wasmNewJs=both-adapter,
                 historical=both-old, release=candidate-base)
 
 
-def analyze(data):
+def analyze(data,sites=SITES):
     count = data["sessions"]
     if count < 6:
         raise ValueError("Use full sessions")
@@ -30,15 +32,15 @@ def analyze(data):
             if key in index or any(len(row[k]) != data["samples"] for k in ("times","dispatch")):
                 raise ValueError("Invalid paired trial")
             index[key] = row
-    if len(index) != count*len(SITES)*4:
+    if len(index) != count*len(sites)*4:
         raise ValueError("Incomplete matrix")
     output = []
     for width in (390,1360):
         for pointer in ("heading","parked"):
             for stage in ("dispatch","times"):
-                groups = [[index[width,pointer,s,i][stage] for i in range(count)] for s in SITES]
+                groups = [[index[width,pointer,s,i][stage] for i in range(count)] for s in sites]
                 observed = [summary(g) for g in groups]
-                metrics = {s:dict(median=m,p95=p) for s,(m,p) in zip(SITES,observed,strict=True)}
+                metrics = {s:dict(median=m,p95=p) for s,(m,p) in zip(sites,observed,strict=True)}
                 samples = []
                 for draw in draws:
                     values = [summary([g[i] for i in draw]) for g in groups]
@@ -74,8 +76,9 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("raw",type=Path)
     parser.add_argument("paint",type=Path)
+    parser.add_argument("--pair",action="store_true")
     args = parser.parse_args()
     data = json.loads(args.raw.read_text())
     data["paintGate"] = paint_gate(json.loads(args.paint.read_text()))
-    data["summary"] = analyze(data)
+    data["summary"] = analyze(data,SITES[-2:] if args.pair else SITES)
     print(json.dumps(data,separators=(",",":")))

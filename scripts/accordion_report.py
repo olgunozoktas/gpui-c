@@ -52,11 +52,15 @@ browser sessions. An interval that crosses zero leaves the direction uncertain.<
 <p>CPU time covers the renderer main thread in two separate instrumented
 sessions. Each recorded burst avoided seven duplicate C focus calls and
 seven writes to a closed menu. Instrumentation affects CPU measurements.
-Both parked medians fell and both header medians rose. All through-paint
-intervals include zero, so the overall latency effect is uncertain.</p>
+All four medians rose. Only the 390 px parked change had an interval excluding zero (+0.32 ms). No p95 interval excluded zero. The chart and table compare 8855ac2 with 62611fb, which includes the
+concurrent renderer update. Its worker pool runs on native POSIX builds.
+The scalar WASM grew by 7 bytes and SIMD128 by 9.
+<a href="accordion-merged.json">Merged build samples and paint checks</a>.</p>
 <p>The historical experiment crosses JavaScript and WASM from 96f5f06
-and 622d604 on the same docs host. The release comparison uses the
-previous build 8855ac2 and this update. See the
+and 622d604 on the same docs host. A separate comparison before the
+renderer merge isolates the focus and menu changes in 81254df against
+8855ac2. Both parked medians fell and both header medians rose. All
+intervals through paint included zero in that experiment. See the
 <a href="accordion-matrix.json">samples, redirect checks and historical intervals</a>
 or <a href="../components/accordion/">try both headers</a>.</p>''')
     return "".join(out)

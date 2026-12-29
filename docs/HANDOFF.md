@@ -1500,3 +1500,10 @@ and bench_accordion_visible with --trace alongside normal browser,
 parity and native gates. Design reference open-design-rs 6c9c531.
 Next product issue #74 covers a standalone searchable picker. The
 gallery currently offers a four-language datalist in fields.js.
+
+Publication encountered 7510e9b on main. Merged without force and
+kept the isolated JS measurements for 81254df. Use the second results
+file for the merged 62611fb build. The changed renderer affected WASM
+size even though workers are native-only. If another renderer update
+arrives, compare artifacts before reusing any measurements.
+See #75 after #74 to investigate the 390 px parked regression in the combined release.

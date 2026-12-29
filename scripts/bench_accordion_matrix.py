@@ -168,7 +168,7 @@ def visit(browser,url,width,trace,n,positions):
     return dict(redirect=redirect,rows=rows)
 
 
-def run(root,smoke):
+def run(root,smoke,sites=SITES):
     rng = random.Random(SEED)
     trials,hashes = [],{}
     sessions = 1 if smoke else 8
@@ -182,7 +182,7 @@ def run(root,smoke):
                 browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
                 version = browser.version
                 if session%2==0:
-                    order = [(s,w) for w in (390,1360) for s in SITES]
+                    order = [(s,w) for w in (390,1360) for s in sites]
                     rng.shuffle(order)
                 else:
                     order.reverse()
@@ -200,7 +200,7 @@ def run(root,smoke):
                 print("trace" if trace else "plain",session+1,file=sys.stderr,flush=True)
         server.shutdown()
     sizes = {s:{f:(root/s/f).stat().st_size for f in ("assets/docs-app.js","wasm/gpui-c.js",
-             "wasm/gpui-c-scalar.wasm","wasm/gpui-c-simd128.wasm")} for s in SITES}
+             "wasm/gpui-c-scalar.wasm","wasm/gpui-c-simd128.wasm")} for s in sites}
     return dict(chromium=version,unit="us",sizes=sizes,seed=SEED,sessions=sessions,samples=n,
                 probeKeys=["focusCalls","membershipUs","menuWrites"],cpuKeys=["wall","thread"],
                 redirectKeys=["dom","painted"],trials=trials)
@@ -210,5 +210,6 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root",type=Path)
     parser.add_argument("--smoke",action="store_true")
+    parser.add_argument("--pair",action="store_true",help="Use only base and candidate sites")
     args = parser.parse_args()
-    print(json.dumps(run(args.root,args.smoke),separators=(",",":")))
+    print(json.dumps(run(args.root,args.smoke,SITES[-2:] if args.pair else SITES),separators=(",",":")))
