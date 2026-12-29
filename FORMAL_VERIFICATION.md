@@ -536,3 +536,24 @@ behavior. They do not prove browser event order, timing attribution
 or statistical significance. The new benchmark checks scroll, hover,
 redirected focus and idle behavior in Chromium. Production code and model
 transitions are unchanged.
+
+## Combobox snapshot (#76)
+
+Re-ran Combobox.tla with TLC (45,872 generated and 1,596 distinct states).
+The model abstracts search as a subset and does not model JavaScript
+allocation, iterators or string operations. AnTT Polyglot f7ad188 checked
+12 + 26 contracts and 28 + 50 guards for the annotated GPUI-C and GSAP-C
+kernels, with 12 + 26 assumed preconditions. None of these checks proves
+the storage transformation.
+
+For each accepted prefix of k options there must be k unique keys and
+each stored column at index i below k must reflect the same original
+record. The length supplied by the input is a reservation hint. Trim all
+columns to the actual iterator count after validation. On a nonempty
+normalized query the valid match buffer prefix is exactly the ordered
+source indices whose normalized label, space and detail contain the query,
+including disabled rows. An extension may filter this prefix in place
+because its write cursor cannot pass its read cursor. Other changes
+rescan the snapshot. Empty search uses identity indexing. Browser tests
+exercise shorter and longer iterators, late invalid entries, source
+mutations, disabled rows, search across label and detail, reset and remount.

@@ -293,6 +293,94 @@ def teardown(page):
     }""")
 
 
+def option_snapshot(page):
+    page.evaluate("""async () => {
+        const {mountCombobox} = await import("./combobox.js");
+        const options = [
+            {key:"original-a", label:"First"},
+            {key:"original-b", label:"Same", detail:"Café East", disabled:true},
+            {key:"original-c", label:"Same", detail:"Café West", disabled:false}
+        ];
+        function rejects(source, value, kind) {
+            try { mountCombobox(host, {options:source, value}); }
+            catch (error) {
+                if (error instanceof kind && !host.childNodes.length) return;
+            }
+            throw Error("Invalid source must fail before mount");
+        }
+        for (const overrides of [{key:"original-a"}, {key:""}, {key:1}, {label:"   "},
+                                 {label:null}, {detail:1}, {disabled:0}]) {
+            rejects([...options, {key:"tail", label:"Last", ...overrides}], "original-a", TypeError);
+        }
+        rejects([...options,,], null, TypeError);
+        rejects(options, "original-b", RangeError);
+        rejects(options, "missing", RangeError);
+
+        // Array iterators can produce fewer or more items than the length hint.
+        for (const length of [0, 5]) {
+            const source = new Array(length);
+            source[Symbol.iterator] = function* () { yield* options; };
+            const iterated = mountCombobox(host, {options:source, value:"original-c"});
+            host.querySelector("input").click();
+            if (rows().length !== 3 || iterated.value !== "original-c") throw Error("Iterator length");
+            iterated.destroy();
+        }
+        const highlighted = () => document.getElementById(host.querySelector("input").getAttribute("aria-activedescendant"));
+        const events = [];
+        const picker = mountCombobox(host, {options, value:"original-a", onChange:key => events.push(key)});
+        // Mutate both the records and their container before the first render of any option.
+        for (const item of options) {
+            item.key += "-new";
+            item.label = "Changed";
+            item.detail = "Replacement";
+            item.disabled = !item.disabled;
+        }
+        options.reverse();
+        options.pop();
+        const input = host.querySelector("input");
+        input.focus();
+        input.click();
+        const original = rows();
+        if (original.length !== 3 || picker.value !== "original-a" || input.value !== "First")
+            throw Error("Initial snapshot");
+        const id = original[2].dataset.gpuiId;
+        function search(text) {
+            input.value = text;
+            input.dispatchEvent(new Event("input", {bubbles:true}));
+            return rows();
+        }
+        const [blocked, target] = search("  cAFÉ  ");
+        if (rows().length !== 2 || highlighted() !== target || target.dataset.gpuiId !== id ||
+            !picker.inspect(id)?.active || !picker.inspect(blocked.dataset.gpuiId)?.disabled ||
+            !target.textContent.includes("Café West")) throw Error("Filtered snapshot");
+        blocked.click();
+        if (picker.value !== null || events.length !== 1 || events[0] !== null)
+            throw Error("Disabled snapshot");
+        if (search("café e").length !== 1 || highlighted() || picker.inspect(id) ||
+            search("café ex").length || search("Replacement").length)
+            throw Error("Narrowed search");
+        const [choice] = search("same café w");
+        if (rows().length !== 1 || choice.dataset.gpuiId !== id || highlighted() !== choice)
+            throw Error("Search after miss");
+        choice.click();
+        if (picker.value !== "original-c" || input.value !== "Same" ||
+            events.length !== 2 || events[1] !== "original-c") throw Error("Selection snapshot");
+        picker.reset();
+        if (picker.value !== "original-a" || input.value !== "First") throw Error("Reset snapshot");
+        picker.destroy();
+
+        const next = mountCombobox(host, {options});
+        host.querySelector("input").click();
+        choice.click();
+        if (rows().length !== 2 || highlighted() !== rows()[1] || next.inspect(id) ||
+            next.value !== null || !rows()[1].textContent.includes("Replacement"))
+            throw Error("Remount snapshot");
+        rows()[1].click();
+        if (next.value !== "original-b-new") throw Error("Remount key");
+        next.destroy();
+    }""")
+
+
 def check(browser, url, width, mode):
     page = browser.new_page(viewport={"width": width, "height": 850}, has_touch=width < 768)
     errors = []
@@ -301,12 +389,9 @@ def check(browser, url, width, mode):
     keyboard(page, field)
     forms(page, field)
     teardown(page)
+    option_snapshot(page)
     page.evaluate("""async () => {
         const {mountCombobox} = await import("./combobox.js");
-        const bad = {key:"a", label:"Same"};
-        let rejected = false;
-        try { mountCombobox(host, {options:[bad,bad]}); } catch { rejected = true; }
-        if (!rejected || host.childElementCount) throw Error("Duplicate key");
         const options = Array.from({length:18}, (_,i)=>({
             key:"region-"+i, label:"Same", detail:"Region "+i, disabled:i>=8 && i<16
         }));

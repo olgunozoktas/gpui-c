@@ -1557,3 +1557,29 @@ The public chart uses existing styles and the open-design-rs b8da55c
 targets guide. See #76 next for the large combobox mount. Start with
 a paired baseline and preserve the retained-handle heap probe. #10 still
 tracks the independent UI Kit repository.
+
+## Issue 76 • first interaction with large option lists
+
+Baseline 20c3d0b with the #74 module. See the #76 section of BENCHMARKS.md
+for the reproduction and limitations. Profiled copying, key validation,
+case folding, index allocation and control publication. Tried direct
+iteration with objects and separate growing columns before reserving
+columns. snapshotOptions in ui-kit/combobox.js retains only copied values
+and normalized text. It isolates the temporary validation set and uses
+one insertion per key, checking the resulting size. Reserve at most 2^20
+slots initially to bound sparse-input speculation. Arrays grow beyond
+that and shrink to the iterator count. No search work was deferred.
+
+Independent reviews covered option validation, source mutations, paired
+timing and the abstraction boundary in Combobox.tla. Keep the custom
+iterator tests, the prefix cache invariants and retained-handle probes.
+The first paired run overlapped local builds and was discarded. The
+separate clean run and #74 scenarios use the verified export. The new
+public comparison uses the existing chart styles and the open-design-rs
+eea527d targets guide. The release decision rests on consistent 100k heap
+savings and the wide-view first interaction. The 390 px result remains
+uncertain. Review 10k and small-list tails before tuning further.
+
+Next product issue #77 covers the portable team directory. Start with
+the table semantics, stable row identity, page selection and browser
+fixtures before polishing responsive views. Keep #10 separate.

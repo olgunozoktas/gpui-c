@@ -2085,8 +2085,7 @@ The experiment does not isolate the renderer from the adapter. See #75.
 ## Portable combobox (#74)
 
 Run `python3 scripts/bench_combobox.py` after building the site. See
-[raw trials](reports/benchmarks/combobox.json) and the
-[comparison](https://olgunozoktas.github.io/gpui-c/performance/#combobox).
+[original trials](https://github.com/olgunozoktas/gpui-c/blob/2211bf4/reports/benchmarks/combobox.json). See #76 for the subsequent comparison.
 Chromium 156.0.8078.79 ran three sessions in seeded fixture order, two
 warmups and eight measured iterations per cell per session. The script
 checks focus, row count (up to eight), active option and exact selection.
@@ -2183,3 +2182,70 @@ Only the updated documentation host also eliminated seven writes to a
 closed menu. Keep the redirected focus fix. No runtime change follows
 from these timings. This experiment excludes the subsequent layout
 update at 834fe5e.
+
+## Combobox mount and first edit (#76)
+
+Build the site first and keep other builds and test suites idle. Fetch
+the gh-pages history if a2b9e49 is absent. From the repository root run
+
+```sh
+work=$(mktemp -d)
+python3 scripts/bench_combobox_mount.py > "$work/raw.json"
+python3 scripts/analyze_combobox_mount.py "$work/raw.json" > "$work/paired.json"
+python3 scripts/bench_combobox.py > "$work/search.json"
+python3 scripts/test_combobox_mount.py
+python3 scripts/test_combobox.py
+```
+
+[Paired samples](reports/benchmarks/combobox-mount.json) and
+[standalone search, keyboard and heap results](reports/benchmarks/combobox.json).
+Chromium on Linux, 390 and 1440 CSS pixels. Both sides use a fresh page
+with identical styles and agent code. The previous package is from Pages
+a2b9e49. The source strings exist before timing. Within each session both
+builds run back to back at each size. Reverse order in the next session.
+Eight browser sessions use two warmups and eight measured iterations each.
+A concurrent-build pilot is excluded. Values in each paired array are
+previous, then updated. Intervals resample whole matched sessions 2,000
+times with seed 7601. They describe pooled median differences. Nearest-rank
+p95 is sensitive to outliers. The primary metric spans mount, focus, first
+all-match edit and layout in a single task. Subsequent edits force a miss
+and a full scan for the final key. Verify the live descendant, row bound,
+correct key, focus and teardown each time. The separate search workload
+also measures prefix extension and keyboard movement with intervening frames.
+Do not combine the two workloads. Heap observations use CDP after forced GC
+and include backing storage. The original choices and destroyed handle
+stay reachable. Neither process RSS nor physical display time is measured.
+
+Chromium 156.0.8078.79 on the same Linux machine. Median ms before → after.
+The last column gives the paired interval for the combined change in ms.
+
+| Width | Options | Mount | Through first edit | p95 through first edit | 95% interval |
+| --- | ---: | --- | --- | --- | --- |
+| 390 | 100 | 0.94 → 0.88 | 4.24 → 4.05 | 9.38 → 8.50 | −1.52 to +0.60 |
+| 390 | 10,000 | 3.11 → 3.34 | 6.38 → 7.00 | 11.43 → 10.11 | −0.27 to +1.18 |
+| 390 | 100,000 | 43.69 → 36.82 | 50.98 → 42.62 | 114.29 → 98.18 | −17.80 to +4.71 |
+| 1440 | 100 | 0.91 → 0.97 | 4.18 → 4.50 | 8.75 → 17.09 | −0.46 to +0.90 |
+| 1440 | 10,000 | 3.37 → 3.70 | 7.47 → 8.19 | 22.22 → 13.09 | −0.82 to +2.02 |
+| 1440 | 100,000 | 44.66 → 30.55 | 52.06 → 38.49 | 137.11 → 89.68 | −21.00 to −0.57 |
+
+At 100k the updated build had a lower combined median in six of eight
+sessions at each width. Only the 1440 px combined interval excluded zero.
+First edit alone was 5.51 → 5.35 and 5.34 → 5.20 ms. A miss took
+3.13 → 2.86 and 3.00 → 2.87 ms. The last match took 3.55 → 3.50 and
+3.50 → 3.60 ms. All these individual search intervals include zero.
+Both 10k combined medians rose. The 100-row desktop p95 also rose.
+No uniform speedup is established. Large synchronous mounts can still
+block input. At 100k all 16 paired heap observations fell, from about
+7.32 MB to 5.61 MB (23.4%). The destroyed handle accounted for roughly
+6 KB of extra JS heap. The module grew 988 bytes, 316 bytes after gzip
+level 9. The example ZIP grew 315 bytes.
+
+In exploratory 100k Chromium probes, splitting the original work into
+passes cost about 23 ms to copy rows, 14 ms to validate keys and fields,
+11 ms to build search strings and 0.1 ms to reserve match indices (medians
+of ten). The instrumented candidate spent about 0.95 ms creating and
+publishing controls after validation. These probes alter the workload
+and do not sum to the production timings. Direct iteration with row
+objects still took about 7.26 MB. Growing separate arrays took about
+5.89 MB. Reserving space in those arrays up front reduced that further.
+The paired experiment above measures only the two shipped versions.

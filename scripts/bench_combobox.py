@@ -95,7 +95,7 @@ RUN = """async n => {
 }"""
 
 
-def measure(browser, url, width, size, samples):
+def measure(browser, url, width, size, samples, workload=RUN):
     page = browser.new_page(viewport={"width":width,"height":900},reduced_motion="reduce")
     errors = []
     page.on("pageerror",lambda error:errors.append(error.name))
@@ -103,7 +103,7 @@ def measure(browser, url, width, size, samples):
     page.set_content('<link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="combobox.css">'
                      '<body class="gk"><div id="host"></div></body>')
     page.evaluate(SETUP,size)
-    result = page.evaluate(RUN,dict(size=size,samples=samples))
+    result = page.evaluate(workload,dict(size=size,samples=samples))
     cdp = page.context.new_cdp_session(page)
 
     def heap():

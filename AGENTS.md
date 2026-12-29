@@ -580,3 +580,18 @@ dispatch for each burst before pooling. Trace probes and thread clocks affect
 execution. Keep these out of plain timings and never describe step completion
 as proof that a physical display updated. Check matrix completeness and
 redirected focus before interpreting intervals. Retain previous measurements.
+
+## Combobox performance changes (#76)
+
+Check the entire path through the first edit, including focus and forced
+layout. Keep the #74 search scenarios and run bench_combobox_mount.py
+against the built export, then analyze_combobox_mount.py on its raw JSON.
+Use the pinned Pages package for comparison. Keep session order balanced
+and run without builds or unrelated test suites. Never mix a pilot with
+release measurements. Preserve the full iterator contract, including
+sparse entries, early errors and a different yield count from array length.
+The declared length is only an allocation hint. Preserve copied scalar
+values and source order. Validate disabled entries and clear all storage
+on destruction even if the application retains a picker handle. Recheck
+failure paths with test_combobox.py and the pairing logic with
+test_combobox_mount.py.
