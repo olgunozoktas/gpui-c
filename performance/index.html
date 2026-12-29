@@ -283,7 +283,16 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-rows">Adding and removing recipients</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-edits">Correcting an invalid invitation list</h2>
+<p>The first address alternates between a unique value and a malformed or duplicate address.
+The last field stays empty. Each edit updates affected rows. Preview still checks the full
+<a href="../ui/invitations.html">list</a>. Median microseconds per operation, lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Rows</th><th>Edit</th>
+<th>Input before</th><th>Input after</th><th>Preview before</th><th>Preview after</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>malformed</td><td>79.7</td><td>55.6</td><td>558.1</td><td>568.7</td></tr><tr><td>1</td><td>500</td><td>malformed</td><td>579.1</td><td>31.9</td><td>3140.6</td><td>3224.4</td></tr><tr><td>1</td><td>10</td><td>duplicate</td><td>46.7</td><td>34.0</td><td>296.2</td><td>368.7</td></tr><tr><td>1</td><td>500</td><td>duplicate</td><td>706.2</td><td>54.3</td><td>4498.8</td><td>4560.0</td></tr><tr><td>2</td><td>10</td><td>malformed</td><td>67.0</td><td>55.6</td><td>483.1</td><td>881.9</td></tr><tr><td>2</td><td>500</td><td>malformed</td><td>857.8</td><td>47.3</td><td>5054.4</td><td>4549.4</td></tr><tr><td>2</td><td>10</td><td>duplicate</td><td>50.5</td><td>53.7</td><td>503.8</td><td>723.7</td></tr><tr><td>2</td><td>500</td><td>duplicate</td><td>746.7</td><td>49.9</td><td>4091.9</td><td>4015.0</td></tr></tbody></table></div>
+<p>Two Chromium 156 launches against 087324e. Each of 18 paired blocks runs 24 input events
+and four repeated invalid previews. Hidden forms exclude layout and paint. Preview rebuilds
+the duplicate index and took longer in several runs, especially at 10 rows.
+<a href="invitation-edits.json">Samples and source hashes</a></p><h2 id="invitation-rows">Adding and removing recipients</h2>
 <p>Each cycle removes the first or next-to-last recipient and appends a new row.
 The <a href="../ui/invitations.html">editor</a> now inserts a complete row and renumbers
 only the recipients after a deletion. Median microseconds per operation, lower is faster.</p>
@@ -518,7 +527,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 087324e5827b · Apache-2.0
+        GPUI-C vafter · d05847c1c58f · Apache-2.0
       </footer>
     </main>
   </div>
