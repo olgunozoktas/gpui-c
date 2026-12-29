@@ -1,12 +1,12 @@
 {
   "files": {
     "gpui-c-scalar.wasm": {
-      "bytes": 201316,
-      "sha256": "500e957ec5aca4c0abbef1245a758316c835db0711291a89bfb73d0d82baf229"
+      "bytes": 202938,
+      "sha256": "d503a34c2824f12e63f6aee1322c2f28fdcb0ec28317714da6273fefbea4f2dc"
     },
     "gpui-c-simd128.wasm": {
-      "bytes": 209421,
-      "sha256": "25fb76a5bbd76489ee4fcc18cc5014395ec58798b254ee2404e16c4e1a60f7b8"
+      "bytes": 211208,
+      "sha256": "0950af17e0e5d394df9a2a03ba04a47c585e9b9b33a73a60fdfecdac3ae8c665"
     },
     "gpui-c.d.ts": {
       "bytes": 1328,
@@ -17,15 +17,15 @@
       "sha256": "25a8a25d51527794fbd0b6fca117ad332ab04165608bd4a254395fdd478f8a77"
     },
     "inspect-scalar.json": {
-      "bytes": 10563,
-      "sha256": "f849a5334890d202c0ff4ad47ecde21f4d9d7e00b337af6e508bef9fa8d9d423"
+      "bytes": 10633,
+      "sha256": "5c833ed29d3fc817157b477e75a85f160c33c15f710848fe7131291990e970da"
     },
     "inspect-simd128.json": {
-      "bytes": 10567,
-      "sha256": "a554682b370407dd2f4e3e40737cb8b2f1b444905b43d60556adce6c3ff6e293"
+      "bytes": 10637,
+      "sha256": "911651c6ecd8d7cc5a564a28101ec124288fd6b7292e5f94a7fb4a671d3df5fa"
     }
   },
-  "git_revision": "b7cacace29b657f5dfe7a3a7fa0b3f250de526e9-dirty",
+  "git_revision": "7850de2e837e6a3487d33270d566cd8b6fb62c80-dirty",
   "gsap_enabled": true,
   "imports": [
     "env.now_ms"
@@ -33,20 +33,20 @@
   "node_free": true,
   "project": "gpui-c",
   "scalar": {
-    "bytes": 201316,
+    "bytes": 202938,
     "file": "gpui-c-scalar.wasm",
     "gsap_exports": 27,
-    "sha256": "500e957ec5aca4c0abbef1245a758316c835db0711291a89bfb73d0d82baf229",
+    "sha256": "d503a34c2824f12e63f6aee1322c2f28fdcb0ec28317714da6273fefbea4f2dc",
     "simd128_opcodes": 0
   },
   "schema_version": 1,
   "signing_status": "unsigned (local verification build; no release signing key configured)",
   "simd128": {
-    "bytes": 209421,
+    "bytes": 211208,
     "file": "gpui-c-simd128.wasm",
     "gsap_exports": 27,
-    "sha256": "25fb76a5bbd76489ee4fcc18cc5014395ec58798b254ee2404e16c4e1a60f7b8",
-    "simd128_opcodes": 2074
+    "sha256": "0950af17e0e5d394df9a2a03ba04a47c585e9b9b33a73a60fdfecdac3ae8c665",
+    "simd128_opcodes": 2084
   },
   "source_date_epoch": 1735400000,
   "version": "0.2.0",

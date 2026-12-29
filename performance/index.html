@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
   <title>Performance Lab — GPUI-C Documentation</title>
-  <meta name="description" content="Live WASM benchmarks and native GPUI-C vs Rust reference results">
+  <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
   <link rel="stylesheet" href="../assets/styles.css">
@@ -15,7 +15,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev b7cacace29b6</span>
+      <span class="rev-pill" title="Source revision">rev 7850de2e837e</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -73,8 +73,24 @@
     <main class="main-content" id="main-content" tabindex="-1">
       
 <h1>Performance Lab &amp; Verified Benchmarks</h1>
-<p class="lead">Run bounded, repeatable WebAssembly benchmarks directly in your browser and compare against published native GPUI-C vs. Rust reference kernels modeled on GPUI.</p>
-
+<p class="lead">Compare six CPU workloads against the original Zed GPUI library, then run the WebAssembly tests on your device.</p>
+<figure class="wasm-plot" id="upstream">
+  <figcaption><span>Direct comparison · Native CPU</span><strong>GPUI-C and Zed GPUI 0.3.0</strong></figcaption>
+  <div class="plot-key">Median time per workload · Lower is faster · Each pair has its own scale</div>
+  <div class="trace-grid">
+<div class="plot-group"><div class="plot-name">Open a 50K-row log<b>5.78× GPUI / C</b></div><small>Create, scroll and release</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>732.330 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.301%" height="10" rx="3"/></svg><span>126.697 µs</span></div></div><div class="plot-group"><div class="plot-name">Scroll down and back<b>49.91× GPUI / C</b></div><small>512 wheel movements</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>178.944 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="2.003%" height="10" rx="3"/></svg><span>3.585 µs</span></div></div><div class="plot-group"><div class="plot-name">Jump through the log<b>160.13× GPUI / C</b></div><small>512 long scrolls</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>609.311 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="0.624%" height="10" rx="3"/></svg><span>3.805 µs</span></div></div><div class="plot-group"><div class="plot-name">Restore saved positions<b>33.55× GPUI / C</b></div><small>512 row anchors</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>93.408 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="2.980%" height="10" rx="3"/></svg><span>2.784 µs</span></div></div><div class="plot-group"><div class="plot-name">Editor hover<b>8.61× GPUI / C</b></div><small>706 targets · 16 pointer moves</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>71.774 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="11.609%" height="10" rx="3"/></svg><span>8.332 µs</span></div></div><div class="plot-group"><div class="plot-name">Dashboard scene<b>10.30× GPUI / C</b></div><small>12 charts · 769 quads</small><div class="plot-row"><span>GPUI</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>130.052 µs</span></div><div class="plot-row"><span>GPUI-C</span><svg aria-hidden="true" width="100%" height="10"><rect width="9.710%" height="10" rx="3"/></svg><span>12.629 µs</span></div></div>
+  </div>
+  <p>Both executables ran on one AMD EPYC 9V74 80-Core Processor thread. Across 8 rounds with alternating start order, GPUI-C had the lower median in 48 of 48 comparisons.</p>
+  <details><summary>What the tests measure</summary>
+    <p>The Rust binary links the published gpui crate with default window features disabled. ListState uses a SumTree. GPUI-C caches the stride for uniform 24 px rows until a height changes. Hover checks rectangle containment. Dashboard construction includes overlap tracking and sorting in GPUI, and insertion-order batching in GPUI-C.</p>
+    <p>Checksums cover row positions, hit stacks and scene bounds. Timing excludes text shaping, GPU rendering, window presentation and event dispatch. These results do not measure Zed editor FPS.</p>
+  </details>
+  <details><summary>Reproduce and inspect the measurements</summary>
+    <p>Run <code>python3 benchmarks/upstream/compare.py --rounds 8</code> in the repository. Each round discards eight warmups, then times 32 samples per workload. Values above are medians of the round medians. GCC 14.2.0 and rustc 1.101.0 both target the host CPU.</p>
+    <p><a href="upstream.json" download>Download samples and checksums (JSON)</a></p>
+  </details>
+</figure>
+<h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">
     <strong id="demo-status">Loading WASM runtime...</strong>
@@ -91,18 +107,18 @@
   <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
   <div class="plot-group">
-    <div class="plot-name">Scalar<b>1.21× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="69.706%" height="10" rx="3"/></svg><span>278.82 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="57.615%" height="10" rx="3"/></svg><span>230.46 ms</span></div>
+    <div class="plot-name">Scalar<b>1.20× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="63.848%" height="10" rx="3"/></svg><span>255.39 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="53.295%" height="10" rx="3"/></svg><span>213.18 ms</span></div>
   </div>
   <div class="plot-group">
-    <div class="plot-name">SIMD128<b>1.54× speedup</b></div>
-    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="36.227%" height="10" rx="3"/></svg><span>144.91 ms</span></div>
-    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.475%" height="10" rx="3"/></svg><span>93.90 ms</span></div>
+    <div class="plot-name">SIMD128<b>1.47× speedup</b></div>
+    <div class="plot-row"><span>Baseline</span><svg aria-hidden="true" width="100%" height="10"><rect width="35.095%" height="10" rx="3"/></svg><span>140.38 ms</span></div>
+    <div class="plot-row"><span>Updated</span><svg aria-hidden="true" width="100%" height="10"><rect width="23.930%" height="10" rx="3"/></svg><span>95.72 ms</span></div>
   </div>
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>
-<h2>Native performance · GPUI-C and Rust</h2>
+<h2>Earlier experiment · Standalone Rust kernels</h2>
 <p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
 <table class="data-tbl native-times">
   <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
@@ -125,7 +141,7 @@
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (b7cacace29b6) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (7850de2e837e) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

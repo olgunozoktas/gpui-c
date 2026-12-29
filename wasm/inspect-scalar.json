@@ -1,11 +1,11 @@
 {
-  "bytes": 201316,
+  "bytes": 202938,
   "custom_sections": [
     "name",
     "producers",
     "target_features"
   ],
-  "export_count": 328,
+  "export_count": 330,
   "exports": [
     "memory",
     "gpui_web_gsap_enabled",
@@ -324,6 +324,8 @@
     "gpui_focus_ring_current",
     "gpui_focus_ring_is_focused",
     "gpui_vlist_set_item_height",
+    "gpui_vlist_scroll_to_item",
+    "gpui_vlist_logical_scroll_top",
     "gpui_table_resize_col",
     "gpui_table_sort",
     "gpui_a11y_find",
@@ -337,7 +339,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-scalar.wasm",
-  "function_count": 474,
+  "function_count": 476,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -377,7 +379,7 @@
       "shared": false
     }
   ],
-  "sha256": "500e957ec5aca4c0abbef1245a758316c835db0711291a89bfb73d0d82baf229",
+  "sha256": "d503a34c2824f12e63f6aee1322c2f28fdcb0ec28317714da6273fefbea4f2dc",
   "simd128_opcodes": 0,
   "version": 1
 }

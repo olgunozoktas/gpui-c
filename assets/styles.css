@@ -189,7 +189,13 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
   table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
 }
 
-/* Open Design RS 0.6.0, 1bfb94b. Use the site's theme tokens for both modes. */
+/* Open Design RS 0.6.0, 900b171. Use the site's theme tokens for both modes. */
+.trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
+.trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
+.trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
+.trace-grid small { display: block; margin: 0 0 8px; color: var(--text-muted); }
+.trace-grid .plot-row span:last-child { font-variant-numeric: tabular-nums; }
+#upstream { scroll-margin-top: 100px; }
 .wasm-plot {
   margin: 20px 0 28px;
   padding: clamp(16px, 3vw, 28px);
