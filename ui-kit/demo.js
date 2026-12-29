@@ -123,6 +123,18 @@ mountProjects(projects, {projects:portfolio, pageSize:6, onOpen(key) {
 }});
 projects.append(details);
 connectControls(details);
+
+import {mountTasks} from "./tasks.js";
+const tasks = document.createElement("div");
+studio.main.append(tasks);
+mountTasks(tasks, {tasks:[
+  {key:"t1", title:"Plan interviews", status:"todo"},
+  {key:"t2", title:"Sketch the new onboarding flow", status:"todo"},
+  {key:"t3", title:"Check focus order", status:"doing"},
+  {key:"t4", title:"Review icons", status:"doing"},
+  {key:"t5", title:"Publish color tokens", status:"done"},
+  {key:"t6", title:"Update release notes", status:"done"}
+]});
 mountInvitations(invitations);
 mountSettings(preferences, {
   async onSave(value, {signal}) {
@@ -138,13 +150,13 @@ function previewAppearance(mode) {
 function showStudio(key) {
   preferences.hidden = key !== "settings";
   invitations.hidden = key !== "invitations";
+  tasks.hidden = key !== "tasks";
   projects.hidden = key !== "projects";
   if (projects.hidden && details.open) details.close();
-  summary.hidden = !preferences.hidden || !invitations.hidden || !projects.hidden;
+  summary.hidden = !preferences.hidden || !invitations.hidden || !projects.hidden || !tasks.hidden;
   if (summary.hidden) return;
   const rows = {
     overview:[["Active projects", "03"], ["Tasks in review", "08"], ["Completed this week", "24"]],
-    tasks:[["Check focus order", "Today"], ["Review icons", "Tomorrow"], ["Plan interviews", "Friday"]]
   };
   const list = document.createElement("dl");
   list.className = "studio-list";
@@ -175,7 +187,7 @@ function showField(field) {
 }
 account.root.addEventListener("focusin", e => showField(e.target));
 function routeExample() {
-  if (["#example-settings", "#example-invitations", "#example-projects"].includes(location.hash)) {
+  if (["#example-settings", "#example-invitations", "#example-projects", "#example-tasks"].includes(location.hash)) {
     studio.select(location.hash.slice(9));
     studio.root.scrollIntoView();
   } else if (location.hash === "#example-app-shell") {
@@ -204,4 +216,4 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
 }
 document.querySelector("#kit-startup").hidden = true;
 routeExample();
-if (!["#example-settings", "#example-invitations", "#example-projects"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+if (!["#example-settings", "#example-invitations", "#example-projects", "#example-tasks"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

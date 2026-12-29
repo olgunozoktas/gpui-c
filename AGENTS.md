@@ -164,3 +164,9 @@ errors, restore on Escape, and check the same destination and focus for
 all routes. Include compact and large-text layouts. If a browser control
 lives inside a form, verify that reset reconciles both the visible data
 and agent state. Test cancellation, immediate new edits and remount.
+
+For editable boards test native keyboard moves, per-column counts, lock
+state during editing and recovery of the last deletion. Never reuse a
+deleted key for a new record in the same mount. Undo must preserve IDs
+while rejecting stale DOM references. Test offscreen focus and large
+text in both directions when deferring layout.

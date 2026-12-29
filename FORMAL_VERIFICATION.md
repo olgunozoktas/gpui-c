@@ -41,3 +41,14 @@ Executed with **CBMC 5.95.1** (`--bounds-check --pointer-check --signed-overflow
 
 ## 3. Additional Tools Evaluated
 - **Apalache / TLAPS / Frama-C WP / Eva**: Not installed in this VM environment (documented as not run; CBMC + TLC were executed directly).
+
+### Local task board (issue 30)
+
+Run TLC on specs/tla/TaskBoard.tla with TaskBoard.cfg. The bounded model
+uses three fresh keys, three columns and abstract valid and invalid title
+classes. It covers draft locking, invalid retry, cancel, title-only edits,
+moves and one-level deletion recovery. TLC explored 20,339 distinct states
+(121,096 generated, depth 17). Dropping the latest deletion in a temporary
+negative check violated the transition property. This model excludes DOM
+ordering, text parsing, focus and layout. Exercise those separately with
+scripts/check_tasks.py through the gallery and standalone export suites.

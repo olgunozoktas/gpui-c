@@ -600,3 +600,39 @@ These abstractions exclude parsing, physical input and actual DOM focus.
 AnTT Polyglot 2.1.1 covers existing C kernels only. No native UI or
 WASM changes. Next consider replacing the static My tasks list in
 ui-kit/demo.js with a reusable keyboard-accessible board.
+
+## Issue 30 • My tasks from 4d42404
+
+The [three static rows](site/tasks/before30-1360.png) are now a
+[three-column board](site/tasks/after30-1360.png) with a [mobile editor](site/tasks/edit30-320.png).
+Review the [standalone API](../ui-kit/README.md) and /ui-kit/#example-tasks.
+Used the board and dashboard in open-design-rs 1250381 as design references.
+The optional HTML module ships through the tasks group on the ui-kit
+branch. No change to C/WASM, new packages, remote assets or persistence.
+
+Use one editor to avoid competing drafts. Disable other task controls while
+editing, and refresh metadata synchronously for all affected elements.
+Enter commits a trimmed single-line title. Escape discards the draft.
+Use native select for moving without dragging. Delegate card events to
+the lanes. Move live nodes, issue new local keys monotonically, reserve
+original keys and restore deletion history with a new node and the same ID.
+Only the latest deletion can be restored. Do not treat IDs as authorization.
+The form attribute isolates controls from enclosing application forms.
+
+Independent review identified ambiguous DOM ID separators and RTL summary
+order. Use colons outside the key alphabet and auto direction for text.
+Tests include separate instances, hidden/inert actions, validation, retry,
+200% text, cancellation, undo, outer-form events, stale references, remount,
+key reuse, navigation drafts and the CSS threshold. Run scripts/check_tasks.py
+through scripts/test_ui_kit.py and scripts/test_kit_export.py. TaskBoard
+TLC passed 20,339 bounded states. See FORMAL_VERIFICATION.md for scope.
+AnTT Polyglot checks the existing C kernels only.
+
+Profiling pointed to changing the fieldset disabled state and focusing
+a distant card. At 900 records deferring offscreen content helped, but
+the early threshold penalized moving cards on medium boards. Keep the
+original trial in reports/benchmarks/tasks-early.json. The final rule
+applies above 96 per column. This is a heuristic, not a device-independent
+optimum. Keep all controls in the DOM for this version. See BENCHMARKS.md
+and scripts/bench_tasks.py. Next investigate bounded per-column paging,
+focus after crossing a page boundary and the cost of locking large boards.

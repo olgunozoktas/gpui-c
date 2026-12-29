@@ -16,6 +16,7 @@ from check_account_edit import check_account_edit
 from check_form_reset import check_form_reset
 from check_app_shell import check_app_shell
 from check_settings import check_settings
+from check_tasks import check_tasks
 from check_projects import check_projects
 from check_project_pages import check_project_pages
 from check_project_jump import check_project_jump
@@ -54,6 +55,7 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_tasks(page)
             check_projects(page)
             check_project_pages(page)
             check_project_jump(page)

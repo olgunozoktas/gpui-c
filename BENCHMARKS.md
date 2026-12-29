@@ -830,3 +830,33 @@ identical setup steps illustrates noise. The earlier #27 build mounted
 This does not measure heap. Combined projects.js and projects.css grew
 from 15,209 to 19,925 bytes including host reset support. The standalone
 group with shared styles and agent module totals 30,822 bytes.
+
+## Task board · #30
+
+Run `python3 scripts/bench_tasks.py > reports/benchmarks/tasks.json`.
+[Final samples and p95](reports/benchmarks/tasks.json) · [Earlier threshold](reports/benchmarks/tasks-early.json).
+Linux x86-64, AMD EPYC 9V74, four CPU quota, headless Chromium 156,
+1360 × 900. Two warmups and 20 trials per mode, alternating order for
+paired sizes. Equal columns. Edit the last Done card with one input event
+and save. Move that card to To do, delete it and undo. Median milliseconds
+include forced layout, exclude imports, data generation, deferred observers,
+human typing and display. The three static rows offered no comparable actions.
+
+| Tasks | Layout | Mount | Edit | Move | Delete | Undo |
+|---:|---|---:|---:|---:|---:|---:|
+| 9 | Shipped | 7.95 | 12.90 | 2.40 | 1.05 | 1.95 |
+| 90 | Shipped | 48.10 | 89.30 | 7.80 | 3.05 | 4.65 |
+| 90 | Early deferral | 16.15 | 117.15 | 81.45 | 3.10 | 3.60 |
+| 360 | Shipped | 41.25 | 41.55 | 5.35 | 2.55 | 2.55 |
+| 360 | Always render | 110.85 | 190.00 | 4.70 | 2.05 | 2.75 |
+| 900 | Shipped | 96.75 | 115.30 | 12.00 | 6.50 | 5.85 |
+| 900 | Always render | 329.95 | 574.95 | 13.00 | 4.35 | 6.25 |
+
+For columns above 96 cards, content-visibility auto defers layout offscreen.
+90 tasks showed a faster mount with early deferral but a much slower move.
+At 900, edits became cheaper while median deletion rose by 2.15 ms.
+Tail times vary substantially, including a 110.2 ms edit p95 at nine tasks.
+The full board lock and focus changes still cost time. All 8,142 body
+descendants at 900 remain attached until deletion or teardown. One host
+remains after destroy. No heap measurement. The module costs 15,720 raw
+bytes, or 26,617 with shared CSS and agent bindings.

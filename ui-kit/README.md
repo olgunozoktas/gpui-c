@@ -375,3 +375,46 @@ next task after the default action. It uses the current search, status
 and sort, returns to page one and preserves pins and grid/list choice.
 A cancelled reset leaves the current view alone. Call destroy before
 moving a component between forms, then mount it inside the new owner.
+
+## [Task board](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-tasks)
+
+Copy the tasks group and load kit.css and tasks.css. Mount inside an
+empty element with class gk. This local HTML module requires no WASM.
+
+```js
+import {mountTasks} from "./tasks.js";
+const board = mountTasks(document.querySelector("#sprint"), {
+  id:"sprint",
+  tasks:[
+    {key:"t1", title:"Review keyboard order", status:"todo"},
+    {key:"t2", title:"Check contrast", status:"doing"},
+    {key:"t3", title:"Publish tokens", status:"done"}
+  ]
+});
+// Call board.destroy() before removing the host.
+```
+
+Pass unique public board IDs and task keys matching `^[a-z][a-z0-9-]{0,47}$`.
+The defaults are id tasks and an empty list. Each title is a single line
+with 1–120 UTF-16 units after trimming. Initial records are copied.
+Edits are local to the mount. No storage, submissions or network sync.
+Committed titles are visible plain text. Never put secrets in task data.
+Use a unique ID per mounted board. A valid remount replaces the previous
+instance and clears its draft.
+
+Use Add task in any column or select a title to edit. Enter saves, Escape
+cancels. Other tasks are disabled while editing. Move via the native
+status selector. Undo restores the latest deletion to its previous column,
+before its former successor when available, otherwise at the end.
+Other edits and moves preserve Undo. A new deletion replaces it.
+
+Agents can inspect data-task on each card and data-column on its section.
+The example's controls use IDs sprint:add:todo, sprint:edit:t1,
+sprint:move:t1, sprint:delete:t1, sprint:set, sprint:save, sprint:cancel
+and sprint:undo. Check data-gpui-action and data-gpui-state on each control,
+including disabled and invalid flags. The native select order is todo,
+doing, done. Respect hidden and inert ancestors and dispatch native events.
+Resolve a restored card again by ID. Draft text stays out of metadata.
+
+All cards remain mounted. Columns above 96 tasks use content-visibility
+where supported. Prefer small boards, especially when editing frequently.
