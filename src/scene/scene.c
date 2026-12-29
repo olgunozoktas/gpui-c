@@ -149,11 +149,12 @@ gpui_status_t gpui_scene_push_shadow(gpui_scene_t *scene, const gpui_shadow_t *s
         return GPUI_ERR_INVALID_ARG;
     }
     gpui_rect_f_t clip = gpui_scene_current_clip(scene);
+    float blur = GPUI_ISFINITE(shadow->blur_radius) && shadow->blur_radius > 1 ? shadow->blur_radius : 1;
     gpui_rect_f_t expanded = {
-        .x = shadow->bounds.x + shadow->offset_x - shadow->blur_radius,
-        .y = shadow->bounds.y + shadow->offset_y - shadow->blur_radius,
-        .w = shadow->bounds.w + 2.0f * shadow->blur_radius,
-        .h = shadow->bounds.h + 2.0f * shadow->blur_radius,
+        .x = shadow->bounds.x + shadow->offset_x - blur,
+        .y = shadow->bounds.y + shadow->offset_y - blur,
+        .w = shadow->bounds.w + 2.0f * blur,
+        .h = shadow->bounds.h + 2.0f * blur,
     };
     if (rect_is_empty(rect_intersect(expanded, clip))) {
         scene->culled_count += 1U;

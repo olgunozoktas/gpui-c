@@ -211,6 +211,7 @@ static void rasterize_quad_tile(
 static void rasterize_shadow_tile(
     gpui_renderer_t *r,
     const gpui_shadow_t *s,
+    const gpui_quad_t *cover,
     int32_t tx0,
     int32_t ty0,
     int32_t tx1,
@@ -238,10 +239,27 @@ static void rasterize_shadow_tile(
     float inv_blur = 1.0f / blur;
     *pixels_shaded += (uint64_t)(rx1 - rx0) * (uint64_t)(ry1 - ry0);
 
+    /* Only the immediate next tile command may hide this span. Match the
+       flat interior used by rasterize_quad_tile, intersected with its clip. */
+    int32_t skip_left = rx1, skip_right = rx1, skip_top = ry1, skip_bottom = ry1;
+    if (cover && (cover->bg_rgba >> 24) == 255U) {
+        gpui_rect_f_t b = cover->bounds, c = cover->clip;
+        float bw = cover->border_width > 0 ? cover->border_width : 0;
+        float radius = cover->corner_radius > 0 ? cover->corner_radius : 0;
+        skip_left = clamp_f_to_i32(fmaxf(b.x + bw + 1, c.x), rx0, rx1, true);
+        skip_right = clamp_f_to_i32(fminf(b.x + b.w - bw - 1, c.x + c.w), rx0, rx1, false);
+        skip_top = clamp_f_to_i32(fmaxf(b.y + radius + bw + 1, c.y), ry0, ry1, true);
+        skip_bottom = clamp_f_to_i32(fminf(b.y + b.h - radius - bw - 1, c.y + c.h), ry0, ry1, false);
+    }
     for (int32_t y = ry0; y < ry1; ++y) {
         uint32_t *row = r->framebuffer + ((size_t)y * r->width);
         float py = (float)y + 0.5f;
         for (int32_t x = rx0; x < rx1; ++x) {
+            if (x == skip_left && skip_right > x && y >= skip_top && y < skip_bottom) {
+                *pixels_shaded -= (uint64_t)(skip_right - x);
+                x = skip_right;
+                if (x >= rx1) break;
+            }
             float d = rounded_rect_sdf((float)x + 0.5f, py, cx, cy, hx, hy, rad);
             if (d < blur) {
                 float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
@@ -673,12 +691,14 @@ gpui_status_t gpui_renderer_render(
                     gpui_rect_f_t b = q->bounds, c = q->clip;
                     float rad = q->corner_radius > 0 ? q->corner_radius : 0;
                     float bw = q->border_width > 0 ? q->border_width : 0;
-                    if ((q->bg_rgba >> 24) == 255U &&
-                        c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
+                    bool sharp = rad <= 0.01f && bw <= 0.01f;
+                    if (c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
                         c.y <= (float)y0 && c.y + c.h >= (float)y1 &&
-                        b.x + bw + 1 <= (float)x0 && b.x + b.w - bw - 1 >= (float)x1 &&
-                        b.y + rad + bw + 1 <= (float)y0 && b.y + b.h - rad - bw - 1 >= (float)y1) {
-                        fill = q->bg_rgba;
+                        ((sharp && b.x <= (float)x0 && b.x + b.w >= (float)x1 &&
+                          b.y <= (float)y0 && b.y + b.h >= (float)y1) ||
+                        (b.x + bw + 1 <= (float)x0 && b.x + b.w - bw - 1 >= (float)x1 &&
+                        b.y + rad + bw + 1 <= (float)y0 && b.y + b.h - rad - bw - 1 >= (float)y1))) {
+                        fill = blend_pixel_premul(clear_premul, gpui_rgba8_premultiply(q->bg_rgba));
                         pixels_shaded += tw * (size_t)(y1 - y0);
                         ++start;
                     }
@@ -694,7 +714,9 @@ gpui_status_t gpui_renderer_render(
                 if (cmd->kind == GPUI_PRIM_QUAD) {
                     rasterize_quad_tile(r, &scene->quads[cmd->index], x0, y0, x1, y1, simd, &pixels_shaded);
                 } else if (cmd->kind == GPUI_PRIM_SHADOW) {
-                    rasterize_shadow_tile(r, &scene->shadows[cmd->index], x0, y0, x1, y1, &pixels_shaded);
+                    const gpui_scene_cmd_t *next = k + 1U < end ? &scene->commands[r->tile_cmds[k + 1U]] : nullptr;
+                    const gpui_quad_t *cover = next && next->kind == GPUI_PRIM_QUAD ? &scene->quads[next->index] : nullptr;
+                    rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, &pixels_shaded);
                 } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
                     rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, &pixels_shaded);
                 }
