@@ -87,6 +87,18 @@ open until a separate public repository is available. Next application
 work should cover an app shell with navigation, responsive sidebar and a
 complete settings form, with the same validation and privacy checks.
 
+## Issue 11 • platform evidence
+
+Run python3 scripts/check_account_layout.py on the generated site. Against
+983baa9, Linux Chromium 156 passed 16 checks across 320, 390, 768 and
+1360 CSS px, two themes and both account modes. The two smallest widths
+use touch emulation. Raw data in reports/benchmarks/account-layout.json.
+System fonts and responsive wrapping may differ across platforms.
+Playwright downloads returned HTTP 403. Repeat with --engine webkit and
+--engine firefox where those binaries are available. Follow with actual
+Safari, Android and desktop device checks including IME, software keyboard
+and large text. Do not equate engine tests with native support.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
