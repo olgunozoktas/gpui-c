@@ -2081,3 +2081,38 @@ interval +82.5 to +547.5 µs). All p95 intervals crossed zero. Both builds
 passed the idle and follow-up gates. The merged build logged two
 outside-window paints at 390 px and one at 1360 px, the base zero.
 The experiment does not isolate the renderer from the adapter. See #75.
+
+## Portable combobox (#74)
+
+Run `python3 scripts/bench_combobox.py` after building the site. See
+[raw trials](reports/benchmarks/combobox.json) and the
+[comparison](https://olgunozoktas.github.io/gpui-c/performance/#combobox).
+Chromium 156.0.8078.79 ran three sessions in seeded fixture order, two
+warmups and eight measured iterations per cell per session. The script
+checks focus, row count (up to eight), active option and exact selection.
+These are browser viewport sizes on Linux. No hardware display, mobile
+OS, C renderer or external library comparison is implied.
+
+100,000 options, median / nearest-rank p95 in ms, 24 samples per row
+
+| Width | Mount | All match | Full to one | Ten to one | No match | Arrow down |
+| --- | --- | --- | --- | --- | --- | --- |
+| 390 | 53.24 / 152.84 | 8.10 / 18.94 | 5.00 / 17.35 | 1.69 / 4.48 | 4.80 / 11.06 | 0.42 / 6.40 |
+| 1440 | 43.21 / 90.71 | 5.58 / 6.87 | 4.42 / 8.94 | 1.34 / 2.44 | 3.49 / 7.07 | 0.37 / 0.88 |
+
+Mount includes normalization and duplicate validation but excludes input
+generation. Other columns include synchronous dispatch and forced layout.
+The two single-result edits alternate order and exclude prefix setup.
+A new substring search still scans all rows. Typing a longer prefix
+compacts prior match indices in place. The frame metric reaches the next
+animation callback. It cannot establish paint completion. Full search
+median to that callback was 16.57 / 16.68 ms at the two widths.
+
+After forced GC with the source array live, median JS heap plus backing
+store deltas were 7,311,334 and 7,315,967 bytes mounted. After destroy,
+retaining the picker handle, deltas were 1,014 and 5,647 bytes. Compare
+[the earlier run](https://github.com/olgunozoktas/gpui-c/blob/a856b2c/reports/benchmarks/combobox.json)
+at 1,311,694 and 1,316,327 bytes after destroy before clearing the temporary
+key set. Three observations per cell are noisy and exclude browser RSS.
+The picker module is 14,955 bytes (4,598 gzip level 9). The complete
+example ZIP is 14,120 bytes. Large initial mounts can block a frame.

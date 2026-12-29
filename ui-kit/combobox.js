@@ -22,6 +22,8 @@ export function mountCombobox(host, {
     if (key === value && !disabled) initial = index;
     return {key, label, detail, disabled, text:(label + " " + detail).toLowerCase()};
   });
+  // Validation is complete. A retained picker must not keep the duplicate-key set.
+  keys.clear();
   if (value !== null && initial < 0) throw new RangeError("Initial option unavailable");
 
   const prefix = "gk-combo-" + ++serial;

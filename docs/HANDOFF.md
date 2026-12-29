@@ -1507,3 +1507,30 @@ file for the merged 62611fb build. The changed renderer affected WASM
 size even though workers are native-only. If another renderer update
 arrives, compare artifacts before reusing any measurements.
 See #75 after #74 to investigate the 390 px parked regression in the combined release.
+
+## Issue 74 • portable searchable choices
+
+Started on bb90b90 and fast-forwarded to 834fe5e before building WASM.
+The C layout engine changed upstream. The portable browser picker has
+no WASM dependency or new runtime dependency. Keep the small language
+datalist separate. See ui-kit/README.md for the key-based form API.
+The registry now covers ten groups and eleven views. The example is
+exported as ui/combobox.zip. Use the existing kit theme and check the
+narrow and wide layouts in both themes. Design reference open-design-rs
+84cd318 (0.7.0), targets guide. The implementation is HTML and CSS.
+
+Four agents worked separately on packaging, browser tests, TLC and
+interaction review. Recheck read-only inputs, changed row IDs, focus
+redirects, opening with ArrowUp, reverse Tab and pending native reset
+before teardown. An owner may retain a destroyed handle. Clear the
+validation set, result index, option rows, field and pending reset.
+Do not replace the retained-handle heap probe with a dropped reference.
+Run test_combobox.py, test_kit_export.py, test_kit_docs.py, test_ui_kit.py,
+test_component_previews.py and test_shadow_parity.py under scripts/.
+See BENCHMARKS.md for fixtures and FORMAL_VERIFICATION.md for proof limits.
+
+Next investigate #75 at 390 px with the pointer parked. Isolate the
+upstream layout change from the prior accordion observations. #10 tracks
+the separate public repository. Its main branch was still empty and a
+Git push dry run returned HTTP 403 despite account-level push metadata.
+Check the new repo for intervening commits before any initial push.
