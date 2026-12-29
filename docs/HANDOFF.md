@@ -62,7 +62,7 @@ range. Raw results live in reports/benchmarks/agent-patch.json.
 
 ## Issues 6 and 7 • list navigation and alpha gallery
 
-- 77dec4f adds visible row IDs for scene 110. Use scrollToRow(11001, index), then inspect the visible row by its decimal string ID. Row IDs combine the list ID in the high 32 bits with a zero-based index. Offscreen rows leave the mirror. Preserve double precision past 2^24 px. Test focus, resizing, URL restore and stale IDs with scripts/test_component_previews.py. See BENCHMARKS.md for measured costs.
+- 77dec4f adds visible row IDs for scene 110. Use `scrollToRow("11001", index)`, then inspect the visible row by its decimal string ID. Row IDs combine the list ID in the high 32 bits with a zero-based index. Offscreen rows leave the mirror. Preserve double precision past 2^24 px. Test focus, resizing, URL restore and stale IDs with scripts/test_component_previews.py. See BENCHMARKS.md for measured costs.
 - Six optional web controls ship in choices, scales and steps. The gallery and search use docs/component-map.json. Keep the reviewed file list and exports in scripts/verify_kit.py aligned. Inspect changes before --update. Run docs_verify and scripts/test_ui_kit.py. Browser viewport tests leave physical touch and native parity open under #4. TLC AgentControls and UniformRows cover existing models only.
 - Keep the local Alpha badge and site label until release criteria are agreed. Expand component coverage before the deferred rust-video-engine campaign. Collect new like-for-like GPUI and GPUI Kit results before preparing any X media.
 

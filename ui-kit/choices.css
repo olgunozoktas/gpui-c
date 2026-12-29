@@ -22,4 +22,5 @@
 }
 .gk-choice [data-gpui-part=filters] [aria-pressed=true]::before { content:"✓ " / ""; }
 .gk-choice [data-gpui-part=footer] { margin-top:auto; }
-.gk-choice small { flex:1 1 9rem; color:color-mix(in srgb, var(--gk-fg) 75%, var(--gk-bg)); }
+.gk-choice [data-gpui-part=footer] small { flex:1 1 9rem; }
+.gk-choice small { color:color-mix(in srgb, var(--gk-fg) 75%, var(--gk-bg)); }

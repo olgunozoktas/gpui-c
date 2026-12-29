@@ -353,7 +353,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 .kit-demo { margin:20px 0; }
-#kit-gallery [id^=example-] { scroll-margin-top:112px; }
+#kit-gallery .kit-pair, #kit-gallery [id^=example-] { scroll-margin-top:112px; }
 #kit-gallery .kit-pair { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
 #kit-gallery [id^=example-]:target { outline:2px solid var(--accent); outline-offset:3px; }
 .kit-jumps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 22px; }
