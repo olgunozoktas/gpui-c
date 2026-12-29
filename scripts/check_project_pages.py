@@ -37,7 +37,7 @@ def check_project_pages(page):
     forward = root.locator('button[data-gpui-action="next"]')
     first = root.locator('button[data-gpui-action="open"]').first
     pin = root.locator('[data-project="p-4"] button[data-gpui-action="pin"]')
-    search = root.locator("input")
+    search = root.locator("input[type=search]")
     status = root.get_by_label("Project status")
     sort = root.get_by_label("Sort projects")
     ids = {}

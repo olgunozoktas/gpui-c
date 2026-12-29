@@ -157,3 +157,10 @@ For paged collections, test focus on boundary transitions, page counts,
 stale actions and identity after return. Keep only the current page mounted
 and avoid per-page listeners on long-lived controllers. Compare the same
 visible action in both modes. Report deferred work and the cost of paging.
+
+For direct navigation separate draft text from the committed position.
+Expose only committed bounds and position on the controls. Link range
+errors, restore on Escape, and check the same destination and focus for
+all routes. Include compact and large-text layouts. If a browser control
+lives inside a form, verify that reset reconciles both the visible data
+and agent state. Test cancellation, immediate new edits and remount.

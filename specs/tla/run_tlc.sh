@@ -15,6 +15,7 @@ SPECS=(
     AccountEdit
     ProjectBrowser
     ProjectPages
+    ProjectJump
     FormReset
     AppShell
     Settings

@@ -17,6 +17,8 @@ from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_projects import check_projects
 from check_project_pages import check_project_pages
+from check_project_jump import check_project_jump
+from check_project_reset import check_project_reset
 from check_invitations import check_invitations
 from check_period import check_period
 from check_steps import check_steps
@@ -71,7 +73,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset):
         check_module(page)
     shell = page.locator("#example-app-shell")
     menu = shell.locator('[data-gpui-part="toggle"]')
@@ -84,14 +86,18 @@ def check(browser, url, width, variant):
     project.get_by_role("button", name="Next page").press("Enter")
     expect(project.locator('[data-project=p7] [data-gpui-action=open]')).to_be_focused()
     project.get_by_role("button", name="Previous page").press("Enter")
+    project.locator('input[inputmode="numeric"]').fill("2")
+    project.locator('input[inputmode="numeric"]').press("Enter")
+    project.get_by_role("button", name="Previous projects").click()
+    expect(project.locator('[data-project=p1] [data-gpui-action=open]')).to_be_focused()
     project.get_by_role("button", name="Atlas · Web", exact=True).press("Enter")
     expect(shell.get_by_role("dialog")).to_contain_text("checkout flow")
     page.keyboard.press("Escape")
-    project.locator("input").fill("orbit")
+    project.locator("input[type=search]").fill("orbit")
     page.locator('.kit-jumps [href="#example-app-shell"]').click()
     page.locator('.kit-jumps [href="#example-projects"]').click()
-    expect(project.locator("input")).to_have_value("orbit")
-    project.locator("input").fill("")
+    expect(project.locator("input[type=search]")).to_have_value("orbit")
+    project.locator("input[type=search]").fill("")
     jump = page.locator('.kit-jumps [href="#example-settings"]')
     jump.click()
     form = shell.locator("#example-settings")

@@ -565,3 +565,38 @@ Remaining friction from visual review: a long mobile grid forces scrolling
 back up to navigate. At 84 pages sequential navigation also takes many
 actions. Next design a compact end-of-list navigation and direct page
 selection. Keep stable IDs distinct and check focus and traversal costs.
+
+## Issues 28 and 29 • distant pages and host resets from 4d80bd6
+
+A 1,000-project portfolio with pageSize 12 previously took 83 Next actions
+to reach page 84. On narrow screens even the six-card demo required
+scrolling back to the top to advance. Add a bounded jump field, Go and an
+end-of-list pager to the existing HTML projects group. Keep the unpaged API.
+See [mobile](site/projects/list28-320.png), [desktop](site/projects/after28-1360.png),
+[usage](../ui-kit/README.md) and [benchmarks](../BENCHMARKS.md).
+Reviewed open-design-rs dashboard and board templates at 95f3c27.
+Use text with a numeric keyboard hint so the generic numeric publisher
+does not mirror draft values. Validation announces the allowed range.
+Only current page and total go into navigation metadata.
+
+Four independent contributions covered journey timing, keyboard and
+agent tests, the bounded model and visual review. The list thumbnail CSS
+also hid pager labels at 200% type. Scope thumbnail styling to card
+descendants. Keep both arrows on a single line in narrow layouts.
+Rechecked RTL at 200–420px container widths, regular and double type.
+
+A form.reset() probe during integration left an empty query with one
+filtered card out of nine, a blank jump field and one page. After the
+default action, reapply live filter and sort values and preserve newer
+input drafts. Ignore cancelled resets, moved controls and disposed mounts.
+Now three cards are visible on page one of three. Do not move a mounted
+component across owner forms. Destroy and remount it.
+
+Run scripts/check_project_jump.py and scripts/check_project_reset.py via
+scripts/test_ui_kit.py and scripts/test_kit_export.py. TLC covered
+ProjectJump (125 distinct states), ProjectPages (18,688) and FormReset
+(1,396). A missing invalid-submit error failed a separate mutation test.
+These abstractions exclude parsing, physical input and actual DOM focus.
+AnTT Polyglot 2.1.1 covers existing C kernels only. No native UI or
+WASM changes. Next consider replacing the static My tasks list in
+ui-kit/demo.js with a reusable keyboard-accessible board.

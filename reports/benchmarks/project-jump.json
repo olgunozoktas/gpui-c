@@ -1,0 +1,267 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "viewport": {
+    "width": 1360,
+    "height": 900
+  },
+  "warmups": 2,
+  "samples": 20,
+  "raw_bytes": {
+    "projects.js": 12960,
+    "projects.css": 6965
+  },
+  "scope": "Headless Chromium grid, alternating route order within pairs. Both routes use the same build and start with a separately timed mount and Next/Previous round trip. Journey counts programmatic operations from first to last page. One edit sets the entire value and dispatches one input event. Layout forced after mount and each operation. Timings exclude imports, fixtures, checks, deferred observers, presentation and human input time. Nearest-rank p95. Body descendants include the host and exclude detached nodes and heap. Bytes exclude shared dependencies.",
+  "results": [
+    {
+      "route": "next",
+      "rows": 1000,
+      "pageSize": 12,
+      "destination_page": 84,
+      "journey_operations": {
+        "edits": 0,
+        "clicks": 83,
+        "total": 83
+      },
+      "body_descendant_elements": {
+        "baseline": 1,
+        "mounted": 141,
+        "last_page": 77,
+        "destroyed": 1
+      },
+      "samples_ms": {
+        "mount": [
+          10.5,
+          4.5,
+          5,
+          6.5,
+          5.6,
+          5.5,
+          33.7,
+          12.3,
+          5.5,
+          5.6,
+          10.2,
+          6.6,
+          7.1,
+          10,
+          4.3,
+          5.2,
+          7.8,
+          6.8,
+          4.6,
+          4.3
+        ],
+        "next": [
+          3.4,
+          2.6,
+          3.8,
+          6,
+          4.6,
+          3.7,
+          20.3,
+          7.2,
+          4.4,
+          6.6,
+          4.7,
+          2.5,
+          5.2,
+          8.8,
+          2.8,
+          3,
+          5.2,
+          2.7,
+          2.9,
+          2.6
+        ],
+        "previous": [
+          5.1,
+          2.9,
+          2.9,
+          6.1,
+          20.3,
+          4.4,
+          5.6,
+          8.7,
+          2.9,
+          3.7,
+          3.8,
+          2.4,
+          4.9,
+          7.6,
+          2.9,
+          2.9,
+          2.5,
+          2.3,
+          2.4,
+          3
+        ],
+        "journey": [
+          277.4,
+          300.5,
+          323.2,
+          728.8,
+          411.3,
+          554.2,
+          539.3,
+          433.9,
+          401.7,
+          437.2,
+          384.2,
+          452.7,
+          483.4,
+          395.2,
+          318.9,
+          586.9,
+          318,
+          250.4,
+          280.4,
+          254.3
+        ]
+      },
+      "summary_ms": {
+        "mount": {
+          "median": 6.05,
+          "p95": 12.3
+        },
+        "next": {
+          "median": 4.1,
+          "p95": 8.8
+        },
+        "previous": {
+          "median": 3.35,
+          "p95": 8.7
+        },
+        "journey": {
+          "median": 398.45,
+          "p95": 586.9
+        }
+      }
+    },
+    {
+      "route": "jump",
+      "rows": 1000,
+      "pageSize": 12,
+      "destination_page": 84,
+      "journey_operations": {
+        "edits": 1,
+        "clicks": 1,
+        "total": 2
+      },
+      "body_descendant_elements": {
+        "baseline": 1,
+        "mounted": 141,
+        "last_page": 77,
+        "destroyed": 1
+      },
+      "samples_ms": {
+        "mount": [
+          4.3,
+          4.5,
+          6.7,
+          5.5,
+          7,
+          6.9,
+          6.2,
+          8.1,
+          5.9,
+          9.6,
+          17.1,
+          113.4,
+          7.2,
+          7.1,
+          4,
+          4.7,
+          4.5,
+          4.4,
+          5.2,
+          4.2
+        ],
+        "next": [
+          2.4,
+          2.2,
+          4.1,
+          3.1,
+          4.2,
+          3.5,
+          3.5,
+          6.7,
+          3,
+          11.6,
+          19.6,
+          60.6,
+          4.6,
+          2.8,
+          2.3,
+          3.2,
+          2.8,
+          2.3,
+          2.4,
+          2.1
+        ],
+        "previous": [
+          2.4,
+          4.1,
+          5.4,
+          2.6,
+          6.6,
+          4.4,
+          4.7,
+          7.6,
+          3.1,
+          3.3,
+          14.6,
+          15.7,
+          4,
+          3.7,
+          3.7,
+          3.2,
+          2.9,
+          2.5,
+          3.5,
+          2.2
+        ],
+        "journey": [
+          1.7,
+          5.1,
+          3.7,
+          1.8,
+          4.5,
+          4.4,
+          2.1,
+          5.1,
+          1.8,
+          2.2,
+          3,
+          3.1,
+          3.1,
+          2.6,
+          1.4,
+          1.9,
+          1.7,
+          2,
+          2.1,
+          1.9
+        ]
+      },
+      "summary_ms": {
+        "mount": {
+          "median": 6.05,
+          "p95": 17.1
+        },
+        "next": {
+          "median": 3.15,
+          "p95": 19.6
+        },
+        "previous": {
+          "median": 3.7,
+          "p95": 14.6
+        },
+        "journey": {
+          "median": 2.15,
+          "p95": 5.1
+        }
+      }
+    }
+  ]
+}

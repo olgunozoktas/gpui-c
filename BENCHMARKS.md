@@ -804,3 +804,29 @@ reached 16.8 ms for Next. A 12-record list already fits one page, where
 recreating cards after a search increased median clear time. Keep the full
 grid for small sets. The module grew from 11,830 to 15,209 raw bytes
 excluding shared dependencies. Headless timing varies with host load.
+
+## Direct project navigation · #28 and #29
+
+Run `python3 scripts/bench_project_jump.py > reports/benchmarks/project-jump.json`.
+[Raw samples](reports/benchmarks/project-jump.json). Linux x86-64,
+AMD EPYC 9V74, four CPU quota. Headless Chromium 156, 1360 × 900,
+1,000 local records, 12 per page. Alternate order for 20 pairs after
+two warmup pairs. Each trial starts with a fresh mount and a separate
+Next / Previous round trip. Force layout after every operation.
+Times below are median / nearest-rank p95 in milliseconds.
+
+| Path | Operations | Mount | Next | Previous | Page 1 to 84 |
+|---|---:|---:|---:|---:|---:|
+| Next | 83 clicks | 6.05 / 12.30 | 4.10 / 8.80 | 3.35 / 8.70 | 398.45 / 586.90 |
+| Jump | 1 edit + 1 click | 6.05 / 17.10 | 3.15 / 19.60 | 3.70 / 14.60 | 2.15 / 5.10 |
+
+The direct route skips rendering 82 intermediate pages. It sets the
+whole field once, dispatches input and clicks Go. Both routes verify
+the last four keys and focus on the first Open button, before and after
+microtasks. Excludes setup, asynchronous observers, presentation and
+human input. Both routes run the same build. Timing variation on the
+identical setup steps illustrates noise. The earlier #27 build mounted
+128 body descendants, now 141. The last page has 77, teardown leaves one.
+This does not measure heap. Combined projects.js and projects.css grew
+from 15,209 to 19,925 bytes including host reset support. The standalone
+group with shared styles and agent module totals 30,822 bytes.

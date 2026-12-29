@@ -1570,7 +1570,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("project-jump.json","project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1599,9 +1599,31 @@ synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
 <a href="account-edit.json">Samples and module hashes</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/project-jump.json"), encoding="utf-8") as src:
+        journeys = json.load(src)
+    perf_body += """<h2 id="project-jump">Reaching page 84</h2>
+<p>Find the last four of 1,000 projects at 12 cards per page. Compare 83 Next clicks
+with entering 84 and activating Go. Each route verifies the final project keys
+and keyboard focus. <a href="../ui-kit/#example-projects">Try the two-page demo</a>.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Route</th>
+<th>Script operations</th><th>Mount</th><th>One Next</th><th>One Previous</th>
+<th>First to last</th></tr></thead><tbody>"""
+    for sample in journeys["results"]:
+        label = "Next" if sample["route"] == "next" else "Jump"
+        perf_body += f'<tr><td>{label}</td><td>{sample["journey_operations"]["total"]}</td>'
+        for op in ("mount", "next", "previous", "journey"):
+            ms = sample["summary_ms"][op]
+            perf_body += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
+        perf_body += '</tr>'
+    perf_body += """</tbody></table></div>
+<p>Median / p95 milliseconds. Linux Chromium 156 at 1360 × 900. Same build,
+20 alternating pairs after two warmups. Each trial mounts and steps forward
+and back before the timed trip. One scripted edit replaces the entire field.
+Includes forced layout after each operation, excludes asynchronous observers,
+display and human typing. <a href="project-jump.json">Raw samples and counts</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/project-pages.json"), encoding="utf-8") as src:
         paging = json.load(src)
-    perf_body += """<h2 id="project-pages">Project browser · optional paging</h2>
+    perf_body += """<h2 id="project-pages">Project browser · original paging benchmark</h2>
 <p>With 1,000 projects, enabling 12 cards per page brings the initial DOM
 from 8,025 to 128 elements. The full data stays local. Rendering later cards
 is deferred until you navigate. <a href="../ui-kit/#example-projects">Try six per page</a>.</p>
