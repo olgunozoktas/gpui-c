@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
   <title>Reactive Entity DAG — GPUI-C Documentation</title>
-  <meta name="description" content="Generational entity handles and fine-grained topological reactive invalidation preserving idle-frame sleep when clean.">
+  <meta name="description" content="Change the quantity to see how a derived total follows its input.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/reactive/">
   <link rel="stylesheet" href="../../assets/styles.css">
@@ -15,7 +15,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev 2684f0f587d8</span>
+      <span class="rev-pill" title="Source revision">rev f62c1469f00f</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -73,33 +73,26 @@
     <main class="main-content" id="main-content" tabindex="-1">
       
 <h1>Reactive Entity DAG</h1>
-<p class="lead">Generational entity handles and fine-grained topological reactive invalidation preserving idle-frame sleep when clean.</p>
-<div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
+<p class="lead">Change the quantity to see how a derived total follows its input.</p>
 
-<section class="demo-card" aria-label="Live WebAssembly Demo">
-  <div class="demo-toolbar">
-    <strong id="demo-status">Initializing GPUI-C WebAssembly...</strong>
-    <span class="pill info">Rendered in ISO C23 WASM</span>
+
+<section class="studio" aria-label="Live WebAssembly Demo">
+  <div class="studio-head"><strong>Preview</strong><div class="ctrl-actions"><button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button><button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button></div></div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="Reactive Entity DAG live canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
   </div>
-  <div class="demo-grid">
-    <div>
-      <div class="canvas-frame">
-        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="Reactive Entity DAG live canvas"></canvas>
-        <div id="demo-error" class="canvas-error" hidden></div>
-      </div>
-      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-      <div class="a11y-mirror">
-        <strong>Live Semantic A11y DOM Mirror</strong> (synced from <code>gpui_a11y_tree_t</code>)
-        <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
-      </div>
-    </div>
-    <div class="controls-panel" aria-label="Typed Property Controls">
-      <div class="ctrl-row"><label for="ctrl-val"><span>Entity Value</span><span id="val-val">42</span></label><input id="ctrl-val" type="range" min="0" max="200" step="1" value="42" data-prop-id="21" data-prop-kind="i32" data-prop-key="val" data-default-val="42"></div>
-<div class="ctrl-row check"><label for="ctrl-dark">Dark Theme</label><input id="ctrl-dark" type="checkbox" data-prop-id="1" data-prop-kind="i32" data-prop-key="dark" data-default-val="1" checked></div>
-<div class="ctrl-actions"><button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button><button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button></div>
-    </div>
-  </div>
+  <div class="studio-controls" aria-label="Typed Property Controls"><div class="ctrl-row"><label for="ctrl-val"><span>Entity Value</span><span id="val-val">42</span></label><input id="ctrl-val" type="range" min="0" max="200" step="1" value="42" data-prop-id="21" data-prop-kind="i32" data-prop-key="val" data-default-val="42"></div>
+<div class="ctrl-row check"><label for="ctrl-dark">Dark Theme</label><input id="ctrl-dark" type="checkbox" data-prop-id="1" data-prop-kind="i32" data-prop-key="dark" data-default-val="1" checked></div></div>
+  <details class="inspector">
+    <summary>Developer inspector</summary>
+    <div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
+    <strong id="demo-status">Loading WebAssembly...</strong>
+    <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  </details>
+  <div class="a11y-mirror-nodes sr-only" id="a11y-mirror-nodes" aria-live="polite"></div>
 </section>
+
 
 <h2>C23 Usage Example</h2>
 <div class="code-head">
@@ -125,7 +118,7 @@ gpui_reactive_flush(graph);</code></pre>
 <div class="pager"><a href="../../components/text-engine/">&larr; Text &amp; Glyph Atlas</a><a href="../../components/theme/">Theme Tokens &rarr;</a></div>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (2684f0f587d8) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (f62c1469f00f) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

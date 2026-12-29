@@ -15,7 +15,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev 2684f0f587d8</span>
+      <span class="rev-pill" title="Source revision">rev f62c1469f00f</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -73,37 +73,30 @@
     <main class="main-content" id="main-content" tabindex="-1">
       
 <h1>GSAP-C Animation Lab</h1>
-<p class="lead">Optional C23 adapter linking pinned GSAP-C directly into the same binary/WASM module with generation-checked slot recycling, single frame clock, and reduced-motion support.</p>
-<div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
+<p class="lead">Adjust easing, duration and repeats, then play or reverse the motion.</p>
 
-<section class="demo-card" aria-label="Live WebAssembly Demo">
-  <div class="demo-toolbar">
-    <strong id="demo-status">Initializing GPUI-C WebAssembly...</strong>
-    <span class="pill info">Rendered in ISO C23 WASM</span>
+
+<section class="studio" aria-label="Live WebAssembly Demo">
+  <div class="studio-head"><strong>Preview</strong><div class="ctrl-actions"><button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button><button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button></div></div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="GSAP-C Animation Lab live canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
   </div>
-  <div class="demo-grid">
-    <div>
-      <div class="canvas-frame">
-        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="GSAP-C Animation Lab live canvas"></canvas>
-        <div id="demo-error" class="canvas-error" hidden></div>
-      </div>
-      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-      <div class="a11y-mirror">
-        <strong>Live Semantic A11y DOM Mirror</strong> (synced from <code>gpui_a11y_tree_t</code>)
-        <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
-      </div>
-    </div>
-    <div class="controls-panel" aria-label="Typed Property Controls">
-      <div class="ctrl-row"><label for="ctrl-duration"><span>Duration (s)</span><span id="val-duration">0.65</span></label><input id="ctrl-duration" type="range" min="0.1" max="2.5" step="0.05" value="0.65" data-prop-id="17" data-prop-kind="f32" data-prop-key="duration" data-default-val="0.65"></div>
+  <div class="studio-controls" aria-label="Typed Property Controls"><div class="ctrl-row"><label for="ctrl-duration"><span>Duration (s)</span><span id="val-duration">0.65</span></label><input id="ctrl-duration" type="range" min="0.1" max="2.5" step="0.05" value="0.65" data-prop-id="17" data-prop-kind="f32" data-prop-key="duration" data-default-val="0.65"></div>
 <div class="ctrl-row"><label for="ctrl-ease">Easing</label><select id="ctrl-ease" data-prop-id="18" data-prop-kind="i32" data-prop-key="ease" data-default-val="8"><option value="0">Linear</option><option value="5">Power2.out</option><option value="8" selected>Power3.out</option><option value="17">Expo.out</option><option value="23">Back.out</option><option value="26">Elastic.out</option><option value="29">Bounce.out</option></select></div>
 <div class="ctrl-row"><label for="ctrl-repeat">Repeat</label><select id="ctrl-repeat" data-prop-id="19" data-prop-kind="i32" data-prop-key="repeat" data-default-val="0"><option value="0" selected>0 (once)</option><option value="1">1</option><option value="2">2</option></select></div>
 <div class="ctrl-row check"><label for="ctrl-yoyo">Yoyo</label><input id="ctrl-yoyo" type="checkbox" data-prop-id="20" data-prop-kind="i32" data-prop-key="yoyo" data-default-val="0"></div>
 <div class="ctrl-row check"><label for="ctrl-reduced">Reduced Motion</label><input id="ctrl-reduced" type="checkbox" data-prop-id="15" data-prop-kind="i32" data-prop-key="reduced" data-default-val="0"></div>
-<div class="ctrl-actions"><button type="button" class="btn-primary" data-action-id="7">Play / Toggle</button><button type="button" class="btn-primary" data-action-id="8">Pause</button><button type="button" class="btn-primary" data-action-id="9">Reverse</button><button type="button" class="btn-primary" data-action-id="10">Seek 50%</button><button type="button" class="btn-primary" data-action-id="11">Interrupt Mid-Flight</button></div>
-<div class="ctrl-actions"><button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button><button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button></div>
-    </div>
-  </div>
+<div class="ctrl-actions"><button type="button" class="btn-primary" data-action-id="7">Play / Toggle</button><button type="button" class="btn-primary" data-action-id="8">Pause</button><button type="button" class="btn-primary" data-action-id="9">Reverse</button><button type="button" class="btn-primary" data-action-id="10">Seek 50%</button><button type="button" class="btn-primary" data-action-id="11">Interrupt Mid-Flight</button></div></div>
+  <details class="inspector">
+    <summary>Developer inspector</summary>
+    <div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
+    <strong id="demo-status">Loading WebAssembly...</strong>
+    <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  </details>
+  <div class="a11y-mirror-nodes sr-only" id="a11y-mirror-nodes" aria-live="polite"></div>
 </section>
+
 
 <h2>C23 Usage Example</h2>
 <div class="code-head">
@@ -131,7 +124,7 @@ gpui_gsap_to(gsap, binding, &amp;pt, 1U, &amp;o, &amp;tween);</code></pre>
 <div class="pager"><span></span><span></span></div>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (2684f0f587d8) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (f62c1469f00f) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

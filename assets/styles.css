@@ -92,7 +92,7 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 }
 .nav-link:hover { background: var(--elevated); color: var(--text); }
 .nav-link.active { background: rgba(59, 130, 246, 0.14); color: var(--accent); font-weight: 600; }
-.tag-native { font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
+.tag-native { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .main-content { flex: 1 1 auto; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 32px 40px 64px; }
 
@@ -121,7 +121,7 @@ p.lead { color: var(--text-muted); font-size: 1.02rem; margin: 0 0 22px; max-wid
 }
 canvas.gpui-canvas {
   display: block; width: auto; max-width: 100%; height: auto; cursor: pointer;
-  touch-action: pan-y; border-radius: 6px; image-rendering: crisp-edges;
+  touch-action: pan-y; border-radius: 6px; image-rendering: auto;
 }
 .canvas-error { padding: 14px; color: var(--danger); font-family: var(--font-mono); font-size: 0.84rem; }
 
@@ -189,7 +189,45 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
   table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
 }
 
-/* Open Design RS 0.6.0, 900b171. Use the site's theme tokens for both modes. */
+/* Component studio */
+:root { --bg:#101114; --surface:#191a1f; --elevated:#23252c; --border:#33353e; --text:#f4f4f6; --text-muted:#acafbf; --accent:#b5adff; --code-bg:#141519; --action:#6259d9; color-scheme:dark; }
+html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --border:#d6d8e0; --text:#1b1c22; --text-muted:#505362; --accent:#574cc9; --action:#574cc9; --code-bg:#fafafd; --success:#10694f; color-scheme:light; }
+.topbar { background:color-mix(in srgb, var(--bg) 92%,transparent); }
+.nav-link.active { background:color-mix(in srgb, var(--accent) 12%,transparent); }
+.btn-primary { background:var(--action); color:white; }
+.studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }
+.studio-head,.studio-controls,.studio .ctrl-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.studio-head { padding:12px 18px; justify-content:space-between; border-bottom:1px solid var(--border); font-size:14px; }
+.studio-head strong::before { content:""; display:inline-block; width:7px; height:7px; margin:0 9px 2px 0; background:var(--success); border-radius:50%; }
+.studio .ctrl-actions { margin:0; gap:6px; }
+.studio .canvas-frame { background:var(--bg); border:none; border-radius:0; padding:0; justify-content:start; }
+.studio canvas.gpui-canvas { margin:auto; flex:none; max-width:none; border-radius:0; image-rendering:auto; }
+.studio canvas:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+.studio-controls { border-top:1px solid var(--border); padding:16px 18px; gap:16px 28px; }
+.studio .ctrl-row { min-width:126px; gap:8px; }
+.studio .ctrl-row.check { gap:10px; min-width:0; }
+.studio .ctrl-row label { color:var(--text); align-items:center; }
+.studio select { padding:6px 10px; border:1px solid var(--border); background:var(--bg); border-radius:7px; }
+.studio input { accent-color:var(--action); margin:0; cursor:pointer; }
+.studio input[type=checkbox] { appearance:none; background:var(--text-muted); width:34px; height:20px; border-radius:12px; padding:3px; }
+.studio input[type=checkbox]::after { content:""; display:block; width:14px; height:14px; border-radius:50%; background:white; }
+.studio input[type=checkbox]:checked { background:var(--action); }
+.studio input[type=checkbox]:checked::after { transform:translateX(14px); }
+.studio .inspector { background:var(--code-bg); padding:12px 18px; border-top:1px solid var(--border); font-size:13px; color:var(--text-muted); }
+.inspector summary { cursor:pointer; }
+.inspector .badge-row { margin:12px 0; }
+.studio .telemetry-bar { overflow-wrap:anywhere; }
+.studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
+.studio .a11y-mirror:empty { display:none; }
+@media(max-width:900px) {
+  .studio-head,.studio-controls { padding:12px; gap:10px; }
+  .studio .ctrl-row:not(.check) { flex:1 1 140px; }
+  .search-results { right:auto; left:0; max-width:90vw; }
+  .code-head { flex-wrap:wrap; overflow-wrap:anywhere; }
+  .sidebar { height:calc(100dvh - 92px); }
+}
+
+/* Open Design RS 0.6.0, 5d7e787. Use the site's theme tokens for both modes. */
 .trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
 .trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }

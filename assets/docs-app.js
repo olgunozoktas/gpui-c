@@ -6,6 +6,7 @@ import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
 const rootPrefix = document.body.dataset.root || "./";
 const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");
 
+let canvasObserver;
 let activeRuntime = null;
 let activeInstance = null;
 let forceScalar = new URLSearchParams(window.location.search).get("variant") === "scalar";
@@ -15,7 +16,11 @@ function setTheme(mode) {
   const btn = document.getElementById("theme-toggle");
   if (btn) btn.textContent = mode === "dark" ? "Light" : "Dark";
   if (activeInstance) {
-    activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
+    const dark = document.getElementById("ctrl-dark");
+    if (dark) {
+      dark.checked = mode === "dark";
+      dark.dispatchEvent(new Event("input"));
+    } else activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
   }
 }
 
@@ -147,13 +152,21 @@ async function mountInteractiveDemo() {
   const selfRc = activeRuntime.exports.gpui_wasm_self_test();
   const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
 
+  canvasObserver?.disconnect();
+  const fluid = initialScene >= 100 && initialScene <= 119;
+  const fit = () => Math.max(280, Math.min(760, canvas.parentElement.clientWidth));
+  const inspector = document.querySelector(".studio .inspector");
+  canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
+  let syncProps;
   activeInstance = activeRuntime.mountCanvas(canvas, {
-    width: pageConfig.width || 760,
+    width: fluid ? fit() : pageConfig.width || 760,
     height: pageConfig.height || 360,
     sceneId: initialScene,
+    measureHash: !inspector || inspector.open,
     a11yRoot: a11yNodesEl,
     onFrame(t) {
-      if (telEl) {
+      syncProps?.();
+      if (telEl && (!inspector || inspector.open)) {
         const gsapInfo = activeRuntime.meta.hasGsap
           ? ` | GSAP-C: ON (bindings=${activeRuntime.exports.gpui_web_gsap_live_bindings(t.handle)}, active=${activeRuntime.exports.gpui_web_gsap_active_tweens(t.handle)})`
           : " | GSAP-C: OFF (built-in spring)";
@@ -171,10 +184,21 @@ async function mountInteractiveDemo() {
     statusEl.textContent = `Live C23 WASM ready · ${activeRuntime.meta.variant.toUpperCase()} · GSAP-C ${activeRuntime.meta.hasGsap ? "ENABLED" : "DISABLED"}`;
   }
 
+  if (inspector) inspector.ontoggle = () => {
+    if (!activeInstance) return;
+    activeInstance.measureHash = inspector.open;
+    if (inspector.open) activeInstance.requestFrame();
+  };
+  if (fluid) {
+    canvasObserver = new ResizeObserver(() => activeInstance?.resize(fit(), pageConfig.height));
+    canvasObserver.observe(canvas.parentElement);
+  }
   /* Apply URL hash config for non-sensitive typed controls */
   const hashCfg = parseHashConfig();
   const currentValues = {};
-  const ctrlInputs = document.querySelectorAll("[data-prop-id]");
+  const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
+  // Set bounds before the value when restoring a shared slider.
+  ctrlInputs.sort((a,b) => Number(a.dataset.propKey === "value") - Number(b.dataset.propKey === "value"));
 
   for (const el of ctrlInputs) {
     const propId = Number(el.dataset.propId);
@@ -189,43 +213,58 @@ async function mountInteractiveDemo() {
 
     const applyValue = () => {
       const num = el.type === "checkbox" ? (el.checked ? 1 : 0) : Number(el.value);
+      if (key === "min" || key === "max") {
+        document.getElementById("ctrl-value")[key] = num;
+      }
       currentValues[key] = num;
       if (valEl) valEl.textContent = String(num);
       if (kind === "f32") activeInstance.setPropF32(propId, num);
       else activeInstance.setPropI32(propId, num);
     };
     applyValue();
-    el.addEventListener("input", applyValue);
-    el.addEventListener("change", applyValue);
+    el.oninput = applyValue;
+    el.onchange = applyValue;
   }
 
+  syncProps = () => {
+    for (const el of ctrlInputs) {
+      const key = el.dataset.propKey;
+      if (!["tab","expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
+      const id = Number(el.dataset.propId);
+      const n = el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
+      if (n === currentValues[key]) continue;
+      currentValues[key] = n;
+      if (el.type === "checkbox") el.checked = !!n;
+      else el.value = String(n);
+      const label = document.getElementById("val-" + key);
+      if (label) label.textContent = String(n);
+    }
+  };
   for (const btn of document.querySelectorAll("[data-action-id]")) {
-    btn.addEventListener("click", () => {
-      activeInstance.triggerAction(Number(btn.dataset.actionId));
-    });
+    btn.onclick = () => activeInstance.triggerAction(Number(btn.dataset.actionId));
   }
 
   const resetBtn = document.getElementById("btn-reset-demo");
   if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
+    resetBtn.onclick = () => {
       activeInstance.triggerAction(1);
       for (const el of ctrlInputs) {
         const defVal = el.dataset.defaultVal;
-        if (el.type === "checkbox") el.checked = defVal === "1";
+        if (el.type === "checkbox") el.checked = el.dataset.propKey === "dark" ? document.documentElement.dataset.theme === "dark" : defVal === "1";
         else el.value = defVal;
         el.dispatchEvent(new Event("input"));
       }
       history.replaceState(null, "", window.location.pathname + window.location.search);
-    });
+    };
   }
 
   const shareBtn = document.getElementById("btn-share-demo");
   if (shareBtn) {
-    shareBtn.addEventListener("click", () => {
+    shareBtn.onclick = () => {
       writeHashConfig(currentValues);
       shareBtn.textContent = "URL Updated!";
       setTimeout(() => { shareBtn.textContent = "Share Config"; }, 1200);
-    });
+    };
   }
 
   /* 6-scene switcher on Showcase page */

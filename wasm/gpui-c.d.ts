@@ -2,9 +2,12 @@ export interface GpuiLoadOptions {
   baseDir?: string;
   forceScalar?: boolean;
   verifyManifest?: boolean;
+  /** Opt in to unverified bytes only if Web Crypto is unavailable. Defaults to false. */
+  allowInsecureNoSubtleCrypto?: boolean;
 }
 
 export interface GpuiFrameTelemetry {
+  handle: number;
   rendered: boolean;
   needsNext: boolean;
   frameMs: number;
@@ -19,6 +22,8 @@ export interface GpuiMountOptions {
   height?: number;
   sceneId?: number;
   a11yRoot?: HTMLElement | null;
+  /** Set false to skip full framebuffer hashing. fbHash then reports zero. */
+  measureHash?: boolean;
   onFrame?: (t: GpuiFrameTelemetry) => void;
 }
 

@@ -15,7 +15,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev 2684f0f587d8</span>
+      <span class="rev-pill" title="Source revision">rev f62c1469f00f</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -108,6 +108,11 @@
     <p><a href="upstream.json" download>Download samples and checksums (JSON)</a></p>
   </details>
 </figure>
+<h2 id="components">Component redraws</h2>
+<p>Published 8e01541 vs redesigned f62c146, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 259,646 and 211,918 to 267,645 bytes.</p>
+<div style="overflow-x:auto"><table class="data-tbl">
+<thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody><tr><td>button</td><td>194</td><td>138</td><td>160</td><td>123</td></tr><tr><td>checkbox</td><td>184</td><td>126</td><td>154</td><td>106</td></tr><tr><td>switch</td><td>192</td><td>127</td><td>155</td><td>123</td></tr><tr><td>slider</td><td>207</td><td>147</td><td>226</td><td>197</td></tr><tr><td>progress</td><td>180</td><td>123</td><td>144</td><td>107</td></tr><tr><td>badge</td><td>248</td><td>172</td><td>240</td><td>165</td></tr><tr><td>tabs</td><td>194</td><td>142</td><td>145</td><td>112</td></tr><tr><td>accordion</td><td>214</td><td>149</td><td>168</td><td>119</td></tr><tr><td>dialog</td><td>3189</td><td>1466</td><td>1047</td><td>847</td></tr><tr><td>toast</td><td>303</td><td>230</td><td>143</td><td>91</td></tr><tr><td>virtual-list</td><td>539</td><td>459</td><td>435</td><td>360</td></tr><tr><td>data-table</td><td>378</td><td>273</td><td>423</td><td>296</td></tr><tr><td>code-editor</td><td>337</td><td>260</td><td>284</td><td>217</td></tr><tr><td>dock</td><td>313</td><td>208</td><td>404</td><td>341</td></tr><tr><td>layout</td><td>311</td><td>258</td><td>251</td><td>186</td></tr><tr><td>text-engine</td><td>231</td><td>190</td><td>251</td><td>230</td></tr><tr><td>reactive</td><td>217</td><td>147</td><td>268</td><td>213</td></tr><tr><td>theme</td><td>237</td><td>165</td><td>282</td><td>223</td></tr><tr><td>accessibility</td><td>247</td><td>161</td><td>306</td><td>213</td></tr><tr><td>gsap-adapter</td><td>231</td><td>151</td><td>199</td><td>149</td></tr></tbody></table></div>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>
 <h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">
@@ -122,7 +127,7 @@
 </section>
 
 <figure class="wasm-plot">
-  <figcaption><span>WebAssembly · Median time</span><strong>40 dashboard frames</strong></figcaption>
+  <figcaption><span>Historical · 29e9860</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
   <div class="plot-group">
     <div class="plot-name">Scalar<b>1.31× speedup</b></div>
@@ -159,7 +164,7 @@
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (2684f0f587d8) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (f62c1469f00f) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

@@ -97,6 +97,13 @@ export async function loadGpuiWasmModule(options = {}) {
   });
 }
 
+function canvasSize(width, height) {
+  return [
+    Math.max(240, Math.min(2560, Math.round(width))),
+    Math.max(160, Math.min(1600, Math.round(height)))
+  ];
+}
+
 export class GpuiWasmRuntime {
   constructor(exports, meta) {
     this.exports = exports;
@@ -114,30 +121,37 @@ export class GpuiWasmRuntime {
 
   mountCanvas(canvas, opts = {}) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.max(240, Math.min(2560, Math.round(opts.width || canvas.width || 800)));
-    const height = Math.max(160, Math.min(1600, Math.round(opts.height || canvas.height || 500)));
-    canvas.width = width;
-    canvas.height = height;
+    const [width, height] = canvasSize(opts.width || canvas.width || 800, opts.height || canvas.height || 500);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("GPUI-C requires a canvas with an available 2D context");
     const handle = this.exports.gpui_web_create(width, height, dpr);
     if (!handle) {
       throw new Error("gpui_web_create returned invalid handle (OOM or max instances)");
     }
-    if (typeof opts.sceneId === "number") {
-      this.exports.gpui_web_select_scene(handle, opts.sceneId);
+    try {
+      canvas.width = width;
+      canvas.height = height;
+      if (typeof opts.sceneId === "number") {
+        this.exports.gpui_web_select_scene(handle, opts.sceneId);
+      }
+      return new GpuiCanvasInstance(this, handle, canvas, opts, ctx);
+    } catch (error) {
+      this.exports.gpui_web_destroy(handle);
+      throw error;
     }
-    return new GpuiCanvasInstance(this, handle, canvas, opts);
   }
 }
 
 export class GpuiCanvasInstance {
-  constructor(runtime, handle, canvas, opts = {}) {
+  constructor(runtime, handle, canvas, opts = {}, ctx = canvas.getContext("2d", { alpha: false })) {
     this.rt = runtime;
     this.ex = runtime.exports;
     this.handle = handle;
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d", { alpha: false });
+    this.ctx = ctx;
     this.a11yRoot = opts.a11yRoot || null;
     this.onFrame = opts.onFrame || null;
+    this.measureHash = opts.measureHash ?? true;
     this._rafId = 0;
     this._destroyed = false;
     this._down = false;
@@ -145,11 +159,17 @@ export class GpuiCanvasInstance {
     this._lastY = 0;
     this._listeners = [];
 
-    this._bindEvents();
-    const rc = this.stepNow(performance.now());
-    if ((rc & 1) === 0) {
-      this._present();
-      this._syncA11y();
+    try {
+      this._bindEvents();
+      const rc = this.stepNow(performance.now());
+      if (rc < 0) throw new Error(`GPUI-C initial frame failed (${rc})`);
+      if ((rc & 1) === 0) {
+        this._present();
+        this._syncA11y();
+      }
+    } catch (error) {
+      this._detach();
+      throw error;
     }
   }
 
@@ -181,12 +201,19 @@ export class GpuiCanvasInstance {
       this.ex.gpui_web_pointer(this.handle, x, y, 1, 1);
       this.requestFrame();
     });
-    this._addListener(window, "pointerup", () => {
+    const releasePointer = () => {
       if (this._down) {
         this._down = false;
         this.ex.gpui_web_pointer(this.handle, this._lastX, this._lastY, 0, 0);
         this.requestFrame();
       }
+    };
+    this._addListener(window, "pointerup", releasePointer);
+    this._addListener(window, "pointercancel", releasePointer);
+    this._addListener(this.canvas, "pointerleave", () => {
+      if (this._down) return;
+      this.ex.gpui_web_pointer(this.handle, -1, -1, 0, 0);
+      this.requestFrame();
     });
     this._addListener(this.canvas, "wheel", (ev) => {
       const wantsCapture = this.canvas.dataset.captureWheel === "1" || ev.ctrlKey || ev.metaKey;
@@ -237,12 +264,13 @@ export class GpuiCanvasInstance {
 
   resize(width, height) {
     if (this._destroyed) return;
-    const w = Math.max(240, Math.round(width));
-    const h = Math.max(160, Math.round(height));
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return;
+    const [w, h] = canvasSize(width, height);
     if (this.canvas.width === w && this.canvas.height === h) return;
+    const rc = this.ex.gpui_web_resize(this.handle, w, h, Math.min(window.devicePixelRatio || 1, 2));
+    if (rc !== 0) return;
     this.canvas.width = w;
     this.canvas.height = h;
-    this.ex.gpui_web_resize(this.handle, w, h, Math.min(window.devicePixelRatio || 1, 2));
     this.requestFrame();
   }
 
@@ -273,7 +301,7 @@ export class GpuiCanvasInstance {
         frameMs: this.ex.gpui_web_last_frame_ms(this.handle),
         allocs: this.ex.gpui_web_last_frame_allocs(this.handle),
         idleSkips: this.ex.gpui_web_idle_skips(this.handle),
-        fbHash: this.ex.gpui_web_fb_hash_lo(this.handle) >>> 0,
+        fbHash: this.measureHash ? this.ex.gpui_web_fb_hash_lo(this.handle) >>> 0 : 0,
         a11yCount: this.ex.gpui_web_a11y_count(this.handle)
       });
     }
@@ -309,19 +337,24 @@ export class GpuiCanvasInstance {
       const flags = this.ex.gpui_web_a11y_flags(this.handle, i) >>> 0;
       const label = this.rt.readCString(this.ex.gpui_web_a11y_label_ptr(this.handle, i) >>> 0);
       const el = document.createElement("div");
-      el.setAttribute("role", A11Y_ROLE_NAMES[roleIdx] || "generic");
+      const role = A11Y_ROLE_NAMES[roleIdx] || "generic";
+      el.setAttribute("role", role);
       el.setAttribute("aria-label", label);
       if (flags & 2) el.setAttribute("aria-disabled", "true");
-      if (flags & 4) el.setAttribute("aria-checked", "true");
-      if (flags & 8) el.setAttribute("aria-expanded", "true");
+      if (role === "tab") {
+        el.setAttribute("aria-selected", String(Boolean(flags & 4)));
+      } else if (role === "checkbox" || role === "switch" || role === "radio") {
+        el.setAttribute("aria-checked", String(Boolean(flags & 4)));
+      } else if (role === "button" && (flags & 8)) {
+        el.setAttribute("aria-expanded", "true");
+      }
       el.textContent = label;
       frag.appendChild(el);
     }
     this.a11yRoot.replaceChildren(frag);
   }
 
-  destroy() {
-    if (this._destroyed) return;
+  _detach() {
     this._destroyed = true;
     if (this._rafId !== 0) {
       cancelAnimationFrame(this._rafId);
@@ -331,6 +364,11 @@ export class GpuiCanvasInstance {
       target.removeEventListener(type, fn, opt);
     }
     this._listeners.length = 0;
+  }
+
+  destroy() {
+    if (this._destroyed) return;
+    this._detach();
     this.ex.gpui_web_destroy(this.handle);
     this.handle = 0;
   }

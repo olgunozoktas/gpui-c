@@ -8,7 +8,7 @@
       "gpui_kit_button",
       "gpui_button_variant_t"
     ],
-    "search": "button button components interactive action trigger supporting primary, secondary, ghost, and danger semantic variants plus disabled state and a11y button role. gpui_kit_button action cta gpui_kit_button gpui_button_variant_t"
+    "search": "button button components compare four button styles, then try each action with the controls enabled or disabled. gpui_kit_button action cta gpui_kit_button gpui_button_variant_t"
   },
   {
     "id": "checkbox",
@@ -18,7 +18,7 @@
     "symbols": [
       "gpui_kit_checkbox"
     ],
-    "search": "checkbox checkbox components boolean selection control with visual checkmark indicator, hit testing, and aria-checked a11y mirroring. gpui_kit_checkbox toggle check gpui_kit_checkbox"
+    "search": "checkbox checkbox components select the updates you want to receive. each option can change independently. gpui_kit_checkbox toggle check gpui_kit_checkbox"
   },
   {
     "id": "switch",
@@ -28,7 +28,7 @@
     "symbols": [
       "gpui_kit_switch"
     ],
-    "search": "switch switch components instant on/off pill toggle switch for immediate boolean settings with theme-driven active track coloring. gpui_kit_switch toggle-switch gpui_kit_switch"
+    "search": "switch switch components turn editor preferences on or off and see each change immediately. gpui_kit_switch toggle-switch gpui_kit_switch"
   },
   {
     "id": "slider",
@@ -38,7 +38,7 @@
     "symbols": [
       "gpui_kit_slider"
     ],
-    "search": "slider slider components continuous range input supporting pointer dragging, bounded clamping, and synchronized progress output. gpui_kit_slider range gpui_kit_slider"
+    "search": "slider slider components drag the handle to adjust the audio level or change the range below. gpui_kit_slider range gpui_kit_slider"
   },
   {
     "id": "progress",
@@ -48,7 +48,7 @@
     "symbols": [
       "gpui_kit_progress"
     ],
-    "search": "progress progress components deterministic horizontal completion bar clamping normalized fraction inputs cleanly to [0.0, 1.0]. gpui_kit_progress meter bar gpui_kit_progress"
+    "search": "progress progress components track a file import and adjust its completion from zero to 100%. gpui_kit_progress meter bar gpui_kit_progress"
   },
   {
     "id": "badge",
@@ -58,7 +58,7 @@
     "symbols": [
       "gpui_kit_badge"
     ],
-    "search": "badge badge components compact semantic status pill rendered via rounded quad + glyph atlas text with zero heap allocations. gpui_kit_badge pill tag gpui_kit_badge"
+    "search": "badge badge components pair a short label with a color to show the state of each deployment. gpui_kit_badge pill tag gpui_kit_badge"
   },
   {
     "id": "tabs",
@@ -68,7 +68,7 @@
     "symbols": [
       "gpui_kit_tabs"
     ],
-    "search": "tabs tabs components horizontal tab strip supporting click selection, active highlight border, and a11y tab roles. gpui_kit_tabs segmented gpui_kit_tabs"
+    "search": "tabs tabs components switch between views without leaving the workspace. gpui_kit_tabs segmented gpui_kit_tabs"
   },
   {
     "id": "accordion",
@@ -78,7 +78,7 @@
     "symbols": [
       "gpui_kit_accordion_header"
     ],
-    "search": "accordion accordion components collapsible disclosure header with expanded boolean tracking and aria-expanded a11y synchronization. gpui_kit_accordion_header disclosure collapse gpui_kit_accordion_header"
+    "search": "accordion accordion components expand a question to reveal its answer. multiple sections can stay open. gpui_kit_accordion_header disclosure collapse gpui_kit_accordion_header"
   },
   {
     "id": "dialog",
@@ -88,7 +88,7 @@
     "symbols": [
       "gpui_kit_dialog_overlay"
     ],
-    "search": "dialog dialog components modal backdrop scrim and elevated dialog card with focus trap/restoration pattern and role=\"dialog\". gpui_kit_dialog_overlay modal gpui_kit_dialog_overlay"
+    "search": "dialog dialog components ask for confirmation before archiving a project. this example changes only the preview. gpui_kit_dialog_overlay modal gpui_kit_dialog_overlay"
   },
   {
     "id": "toast",
@@ -98,7 +98,7 @@
     "symbols": [
       "gpui_kit_toast"
     ],
-    "search": "toast toast components non-blocking transient notification banner with left accent stripe and semantic elevated surface. gpui_kit_toast notification snackbar gpui_kit_toast"
+    "search": "toast toast components compare success, update and error notifications in a shared layout. gpui_kit_toast notification snackbar gpui_kit_toast"
   },
   {
     "id": "virtual-list",
@@ -111,7 +111,7 @@
       "gpui_vlist_scroll_to",
       "gpui_vlist_set_item_height"
     ],
-    "search": "virtuallist (1m rows) virtual-list data & workspace o(log n) fenwick-tree variable-height virtualized list handling 1,000,000+ logical rows while painting only visible rows. gpui_vlist_init fenwick scroll gpui_vlist_init gpui_vlist_visible_range gpui_vlist_scroll_to gpui_vlist_set_item_height"
+    "search": "virtuallist (1m rows) virtual-list data & workspace scroll through a million activity records while rendering just the visible rows. gpui_vlist_init fenwick scroll gpui_vlist_init gpui_vlist_visible_range gpui_vlist_scroll_to gpui_vlist_set_item_height"
   },
   {
     "id": "data-table",
@@ -125,7 +125,7 @@
       "gpui_table_paint_chrome",
       "gpui_kit_fuzzy_score"
     ],
-    "search": "datatable data-table data & workspace virtualized 100,000+ row tabular grid with resizable columns, header chrome, and wheel scrolling. gpui_table_init gpui_table_paint_chrome grid gpui_table_init gpui_table_resize_col gpui_table_sort gpui_table_paint_chrome gpui_kit_fuzzy_score"
+    "search": "datatable data-table data & workspace browse a virtualized inventory of 100,000 records. scroll inside the preview to see more rows. gpui_table_init gpui_table_paint_chrome grid gpui_table_init gpui_table_resize_col gpui_table_sort gpui_table_paint_chrome gpui_kit_fuzzy_score"
   },
   {
     "id": "code-editor",
@@ -138,7 +138,7 @@
       "gpui_editor_backspace",
       "gpui_editor_paint"
     ],
-    "search": "codeeditor code-editor data & workspace piece-table backed code editor supporting o(1)-amortized edits, backspace, line counting, and live keyboard input. gpui_editor_init piece_table text-editor gpui_editor_init gpui_editor_insert_text gpui_editor_backspace gpui_editor_paint"
+    "search": "codeeditor code-editor data & workspace edit a code sample with the keyboard or the buttons below. gpui_editor_init piece_table text-editor gpui_editor_init gpui_editor_insert_text gpui_editor_backspace gpui_editor_paint"
   },
   {
     "id": "dock",
@@ -151,7 +151,7 @@
       "gpui_dock_layout",
       "gpui_dock_paint"
     ],
-    "search": "dock & split tree dock data & workspace fixed-capacity binary split-pane workspace manager computing pixel-exact pane rectangles with zero heap allocations. gpui_dock_init gpui_dock_split pane gpui_dock_init gpui_dock_split gpui_dock_layout gpui_dock_paint"
+    "search": "dock & split tree dock data & workspace adjust the split between navigation and a sessions chart. gpui_dock_init gpui_dock_split pane gpui_dock_init gpui_dock_split gpui_dock_layout gpui_dock_paint"
   },
   {
     "id": "layout",
@@ -163,7 +163,7 @@
       "gpui_layout_add_node",
       "gpui_layout_compute"
     ],
-    "search": "flexbox layout engine layout fundamentals & rendering cache-aligned structure-of-arrays (soa) incremental flexbox layout engine with constraint caching and dirty subtree pruning. gpui_layout_compute soa flexbox gpui_layout_create gpui_layout_add_node gpui_layout_compute"
+    "search": "flexbox layout engine layout fundamentals & rendering change the space between four equal columns and compare their widths. gpui_layout_compute soa flexbox gpui_layout_create gpui_layout_add_node gpui_layout_compute"
   },
   {
     "id": "text-engine",
@@ -175,7 +175,7 @@
       "gpui_text_shape",
       "gpui_window_paint_text"
     ],
-    "search": "text & glyph atlas text-engine fundamentals & rendering native builds shape via freetype2 + harfbuzz + fribidi (rtl/unicode). freestanding wasm ships a zero-network deterministic embedded 5x7 ascii glyph atlas (reduced text profile). gpui_text_shape gpui_window_paint_text fonts gpui_text_engine_create gpui_text_shape gpui_window_paint_text"
+    "search": "text & glyph atlas text-engine fundamentals & rendering compare five sizes of embedded noto sans. the webassembly subset includes turkish characters and loads offline. gpui_text_shape gpui_window_paint_text fonts gpui_text_engine_create gpui_text_shape gpui_window_paint_text"
   },
   {
     "id": "reactive",
@@ -187,7 +187,7 @@
       "gpui_reactive_create",
       "gpui_reactive_flush"
     ],
-    "search": "reactive entity dag reactive fundamentals & rendering generational entity handles and fine-grained topological reactive invalidation preserving idle-frame sleep when clean. gpui_reactive_flush entity dirty gpui_entity_store_create gpui_reactive_create gpui_reactive_flush"
+    "search": "reactive entity dag reactive fundamentals & rendering change the quantity to see how a derived total follows its input. gpui_reactive_flush entity dirty gpui_entity_store_create gpui_reactive_create gpui_reactive_flush"
   },
   {
     "id": "theme",
@@ -199,7 +199,7 @@
       "gpui_kit_theme_dark",
       "gpui_kit_theme_light"
     ],
-    "search": "theme tokens theme fundamentals & rendering semantic dark and light design token structs covering surfaces, borders, typography scales, radii, and status accents. gpui_kit_theme_dark gpui_kit_theme_light tokens gpui_theme_t gpui_kit_theme_dark gpui_kit_theme_light"
+    "search": "theme tokens theme fundamentals & rendering explore the surface, text and status colors used by both themes. gpui_kit_theme_dark gpui_kit_theme_light tokens gpui_theme_t gpui_kit_theme_dark gpui_kit_theme_light"
   },
   {
     "id": "accessibility",
@@ -212,7 +212,7 @@
       "gpui_a11y_push",
       "gpui_a11y_find"
     ],
-    "search": "accessibility tree accessibility fundamentals & rendering zero-allocation per-frame a11y tree pushed by gpui-kit widgets and mirrored live into a semantic aria dom in webassembly. gpui_a11y_init aria screen-reader gpui_a11y_init gpui_a11y_begin_frame gpui_a11y_push gpui_a11y_find"
+    "search": "accessibility tree accessibility fundamentals & rendering inspect the roles and state exposed by each control as you interact with it. gpui_a11y_init aria screen-reader gpui_a11y_init gpui_a11y_begin_frame gpui_a11y_push gpui_a11y_find"
   },
   {
     "id": "gsap-adapter",
@@ -226,7 +226,7 @@
       "gpui_gsap_step",
       "gpui_gsap_set_reduced_motion"
     ],
-    "search": "gsap-c animation lab gsap-adapter animation optional c23 adapter linking pinned gsap-c directly into the same binary/wasm module with generation-checked slot recycling, single frame clock, and reduced-motion support. gpui_gsap_create gpui_gsap_to tween easing gpui_gsap_create gpui_gsap_bind gpui_gsap_to gpui_gsap_step gpui_gsap_set_reduced_motion"
+    "search": "gsap-c animation lab gsap-adapter animation adjust easing, duration and repeats, then play or reverse the motion. gpui_gsap_create gpui_gsap_to tween easing gpui_gsap_create gpui_gsap_bind gpui_gsap_to gpui_gsap_step gpui_gsap_set_reduced_motion"
   },
   {
     "id": "x11-platform",
