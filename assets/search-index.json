@@ -879,5 +879,55 @@
     ],
     "route": "ui-kit/#example-stepper",
     "search": "stepper stepper steps ui kit"
+  },
+  {
+    "id": "kit-date-range-picker",
+    "name": "Date range picker",
+    "category": "UI Kit",
+    "symbols": [
+      "period"
+    ],
+    "route": "ui-kit/#example-date-range-picker",
+    "search": "date range picker date-range-picker period ui kit"
+  },
+  {
+    "id": "kit-split-layout",
+    "name": "Split layout",
+    "category": "UI Kit",
+    "symbols": [
+      "shell"
+    ],
+    "route": "ui-kit/#example-split-layout",
+    "search": "split layout split-layout shell ui kit"
+  },
+  {
+    "id": "kit-button-group",
+    "name": "Button group",
+    "category": "UI Kit",
+    "symbols": [
+      "shell"
+    ],
+    "route": "ui-kit/#example-button-group",
+    "search": "button group button-group shell ui kit"
+  },
+  {
+    "id": "kit-login",
+    "name": "Login",
+    "category": "UI Kit",
+    "symbols": [
+      "account"
+    ],
+    "route": "ui-kit/#example-login",
+    "search": "login login account ui kit"
+  },
+  {
+    "id": "kit-forgot-password",
+    "name": "Forgot password",
+    "category": "UI Kit",
+    "symbols": [
+      "account"
+    ],
+    "route": "ui-kit/#example-forgot-password",
+    "search": "forgot password forgot-password account ui kit"
   }
 ]

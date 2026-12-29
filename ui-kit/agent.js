@@ -1,6 +1,6 @@
 /** Local metadata only. Never serialize typed text, URLs, filenames or clipboard data. */
 const interactive = "button,input,select,textarea,summary,a[href],[role=link],video[controls],[contenteditable]:not([contenteditable=false]),[role=radiogroup],[role=treeitem],[role=menuitem],[role=slider],[tabindex]";
-const changeKeys = ["aria-checked","aria-current","aria-selected","aria-pressed","aria-expanded","aria-disabled","disabled","open","aria-valuenow"];
+const changeKeys = ["aria-busy","aria-invalid","aria-checked","aria-current","aria-selected","aria-pressed","aria-expanded","aria-disabled","disabled","open","aria-valuenow"];
 const connected = new WeakMap();
 
 export function connectControls(host) {
@@ -35,7 +35,7 @@ export function connectControls(host) {
     if (el.matches("select")) state.index = el.selectedIndex;
     if (el.matches("summary")) state.expanded = el.parentElement.open;
     if (el.matches("video")) state.paused = el.paused;
-    for (const key of ["checked","selected","pressed","expanded","current","valuenow"]) {
+    for (const key of ["busy","invalid","checked","selected","pressed","expanded","current","valuenow"]) {
       const v = el.getAttribute("aria-" + key);
       if (v !== null) state[key] = v === "true" || (v !== "false" && v);
     }

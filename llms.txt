@@ -90,5 +90,10 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - rating: ui-kit/#example-rating
 - segmented-control: ui-kit/#example-segmented-control
 - stepper: ui-kit/#example-stepper
+- date-range-picker: ui-kit/#example-date-range-picker
+- split-layout: ui-kit/#example-split-layout
+- button-group: ui-kit/#example-button-group
+- login: ui-kit/#example-login
+- forgot-password: ui-kit/#example-forgot-password
 
 Native IDs and snapshot API: agent-id/ (headers: agent-id/id_map.h and agent-id/id_index.h)
