@@ -969,3 +969,24 @@ test_kit_docs.py. Reference open-design-rs at 8cfcf9e. No C kernel changes
 for AnTT. Next measure large invalid-list edits separately. Preserve
 case-insensitive duplicate promotion and native syntax validation when
 exploring incremental updates. Track standalone access in #10.
+
+## #51 · Incremental invitation validation from 087324e
+
+The invalid phase used to rescan the whole list per input. Keep ordered
+groups for valid normalized addresses and an entry per owned field.
+Repair at most three messages per event and track the error count to
+leave invalid feedback. Drop the private index on the last correction,
+reset and destroy. Structural changes while invalid and every Preview
+rebuild from current DOM values. Row IDs never include addresses.
+
+Four independent passes covered the full-scan oracle, lifecycle tests,
+a bounded TLC model and implementation review. Review confirmed silent
+assignments can leave live feedback stale. Dispatch input or change per
+field. Preview is authoritative. See FORMAL_VERIFICATION.md for the
+mutation test and BENCHMARKS.md for the 10-row preview regressions and
+500-row gains. Verify the kit lock, rebuild the site and run test_ui_kit,
+test_kit_export and test_kit_docs. Reference open-design-rs at f322e75.
+No changed C kernels for AnTT. Next compare lazy index creation with
+eager grouping on small forms. Measure first correction, repeated preview
+and large same-address groups before choosing a threshold. Standalone
+repository access remains tracked in #10.

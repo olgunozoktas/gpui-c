@@ -27,6 +27,7 @@ SPECS=(
     Settings
     Invitations
     InvitationLabels
+    InvitationEdits
     Inbox
     InboxCursor
     InboxRequest

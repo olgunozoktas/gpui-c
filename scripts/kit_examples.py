@@ -126,7 +126,7 @@ const state = editor.inspect(field.dataset.gpuiId);""",
             ("editor.inspect(id, options)", "Read phase, invalid, disabled and focus by control ID. The control must belong to this form. Selects include index and checkboxes include checked. Request bounds or colors with true. Stale IDs return null. Typed text is omitted."),
             ("editor.destroy()", "Clear the fields and remove the form."),
         ],
-        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. Use Add and Remove to preserve numbering. A control assigned to another form returns null on inspection. On error, read the focused field’s invalid state and follow aria-describedby. Dispatch input after changing an address in code. Changing a role keeps existing address errors. Never log email addresses.",
+        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. Use Add and Remove to preserve numbering. A control assigned to another form returns null on inspection. On error, read the focused field’s invalid state and follow aria-describedby. Dispatch input for each address changed in code. A silent edit can leave feedback stale until Preview checks every field. Changing a role keeps existing address errors. Never log email addresses.",
     },
     "settings": {
         "title": "Workspace settings",

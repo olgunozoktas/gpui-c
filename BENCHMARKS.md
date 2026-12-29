@@ -1284,3 +1284,30 @@ removal still changes every remaining label. Removal at 10 rows varied
 in both directions. Compare within pairs. These measurements combine
 changes and exclude invalid-list validation, CSS, layout, paint and
 user input latency. See the performance page for all eight cases.
+
+## Invalid invitation edits (#51)
+
+Run `python3 scripts/bench_invitation_edits.py` with 087324e available.
+[Source hashes and samples](reports/benchmarks/invitation-edits.json)
+cover two Chromium 156 launches. Forms live in separate hidden shadow
+roots. The last row stays blank while the first alternates between a
+unique address and either malformed text or a case variant of row two.
+Three warmup blocks precede 18 measured blocks per variant with alternating
+order. Each block includes 24 input events and four repeat previews with
+microtask checkpoints. Checks outside timing verify field and form state.
+
+Median microseconds per operation at 500 rows, in launch order.
+
+| Scenario | Edit before | Edit after | Preview before | Preview after |
+| --- | ---: | ---: | ---: | ---: |
+| Malformed | 579.1 / 857.8 | 31.9 / 47.3 | 3140.6 / 5054.4 | 3224.4 / 4549.4 |
+| Duplicate | 706.2 / 746.7 | 54.3 / 49.9 | 4498.8 / 4091.9 | 4560.0 / 4015.0 |
+
+Paired 500-row edit ratios ranged from 13.01 to 18.17. Every preview
+still scans all rows and builds new groups. At 10 rows one duplicate
+edit pair regressed from 50.5 to 53.7 µs and all four preview pairs
+were slower, including 483.1 to 881.9 µs for malformed input. The
+measurements combine DOM, observer and validation costs. They exclude
+construction, paint, layout and network work. Index storage scales with
+live rows. Edits can scan and shift both affected groups, so costs for
+many copies of the same address may differ.

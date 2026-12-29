@@ -293,3 +293,13 @@ test for targets without a form property. Exercise first, middle,
 penultimate and last removals. Validate focus, numbering, stale IDs and
 duplicate promotion. Run InvitationLabels after editing the numbering
 pass. Benchmark editing separately from invalid-list revalidation.
+
+## Incremental invitation validation (#51)
+
+Keep address grouping private and limited to invalid feedback. Key row
+identity by its owned control. Use browser email validity and the existing
+trimmed lowercase comparison. Rebuild on every preview and structural
+change while invalid. Release the index on correction, reset and teardown.
+Require an input or change event per programmatic edit. Test synchronous
+field state against a full scan, including first-occurrence changes in
+both affected groups. Run InvitationEdits and benchmark preview separately.

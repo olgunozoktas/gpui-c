@@ -233,3 +233,19 @@ Also reran Invitations (10,200 distinct states), Settings (176) and
 AccountView (60). All four queues emptied without errors. These bounds
 exclude browser form association and DOM mutation. check_form_owner.py
 and check_invitation_rows.py exercise those behaviors in Chromium.
+
+## Incremental duplicate feedback (#51)
+
+InvitationEdits checks five ordered rows with four abstract inputs
+(blank, malformed and two valid normalized addresses). It repairs the
+edited row, the next leader for the old value and the former leader
+for the new value. MatchesScan independently searches every prefix.
+TLC generated 20,481 states, 1,024 distinct, depth six, no errors. A
+temporary mutation omitting the former leader violated MatchesScan.
+Invitations and InvitationLabels also passed with 10,200 and 2,294
+distinct states. All three queues drained.
+
+The model abstracts away native validity, index storage and error counts.
+check_invitation_edits.py compares a 40-row editor with a full scan and
+blocks an unrelated value read. check_invitation_recheck.py exercises
+preview after silent assignments, removal, reset and focus in Chromium.
