@@ -103,7 +103,7 @@ static const gpui_a11y_node_t rows[] = {
 
 typedef enum patch_case {
     FULL, WITH_WIDGET, CHANGE, IDENTICAL, EMPTY, STALE, MISSING, REVERSED,
-    DUPLICATE, TWICE, EMIT_FIRST, EMIT_LAST, AFTER_WIDGET
+    DUPLICATE, REPARENT, RETYPE, NULL_EMIT, PATCH_DIALOG, INVALID_DIALOG, TWICE, EMIT_FIRST, EMIT_LAST, AFTER_WIDGET
 } patch_case_t;
 
 typedef struct patch_fixture {
@@ -137,11 +137,24 @@ static void paint_patch(gpui_window_t *w, void *data) {
         changes[1] = temp;
     }
     if (f->mode == DUPLICATE) changes[1] = changes[0];
+    if (f->mode == REPARENT) changes[1].parent_id = rows[0].id;
+    if (f->mode == RETYPE) changes[1].role = GPUI_A11Y_BUTTON;
+    if (f->mode == INVALID_DIALOG) changes[1].id = 1000;
     if (f->mode == MISSING) changes[1].id = 1000;
     if (f->mode == EMIT_FIRST) TEST_ASSERT(gpui_window_agent_emit(w, &rows[1]) == GPUI_OK);
     uint64_t revision = f->mode == STALE ? f->revision - 1U : f->revision;
     f->result = f->mode == EMPTY ? gpui_window_agent_patch(w, revision, nullptr, 0) :
                                    gpui_window_agent_patch(w, revision, changes, 2);
+    if (f->mode == NULL_EMIT) {
+        TEST_ASSERT(f->result == GPUI_OK);
+        f->result = gpui_window_agent_emit(w, nullptr);
+    }
+    if (f->mode == PATCH_DIALOG || f->mode == INVALID_DIALOG) {
+        gpui_theme_t theme = gpui_kit_theme_dark();
+        gpui_widget_ctx_t ctx = {.win=w, .theme=&theme};
+        gpui_rect_f_t box = {0,0,100,80};
+        gpui_kit_dialog_overlay(&ctx, 45, box, box, "Dialog", "Test");
+    }
     if (f->mode == TWICE || f->mode == EMIT_LAST) {
         TEST_ASSERT(f->result == GPUI_OK);
         f->result = f->mode == TWICE ? gpui_window_agent_patch(w, revision, nullptr, 0) :
@@ -163,6 +176,8 @@ static bool patch_frame(gpui_window_t *w, patch_fixture_t *f, patch_case_t mode,
     gpui_window_invalidate(w);
     if (gpui_window_step_frame(w, 0, &rendered) != GPUI_OK || !rendered) return false;
     gpui_status_t status = gpui_window_agent_snapshot(w, snap);
+    if (mode == PATCH_DIALOG) return f->result == GPUI_OK && status == GPUI_ERR_INVALID_STATE;
+    if (mode == INVALID_DIALOG) return f->result == GPUI_ERR_NOT_FOUND && status == f->result;
     if (mode >= STALE) {
         return f->result != GPUI_OK && status != GPUI_OK && !snap->count &&
                !gpui_window_agent_find(w, rows[0].id);

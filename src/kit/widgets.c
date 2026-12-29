@@ -531,7 +531,10 @@ void gpui_kit_dialog_overlay(
 #ifndef GPUI_WEB_BUILD
     /* The modal occludes earlier controls in this window. */
     agent_state_t *agents = gpui_agent_storage(ctx->win);
-    if (agents->collecting) gpui_agent_begin(agents);
+    /* Hide covered controls without clearing an earlier transaction error
+     * or allowing a patch to mix with this dialog's built-in emission. */
+    if (agents->collecting)
+        gpui_id_map_reset(&agents->banks[1U - agents->current].index);
     gpui_a11y_begin_frame(ctx->a11y);
 #endif
     (void)gpui_scene_push_quad(scene, &scrim);

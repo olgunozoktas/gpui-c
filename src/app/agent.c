@@ -78,11 +78,12 @@ uint32_t gpui_agent_pending_count(gpui_window_t *win) {
 }
 
 gpui_status_t gpui_window_agent_emit(gpui_window_t *win, const gpui_a11y_node_t *node) {
-    if (!win || !node) return GPUI_ERR_INVALID_ARG;
+    if (!win) return GPUI_ERR_INVALID_ARG;
     agent_state_t *s = gpui_agent_storage(win);
     if (!s->collecting) return GPUI_ERR_INVALID_STATE;
     if (s->pending != GPUI_OK) return s->pending;
     agent_bank_t *next = &s->banks[1U - s->current];
+    if (!node) return s->pending = GPUI_ERR_INVALID_ARG;
     if (s->patching) return s->pending = GPUI_ERR_INVALID_STATE;
     if (next->index.count == next->capacity) {
         uint32_t n = next->capacity;
@@ -127,6 +128,9 @@ gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
         if (pos < 0) return s->pending = GPUI_ERR_NOT_FOUND;
         if (pos == previous) return s->pending = GPUI_ERR_ALREADY_EXISTS;
         if (pos < previous) return s->pending = GPUI_ERR_INVALID_ARG;
+        if (updates[i].parent_id != old->nodes[pos].parent_id ||
+            updates[i].role != old->nodes[pos].role)
+            return s->pending = GPUI_ERR_INVALID_ARG;
         previous = pos;
         gpui_a11y_node_t *dst = &next->nodes[s->patch_count];
         *dst = updates[i];

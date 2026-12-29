@@ -34,6 +34,21 @@ static void emit_scene(gpui_window_t *win, void *context) {
     gpui_debug_allocator_clear_fail(scene->allocator);
 }
 
+static void fail_patch(gpui_window_t *win, void *context) {
+    scene_t *scene = context;
+    gpui_a11y_node_t updates[33] = {0};
+    gpui_agent_snapshot_t prior;
+    TEST_ASSERT(gpui_window_agent_snapshot(win, &prior) == GPUI_OK && prior.count == 33);
+    for (uint32_t i = 0; i < 33; i++) {
+        updates[i] = prior.nodes[i];
+        updates[i].value_num += 1;
+    }
+    gpui_debug_allocator_set_fail_after(scene->allocator, scene->countdown);
+    scene->status = gpui_window_agent_patch(win, prior.revision, updates, 33);
+    gpui_debug_allocator_clear_fail(scene->allocator);
+    scene->retry = gpui_window_agent_patch(win, prior.revision, updates, 33);
+}
+
 static bool present(gpui_window_t *win) {
     bool rendered = false;
     gpui_window_invalidate(win);
@@ -105,6 +120,23 @@ static void snapshot_growth_recovery(void) {
         TEST_ASSERT(snap.nodes[i].value_num == (float)i);
     }
     gpui_window_destroy(win);
+    /* Grow only the published bank before forcing the spare to grow. */
+    for (uint64_t failure = 0; failure < 2; ++failure) {
+        win = gpui_window_create(app, &desc);
+        TEST_ASSERT(win);
+        scene = (scene_t){.allocator=dbg, .first=1, .count=33, .countdown=failure};
+        gpui_window_set_render_cb(win, emit_scene, &scene);
+        TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+        gpui_window_set_render_cb(win, fail_patch, &scene);
+        TEST_ASSERT(present(win) && scene.status == GPUI_ERR_OUT_OF_MEMORY);
+        TEST_ASSERT(scene.retry == GPUI_ERR_OUT_OF_MEMORY);
+        TEST_ASSERT(gpui_window_agent_snapshot(win, &snap) == GPUI_ERR_OUT_OF_MEMORY);
+        gpui_window_set_render_cb(win, emit_scene, &scene);
+        TEST_ASSERT(present(win) && scene.status == GPUI_OK);
+        TEST_ASSERT(gpui_window_agent_snapshot(win, &snap) == GPUI_OK);
+        TEST_ASSERT(snap.revision == 1 && snap.nodes[32].value_num == 32);
+        gpui_window_destroy(win);
+    }
     gpui_app_destroy(app);
     TEST_ASSERT_EQ_U64(gpui_debug_allocator_stats(dbg).live_allocs, 0);
     gpui_debug_allocator_destroy(dbg);

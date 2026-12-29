@@ -28,7 +28,7 @@ GPUI_API gpui_status_t gpui_window_agent_reserve(gpui_window_t *win, uint32_t ca
  * patch. Supply complete records in strictly increasing snapshot position
  * order, using the last published revision. Omitted records stay unchanged.
  * Pass nullptr and zero to retain the tree. Use full emission for structural
- * changes, built-in widgets or recovery after a rejected patch. Updates are
+ * changes (including roles and parents), built-in widgets or recovery after a rejected patch. Updates are
  * copied immediately and published only after successful presentation. */
 GPUI_API gpui_status_t gpui_window_agent_patch(gpui_window_t *win, uint64_t revision,
     const gpui_a11y_node_t *updates, uint32_t count);
