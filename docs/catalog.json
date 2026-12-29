@@ -172,6 +172,7 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 107,
+      "batchActions": ["activateMany"],
       "summary": "Expand a question to reveal its answer. Multiple sections can stay open.",
       "props": [
         { "id": 10, "key": "expanded", "type": "bool", "kind": "i32", "label": "Invite people", "default": 1 },

@@ -190,6 +190,7 @@ def check(browser, url, width, variant):
         expect(canvas).to_have_attribute("data-gpui-component", c["id"])
         assert json.loads(canvas.get_attribute("data-gpui-props")) == c["props"]
         assert json.loads(canvas.get_attribute("data-gpui-actions")) == c.get("actions", [])
+        assert json.loads(canvas.get_attribute("data-gpui-batch-actions") or "[]") == c.get("batchActions", [])
         state = json.loads(canvas.get_attribute("data-gpui-state"))
         assert all(p["key"] in state for p in c["props"])
         nodes = page.locator("[data-gpui-mirror]")

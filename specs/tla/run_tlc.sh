@@ -15,6 +15,7 @@ SPECS=(
     FocusRing
     TabKeys
     AccordionKeys
+    AccordionBatch
     DialogKeys
     AgentRefresh
     AccountView

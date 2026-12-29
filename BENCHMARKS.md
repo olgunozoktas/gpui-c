@@ -1936,3 +1936,25 @@ synchronization and 29.520 in presentation. These are elapsed call
 durations. Without a scheduling trace they cannot separate descheduling
 from browser execution. The JS host grew 1,217 bytes and declarations
 grew 178 bytes. Both WASM binaries are unchanged from da6e8c3.
+
+### Explicit Accordion batches (#70)
+
+Serve trusted site archives in sibling base/ (96f5f06 source, 7cc17cb
+Pages) and candidate/ directories under DIR. Run
+`python3 scripts/bench_accordion_batch.py DIR > result.json`.
+See [raw timings](reports/benchmarks/accordion-batch.json). Each of four
+Chromium launches contributes twelve samples per method, workload and
+pointer position after four warmups. Seed 7017 shuffles site order and
+reverses it in paired launches. Tests run in isolated pages with the
+inspector closed. The even sequence alternates two IDs four times.
+The odd sequence toggles each three and five times respectively.
+
+For 390 px scalar with the pointer over a header, alternating dispatch
+medians were 1,402.5 µs (old), 3,050 µs (current ordinary) and 710 µs
+(batch). Current ordinary median time through paint rose in six of eight
+comparisons. Investigate this variance before inferring a causal change.
+Batch saved 20–57% through paint versus current ordinary across cases.
+A separate instrumented pass here measured 3,130 vs 492.5 µs of focus
+calls and 55 vs 10 µs checking membership. Nested intervals overlap.
+The batch requests final focus only. No consistent frame latency gain.
+The adapter grew 3,089 bytes, TS declarations 310 and each WASM 399.

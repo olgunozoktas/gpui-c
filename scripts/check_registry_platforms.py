@@ -49,6 +49,7 @@ def check_platforms(registry):
             assert scene["simd128"] == item["platforms"]["web_simd128"]
             assert scene["props"] == item["props"]
             assert scene["actions"] == item.get("actions", [])
+            assert scene.get("batchActions", []) == item.get("batchActions", [])
             assert scene["nodeActions"] == item.get("nodeActions", {})
     agent = native["agent"]
     assert agent["idType"] == "uint64_t"

@@ -66,5 +66,7 @@ def platform_registry(agents, files):
             scenes[slug] = dict(sceneId=scene, route=route, scalar=status["web_scalar"],
                                 simd128=status["web_simd128"], props=spec["props"],
                                 actions=spec["actions"], nodeActions=spec.get("nodeActions", {}))
+            if "batchActions" in spec:
+                scenes[slug]["batchActions"] = spec["batchActions"]
     return dict(version=1, siteBase="https://olgunozoktas.github.io/gpui-c/", gallery=gallery,
                 native=dict(components=native, agent=native_agent()), wasm=dict(scenes=scenes))

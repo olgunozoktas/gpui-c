@@ -500,3 +500,14 @@ verify both variant digests and generate fresh SRI for each pairing.
 Keep the current base and candidate separate from historical cells.
 Pair whole sessions across builds when estimating intervals. Do not
 attribute long tails to a component solely from aggregate percentiles.
+
+### Multi-target component commands (#70)
+
+Keep batch operations explicit and discoverable in the component catalog,
+typed description, live canvas and applicable controls, and exported registry.
+Never fold separate calls automatically. Define observable focus order,
+cancellation, pending versus painted state and callback timing. Validate
+every target including pairs whose effects cancel before committing. Cover
+remounts, redirected focus, blocked controls, invalid tails and idle paints.
+Compare ordinary calls against the previous build separately from opt-in
+batches and report dispatch, synchronous paint and next-frame timings.

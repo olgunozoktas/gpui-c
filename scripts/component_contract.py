@@ -25,6 +25,10 @@ def contracts(components):
         ):
             raise ValueError(f"Invalid property for {cid}")
         result[scene] = dict(id=cid, name=component['name'], props=props, actions=actions)
+        if 'batchActions' in component:
+            if cid != 'accordion' or scene != 107 or component['batchActions'] != ['activateMany']:
+                raise ValueError(f"Unsupported batch action for {cid}")
+            result[scene]['batchActions'] = component['batchActions']
         if 'nodeActions' in component:
             roles = component['nodeActions']
             if not isinstance(roles, dict) or not all(

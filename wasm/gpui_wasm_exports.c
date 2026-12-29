@@ -1070,6 +1070,7 @@ WASM_EXPORT float gpui_web_a11y_bound(uint32_t handle, uint32_t index, uint32_t 
 WASM_EXPORT uint32_t gpui_web_dialog_description_ptr(void);
 WASM_EXPORT uint32_t gpui_web_accordion_answer_ptr(uint32_t index);
 WASM_EXPORT int32_t gpui_web_set_expanded(uint32_t handle, uint64_t id, uint32_t expanded);
+WASM_EXPORT int32_t gpui_web_accordion_batch(uint32_t handle, uint32_t touched, uint32_t odd, uint64_t last);
 WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT uint32_t gpui_web_a11y_count(uint32_t handle);
@@ -1731,6 +1732,24 @@ static int32_t update_accordion(web_instance_t *st, uint64_t id, bool toggle, bo
     if (!toggle && *open == expanded) return 1;
     *open = toggle ? !*open : expanded;
     gpui_window_set_focus(st->win, id);
+    return 0;
+}
+
+/* Scene 107 has exactly two independent booleans. Validate even the
+ * targets whose toggles cancel out, then commit without a host callback. */
+WASM_EXPORT int32_t gpui_web_accordion_batch(uint32_t handle, uint32_t touched, uint32_t odd, uint64_t last) {
+    web_instance_t *st = lookup_inst(handle);
+    if (!st || st->scene_id != COMP_ACCORDION || st->ptr_clicked || st->ptr_down) return -1;
+    if (touched > 3U || (odd & ~touched) || last < ACCORDION_FIRST_ID ||
+        last > ACCORDION_FIRST_ID + 1U || !(touched & (1U << (last - ACCORDION_FIRST_ID)))) return -2;
+    for (uint32_t i = 0; i < 2; ++i) {
+        if (!(touched & (1U << i))) continue;
+        const gpui_a11y_node_t *node = gpui_a11y_find(&st->a11y, ACCORDION_FIRST_ID + i);
+        if (!node || node->disabled || node->role != GPUI_A11Y_BUTTON) return -3;
+    }
+    if (odd & 1U) st->accordion_open = !st->accordion_open;
+    if (odd & 2U) st->undo_expanded = !st->undo_expanded;
+    gpui_window_set_focus(st->win, last);
     return 0;
 }
 

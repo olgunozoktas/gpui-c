@@ -1434,6 +1434,25 @@ if (instance.setExpanded("1021", true)) {{
 <p>Repeated writes of the same value preserve focus. Multiple changes can share a
 paint. Read the new bounds after presentation if the first answer changed.
 <a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-events">See timings</a></p>
+<h3 id="accordion-batch">Toggle several headers with one focus change</h3>
+<p>Read <code>instance.describe()?.batchActions</code> or the JSON in
+<code>data-gpui-batch-actions</code> on the canvas and header buttons.
+Only Accordion (107) advertises this command. IDs belong to this mount.</p>
+<pre><code>if (instance.describe()?.batchActions?.includes("activateMany")) {{
+    const committed = instance.activateMany(["1020", "1021"]);
+    if (committed) instance.stepNow(performance.now());
+}}</code></pre>
+<p>Pass a dense, nonempty array of the exact strings above. Each occurrence
+toggles its answer. Even repetitions cancel but still require a valid target.
+Only the final header receives a focus request. Use individual
+<code>activate</code> calls when intermediate focus events matter.</p>
+<p>Unsupported scenes, stale mounts, invalid IDs, unavailable controls and
+pending pointer presses or clicks return false before any batch writes.
+A true result commits both properties before focus. There is no subsequent
+cancellation or replay. Effects of caller getters and focus handlers, including
+redirects or nested commands, remain in effect. Read pending properties with
+<code>getProp</code> and inspect the mirror after the frame if still mounted.
+<a href="../performance/#accordion-batch">Compare eight toggles</a></p>
 <h3 id="tab-actions">Navigate a tab group</h3>
 <p>Tab enters the selected tab and leaves the group on the next press.
 Left and Right wrap. Home and End activate the endpoints. Each button
@@ -1500,6 +1519,7 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {{
     write_file(os.path.join(agent_dir, "index.html"), page_shell("Native ID Index", "Reusable C and C++ ID lookup and native window metadata", "agent-id/", base_path, components, rev, version, agent_body, {}))
     all_urls.append(f"https://olgunozoktas.github.io{base_path}agent-id/")
     with open(os.path.join(out_dir, "llms.txt"), "a", encoding="utf-8") as f:
+        f.write("\nAccordion batchActions and final focus: agent-id/#accordion-batch\n")
         f.write("\nNative IDs and snapshot API: agent-id/ (headers: agent-id/id_map.h and agent-id/id_index.h)\n")
 
     # 1. Home & Quickstart
@@ -1769,7 +1789,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1845,6 +1865,35 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/accordion-batch.json"), encoding="utf-8") as src:
+        batches = json.load(src)
+    kit_metrics += """<h2 id="accordion-batch">Eight Accordion toggles</h2>
+<p>When only the last header needs focus, one <code>activateMany</code> call
+cuts median time through synchronous paint by 20–57% versus eight calls in
+the same build. The next animation callback still takes about 16–17 ms.
+Ordinary calls preserve intermediate focus events. Their median through paint
+rose in six of eight cases compared with 96f5f06.</p>
+<p>Four fresh Chromium sessions, 48 samples per row and method. The 390 px
+view uses scalar WASM and 1360 px uses SIMD128. Even counts restore both
+answers. Odd counts change both. All times are medians in µs.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Width · pointer</th><th>Counts</th><th>Method</th><th>Dispatch</th>
+<th>Through paint</th><th>Through next frame</th></tr></thead><tbody>"""
+    for run in sorted(batches["runs"], key=lambda row: (row["width"],row["pointer"])):
+        for case, counts in [("even","Even"),("changed","Odd")]:
+            for method,label in [("base.ordinary","96f5f06 × 8"),("candidate.ordinary","Current × 8"),
+                                 ("candidate.batch","Batch × 1")]:
+                kit_metrics += f'<tr><td>{run["width"]} · {html.escape(run["pointer"])}</td><td>{counts}</td><td>{label}</td>'
+                for stage in ("dispatch","sync","next"):
+                    metric = run["metrics"][f"{method}.{case}.{stage}"]
+                    kit_metrics += f'<td>{metric["median"]:,.1f}</td>'
+                kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Each measured sequence produced one paint, matching final state and frame
+hashes, and no extra paint on drain or idle. These shared-host measurements
+include browser scheduling. They do not measure display latency.
+<a href="accordion-batch.json">Samples, p95 and separate focus traces</a> ·
+<a href="../agent-id/#accordion-batch">Command contract</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/dialog-matrix.json"), encoding="utf-8") as src:
         matrix = json.load(src)
     kit_metrics += """<h2 id="dialog-matrix">Dialog position at first focus</h2>

@@ -479,3 +479,13 @@ existing verified C kernel subset with zero SARIF findings. Neither
 method establishes DOM geometry, shadow focus or browser timing.
 The new browser tests sample bounds during capture of the first focus
 event, before a later layout pass can repair an incorrect hitbox.
+
+### AccordionBatch (#70)
+
+Run the AccordionBatch case in specs/tla/run_tlc.sh. TLC generated 17,664
+states (11,584 distinct, depth 3). One mount, up to four entries, two headers
+and an invalid ID exercise parity, validation, focus and an optional redirect.
+Availability is fixed during validation. The model excludes callback timing,
+browser visibility and nested actions. Use scripts/test_accordion_batch.py
+for integration coverage. The AnTT Polyglot kernel check covers
+src/core/gpui_verified.c only, outside the adapter and WASM command.

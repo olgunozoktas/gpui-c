@@ -1429,3 +1429,27 @@ release comparison. Never deploy the four locally mixed historical
 fixtures. Continue with agent command costs in #70. Standalone UI Kit
 distribution remains tracked in #10.
 See #71 for isolating elapsed mirror time from scheduling delays.
+
+## #70 · Accordion agent batches
+
+Only scene 107 opts into activateMany. Read batchActions from describe()
+or data-gpui-batch-actions from its canvas and buttons. Exact decimal
+strings 1020 and 1021 are local to a live instance. Validate a dense
+array in one pass with constant scratch. Track touched, odd and last
+separately so even repetitions cannot bypass checks. C rechecks the
+painted buttons and pending pointer state, then updates pending properties
+and focus in one call. Use getProp immediately and inspect after paint.
+There is no rollback of caller getters or host callbacks. Focus redirects
+and nested commands take precedence. Retain activate for every intermediate
+event. Native modal detection is best effort for inaccessible shadow roots.
+
+Four reviewers covered integration tests, TLC, kernel checks and host
+edge cases. Recheck detached canvases, CSS-hidden controls and modal
+blocking when changing the mirror. Design reference open-design-rs
+2d7de6d. Run scripts/test_accordion_batch.py and the #68 visible trace
+alongside the paired experiment in BENCHMARKS.md. The opt-in path
+reduces synchronous work. Track ordinary timing variance in #72.
+Continue with #71 for dialog scheduling. #10 tracks standalone publishing.
+The separate #68 trace (--samples 4) recorded zero idle and follow-up
+paints. Each build also logged one outside-window paint at 1360 px.
+Keep these counts separate from the measured batches.
