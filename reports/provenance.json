@@ -1,20 +1,20 @@
 {
   "artifacts": {
-    "gpui-c-scalar.wasm": "e0615a224375d40b06bac638220cafad5c964c059a3c2781854a2d901839646c",
-    "gpui-c-simd128.wasm": "5b1e372ccd58c533a4db5f9888e591ad5e8cd6d2d03ebe84b4083d259aa7d2a8",
+    "gpui-c-scalar.wasm": "167e3ea551d71c1f59b2b6943ba0240dc45e2d66e1f0460a46a28acfc14bc86c",
+    "gpui-c-simd128.wasm": "a4e46a7f7487d760ec5ff813c65d7d3c0a1275a4f85b19eda9e137f5ca31d625",
     "gpui-c.d.ts": "0c05a615dc21e30fb8adc40caa80951097cc878cb9e3c11f7cdb85bb517cf210",
     "gpui-c.js": "e3733a22d6790c801c36f56a19b34c74331f3ce21eb162133a10ebf52afd11f0",
-    "inspect-scalar.json": "ec39dc9db43e86dcfe0ea5ed48247d59fefccb6717d90ffd7be052c569ba749c",
-    "inspect-simd128.json": "fdbd8026f3dec3393044f87f42a40d9e4ce3c2ed7cb4fcdae43753a0776df0a2",
+    "inspect-scalar.json": "6f8d6073aff280e3de99a23023460d1102798242976cd0e41dc28d131a65e06b",
+    "inspect-simd128.json": "f24aba8a2c93df718a91b672e530e010fc5b00103a97323d107b4806cd8bfb29",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
   },
   "gsap_enabled": true,
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "a856b2c82712d0240049e7ed173a7dab544cbb06",
+    "git_revision": "e38f4c2e06b5683a94ff9f2ea53c1653feeed8ad",
     "gsap_enabled": true,
-    "sha256": "e0615a224375d40b06bac638220cafad5c964c059a3c2781854a2d901839646c",
+    "sha256": "167e3ea551d71c1f59b2b6943ba0240dc45e2d66e1f0460a46a28acfc14bc86c",
     "simd128": false,
     "variant": "gpui-c-scalar"
   },
@@ -22,14 +22,14 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "a856b2c82712d0240049e7ed173a7dab544cbb06",
+    "git_revision": "e38f4c2e06b5683a94ff9f2ea53c1653feeed8ad",
     "gsap_enabled": true,
-    "sha256": "5b1e372ccd58c533a4db5f9888e591ad5e8cd6d2d03ebe84b4083d259aa7d2a8",
+    "sha256": "a4e46a7f7487d760ec5ff813c65d7d3c0a1275a4f85b19eda9e137f5ca31d625",
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "a856b2c82712d0240049e7ed173a7dab544cbb06",
+  "source_revision": "e38f4c2e06b5683a94ff9f2ea53c1653feeed8ad",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,

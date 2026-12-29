@@ -573,3 +573,24 @@ DOM events, focus, form defaults, callbacks, remount or memory. Use
 scripts/test_directory.py for browser behavior. AnTT Polyglot f7ad188
 verified the annotated C kernels under 12 GPUI-C and 26 GSAP-C assumed
 preconditions (40 and 76 obligations). The JS module is outside that scope.
+
+## Directory filter projection (#78)
+
+[DirectoryFilter.tla](specs/tla/DirectoryFilter.tla) models four immutable
+source positions and every subset of text matches under four status
+filters and three permutations, including a tied pair. TLC exhausted 192
+distinct states from 5,389 generated at depth 5. It compares the marked
+membership, projected sequence, source sequence and count to a full scan
+in display order. Replacing a query or changing status restores the full
+candidate set. A normalized extension may only remove members. Filtering
+the previous result in place in display order preserves relative order.
+
+The model abstracts strings, allocation, the six-row threshold and the
+implementation of reverse sorting. It models a reusable source sequence
+and projection, whereas the implementation directly filters the displayed
+results when at most one page matched. The browser reference independently
+sorts each filtered source and checks every page, including Unicode,
+composition, ties and recovery after a miss. The original TeamDirectory
+model also passed (2,012 distinct states). AnTT Polyglot f7ad188 checked
+40 GPUI-C and 76 GSAP-C obligations under 12 and 26 preconditions for
+annotated C kernels. This does not verify JavaScript or the renderer.

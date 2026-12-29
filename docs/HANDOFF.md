@@ -1611,3 +1611,39 @@ the verified export. The 100k sorted scan took 43–54 ms median and the
 sort added about 3.6 MB. Keep mount, sort and first search in the paired
 comparison. Do not trade an apparent scan improvement for a larger stall.
 #10 still tracks separate repository distribution.
+
+## Issue 78 • sorted directory scans
+
+Started at 61e1028. Fast-forwarded to e38f4c2 before building to include
+the concurrent renderer and strbuf update. Regenerated scalar and SIMD128
+packages from that clean revision. The directory itself uses HTML only.
+The #77 reference comes from Pages 8d630e2. Keep this separate from WASM
+claims. The verified GSAP-C pin during this work is f234a8d.
+
+A synthetic 100k probe compared scanning in display order, scanning
+sequentially and sorting results by rank, and projecting byte flags.
+For dense matches, rank ordering required sorting the result again.
+Use a temporary byte per source row on filtered sorted scans instead.
+For up to one page of prior results with the same order and status,
+a normalized text extension filters only that page. Reverse each group
+of equal keys after reversing the permutation on direction changes.
+No new public methods or data attributes. Keep the independent browser
+reference in scripts/test_directory.py. It exercises every page and
+checks ties, Unicode, IME, status changes, selection and narrow-to-empty
+followed by recovery. Four reviewers covered that test, measurement
+design, model bounds and the runtime algorithm.
+
+scripts/paired_kit.py and analyze_kit_pair.py now serve both paired
+browser experiments. Run the two smoke workloads, the picker analysis
+test and the directory measurements as in BENCHMARKS.md. The static
+report lives in scripts/directory_report.py. Design reference
+open-design-rs 2a53901. Keep archived comparisons distinct from the
+standalone workload. Next #79 compares the active GSAP-C pin to upstream
+67721f0. Check for new commits in both repositories first. No decision
+to update the dependency has been made.
+
+Sorted search and reverse were faster in all six matched sessions at
+100k on both viewports. Initial sort remains expensive. Investigate
+the desktop 100k combined p95 and the 100-row tails separately before
+claiming an across-the-board improvement. Preserve 8d630e2 as the #78
+baseline and keep the standard #77 results linked to their original source.

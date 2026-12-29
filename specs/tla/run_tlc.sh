@@ -26,6 +26,7 @@ SPECS=(
     ProjectPages
     ProjectJump
     TeamDirectory
+    DirectoryFilter
     TaskBoard
     TaskPages
     TaskKeys

@@ -157,7 +157,9 @@ def sort_and_filter(page):
     selection(page, [0, 2, 3, 4, 5, 9], 5)
     part(page, "next").click()
     search = part(page, "search")
-    search.fill("  uNiT9@  ")
+    search.fill("uNiT9@x")
+    assert page.evaluate("verifyRows([])")
+    search.press("Backspace")
     expect(search).to_be_focused()
     assert page.evaluate("verifyRows([9])")
     expect(part(page, "select-page")).to_be_checked()
@@ -181,6 +183,79 @@ def sort_and_filter(page):
     expect(status).to_have_value("all")
     assert page.evaluate("""verifyRows([0,1,2,3,4,5]) && !directory.selected.length &&
         changes.length === 7 && !host.querySelector('th:is([aria-sort=ascending],[aria-sort=descending])')""")
+
+
+def reference_search(page):
+    page.evaluate("""() => {
+        const long = "É".repeat(4096);
+        records = Array.from({length:31}, (_, i) => ({
+            key:"k"+i, name:["Zoe","İpek","東京","zoe","Åsa"][i%5],
+            email:"u"+i+"@example.invalid", role:i===30 ? long+"尾" : i%2 ? "Reader" : "Writer",
+            status:["active","away","invited"][i%3], disabled:i%7===0
+        }));
+        ids.clear();
+        changes.length = 0;
+        directory = mountDirectory(host, {members:records, onChange:keys=>changes.push(keys)});
+        const field = part("search"), filter = part("status");
+        let step = 0;
+        function check(query, key="", direction=1) {
+            step++;
+            const needle = query.trim().toLowerCase();
+            const order = records.map((_,i)=>i).filter(i=>{
+                const r = records[i];
+                return (filter.value==="all" || r.status===filter.value) &&
+                    [r.name,r.email,r.role].join(" ").toLowerCase().includes(needle);
+            });
+            // Stable sort of the filtered source keeps ties in input order in either direction.
+            if (key) order.sort((a,b)=>{
+                const x = records[a][key].toLowerCase(), y = records[b][key].toLowerCase();
+                return direction * (Number(x>y)-Number(x<y));
+            });
+            const pages = Math.max(1, Math.ceil(order.length/6));
+            for (let p=0; p<pages; p++) {
+                if (p) part("next").click();
+                const state = JSON.parse(directory.root.dataset.gpuiState);
+                if (state.count!==order.length || state.pages!==pages || state.page!==p+1 ||
+                    part("next").disabled!==(p+1===pages) || part("previous").disabled!==(p===0) ||
+                    !verifyRows(order.slice(p*6,p*6+6)))
+                    throw Error("Reference mismatch at step "+step+", page "+(p+1));
+            }
+        }
+        function edit(value, key, direction) {
+            field.value = value;
+            field.dispatchEvent(new InputEvent("input", {bubbles:true}));
+            check(value, key, direction);
+        }
+        boxes()[1].click();
+        check("");
+        boxes()[0].click();
+        for (const key of ["name","role","status","name"]) {
+            for (const direction of [1,-1]) {
+                part("sort-"+key).click();
+                check(field.value, key, direction);
+                for (const value of ["  @EXAMPLE  ", "u1", "u19@", "u19@x", "u19@", "u1", "u1"])
+                    edit(value, key, direction);
+            }
+        }
+        for (const status of ["away","invited","all"]) {
+            filter.value = status;
+            filter.dispatchEvent(new Event("change", {bubbles:true}));
+            check("u1", "name", -1);
+        }
+        for (const value of ["", "i\u0307PEK", "invalid Wr", long+"尾", long+"X"])
+            edit(value, "name", -1);
+        field.focus();
+        field.dispatchEvent(new CompositionEvent("compositionstart", {bubbles:true}));
+        field.value = "東京";
+        field.dispatchEvent(new InputEvent("input", {bubbles:true, isComposing:true}));
+        check(long+"X", "name", -1);
+        field.dispatchEvent(new CompositionEvent("compositionend", {bubbles:true}));
+        check("東京", "name", -1);
+        if (document.activeElement!==field) throw Error("Composition lost focus");
+        edit("", "name", -1);
+    }""")
+    selection(page, [1, 30], 2)
+    page.evaluate("directory.destroy()")
 
 
 def inspection(page):
@@ -314,6 +389,7 @@ def check(browser, url, width, mode):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth && verifyRows([0,1,2,3,4,5])")
     lifecycle(page)
     reset_and_blur(page)
+    reference_search(page)
     assert not errors, errors
     page.close()
     print(width, mode, "directory checks passed")

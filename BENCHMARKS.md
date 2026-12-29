@@ -2256,7 +2256,7 @@ Build the site, then run `python3 scripts/bench_directory.py` without
 concurrent builds. The script reads the directory package under
 `_site/ui/src`. It checks focus, row bounds, selection, duplicate-name
 order, an exact last-address query, empty results and teardown.
-[Raw sessions](reports/benchmarks/directory.json) and
+[Original sessions](https://github.com/olgunozoktas/gpui-c/blob/61e1028/reports/benchmarks/directory.json) and
 [performance chart](https://olgunozoktas.github.io/gpui-c/performance/#directory).
 
 Each data set contains equal-name pairs in a deterministic permutation.
@@ -2294,3 +2294,81 @@ to the directory total 6,422 bytes when separately gzipped at level 9.
 The full example ZIP is 14,217 bytes. The first sort and subsequent scans
 can block interaction. Follow #78 to investigate the cost of nonsequential
 access before choosing a different indexing strategy.
+
+## Directory filter projection (#78)
+
+Build the verified site first. Ensure gh-pages history includes 8d630e2,
+then run the timing scripts serially on an idle machine.
+
+```sh
+work=$(mktemp -d)
+python3 scripts/bench_directory_pair.py > "$work/directory-pair.json"
+python3 scripts/bench_directory.py > "$work/directory.json"
+python3 scripts/test_directory.py
+python3 scripts/test_combobox_mount.py
+```
+
+[Paired measurements](reports/benchmarks/directory-pair.json),
+[separate #77 workload](reports/benchmarks/directory.json) and
+[public comparison](https://olgunozoktas.github.io/gpui-c/performance/#directory-pair).
+Each pair uses the old and new modules with identical CSS, agent helper
+and generated inputs. The module digests, compressed sizes, ZIP sizes
+and order of visits are in the paired JSON. Six independent Chromium
+sessions, two warmups then four measured iterations per page. The builds
+are adjacent within each size and width. Seed 7801 shuffles blocks,
+then the next session reverses the entire order. The clock starts with
+a generated data set already in memory. The first interaction includes
+mount, first name sort, checking a tied pair, focus, exact-address query
+and layout. Individual timings include a forced layout read. These
+measurements exclude network, compositing and physical display latency.
+
+After the exact match, append one character, restore the address, try a
+different miss, match every record, filter by status, clear the filters,
+reverse the same column, advance a page and select eligible members.
+The unsorted query follows a reset. This does not measure cold browser
+startup. Heap observations are JS heap plus backing storage after forced
+collection on an additional mount, after sorting and after destroying
+the retained handle. They exclude peak temporary memory and browser RSS.
+All pairs list baseline then candidate. Intervals are percentiles from
+2,000 paired whole-session resamples of pooled median differences.
+With six sessions, intervals are exploratory. The nearest-rank p95 is
+the second highest of 24 samples.
+
+Chromium 156.0.8078.79 on Linux. The paired 100,000-member comparison is
+below. Median times in ms include forced layout. Brackets show the interval
+for the change, updated minus previous.
+
+| Action | 390 px | 1440 px |
+| --- | --- | --- |
+| Mount, sort and search | 199.54 → 158.57 [−122.70, +7.31] | 236.38 → 140.08 [−109.04, −52.90] |
+| Mount | 65.39 → 70.84 | 69.64 → 55.53 |
+| First sort | 81.10 → 80.67 | 85.56 → 75.05 |
+| Sorted search | 49.39 → 5.51 [−54.26, −38.31] | 57.92 → 6.07 [−55.84, −46.33] |
+| Miss | 59.58 → 5.38 | 61.28 → 5.13 |
+| All match | 35.40 → 8.48 | 38.24 → 9.10 |
+| Reverse direction | 80.40 → 14.83 | 90.69 → 15.11 |
+| Next page | 2.89 → 2.99 | 3.59 → 3.55 |
+| Page selection | 0.80 → 0.90 | 1.17 → 0.84 |
+
+All six session medians improved for sorted search and reversing direction
+at both widths. The combined median fell in five and six sessions respectively.
+The 390 px combined interval includes zero. Intervals for initial sort,
+mount, paging, bulk selection and unsorted search include zero at both widths.
+Combined p95 at 1440 px rose from 297.73 to 362.09 ms while 390 px fell from
+323.27 to 250.57 ms. At 100 rows both combined medians rose about 0.5 ms
+and both p95 values increased. The 10k combined changes were mixed. There
+is no claim of a universal win. Sorted JS heap stayed near 13.67 MB at
+100k, with about 5 KB after destroy. Filtered sorted scans use an additional
+temporary byte per input record, about 100 KB at 100k. JS grew 1,120 bytes,
+383 bytes after gzip. The ZIP grew by 383 bytes to 14,600.
+
+Exploratory 100k probes on the generated member names compared scanning
+indirectly, sequential filtering with rank-based reordering and marking
+source membership then projecting through display order. Rank reordering
+took about 33 ms when every row matched, versus about 4.5 ms using flags.
+It offered little advantage on a single result. These isolated probes
+exclude DOM updates and guided the implementation choice. They are not
+release timings. The shipped implementation uses sequential reads, a
+temporary flag array for sorted queries and a direct filter on at most six
+previous matches for an extension. Reversing the permutation and restoring
+equal-key runs avoids sorting the same column again.

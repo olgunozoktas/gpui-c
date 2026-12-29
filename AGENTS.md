@@ -610,3 +610,17 @@ Maintain specs/tla/TeamDirectory, the reviewed export hashes and registry.
 After building the site run scripts/bench_directory.py with no concurrent
 tests. Keep the six-row DOM check, the duplicate-name ordering check and
 the original input plus destroyed handle in memory probes.
+
+## Sorted directory measurements (#78)
+
+Compare a pinned previous Pages module with the verified export using
+scripts/bench_directory_pair.py. Run without concurrent builds or other
+timings. Keep the immediate mount, first sort and exact search together,
+and publish individual measurements too. Include unsorted search, misses,
+backspace, dense queries, direction changes with ties, status and paging.
+Preserve the stable source index in each filter projection. Reuse a small
+result only for a normalized text extension with unchanged status and
+order. Backspace and broader filters must be able to restore excluded
+members. Keep the reference browser traversal and DirectoryFilter.tla.
+Shared fixture or statistics edits require checking both the directory
+and the combobox measurements. Do not ship baseline fixtures.
