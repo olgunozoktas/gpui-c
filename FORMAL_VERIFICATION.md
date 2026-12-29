@@ -438,3 +438,13 @@ violated CorrectDispatch. The browser binding uses object identity to
 reject retired nodes. Numeric IDs by themselves have no generation.
 The model excludes layout, browser events and host callbacks. Exercise
 those independently with scripts/test_dialog_keys.py.
+
+## Matched visible accordion (#66)
+
+Reran AccordionKeys for Presentation, CorrectDispatch and CorrectReset.
+TLC generated 185,726 states and visited 22,837 distinct states to depth
+22 with an empty queue. The optimization leaves the state machine intact.
+The model does not cover CSS layout, timing or DOM metadata. Paired input
+updates are checked synchronously in the Chromium suite. AnTT Polyglot
+2.1.1 checked the existing verified C kernel with the minimum threshold
+of 12 obligations. Its SARIF reported no findings in that subset.

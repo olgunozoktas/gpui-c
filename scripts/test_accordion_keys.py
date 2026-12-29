@@ -225,6 +225,19 @@ def check(browser, url, width, scalar):
     page.goto(url + "components/accordion/?variant=" + ("scalar" if scalar else "auto"))
     layer = page.locator(".accordion-layer")
     expect(layer.get_by_role("button").nth(0)).to_have_attribute("aria-expanded", "true")
+    # Check both controls before an observer or another frame can catch up.
+    page.evaluate("""pairs => {
+        const api = window.__gpuiDocs.instance;
+        const controls = ["ctrl-expanded", "ctrl-undo_expanded"].map(id => document.getElementById(id));
+        for (const pair of pairs) {
+            controls.forEach((el, i) => api.setPropI32(Number(el.dataset.propId), Number(pair[i])));
+            api.stepNow(performance.now());
+            controls.forEach((el, i) => {
+                if (el.checked !== pair[i] || JSON.parse(el.dataset.gpuiState).checked !== pair[i])
+                    throw Error("Stale accordion checkbox " + el.id);
+            });
+        }
+    }""", [UNDO_ONLY, DEFAULT])
     for w in (width, 390 if width == 1360 else 1360):
         page.set_viewport_size({"width": w, "height": 850})
         page.wait_for_function("""() => {

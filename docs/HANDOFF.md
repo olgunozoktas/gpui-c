@@ -1340,3 +1340,23 @@ The disabled accordion test once failed during concurrent runs because
 a hover frame could replace the temporary disabled flag. Apply the flag
 in pointerdown capture before the app handler and verify capture ran.
 Track the dialog burst p95 and matched profiling in #67.
+
+## #66 · Visible accordion comparison
+
+The earlier inspector-only comparison could not isolate the cost of
+visible controls. Keep the headings visible and use the same browser
+and viewport across revisions. See BENCHMARKS.md for the matched run.
+Four agents reviewed focus and layout, ran formal checks and extended
+the typed control regression test. Design reference open-design-rs b54e108.
+
+Use scoped refresh for each changed property so a sibling mutation is
+not discarded. Size and layout containment are local to the absolutely
+positioned overlay. Only the second top changes on first-answer toggles.
+A remount or width change still reads every coordinate from C. Keep C
+validation on every activation and skip browser focus only for the
+already active element in its own document or shadow root.
+
+Next profile dialog latency in #67 and attribute the extra paints and
+narrow burst costs in #68. Test host callbacks that replace a dialog
+during focus or showModal before broadening dialog embedding support.
+Standalone kit distribution remains tracked in #10.

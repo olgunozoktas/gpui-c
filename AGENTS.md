@@ -454,3 +454,13 @@ batched transitions and cleanup in two live mounts. Test the default
 canvas and a separate mirror. A native dialog inside the canvas fallback
 has no visible box in Chromium. Use scripts/test_dialog_keys.py and
 scripts/bench_dialog_keys.py. Count synchronous and later paints separately.
+
+### Matched browser benchmarks (#66)
+
+Use two trusted generated sites with the same visible controls, inspector
+state and viewport. Run scripts/bench_accordion_visible.py with a parent
+directory containing base/ and candidate/. Retain the ABBA order, samples,
+idle probes and drain counts. Separate native pointer focus from click
+handler timing. Verify both typed checkboxes and their agent metadata
+synchronously in scripts/test_accordion_keys.py. If the C layout starts
+moving more than the second heading, update the geometry path and tests.

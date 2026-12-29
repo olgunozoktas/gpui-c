@@ -413,6 +413,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 }
 .dialog-layer dialog::backdrop { background:transparent; }
 .dialog-layer :is(h2,p) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.accordion-layer { contain:layout style size; }
 .accordion-layer h3 { position:absolute; margin:0; }
 .accordion-layer button:focus-visible { outline-offset:1px; border-radius:9px; }
 .accordion-layer button { inset:0; width:100%; height:100%; }
@@ -667,14 +668,18 @@ async function mountInteractiveDemo() {
         const ex = activeRuntime.exports;
         const first = a11yNodesEl.firstElementChild;
         const expanded = ex.gpui_web_a11y_flags(t.handle, 0) & 8;
-        if (first._width !== canvas.width || first._expanded !== expanded) {
+        if (first._width !== canvas.width) {
           first._width = canvas.width;
-          first._expanded = expanded;
           a11yNodesEl.querySelectorAll("h3").forEach((heading, i) => {
             const bound = axis => ex.gpui_web_a11y_bound(t.handle, i, axis) + "px";
             Object.assign(heading.style, {left:bound(0), top:bound(1), width:bound(2), height:bound(3)});
           });
+        } else if (first._expanded !== expanded) {
+          // Only the second header moves when the first answer changes.
+          const second = a11yNodesEl.querySelector("h3 ~ h3");
+          if (second) second.style.top = ex.gpui_web_a11y_bound(t.handle, 1, 1) + "px";
         }
+        first._expanded = expanded;
       }
       if (t.rendered && initialScene === 108 && a11yNodesEl) {
         const rect = canvas.getBoundingClientRect();
@@ -780,7 +785,8 @@ async function mountInteractiveDemo() {
       else el.value = String(n);
       const label = document.getElementById("val-" + key);
       if (label) label.textContent = String(n);
-      binding?.refresh();
+      // Only this typed input changed. Leave pending sibling mutations queued.
+      binding?.refreshSubtree(el);
     }
   };
   for (const btn of document.querySelectorAll("[data-action-id]")) {
@@ -1772,7 +1778,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1868,11 +1874,46 @@ are measured separately in headless Chromium with the inspector closed.</p>
 of four pairs. Each transition checks browser and C focus. Times exclude display latency.
 Widths differ, so these results cannot isolate SIMD gains.
 <a href="dialog-keys.json">Raw samples</a> · <a href="../components/dialog/">Try the dialog</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/accordion-visible.json"), encoding="utf-8") as src:
+        visible = json.load(src)["runs"]
+    kit_metrics += """<h2 id="accordion-visible">Accordion with visible controls</h2>
+<p>Both builds show the same two focusable headings. The candidate updates only changed
+property controls and moves the second heading when the first answer changes.</p>
+<p>Median / p95 in microseconds. Each column combines two passes in an A, B, B, A sequence.
+Each pass uses 8 warmups, 24 samples per input path and 12 eight-action bursts per mode.
+A trusted Chromium mouse click transfers focus before the handler runs. Handler totals
+include a synchronous refresh and a layout read. Pointer travel, prior focus transfer,
+compositor and display time are excluded. Host sync includes property and overlay updates.
+Focus time for synthetic clicks is part of dispatch.</p>"""
+    for base, candidate in zip(visible[::2], visible[1::2], strict=True):
+        if (base["site"], candidate["site"]) != ("base","candidate") or any(
+                base[key] != candidate[key] for key in ("width","variant")):
+            raise ValueError("Mismatched accordion configurations")
+        kit_metrics += f'<h3>{base["width"]} px · {html.escape(base["variant"].upper())}</h3>'
+        kit_metrics += """<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Operation</th><th>e06e64a</th><th>Targeted updates</th></tr></thead><tbody>"""
+        for key, label in (("mouse.downToFocus","Pointer down to focus event"),
+                           ("mouse.dispatch","Mouse click handler"), ("mouse.c","C frame"),
+                           ("mouse._present","Canvas presentation call"), ("mouse._syncA11y","Accessibility mirror"),
+                           ("mouse.host","Host sync"), ("mouse.layout","Layout read"),
+                           ("mouse.total","Mouse handler through layout"),
+                           ("synthetic.focus","Synthetic focus call"), ("synthetic.dispatch","Synthetic dispatch"),
+                           ("synthetic.total","Synthetic through layout"), ("agent.total","Agent through layout"),
+                           ("burst","Eight actions, one refresh"), ("forced","Eight forced refreshes")):
+            kit_metrics += f'<tr><th scope="row">{label}</th>'
+            for run in (base, candidate):
+                m = run["metrics"][key]
+                kit_metrics += f'<td>{m["median"]:.1f} / {m["p95"]:.1f}</td>'
+            kit_metrics += "</tr>"
+        kit_metrics += "</tbody></table></div>"
+    kit_metrics += """<p>Headless Chromium on a shared host. Compare within each width.
+<a href="accordion-visible.json">Raw samples and paint counts</a> ·
+<a href="../components/accordion/">Try Accordion</a></p>"""
     accordion_runs = []
     for filename in ("accordion-keys-before.json", "accordion-keys.json"):
         with open(os.path.join(root, "reports/benchmarks", filename), encoding="utf-8") as src:
             accordion_runs.append(json.load(src)["runs"])
-    kit_metrics += """<h2 id="accordion-keys">Accordion input and layout</h2>
+    kit_metrics += """<h2 id="accordion-keys">Accordion input and layout · historical comparison</h2>
 <p>Eight commands now share one paint. Across 24 bursts each configuration
 used 24 synchronous paints and no follow-up paints. The previous build
 used 192 and 24 respectively. Single clicks and forced refreshes were slower.

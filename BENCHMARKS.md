@@ -1746,3 +1746,41 @@ other browser suites finished. Shared cloud scheduling remains variable.
 These synthetic calls exclude display latency. Different widths prevent
 isolating SIMD effects. Scalar and SIMD128 packages grew by 947 and
 969 bytes respectively from the previous Pages build.
+
+## Visible accordion (#66)
+
+Use the Pages tree ff52e9e (source release e06e64a) in base/ and
+the verified candidate in candidate/ under the same directory. Run
+`python3 scripts/bench_accordion_visible.py DIRECTORY`. The earlier
+visible implementation from #64 is included in this baseline with the
+shared dialog changes from #65. Both inspectors were closed. Chromium
+156.0.8078.79 ran A, B, B, A for each configuration. Each pass warms
+up eight times per single-action path and records 24 more samples plus
+12 bursts per mode. Raw observations are in
+[accordion-visible.json](reports/benchmarks/accordion-visible.json).
+
+Median / p95 in microseconds, pooled by build and width.
+
+|Operation|1360 SIMD128 base|1360 candidate|390 scalar base|390 candidate|
+|---|---:|---:|---:|---:|
+|Mouse host sync|157.5 / 450|75 / 195|135 / 445|75 / 1065|
+|Mouse handler through layout|1425 / 4255|1312.5 / 4315|1390 / 3335|1110 / 2925|
+|Synthetic dispatch|597.5 / 2110|492.5 / 1140|430 / 1095|405 / 945|
+|Synthetic through layout|2427.5 / 8020|1650 / 4050|1557.5 / 2860|1405 / 3305|
+|Agent through layout|2302.5 / 6130|1877.5 / 6460|1655 / 4125|1657.5 / 3485|
+|Eight actions|2202.5 / 7565|1960 / 3165|1860 / 3550|1942.5 / 3355|
+|Eight forced refreshes|12190 / 23240|7915 / 16355|7200 / 72330|6855 / 14675|
+
+Playwright mouse clicks record pointerdown to focus separately. Handler
+timings start in onclick with focus already transferred. Synthetic click
+and ID commands alternate between headers and include focus. Single
+actions force one refresh and a geometry read. C frame, presentation,
+accessibility and host samples are parts of the refresh. Burst times
+exclude the final layout read. Each pass checks painted and DOM focus,
+region visibility and typed agent state. Every configuration and build
+had 24 burst paints, 192 forced paints, 32 paints during drain windows
+and zero paints on 240 explicit idle probes. Follow-up attribution and
+the 4.4% higher narrow burst median remain in #68. Mouse p95 increased
+at 1360 and narrow synthetic p95 also rose. Headless browser timing on
+a shared host cannot establish device latency or statistical significance.
+The JS package grew by 132 bytes and the WASM binaries were unchanged.
