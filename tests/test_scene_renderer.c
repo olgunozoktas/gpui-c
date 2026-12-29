@@ -218,6 +218,107 @@ static void test_clear_replaces_previous_pixels(void) {
     gpui_arena_destroy(&arena);
 }
 
+static uint32_t sprite_ref_pixel(uint32_t dst, uint32_t color_rgba, uint8_t cov) {
+    if (cov == 0U) { return dst; }
+    uint32_t sa = (((color_rgba >> 24U) & 0xFFU) * (uint32_t)cov + 127U) / 255U;
+    if (sa == 0U) { return dst; }
+    if (sa == 255U) { return (color_rgba & 0x00FFFFFFU) | (255U << 24U); }
+    uint32_t sr = ((color_rgba & 0xFFU) * sa + 127U) / 255U;
+    uint32_t sg = (((color_rgba >> 8U) & 0xFFU) * sa + 127U) / 255U;
+    uint32_t sb = (((color_rgba >> 16U) & 0xFFU) * sa + 127U) / 255U;
+    uint32_t inv_a = 255U - sa;
+    uint32_t r = sr + ((dst & 0xFFU) * inv_a + 127U) / 255U;
+    uint32_t g = sg + (((dst >> 8U) & 0xFFU) * inv_a + 127U) / 255U;
+    uint32_t b = sb + (((dst >> 16U) & 0xFFU) * inv_a + 127U) / 255U;
+    uint32_t a = sa + (((dst >> 24U) & 0xFFU) * inv_a + 127U) / 255U;
+    if (r > 255U) { r = 255U; }
+    if (g > 255U) { g = 255U; }
+    if (b > 255U) { b = 255U; }
+    if (a > 255U) { a = 255U; }
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+static void test_mono_sprite_swar_bit_exact_and_clipping(void) {
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+    const uint32_t W = 280U, H = 96U;
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+
+    /* 256x4 atlas: every column x carries exact coverage x in [0..255]. */
+    const uint32_t AW = 256U, AH = 4U;
+    uint8_t atlas[256U * 4U];
+    for (uint32_t y = 0U; y < AH; ++y) {
+        for (uint32_t x = 0U; x < AW; ++x) {
+            atlas[y * AW + x] = (uint8_t)x;
+        }
+    }
+
+    const uint32_t bg = gpui_rgba8(38U, 106U, 219U, 153U);
+    const uint32_t bg_premul = gpui_rgba8_premultiply(bg);
+    const uint32_t c_opaque = gpui_rgba8(241U, 196U, 15U, 255U);
+    const uint32_t c_alpha  = gpui_rgba8(217U, 41U, 137U, 183U);
+    const uint32_t c_low    = gpui_rgba8(12U, 250U, 99U, 1U);
+    const uint32_t c_zero   = gpui_rgba8(255U, 255U, 255U, 0U);
+
+    gpui_scene_t scene;
+    TEST_ASSERT(gpui_scene_begin(&scene, &arena, (float)W, (float)H, 16U, 16U) == GPUI_OK);
+
+    /* Row y=8..11: opaque color across full 0..255 coverage + 4 tiles */
+    gpui_mono_sprite_t sp0 = {
+        .bounds = {10.0f, 8.0f, 256.0f, 4.0f},
+        .atlas_x = 0U, .atlas_y = 0U, .atlas_w = 256U, .atlas_h = 4U,
+        .color_rgba = c_opaque,
+    };
+    /* Row y=24..27: translucent color (alpha=183) across full 0..255 coverage */
+    gpui_mono_sprite_t sp1 = {
+        .bounds = {10.0f, 24.0f, 256.0f, 4.0f},
+        .atlas_x = 0U, .atlas_y = 0U, .atlas_w = 256U, .atlas_h = 4U,
+        .color_rgba = c_alpha,
+    };
+    /* Row y=40..43: very low alpha (alpha=1) + atlas-edge overshoot (atlas_x=240, atlas_w=32 -> only 16 cols valid) */
+    gpui_mono_sprite_t sp2 = {
+        .bounds = {10.0f, 40.0f, 32.0f, 8.0f},
+        .atlas_x = 240U, .atlas_y = 2U, .atlas_w = 32U, .atlas_h = 8U,
+        .color_rgba = c_low,
+    };
+    /* Row y=56..59: alpha=0 must be a complete no-op */
+    gpui_mono_sprite_t sp3 = {
+        .bounds = {10.0f, 56.0f, 64.0f, 4.0f},
+        .atlas_x = 0U, .atlas_y = 0U, .atlas_w = 64U, .atlas_h = 4U,
+        .color_rgba = c_zero,
+    };
+    TEST_ASSERT(gpui_scene_push_mono_sprite(&scene, &sp0) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_mono_sprite(&scene, &sp1) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_mono_sprite(&scene, &sp2) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_mono_sprite(&scene, &sp3) == GPUI_OK);
+    gpui_scene_finish(&scene);
+
+    TEST_ASSERT(gpui_renderer_render(r, &scene, bg, atlas, AW, AH) == GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+
+    for (uint32_t x = 0U; x < 256U; ++x) {
+        TEST_ASSERT_EQ_U64(fb[8U * W + (10U + x)], sprite_ref_pixel(bg_premul, c_opaque, (uint8_t)x));
+        TEST_ASSERT_EQ_U64(fb[24U * W + (10U + x)], sprite_ref_pixel(bg_premul, c_alpha, (uint8_t)x));
+    }
+    /* Atlas overshoot clamped strictly to valid 16x2 region; pixels beyond stay bg_premul */
+    for (uint32_t dy = 0U; dy < 8U; ++dy) {
+        for (uint32_t dx = 0U; dx < 32U; ++dx) {
+            uint32_t expected = (dy < 2U && dx < 16U)
+                ? sprite_ref_pixel(bg_premul, c_low, (uint8_t)(240U + dx))
+                : bg_premul;
+            TEST_ASSERT_EQ_U64(fb[(40U + dy) * W + (10U + dx)], expected);
+        }
+    }
+    /* alpha=0 row untouched */
+    for (uint32_t dx = 0U; dx < 64U; ++dx) {
+        TEST_ASSERT_EQ_U64(fb[56U * W + (10U + dx)], bg_premul);
+    }
+
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
@@ -225,5 +326,6 @@ int main(void) {
     RUN_TEST(test_dirty_rect_bit_exact_and_device_loss);
     RUN_TEST(test_rounded_quad_spans_match_transposed_edges);
     RUN_TEST(test_fractional_shadow_pixels);
+    RUN_TEST(test_mono_sprite_swar_bit_exact_and_clipping);
     TEST_SUMMARY();
 }

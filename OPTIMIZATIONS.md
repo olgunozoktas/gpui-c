@@ -125,3 +125,19 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 - **Correctness & Safety Verification**:
   - `19/19` Release, `19/19` ASan+UBSan (`0` leaks/UB), `19/19` TSan (`0` races), `19/19` Clang 18 (`-std=c23 -Werror -flto=thin`, also fixing 3 implicit `-Wdouble-promotion` macro casts in `test_control_contrast.c` & `test_widgets_e2e.c`), `19/19` Release-Hardened, `20/20` Release-GSAP, and Node-free WASM Scalar + SIMD128 all PASS with zero warnings.
 - **Final Decision**: **KEPT**.
+
+---
+
+## OPT-09: Hoisted Atlas Clamping + Bit-Exact 2-Lane SWAR Glyph Blending (`src/renderer/sw_renderer.c`)
+- **Problem**: Rendering a dense 1080p code-editor text screen (`12,000` anti-aliased `12×18` mono sprites in `benchmarks/bench_renderer.c`) took **19.36–20.18 ms median** (opaque text) and **24.43–24.47 ms median** (translucent text) — missing the 60 Hz (`16.67 ms`) budget on software rendering.
+- **Root Cause**: `rasterize_sprite_tile` performed per-pixel atlas bounds checks (`if (ay >= atlas_h)` / `if (ax >= atlas_w)`), unpacked `sp->color_rgba` twice per pixel inside `scale_rgba_alpha` + `blend_pixel_premul`, computed `div255_exact(255 * cov)` redundantly for opaque text, and executed 4 separate scalar channel blends + 4 clamping branches even on solid `cov == 255` glyph interiors.
+- **Proposed Solution**:
+  - Hoist `atlas_w` / `atlas_h` clamping once outside both loops with overflow-safe `int64_t` bounds, enabling linear pointer strides with zero per-pixel atlas bounds branches.
+  - Add an `sa == 255` fast path with a 1-instruction solid-interior store (`cov == 255 -> dst_row[i] = color`) and hoisted `src_rb`/`src_ga` 2-lane SWAR constants (`blend_sprite_swar` / `blend_premul_swar`) computing `R+B` and `G+A` in parallel with exact `div255_exact` rounding and zero clamping branches (mathematically guaranteed `s_c + d_c <= 255` and zero inter-lane carry because `255*255 + 128 + 254 = 65,407 <= 65,535`).
+  - For translucent text (`sa < 255`), hoist pre-multiplied full-coverage `full_rb`/`full_ga`/`full_inv_a` outside the loop.
+- **Before / After Measurements (Matched A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 2×60 runs)**:
+  - `Render 1080p 12K glyphs opaque (FULL)`: **19,359.88–20,183.92 µs → 11,318.55–11,336.14 µs median (1.71×–1.78× faster; min 12,594.63 → 4,010.91 µs, 3.14×; now solidly under 60 Hz)**
+  - `Render 1080p 12K glyphs alpha (FULL)`: **24,430.43–24,465.15 µs → 11,973.06–12,232.36 µs median (2.00×–2.04× faster; min 18,555.03 → 5,382.35 µs, 3.45×; now solidly under 60 Hz)**
+- **Correctness Verification**: Added bit-exact differential test `test_mono_sprite_swar_bit_exact_and_clipping` in `tests/test_scene_renderer.c` proving `0` bit mismatches across all `0..255` coverage values, opaque/translucent/low/zero alpha, multi-tile spans, and atlas-edge overshoot clamping; verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, Release-GSAP, and Node-free WASM Scalar + SIMD128.
+- **Final Decision**: **KEPT**.
+
