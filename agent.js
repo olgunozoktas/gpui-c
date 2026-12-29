@@ -141,3 +141,56 @@ export function connectControls(host) {
   connected.set(host, binding);
   return binding;
 }
+
+// Follow the focused modal through open shadow roots. closest() alone
+// stops at the first shadow boundary, even when its host is inert.
+// The live collection lets repeated lookups reuse the browser's dialog
+// index when focus has fallen back to body (including a blurred modal).
+export function controlAvailability(el) {
+  const doc = el.ownerDocument;
+  let active = doc.activeElement;
+  let modal = null;
+  while (active) {
+    // A dialog containing the shadow host is invisible to closest() inside it.
+    modal = active.closest("dialog:modal") || modal;
+    if (!active.shadowRoot?.activeElement) break;
+    active = active.shadowRoot.activeElement;
+  }
+  if (!active || active === doc.body) {
+    const dialogs = doc.getElementsByTagName("dialog");
+    for (let i = 0; i < dialogs.length; i++) {
+      if (dialogs[i].matches(":modal")) {
+        modal = dialogs[i];
+        break;
+      }
+    }
+  }
+  let inside = !modal;
+  let disabled = el.matches(":disabled");
+  for (let node = el; node; node = node.getRootNode().host) {
+    if (node.closest("[hidden],[inert],[aria-hidden=true]")) return null;
+    if (node.closest("[aria-disabled=true]")) disabled = true;
+    if (modal && modal.contains(node)) inside = true;
+  }
+  return inside ? {disabled} : null;
+}
+
+// The caller owns identity resolution. Never read free text or generic dataset state.
+export function inspectControl(root, el, controlId, action, {bounds = false, colors = false} = {}) {
+  if (!el.isConnected || !root.contains(el) || el.dataset.gpuiId !== controlId || el.dataset.gpuiAction !== action) return null;
+  const state = controlAvailability(el);
+  if (!state) return null;
+  const result = {id:controlId, action, disabled:state.disabled, focused:el.getRootNode().activeElement === el};
+  const pressed = el.getAttribute("aria-pressed");
+  if (pressed !== null) result.pressed = pressed === "true";
+  if (el.localName === "select") result.index = el.selectedIndex;
+  if (bounds === true) {
+    const {x, y, width, height} = el.getBoundingClientRect();
+    result.bounds = {x, y, width, height};
+  }
+  if (colors === true) {
+    const {color, backgroundColor} = getComputedStyle(el);
+    result.colors = {color, backgroundColor};
+  }
+  return result;
+}
