@@ -39,6 +39,11 @@ def main():
     catalog_path = os.path.join(root, "docs", "catalog.json")
     catalog_doc = json.load(open(catalog_path, "r", encoding="utf-8"))
     comps = catalog_doc["components"]
+    from component_contract import generated
+    with open(os.path.join(site_dir, 'wasm', 'gpui-c.js'), encoding='utf-8') as loader:
+        source = loader.read()
+    if generated(source, comps) != source:
+        errors.append("Stale agent contract. Run python3 scripts/component_contract.py and repackage.")
 
     # 1. Reconcile all gpui_kit_* symbols from include/gpui/kit.h
     kit_h = open(os.path.join(root, "include", "gpui", "kit.h"), "r", encoding="utf-8").read()
@@ -75,6 +80,16 @@ def main():
         page_path = os.path.join(site_dir, route, "index.html")
         if not os.path.isfile(page_path):
             errors.append(f"Missing generated HTML page for {cid}: {page_path}")
+
+        elif c["browser_capable"]:
+            with open(page_path, encoding="utf-8") as f:
+                page = f.read()
+            expected = [f'data-gpui-scope="{cid}"', 'data-gpui-part="controls"']
+            expected += [f'data-gpui-key="{p["key"]}"' for p in c["props"]]
+            expected += [f'data-gpui-action="{a["id"]}"' for a in c.get("actions", [])]
+            for marker in expected:
+                if page.count(marker) != 1:
+                    errors.append(f"{cid} needs exactly one {marker}")
 
         if len(errors) != before:
             failed_pages.add(os.path.normpath(page_path))

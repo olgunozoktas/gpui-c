@@ -9,6 +9,30 @@
  */
 
 const EXPECTED_ABI_VERSION = 2;
+// BEGIN component catalog (scripts/component_contract.py)
+const COMPONENTS = {
+  100: {"id":"button","name":"Button","props":[{"id":12,"key":"variant","type":"select","kind":"i32","label":"Variant","default":0,"options":[{"v":0,"t":"Primary"},{"v":1,"t":"Secondary"},{"v":2,"t":"Ghost"},{"v":3,"t":"Danger"}]},{"id":2,"key":"disabled","type":"bool","kind":"i32","label":"Disabled","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  101: {"id":"checkbox","name":"Checkbox","props":[{"id":3,"key":"checked","type":"bool","kind":"i32","label":"Checked","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  102: {"id":"switch","name":"Switch","props":[{"id":4,"key":"on","type":"bool","kind":"i32","label":"Switch On","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  103: {"id":"slider","name":"Slider","props":[{"id":5,"key":"value","type":"range","kind":"f32","label":"Value","min":0,"max":100,"step":1,"default":64},{"id":6,"key":"min","type":"range","kind":"f32","label":"Min Bound","min":0,"max":45,"step":5,"default":0},{"id":7,"key":"max","type":"range","kind":"f32","label":"Max Bound","min":50,"max":200,"step":10,"default":100},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  104: {"id":"progress","name":"Progress","props":[{"id":8,"key":"fraction","type":"range","kind":"f32","label":"Fraction (0..1)","min":0,"max":1,"step":0.01,"default":0.64},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  105: {"id":"badge","name":"Badge","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  106: {"id":"tabs","name":"Tabs","props":[{"id":9,"key":"tab","type":"select","kind":"i32","label":"Active Tab","default":0,"options":[{"v":0,"t":"Work"},{"v":1,"t":"Files"},{"v":2,"t":"Team"},{"v":3,"t":"Log"}]},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Expanded","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  109: {"id":"toast","name":"Toast","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  111: {"id":"data-table","name":"DataTable","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  112: {"id":"code-editor","name":"CodeEditor","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[{"id":13,"label":"Insert /* C23 */"},{"id":12,"label":"Backspace"}]},
+  113: {"id":"dock","name":"Dock & Split Tree","props":[{"id":13,"key":"ratio","type":"range","kind":"f32","label":"Split Ratio","min":0.15,"max":0.85,"step":0.05,"default":0.34},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  114: {"id":"layout","name":"Flexbox Layout Engine","props":[{"id":16,"key":"gap","type":"range","kind":"f32","label":"Flex Gap (px)","min":0,"max":40,"step":2,"default":12},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  115: {"id":"text-engine","name":"Text & Glyph Atlas","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  116: {"id":"reactive","name":"Reactive Entity DAG","props":[{"id":21,"key":"val","type":"range","kind":"i32","label":"Entity Value","min":0,"max":200,"step":1,"default":42},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  117: {"id":"theme","name":"Theme Tokens","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Mode","default":1}],"actions":[]},
+  118: {"id":"accessibility","name":"Accessibility Tree","props":[{"id":3,"key":"checked","type":"bool","kind":"i32","label":"Checkbox Checked","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  119: {"id":"gsap-adapter","name":"GSAP-C Animation Lab","props":[{"id":17,"key":"duration","type":"range","kind":"f32","label":"Duration (s)","min":0.1,"max":2.5,"step":0.05,"default":0.65},{"id":18,"key":"ease","type":"select","kind":"i32","label":"Easing","default":8,"options":[{"v":0,"t":"Linear"},{"v":5,"t":"Power2.out"},{"v":8,"t":"Power3.out"},{"v":17,"t":"Expo.out"},{"v":23,"t":"Back.out"},{"v":26,"t":"Elastic.out"},{"v":29,"t":"Bounce.out"}]},{"id":19,"key":"repeat","type":"select","kind":"i32","label":"Repeat","default":0,"options":[{"v":0,"t":"0 (once)"},{"v":1,"t":"1"},{"v":2,"t":"2"}]},{"id":20,"key":"yoyo","type":"bool","kind":"i32","label":"Yoyo","default":0},{"id":15,"key":"reduced","type":"bool","kind":"i32","label":"Reduced Motion","default":0}],"actions":[{"id":7,"label":"Play / Toggle"},{"id":8,"label":"Pause"},{"id":9,"label":"Reverse"},{"id":10,"label":"Seek 50%"},{"id":11,"label":"Interrupt Mid-Flight"}]},
+};
+// END component catalog
 
 export function detectWasmSimd128() {
   try {
@@ -33,6 +57,10 @@ async function sha256Hex(buffer) {
       .join("");
   }
   return null;
+}
+
+function attr(el, key, value) {
+  if (el.getAttribute(key) !== value) el.setAttribute(key, value);
 }
 
 const A11Y_ROLE_NAMES = [
@@ -149,7 +177,9 @@ export class GpuiCanvasInstance {
     this.handle = handle;
     this.canvas = canvas;
     this.ctx = ctx;
-    this.a11yRoot = opts.a11yRoot || null;
+    this.a11yRoot = opts.a11yRoot || canvas;
+    this._nodes = new Map();
+    this._epoch = 0;
     this.onFrame = opts.onFrame || null;
     this.measureHash = opts.measureHash ?? true;
     this._rafId = 0;
@@ -160,6 +190,7 @@ export class GpuiCanvasInstance {
     this._listeners = [];
 
     try {
+      this._setScene(opts.sceneId ?? 0);
       this._bindEvents();
       const rc = this.stepNow(performance.now());
       if (rc < 0) throw new Error(`GPUI-C initial frame failed (${rc})`);
@@ -238,6 +269,7 @@ export class GpuiCanvasInstance {
   selectScene(sceneId) {
     if (this._destroyed) return;
     this.ex.gpui_web_select_scene(this.handle, sceneId);
+    this._setScene(sceneId);
     this.requestFrame();
   }
 
@@ -328,33 +360,110 @@ export class GpuiCanvasInstance {
     this.ctx.putImageData(new ImageData(view, w, h), 0, 0);
   }
 
+  describe() {
+    const spec = COMPONENTS[this.sceneId];
+    if (!spec || this._destroyed) return null;
+    return { ...structuredClone(spec), sceneId: this.sceneId, state: this._readState(spec) };
+  }
+
+  _readState(spec) {
+    const state = {};
+    for (const prop of spec.props) {
+      const value = prop.kind === "i32" ? this.getPropI32(prop.id) : this.getPropF32(prop.id);
+      state[prop.key] = prop.type === "bool" ? !!value : Number(value.toFixed(6));
+    }
+    if (spec.id === "button" || spec.id === "accessibility") state.clicks = this.getPropI32(100);
+    return state;
+  }
+
+  activate(id) {
+    const node = this._nodes.get(String(id));
+    if (this._destroyed || !node || node.disabled || node.dataset.gpuiAction !== "activate") return false;
+    // Flush pending property/geometry changes before resolving the target.
+    if (this._rafId && this.stepNow(performance.now()) < 0) return false;
+    if (this._nodes.get(String(id)) !== node || node.disabled) return false;
+    if (this.ex.gpui_web_activate(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
+    this.requestFrame();
+    return true;
+  }
+
   _syncA11y() {
+    const spec = COMPONENTS[this.sceneId];
+    const root = this.canvas;
+    attr(root, "data-gpui-scene", String(this.sceneId));
+    attr(root, "data-gpui-component", spec?.id || "scene");
+    attr(root, "data-gpui-part", "root");
+    if (spec) {
+      attr(root, "data-gpui-state", JSON.stringify(this._readState(spec)));
+    } else root.removeAttribute("data-gpui-state");
     if (!this.a11yRoot) return;
     const count = this.ex.gpui_web_a11y_count(this.handle) >>> 0;
-    const frag = document.createDocumentFragment();
+    const epoch = ++this._epoch;
+    let previous = null;
     for (let i = 0; i < count; i++) {
-      const roleIdx = this.ex.gpui_web_a11y_role(this.handle, i) >>> 0;
-      const flags = this.ex.gpui_web_a11y_flags(this.handle, i) >>> 0;
+      const role = A11Y_ROLE_NAMES[this.ex.gpui_web_a11y_role(this.handle, i)] || "generic";
+      const flags = this.ex.gpui_web_a11y_flags(this.handle, i);
       const label = this.rt.readCString(this.ex.gpui_web_a11y_label_ptr(this.handle, i) >>> 0);
-      const el = document.createElement("div");
-      const role = A11Y_ROLE_NAMES[roleIdx] || "generic";
-      el.setAttribute("role", role);
-      el.setAttribute("aria-label", label);
-      if (flags & 2) el.setAttribute("aria-disabled", "true");
-      if (role === "tab") {
-        el.setAttribute("aria-selected", String(Boolean(flags & 4)));
-      } else if (role === "checkbox" || role === "switch" || role === "radio") {
-        el.setAttribute("aria-checked", String(Boolean(flags & 4)));
-      } else if (role === "button" && (flags & 8)) {
-        el.setAttribute("aria-expanded", "true");
+      const id = String(BigInt.asUintN(64, this.ex.gpui_web_a11y_id(this.handle, i)));
+      const clickable = spec && ["button", "tab", "checkbox", "switch"].includes(role);
+      let el = this._nodes.get(id);
+      if (!el || el.getAttribute("role") !== role) {
+        el?.remove();
+        el = document.createElement(clickable ? "button" : "div");
+        if (clickable) {
+          el.type = "button";
+          el.dataset.gpuiAction = "activate";
+          el.onclick = () => { if (this._nodes.get(id) === el) this.activate(id); };
+        }
+        el.dataset.gpuiId = id;
+        el.dataset.gpuiPart = role;
+        el.setAttribute("role", role);
+        this._nodes.set(id, el);
       }
-      el.textContent = label;
-      frag.appendChild(el);
+      el._gpuiEpoch = epoch;
+      const next = previous ? previous.nextSibling : this.a11yRoot.firstChild;
+      if (next !== el) this.a11yRoot.insertBefore(el, next);
+      previous = el;
+      attr(el, "aria-label", label);
+      if (el.textContent !== label) el.textContent = label;
+      if (clickable && el.disabled !== !!(flags & 2)) el.disabled = !!(flags & 2);
+      if (clickable || (flags & 2)) attr(el, "aria-disabled", String(!!(flags & 2)));
+      else el.removeAttribute("aria-disabled");
+      if (role === "tab") attr(el, "aria-selected", String(!!(flags & 4)));
+      if (["checkbox", "switch", "radio"].includes(role)) attr(el, "aria-checked", String(!!(flags & 4)));
+      if (role === "button" && (spec?.id === "accordion" || flags & 8 || el.hasAttribute("aria-expanded")))
+        attr(el, "aria-expanded", String(!!(flags & 8)));
+      if (role === "slider" || role === "progressbar") {
+        const slider = role === "slider";
+        attr(el, "aria-valuemin", slider ? String(this.getPropF32(6)) : "0");
+        attr(el, "aria-valuemax", slider ? String(this.getPropF32(7)) : "1");
+        attr(el, "aria-valuenow", String(this.ex.gpui_web_a11y_value(this.handle, i)));
+      }
     }
-    this.a11yRoot.replaceChildren(frag);
+    for (const [key, el] of this._nodes) {
+      if (el._gpuiEpoch !== epoch) { el.remove(); this._nodes.delete(key); }
+    }
+  }
+
+  _clearContract() {
+    for (const el of this._nodes.values()) { el.onclick = null; el.remove(); }
+    this._nodes.clear();
+    for (const key of ["scene", "component", "part", "state", "props", "actions"])
+      this.canvas.removeAttribute("data-gpui-" + key);
+  }
+
+  _setScene(sceneId) {
+    this._clearContract();
+    this.sceneId = sceneId;
+    const spec = COMPONENTS[sceneId];
+    if (spec) {
+      attr(this.canvas, "data-gpui-props", JSON.stringify(spec.props));
+      attr(this.canvas, "data-gpui-actions", JSON.stringify(spec.actions));
+    }
   }
 
   _detach() {
+    this._clearContract();
     this._destroyed = true;
     if (this._rafId !== 0) {
       cancelAnimationFrame(this._rafId);

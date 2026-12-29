@@ -292,6 +292,8 @@ canvas.gpui-canvas {
   border-radius: 6px; font-size: 0.8rem;
 }
 .a11y-mirror-nodes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.a11y-mirror-nodes > button { background: var(--elevated); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; border-radius: 8px; cursor:pointer; }
+.a11y-mirror-nodes > button:is([aria-selected=true],[aria-checked=true],[aria-expanded=true]) { color:var(--accent);border-color:currentColor; }
 .a11y-mirror-nodes > div {
   padding: 2px 8px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border);
   font-family: var(--font-mono); font-size: 0.74rem;
@@ -562,7 +564,7 @@ async function mountInteractiveDemo() {
   const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
 
   canvasObserver?.disconnect();
-  const fluid = initialScene >= 100 && initialScene <= 119;
+  const fluid = initialScene >= 100;
   const fit = () => Math.max(280, Math.min(760, canvas.parentElement.clientWidth));
   const inspector = document.querySelector(".studio .inspector");
   canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
@@ -799,7 +801,7 @@ def render_prop_controls(props: list, actions: list) -> tuple[str, str]:
             parts.append(
                 f'<div class="ctrl-row check">'
                 f'<label for="ctrl-{key}">{lbl}</label>'
-                f'<input id="ctrl-{key}" type="checkbox" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}"{chk}>'
+                f'<input id="ctrl-{key}" type="checkbox" data-gpui-part="property" data-gpui-key="{key}" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}"{chk}>'
                 f'</div>'
             )
         elif p["type"] == "range":
@@ -807,7 +809,7 @@ def render_prop_controls(props: list, actions: list) -> tuple[str, str]:
                 f'<div class="ctrl-row">'
                 f'<label for="ctrl-{key}"><span>{lbl}</span><span id="val-{key}">{defv}</span></label>'
                 f'<input id="ctrl-{key}" type="range" min="{p["min"]}" max="{p["max"]}" step="{p["step"]}" value="{defv}" '
-                f'data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}">'
+                f'data-gpui-part="property" data-gpui-key="{key}" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}">'
                 f'</div>'
             )
         elif p["type"] == "select":
@@ -818,18 +820,18 @@ def render_prop_controls(props: list, actions: list) -> tuple[str, str]:
             parts.append(
                 f'<div class="ctrl-row">'
                 f'<label for="ctrl-{key}">{lbl}</label>'
-                f'<select id="ctrl-{key}" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}">{"".join(opts)}</select>'
+                f'<select id="ctrl-{key}" data-gpui-part="property" data-gpui-key="{key}" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}">{"".join(opts)}</select>'
                 f'</div>'
             )
 
     if actions:
-        act_btns = [f'<button type="button" class="btn-primary" data-action-id="{a["id"]}">{html.escape(a["label"])}</button>' for a in actions]
+        act_btns = [f'<button type="button" class="btn-primary" data-gpui-part="action" data-gpui-action="{a["id"]}" data-action-id="{a["id"]}">{html.escape(a["label"])}</button>' for a in actions]
         parts.append(f'<div class="ctrl-actions">{"".join(act_btns)}</div>')
 
     tools = (
         '<div class="ctrl-actions">'
-        '<button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button>'
-        '<button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button>'
+        '<button type="button" class="btn-ghost" id="btn-reset-demo" data-gpui-action="reset">Reset</button>'
+        '<button type="button" class="btn-ghost" id="btn-share-demo" data-gpui-action="share">Share Config</button>'
         '</div>'
     )
     return "\n".join(parts), tools
@@ -847,7 +849,7 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     if c["browser_capable"]:
         ctrl_html, tools_html = render_prop_controls(c.get("props", []), c.get("actions", []))
         preview = f"""
-<section class="studio" aria-label="Live WebAssembly Demo">
+<section class="studio" data-gpui-scope="{html.escape(c["id"])}" aria-label="Live WebAssembly Demo">
   <div class="studio-head"><strong>Preview</strong>{tools_html}</div>
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
@@ -859,8 +861,8 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     <div class="badge-row">{plat_badges}</div>
     <strong id="demo-status">Loading WebAssembly...</strong>
     <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+    <div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="{'tablist' if c['id']=='tabs' else 'group'}" aria-label="Canvas controls"></div>
   </details>
-  <div class="a11y-mirror-nodes sr-only" id="a11y-mirror-nodes" aria-live="polite"></div>
 </section>
 
 """

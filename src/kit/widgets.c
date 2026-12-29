@@ -321,6 +321,9 @@ void gpui_kit_badge(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *te
     gpui_quad_t q = {.bounds = bounds, .bg_rgba = bg_rgba, .corner_radius = bounds.h * 0.5f};
     (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &q);
     paint_label(ctx, bounds, text, ctx->theme->font_size_sm, fg_rgba, true);
+    if (ctx->a11y) {
+        emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, text, false, false, false, 0);
+    }
 }
 
 bool gpui_kit_tabs(
@@ -485,6 +488,9 @@ void gpui_kit_toast(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *me
     };
     (void)gpui_scene_push_quad(scene, &dot);
     paint_label(ctx, label_area(bounds, 31, 10), message, th->font_size_md, th->text_primary, false);
+    if (ctx->a11y) {
+        emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, message, false, false, false, 0);
+    }
 }
 
 /* =========================================================================

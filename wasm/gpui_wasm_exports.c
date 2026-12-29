@@ -997,6 +997,9 @@ WASM_EXPORT uint32_t gpui_web_fb_hash_lo(uint32_t handle);
 WASM_EXPORT double gpui_web_last_frame_ms(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_last_frame_allocs(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_idle_skips(uint32_t handle);
+WASM_EXPORT uint64_t gpui_web_a11y_id(uint32_t handle, uint32_t index);
+WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index);
+WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT uint32_t gpui_web_a11y_count(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_a11y_role(uint32_t handle, uint32_t index);
 WASM_EXPORT uint32_t gpui_web_a11y_label_ptr(uint32_t handle, uint32_t index);
@@ -1168,6 +1171,10 @@ WASM_EXPORT int32_t gpui_web_resize(uint32_t handle, uint32_t width, uint32_t he
 WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return -1; }
+    if (st->scene_id != scene_id) {
+        gpui_a11y_begin_frame(&st->a11y);
+        st->ptr_clicked = false;
+    }
     st->scene_id = scene_id;
     gpui_window_invalidate(st->win);
     return 0;
@@ -1311,6 +1318,9 @@ WASM_EXPORT int32_t gpui_web_get_prop_i32(uint32_t handle, uint32_t prop_id) {
         case PROP_DIALOG_OPEN: return st->dialog_open ? 1 : 0;
         case PROP_BTN_VARIANT: return (int32_t)st->btn_variant;
         case PROP_REDUCED_MOTION: return st->reduced_motion ? 1 : 0;
+        case PROP_ANIM_EASE: return (int32_t)st->anim_ease;
+        case PROP_ANIM_REPEAT: return st->anim_repeat;
+        case PROP_ANIM_YOYO: return st->anim_yoyo;
         case PROP_REACTIVE_VAL: return (int32_t)st->reactive_val;
         case 100U: return (int32_t)st->click_count;
         case 101U: return (int32_t)st->anim_events_fired;
@@ -1323,6 +1333,8 @@ WASM_EXPORT float gpui_web_get_prop_f32(uint32_t handle, uint32_t prop_id) {
     if (st == nullptr) { return 0.0f; }
     switch (prop_id) {
         case PROP_VLIST_SCROLL: return (float)st->vlist_1m.scroll_offset;
+        case PROP_SLIDER_MIN: return st->slider_min;
+        case PROP_SLIDER_MAX: return st->slider_max;
         case PROP_SLIDER_VAL: return st->slider_val;
         case PROP_PROGRESS_FRAC: return st->progress_frac;
         case PROP_DOCK_RATIO: return st->dock_ratio;
@@ -1486,6 +1498,31 @@ WASM_EXPORT uint32_t gpui_web_a11y_flags(uint32_t handle, uint32_t index) {
     if (index >= t->count) { return 0U; }
     const gpui_a11y_node_t *n = &t->nodes[index];
     return (n->focused ? 1U : 0U) | (n->disabled ? 2U : 0U) | (n->checked ? 4U : 0U) | (n->expanded ? 8U : 0U);
+}
+
+WASM_EXPORT uint64_t gpui_web_a11y_id(uint32_t handle, uint32_t index) {
+    web_instance_t *st = lookup_inst(handle);
+    const gpui_a11y_tree_t *tree = st ? active_a11y(st) : nullptr;
+    return tree && index < tree->count ? tree->nodes[index].id : 0;
+}
+
+WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index) {
+    web_instance_t *st = lookup_inst(handle);
+    const gpui_a11y_tree_t *tree = st ? active_a11y(st) : nullptr;
+    return tree && index < tree->count ? tree->nodes[index].value_num : 0;
+}
+
+/* Resolve stable IDs against the last painted tree. Use the same click path
+   as a physical pointer, including modal hit testing and invalidation. */
+WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id) {
+    web_instance_t *st = lookup_inst(handle);
+    if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE || st->ptr_clicked || st->ptr_down) return -1;
+    const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
+    if (!node || node->disabled) return -2;
+    if (node->role != GPUI_A11Y_BUTTON && node->role != GPUI_A11Y_TAB &&
+        node->role != GPUI_A11Y_CHECKBOX && node->role != GPUI_A11Y_SWITCH) return -3;
+    gpui_rect_f_t b = node->bounds;
+    return gpui_web_pointer(handle, b.x + b.w * 0.5f, b.y + b.h * 0.5f, 0, 1);
 }
 
 /* Deterministic 40-frame Native vs. WASM parity trace runner */

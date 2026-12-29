@@ -42,7 +42,19 @@ export class GpuiWasmRuntime {
   mountCanvas(canvas: HTMLCanvasElement, opts?: GpuiMountOptions): GpuiCanvasInstance;
 }
 
+export interface GpuiComponent {
+  id: string;
+  name: string;
+  sceneId: number;
+  state: Record<string, number | boolean>;
+  props: Array<{ id: number; key: string; kind: "i32" | "f32"; type: string; label: string; default: number;
+    min?: number; max?: number; step?: number; options?: Array<{v: number; t: string}> }>;
+  actions: Array<{ id: number; label: string }>;
+}
+
 export class GpuiCanvasInstance {
+  describe(): GpuiComponent | null;
+  activate(id: string): boolean;
   selectScene(sceneId: number): void;
   setPropI32(propId: number, val: number): void;
   setPropF32(propId: number, val: number): void;

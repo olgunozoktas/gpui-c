@@ -31,6 +31,35 @@ def check(browser, url, width, variant):
         canvas = page.locator("#gpui-demo-canvas")
         page.locator(".inspector summary").click()
         expect(page.locator("#demo-telemetry")).to_contain_text("Self-Test: PASS")
+        expect(canvas).to_have_attribute("data-gpui-component", c["id"])
+        assert json.loads(canvas.get_attribute("data-gpui-props")) == c["props"]
+        assert json.loads(canvas.get_attribute("data-gpui-actions")) == c.get("actions", [])
+        state = json.loads(canvas.get_attribute("data-gpui-state"))
+        assert all(p["key"] in state for p in c["props"])
+        nodes = page.locator("[data-gpui-id]")
+        ids = nodes.evaluate_all("els => els.map(el => el.dataset.gpuiId)")
+        assert len(ids) == len(set(ids))
+        if c["id"] in ("badge", "toast"):
+            assert nodes.count() == (4 if c["id"] == "badge" else 3)
+        if c["id"] in ("checkbox", "switch", "accordion"):
+            toggle = nodes.nth(1)
+            key = "aria-expanded" if c["id"] == "accordion" else "aria-checked"
+            old = toggle.get_attribute(key)
+            handle = toggle.element_handle()
+            toggle.click()
+            expect(toggle).to_have_attribute(key, "false" if old == "true" else "true")
+            assert handle.evaluate("el => el.isConnected && el === document.activeElement")
+            toggle.press("Space")
+            expect(toggle).to_have_attribute(key, old)
+        if c["id"] == "button":
+            page.locator("#ctrl-disabled").check()
+            expect(nodes.first).to_be_disabled()
+            page.locator("#ctrl-disabled").uncheck()
+            expect(nodes.first).to_be_enabled()
+        if c["id"] == "tabs":
+            nodes.nth(2).click()
+            expect(nodes.nth(2)).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#ctrl-tab")).to_have_value("2")
         page.locator(".inspector summary").click()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), c["id"]
         assert canvas.evaluate("el=>el.clientWidth <= el.parentElement.clientWidth")
