@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js";
+import {connectControls, inspectFormControl} from "./agent.js";
 import {createButton} from "./shell.js";
 
 let sequence = 0;
@@ -109,6 +109,15 @@ export function mountSettings(host, {
   restore(saved);
   render("clean");
   const binding = connectControls(root);
+  const slots = new Map([...fields, status, discard, save].map(el =>
+    [el.dataset.gpuiId, {el, parent:el.parentNode, action:el.dataset.gpuiAction}]));
+  function inspect(controlId, options) {
+    if (signal.aborted || root.parentNode !== host || root.dataset.gpuiId !== id) return null;
+    const slot = slots.get(controlId);
+    if (!slot || (slot.parent === footer ? footer.parentNode !== root
+        : slot.parent.parentNode !== group || group.parentNode !== root)) return null;
+    return inspectFormControl(root, slot, controlId, phase, options);
+  }
   function edit(event) {
     if (phase === "saving" || !fields.includes(event.target)) return;
     const next = phase === "invalid" && nameError(title.value) ? "invalid" : dirty() ? "dirty" : "clean";
@@ -154,7 +163,7 @@ export function mountSettings(host, {
     binding.refresh();
     if (!accepted && root.getRootNode().activeElement === status) save.focus();
   }, {signal});
-  return {root, destroy() {
+  return {root, inspect, destroy() {
     lifetime.abort();
     binding.destroy();
     root.remove();

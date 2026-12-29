@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js";
+import {connectControls, inspectFormControl} from "./agent.js";
 import {createButton} from "./shell.js";
 
 let instance = 0;
@@ -47,6 +47,20 @@ export function mountInvitations(host) {
   const reset = button(footer, "reset", "Reset", "secondary", "reset");
   const preview = button(footer, "preview", "Preview", "primary", "submit");
 
+  const fixed = new Map([add, reset, preview].map(el =>
+    [el.dataset.gpuiId, {el, parent:el.parentNode, action:el.dataset.gpuiAction}]));
+  const recipients = new Map();
+  function inspect(controlId, options) {
+    if (signal.aborted || root.parentNode !== host || root.dataset.gpuiId !== id) return null;
+    const slot = fixed.get(controlId) || recipients.get(controlId);
+    if (!slot) return null;
+    if (slot.row) {
+      if (list.parentNode !== root || slot.row.parentNode !== list || slot.row.dataset.gpuiId !== slot.key
+          || (slot.parent !== slot.row && slot.parent.parentNode !== slot.row)) return null;
+    } else if (slot.parent.parentNode !== root) return null;
+    return inspectFormControl(root, slot, controlId, phase, options);
+  }
+
   function appendRow() {
     const key = id + "-row-" + ++sequence;
     const row = part(list, "div", "row");
@@ -71,7 +85,10 @@ export function mountInvitations(host) {
     role.add(new Option("Editor", "editor"));
     const remove = button(row, "remove", "×", "secondary");
     remove.dataset.gpuiId = key + "-remove";
-    rows.set(row, {email, role, remove, error});
+    rows.set(row, {key, email, role, remove, error});
+    for (const el of [email, role, remove]) {
+      recipients.set(el.dataset.gpuiId, {el, parent:el.parentNode, row, key, action:el === remove ? "remove" : "set"});
+    }
     row.setAttribute("aria-label", "Recipient " + rows.size);
     remove.setAttribute("aria-label", "Remove recipient " + rows.size);
     remove.disabled = rows.size === 1;
@@ -141,6 +158,7 @@ export function mountInvitations(host) {
   function clearRows() {
     for (const {email} of rows.values()) email.value = "";
     rows.clear();
+    recipients.clear();
   }
   function start() {
     clearRows();
@@ -167,6 +185,7 @@ export function mountInvitations(host) {
     const target = rows.get(next || row.previousElementSibling);
     if (!target || row.parentNode !== list || !live(target.email)) return;
     record.email.value = "";
+    for (const part of ["email", "role", "remove"]) recipients.delete(record.key + "-" + part);
     rows.delete(row);
     row.remove();
     if (next || rows.size === 1) renumberAfterRemoval();
@@ -191,7 +210,7 @@ export function mountInvitations(host) {
     }
     validate(true);
   }, {signal});
-  return {root, destroy() {
+  return {root, inspect, destroy() {
     lifetime.abort();
     binding.destroy();
     clearRows();

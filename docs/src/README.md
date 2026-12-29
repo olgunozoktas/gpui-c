@@ -329,7 +329,7 @@ const pin = browser.inspect("team-a:pin:p1", {bounds:true});
 // Call browser.destroy() before removing the host.
 ```
 
-The project browser, task board and inbox share `inspect(fullId, options)`.
+Settings, invitations, the project browser, task board and inbox share `inspect(fullId, options)`.
 Use the actual data-gpui-id. Each call returns a fresh object with id,
 action, disabled and focused. Toggle buttons include pressed. Selects
 include their zero-based index. Pass `{bounds:true, colors:true}` for
@@ -338,6 +338,13 @@ The default skips both reads. Names, titles and draft values are omitted.
 Hidden, expired and off-page targets return null. Reacquire controls
 after editing, filtering, paging or undo. A snapshot grants no authority.
 Applications still own access control and custom modal policy.
+
+Settings and invitations report the current form phase and each control’s
+published invalid flag. Read checked for the weekly digest checkbox.
+An invalid form can have valid controls. Read the field after validation
+to distinguish them. Invitation row IDs survive renumbering. Discard
+removed IDs and rediscover fields on reset. No email, name, option text
+or save error is returned. Host scripts can still read the DOM.
 
 Provide a separate #selection output for this example. Supply a unique
 public id per instance (default projects) and unique public project keys.
