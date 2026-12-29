@@ -236,3 +236,22 @@ Use `--measure-only` for older sites. This retains functional assertions
 but omits new geometry gates and the 16 extra jump-link checks. Compare
 the same browser and reduced-motion setting. For actual mobile text
 settings, IME and virtual keyboard coverage see #11.
+
+### Account visibility (#23)
+
+Run scripts/test_ui_kit.py against the generated site and
+scripts/test_kit_export.py against the independent package. Both use
+scripts/check_account.py with ephemeral synthetic input. Read pressed
+and disabled immediately after activation and inside a deferred sign-in
+callback. Check invalid submission, rejection, retry, duplicate submit,
+success, ignored clicks, Tab traversal, recovery and late completion
+after switching back to a new login form. Verify stable IDs on the
+current view and rediscover the new controls after a switch.
+
+From specs/tla run
+`java -cp "$TLA_JAR" tlc2.TLC -workers 1 AccountVisibility`.
+The model checks masking transitions, pending state, immediate metadata
+and stale completions over up to three renders and three outstanding
+callbacks. Disabled activations and duplicate submits stutter. Browser
+tests exercise those assumptions, field clearing, focus and actual events.
+The model contains no field data or authentication protocol.

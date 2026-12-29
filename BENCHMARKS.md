@@ -673,3 +673,24 @@ as partial or complete obstruction. Positions can repeat during a flow.
 The candidate also passed 16 repeated and cross-mode jump checks.
 These are layout observations at reduced motion. They do not measure
 latency, browser zoom, OS font preferences or physical IME behavior.
+
+## Synchronous visibility publication
+
+[Raw samples](reports/benchmarks/account-visibility.json) for #23.
+Run `python3 scripts/bench_account_visibility.py` on a generated site.
+Linux Chromium 156.0.8078.79, 1360×900 CSS px. The same empty login
+form and observers run both paths. A test-only binding override replaces
+the targeted refresh with a full form refresh. Both paths must expose
+the new pressed state and matching input type immediately. The earlier
+deferred implementation fails that requirement and is excluded.
+
+| Refresh scope | Median µs/toggle | p95 µs/toggle |
+|---|---:|---:|
+| Reveal button | 124.00 | 162.50 |
+| Whole form | 167.25 | 227.00 |
+
+Alternate order for four warm-up pairs and 20 measured pairs. Each
+sample averages 200 programmatic clicks with an immediate state check
+and microtask yield after each. The nearest-rank p95 is over block
+averages. This measures event and metadata work without physical input,
+display presentation, host callbacks or network time.

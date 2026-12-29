@@ -105,9 +105,14 @@ def check_account(page):
         const host = document.body.appendChild(document.createElement('div'));
         host.className = 'gk';
         host.dataset.mode = 'dark';
-        const calls = [];
+        const calls = [], maskedAtEntry = [];
         let resolve, reject;
         function submit(data) {
+            if ('password' in data) {
+                const toggle = part('reveal');
+                maskedAtEntry.push(part('password').type === 'password' && toggle.disabled &&
+                                   state(toggle).disabled && state(toggle).pressed === false);
+            }
             calls.push(data);
             return new Promise((ok, fail) => { resolve = ok; reject = fail; });
         }
@@ -144,14 +149,47 @@ def check_account(page):
             resolve();
             await tick();
             check(state().status === 'idle' && part('password'), 'stale recovery completion');
-            part('email').value = email;
+            const reveal = part('reveal');
+            const id = reveal.dataset.gpuiId;
+            function visibility(shown, busy, step) {
+                check(part('reveal') === reveal && reveal.dataset.gpuiId === id &&
+                      part('password').type === (shown ? 'text' : 'password') &&
+                      reveal.getAttribute('aria-pressed') === String(shown) &&
+                      state(reveal).pressed === shown && reveal.disabled === busy &&
+                      state(reveal).disabled === busy && !host.outerHTML.includes(sample), step);
+            }
             part('password').value = sample;
+            reveal.click();
+            visibility(true, false, 'synchronous reveal');
             part('submit').click();
+            visibility(false, false, 'invalid submission masks');
+            check(state().status === 'invalid' && document.activeElement === part('email'),
+                  'invalid sign-in focus');
+            part('email').value = email;
+            reveal.click();
+            part('submit').focus();
+            part('submit').click();
+            check(maskedAtEntry[0], 'masked at callback entry');
+            visibility(false, true, 'masked after callback returns');
+            reveal.click();
+            reveal.dispatchEvent(new MouseEvent('click', {bubbles:true}));
+            form().requestSubmit();
             await tick();
+            visibility(false, true, 'pending activation ignored');
             check(calls.length === 3 && calls[2].email === email &&
                   calls[2].password === sample && !host.outerHTML.includes(sample), 'sign in');
+            reject(Error(sample));
+            await tick();
+            visibility(false, false, 'masked after rejection');
+            check(state().status === 'error' && document.activeElement === part('submit') &&
+                  part('password').value === sample, 'sign in retry');
+            reveal.click();
+            visibility(true, false, 'reveal after rejection');
+            part('submit').click();
+            visibility(false, true, 'masked on retry');
             resolve();
             await tick();
+            visibility(false, false, 'masked after success');
             check(state().status === 'success' && !part('password').value &&
                   !part('email').value && !state(part('submit')).disabled, 'completed sign in');
             part('email').value = email;
@@ -167,8 +205,44 @@ def check_account(page):
                 stale.dispatchEvent(new Event('submit', {bubbles:true, cancelable:true}));
                 resolve();
                 await tick();
-                check(calls.length === 4 && state().status === 'idle' &&
+                check(maskedAtEntry.length === 3 && maskedAtEntry.every(Boolean), 'masked each sign-in');
+                check(calls.length === 5 && state().status === 'idle' &&
                       host.querySelectorAll("form").length === 1, 'remount');
             } finally { next.destroy(); }
         } finally { host.remove(); }
     }""", [email_value, sample])
+
+    # Drive actual key events while the host holds a sign-in open.
+    page.evaluate("""async () => {
+        const {mountAccount} = await import('./account.js');
+        const node = document.body.appendChild(document.createElement('div'));
+        node.id = 'keyboard-account';
+        node.className = 'gk';
+        const app = mountAccount(node, {onSignIn: () => new Promise(resolve =>
+            node.addEventListener('finish', () => resolve(), {once:true}))});
+        node.addEventListener('dispose', () => { app.destroy(); node.remove(); }, {once:true});
+    }""")
+    keyboard = page.locator("#keyboard-account")
+    try:
+        keyboard.locator("input[type=email]").fill(email_value)
+        field = keyboard.locator('[data-gpui-part="password"]')
+        field.fill(sample)
+        toggle = keyboard.locator('[data-gpui-part="reveal"]')
+        toggle.press("Space")
+        expect(field).to_have_attribute("type", "text")
+        field.press("Enter")
+        expect(toggle).to_be_disabled()
+        expect(field).to_have_attribute("type", "password")
+        page.keyboard.press("Tab")
+        expect(keyboard.locator('[data-gpui-part="recover"]')).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(keyboard.locator("form")).to_have_attribute("data-gpui-scope", "forgot-password")
+        keyboard.locator('[data-gpui-part="back"]').press("Enter")
+        keyboard.dispatch_event("finish")
+        expect(keyboard.locator("input[type=email]")).to_be_focused()
+        expect(field).to_have_value("")
+        expect(field).to_have_attribute("type", "password")
+        assert state(keyboard.locator("form"))["status"] == "idle"
+        assert not state(toggle)["pressed"] and not state(toggle)["disabled"]
+    finally:
+        keyboard.dispatch_event("dispose")

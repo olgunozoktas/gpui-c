@@ -129,3 +129,9 @@ reverse keyboard traversal, invalid submission and direct links. A
 focused control can still be hidden by sticky navigation. Run
 scripts/check_account_scale.py with normal and enlarged root text.
 Keep fixed dimensions as minimums when text needs room to grow.
+
+For account controls, keep visibility, enabled state and agent metadata
+consistent before an action returns. Test native keyboard activation,
+deferred host callbacks, rejected requests, retries and late completion
+after switching views. Do not rely on MutationObserver delivery for a
+synchronous state guarantee. Never serialize typed values in test reports.

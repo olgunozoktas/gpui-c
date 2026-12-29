@@ -1570,12 +1570,21 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
-    perf_body += """<h2 id="account-scale">Large text and keyboard focus</h2>
+    perf_body += """<h2 id="account-visibility">Publishing password visibility</h2>
+<p>In the <a href="../ui-kit/#example-login">sign-in form</a>, the reveal button reports
+its pressed state before a click returns. Updating just this button took 124.0 µs per
+toggle at the median, compared with 167.25 µs for refreshing the full form.
+Both methods publish immediately. Submission masks the field and disables reveal
+while the request is pending.</p>
+<p>Linux Chromium 156, 20 blocks of 200 programmatic clicks per method.
+Includes checking agent state and a microtask yield. Excludes physical input,
+paint and network latency. <a href="account-visibility.json">Raw samples</a></p>
+<h2 id="account-scale">Large text and keyboard focus</h2>
 <p>Across 456 focus checks in <a href="../ui-kit/#example-login">sign-in</a> and
 <a href="../ui-kit/#example-forgot-password">recovery</a>, partially or fully obscured
 controls fell from 74 to zero. With a 32px root font, input text grew from 16 to 32px

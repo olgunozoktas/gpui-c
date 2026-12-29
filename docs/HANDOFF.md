@@ -406,3 +406,33 @@ Next, reproduce the review finding on toggling visibility while waiting
 for a host callback in [#23](https://github.com/olgunozoktas/gpui-c/issues/23)
 using scripts/check_account.py. Actual keyboards and device work stay
 under #11. Do not infer OS scaling from changing CSS root font size.
+
+## [#23](https://github.com/olgunozoktas/gpui-c/issues/23) · password visibility
+
+At 12efcbc the capture listener ran before the reveal handler, so pressed
+was stale until observer delivery. A deferred sign-in left reveal enabled.
+Tab and Space could re-expose the field and the empty field could remain
+in text mode after success. A new check failed on synchronous reveal.
+
+In ui-kit/account.js use the existing binding to refresh just the button
+after a user toggle. The submit listener already masks before validation.
+Disable reveal in the same update as the inputs and submit, and ignore
+disabled or inactive activation. Recovery remains available. See
+BENCHMARKS.md for the comparison with synchronous whole-form refresh.
+Programmatic clicks do not measure user-perceived latency. Standalone
+account group size is 26,895 bytes, up from 26,652.
+
+Four independent reviews covered keyboard navigation, agent metadata,
+the model and regression coverage. Added callback-entry assertions and
+a keyboard switch back to a fresh login before old completion. Scalar
+and auto gallery checks and standalone export passed. AccountVisibility
+TLC explored 63 distinct states. A temporary mutation leaving the button
+enabled failed Locked. AnTT Polyglot checks existing C kernels only.
+See TESTING.md for abstraction limits.
+
+Next, [#24](https://github.com/olgunozoktas/gpui-c/issues/24) tracks a
+separate issue found in review. At 390 and 1360 CSS px, native reset
+cleared an email field but filled stayed true after a task. Start with
+a failing fixture in scripts/check_account.py. Separately profile idle
+input events that refresh an unchanged form. Keep validation flags
+accurate when the overall form status stays invalid.
