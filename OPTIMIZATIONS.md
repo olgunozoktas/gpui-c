@@ -71,3 +71,24 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - `Text: 1M-line PieceTable ins+del`: **0.09 µs → 0.08 µs** (steady-state median; `P99 = 3.04 µs`)
   - `Cachegrind dashboard_app`: I-refs reduced from `531.35M` to `529.95M` (`I1 miss = 0.02%`, `D1 miss = 0.9%`, `branch mispredict = 1.1%`).
 - **Final Decision**: **KEPT**.
+
+---
+
+## OPT-06: Persistent POSIX Tile-Row Parallel Software Rasterizer (`src/renderer/sw_renderer.c`)
+- **Problem**: On multi-core CPUs, full-screen software rasterization (`1080p 1K quads` at `7.97 ms` median and `1080p 10K quads` at `29.68 ms` median on `8855ac2`) ran single-threaded, missing the 240 Hz (`4.17 ms`) budget for 1K quads and missing the 60 Hz (`16.67 ms`) budget for 10K quads.
+- **Root Cause**: After the O(T + C) CSR tile-binning pass produces disjoint per-tile command slices and each 64×64 tile writes exclusively to its own framebuffer rows, tile rasterization is embarrassingly data-parallel across tile rows (`ty = 0..tiles_y-1`) with zero pixel overlap.
+- **Proposed Solution**:
+  - Maintain up to `MAX_SW_WORKERS = 3` persistent POSIX worker threads (plus the calling thread = up to 4 concurrent tile-row rasterizers) inside `gpui_renderer_t`, guarded by `#if !defined(__wasm__) && !defined(GPUI_WEB_BUILD) && !defined(GPUI_WEB) && !defined(_WIN32)` so freestanding WASM and Win32 builds stay single-threaded with zero overhead.
+  - Dynamically load-balance tile rows via an `alignas(64)` `atomic_uint next_tile_row` cursor (`memory_order_relaxed` fetch-add; release/acquire fenced via the worker pool mutex/condvar barrier).
+  - Accumulate per-worker telemetry in `alignas(64)` `sw_worker_stats_t` slots to eliminate false sharing.
+  - Keep a **zero-wakeup inline fast-path** when `dirty_tile_rows <= 2` or total work is small (`< 4` dirty tiles or `< 32` total binned commands) so small dirty-rect redraws pay zero synchronization cost.
+- **Before / After Measurements (Matched A/B on `8855ac2`, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512)**:
+  - `Render 1080p 1K quads (FULL)`: **7,970.51 µs → 3,952.36 µs median (2.02× faster; min 3,794.69 → 1,167.56 µs, 3.25×; now under 240 Hz budget)**
+  - `Render 1080p 10K quads (FULL)`: **29,679.62 µs → 15,463.32 µs median (1.92× faster; min 22,572.01 → 6,373.12 µs, 3.54×; now under 60 Hz budget)**
+  - `Render 1080p 1K quads (DIRTY 128×128)`: **89.53 µs → 90.97 µs median** (zero-wakeup inline path; 30× below 360 Hz budget)
+  - `Render 4K 1K quads (DIRTY 128×128)`: **91.06 µs → 92.40 µs median** (`P99 144.80 µs`)
+- **Correctness & Safety Verification**:
+  - `19/19` Release CTest PASS, `19/19` **ThreadSanitizer (TSan)** PASS (`0` data races), `19/19` **ASan+UBSan** PASS (`0` leaks/UB), `19/19` **Clang 18** PASS, `19/19` **Release-Hardened** PASS, `20/20` **Release-GSAP** PASS, and Node-free **WASM Scalar + SIMD128** (`./scripts/build_wasm.sh`) PASS with zero warnings.
+- **Trade-offs**: Adds 3 sleeping worker threads per `gpui_renderer_t` on POSIX hosts (zero CPU while idle on `pthread_cond_wait`); cleanly torn down in `gpui_renderer_destroy`.
+- **Final Decision**: **KEPT**.
+
