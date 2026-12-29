@@ -3,17 +3,23 @@
 #include "gpui/agent.h"
 #include "gpui/id_index.h"
 
-enum { GPUI_AGENT_LIMIT = GPUI_ID_LIMIT };
+
 
 typedef struct agent_bank {
-    gpui_a11y_node_t nodes[GPUI_AGENT_LIMIT];
-    gpui_id_index_t index;
+    gpui_a11y_node_t *nodes;
+    uint32_t *actions, *changed;
+    uint64_t *removed;
+    gpui_id_map_t index;
+    uint32_t capacity;
 } agent_bank_t;
 
 typedef struct agent_state {
     agent_bank_t banks[2];
-    uint32_t changed[GPUI_AGENT_LIMIT];
-    uint64_t removed[GPUI_AGENT_LIMIT];
+    gpui_allocator_t allocator;
+    uint64_t pending_click;
+    double pending_value;
+    uint32_t pending_action;
+    bool has_click;
     gpui_agent_snapshot_t view;
     gpui_status_t status;
     gpui_status_t pending;
@@ -23,6 +29,7 @@ typedef struct agent_state {
 
 agent_state_t *gpui_agent_storage(gpui_window_t *win);
 const agent_state_t *gpui_agent_read_storage(const gpui_window_t *win);
+void gpui_agent_destroy(agent_state_t *state);
 void gpui_agent_begin(agent_state_t *state);
 void gpui_agent_commit(agent_state_t *state);
 uint32_t gpui_agent_pending_count(gpui_window_t *win);

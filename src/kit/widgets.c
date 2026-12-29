@@ -82,6 +82,33 @@ static uint32_t accent_state(uint32_t color, bool hovered, bool down) {
     return rgb | (color & 0xFF000000U);
 }
 
+#ifndef GPUI_WEB_BUILD
+enum {
+    BUTTON_ACTIONS = GPUI_AGENT_FOCUS | GPUI_AGENT_CLICK,
+    TOGGLE_ACTIONS = BUTTON_ACTIONS | GPUI_AGENT_SET_CHECKED,
+    ACCORDION_ACTIONS = BUTTON_ACTIONS | GPUI_AGENT_SET_EXPANDED,
+    SLIDER_ACTIONS = GPUI_AGENT_FOCUS | GPUI_AGENT_SET_VALUE,
+    TAB_ACTIONS = BUTTON_ACTIONS | GPUI_AGENT_SELECT_TAB
+};
+
+/* Revalidate against the current widget before applying an action. A focus
+ * request must never invoke the control's activation callback. */
+static bool activate(gpui_window_t *win, uint64_t id, gpui_a11y_role_t role, uint32_t actions, bool current) {
+    agent_state_t *s = gpui_agent_storage(win);
+    if (!s || !s->has_click || s->pending_click != id || !s->collecting) return false;
+    s->has_click = false;
+    const gpui_a11y_node_t *old = gpui_window_agent_find(win, id);
+    if (!old || old->role != role || gpui_window_agent_actions(win, id) != actions) return false;
+    gpui_window_set_focus(win, id);
+    if (s->pending_action == GPUI_AGENT_FOCUS) return false;
+    if (s->pending_action == GPUI_AGENT_SET_CHECKED || s->pending_action == GPUI_AGENT_SET_EXPANDED)
+        return current != (s->pending_value != 0);
+    return true;
+}
+#else
+enum { BUTTON_ACTIONS = 0, TOGGLE_ACTIONS = 0, ACCORDION_ACTIONS = 0, SLIDER_ACTIONS = 0, TAB_ACTIONS = 0 };
+#endif
+
 static void emit_a11y(
     gpui_widget_ctx_t *ctx,
     uint64_t id,
@@ -91,9 +118,11 @@ static void emit_a11y(
     bool disabled,
     bool checked,
     bool expanded,
-    float value_num) {
+    float value_num,
+    uint32_t actions) {
     if (ctx == nullptr || ctx->win == nullptr) return;
 #ifdef GPUI_WEB_BUILD
+    (void)actions;
     if (!ctx->a11y) return;
 #endif
     gpui_a11y_node_t n = {
@@ -112,7 +141,11 @@ static void emit_a11y(
     }
     if (ctx->a11y) (void)gpui_a11y_push(ctx->a11y, &n);
 #ifndef GPUI_WEB_BUILD
-    (void)gpui_window_agent_emit(ctx->win, &n);
+    if (gpui_window_agent_emit(ctx->win, &n) == GPUI_OK && actions && !disabled && id) {
+        agent_state_t *s = gpui_agent_storage(ctx->win);
+        agent_bank_t *bank = &s->banks[1U - s->current];
+        bank->actions[bank->index.count - 1U] = actions;
+    }
 #endif
 }
 
@@ -130,6 +163,9 @@ bool gpui_kit_button(
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     bool hovered = !disabled && pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
     bool clicked = hovered && ctx->pointer_just_clicked;
+#ifndef GPUI_WEB_BUILD
+    if (!disabled && activate(ctx->win, id, GPUI_A11Y_BUTTON, BUTTON_ACTIONS, false)) clicked = true;
+#endif
     if (clicked) {
         gpui_window_set_focus(ctx->win, id);
     }
@@ -164,7 +200,7 @@ bool gpui_kit_button(
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
     paint_label(ctx, bounds, label, th->font_size_md, fg, true);
 
-    emit_a11y(ctx, id, GPUI_A11Y_BUTTON, bounds, label, disabled, false, false, 0.0f);
+    emit_a11y(ctx, id, GPUI_A11Y_BUTTON, bounds, label, disabled, false, false, 0.0f, BUTTON_ACTIONS);
     return clicked;
 }
 
@@ -181,6 +217,9 @@ bool gpui_kit_checkbox(
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
     bool toggled = hovered && ctx->pointer_just_clicked;
+#ifndef GPUI_WEB_BUILD
+    if (activate(ctx->win, id, GPUI_A11Y_CHECKBOX, TOGGLE_ACTIONS, *checked)) toggled = true;
+#endif
     if (toggled) {
         *checked = !(*checked);
         gpui_window_set_focus(ctx->win, id);
@@ -204,7 +243,7 @@ bool gpui_kit_checkbox(
     }
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
     paint_label(ctx, label_area(bounds, 27, 0), label, th->font_size_md, th->text_primary, false);
-    emit_a11y(ctx, id, GPUI_A11Y_CHECKBOX, bounds, label, false, *checked, false, 0.0f);
+    emit_a11y(ctx, id, GPUI_A11Y_CHECKBOX, bounds, label, false, *checked, false, 0.0f, TOGGLE_ACTIONS);
     return toggled;
 }
 
@@ -221,6 +260,9 @@ bool gpui_kit_switch(
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
     bool toggled = hovered && ctx->pointer_just_clicked;
+#ifndef GPUI_WEB_BUILD
+    if (activate(ctx->win, id, GPUI_A11Y_SWITCH, TOGGLE_ACTIONS, *on)) toggled = true;
+#endif
     if (toggled) {
         *on = !(*on);
         gpui_window_set_focus(ctx->win, id);
@@ -244,7 +286,7 @@ bool gpui_kit_switch(
     (void)gpui_scene_push_quad(scene, &thumb);
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
     paint_label(ctx, label_area(bounds, 50, 0), label, th->font_size_md, th->text_primary, false);
-    emit_a11y(ctx, id, GPUI_A11Y_SWITCH, bounds, label, false, *on, false, 0.0f);
+    emit_a11y(ctx, id, GPUI_A11Y_SWITCH, bounds, label, false, *on, false, 0.0f, TOGGLE_ACTIONS);
     return toggled;
 }
 
@@ -273,6 +315,14 @@ bool gpui_kit_slider(
         changed = true;
     }
 
+#ifndef GPUI_WEB_BUILD
+    if (activate(ctx->win, id, GPUI_A11Y_SLIDER, SLIDER_ACTIONS, false)) {
+        float v = (float)gpui_agent_storage(ctx->win)->pending_value;
+        v = fmaxf(min_val, fminf(v, max_val));
+        changed = changed || *value != v;
+        *value = v;
+    }
+#endif
     float norm = GPUI_ISFINITE(*value) ? ((*value - min_val) / (max_val - min_val)) : 0.0f;
     if (!GPUI_ISFINITE(norm) || norm < 0.0f) { norm = 0.0f; }
     if (norm > 1.0f) { norm = 1.0f; }
@@ -298,7 +348,7 @@ bool gpui_kit_slider(
     (void)gpui_scene_push_quad(scene, &knob);
     focus_outline(ctx, id, knob.bounds, radius);
     (void)gpui_scene_push_hitbox(scene, id, bounds, true);
-    emit_a11y(ctx, id, GPUI_A11Y_SLIDER, bounds, "Slider", false, false, false, *value);
+    emit_a11y(ctx, id, GPUI_A11Y_SLIDER, bounds, "Slider", false, false, false, *value, SLIDER_ACTIONS);
     return changed;
 }
 
@@ -318,7 +368,7 @@ void gpui_kit_progress(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t bounds
     };
     (void)gpui_scene_push_quad(scene, &bg);
     if (fraction > 0) (void)gpui_scene_push_quad(scene, &fg);
-    emit_a11y(ctx, id, GPUI_A11Y_PROGRESS, bounds, "Progress", false, false, false, fraction);
+    emit_a11y(ctx, id, GPUI_A11Y_PROGRESS, bounds, "Progress", false, false, false, fraction, 0);
 }
 
 void gpui_kit_badge(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *text, uint32_t bg_rgba, uint32_t fg_rgba) {
@@ -330,11 +380,11 @@ void gpui_kit_badge(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *te
     paint_label(ctx, bounds, text, ctx->theme->font_size_sm, fg_rgba, true);
 #ifdef GPUI_WEB_BUILD
     if (ctx->a11y) {
-        emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, text, false, false, false, 0);
+        emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, text, false, false, false, 0, 0);
     }
 #else
     emit_a11y(ctx, UINT64_MAX - gpui_agent_pending_count(ctx->win), GPUI_A11Y_LABEL,
-              bounds, text, false, false, false, 0);
+              bounds, text, false, false, false, 0, 0);
 #endif
 }
 
@@ -355,6 +405,15 @@ bool gpui_kit_tabs(
 
     /* Pass 1: resolve clicked tab BEFORE painting to prevent double-active tab pills */
     bool changed = false;
+#ifndef GPUI_WEB_BUILD
+    const agent_state_t *agent = gpui_agent_read_storage(ctx->win);
+    if (agent && agent->has_click && agent->pending_click >= base_id && agent->pending_click - base_id < tab_count &&
+        activate(ctx->win, agent->pending_click, GPUI_A11Y_TAB, TAB_ACTIONS, false)) {
+        uint32_t index = (uint32_t)(agent->pending_click - base_id);
+        changed = *active_index != index;
+        *active_index = index;
+    } else
+#endif
     if (ctx->pointer_just_clicked) {
         for (uint32_t i = 0U; i < tab_count; ++i) {
             gpui_rect_f_t tb = {bounds.x + (float)i * tab_w + 3.0f, bounds.y + 3.0f, tab_w - 6.0f, bounds.h - 6.0f};
@@ -395,7 +454,7 @@ bool gpui_kit_tabs(
         (void)gpui_scene_push_hitbox(scene, base_id + i, tb, true);
         paint_label(ctx, tb, labels[i], th->font_size_md,
                     active || hovered ? th->text_primary : th->text_secondary, true);
-        emit_a11y(ctx, base_id + i, GPUI_A11Y_TAB, tb, labels[i], false, active, active, (float)i);
+        emit_a11y(ctx, base_id + i, GPUI_A11Y_TAB, tb, labels[i], false, active, active, (float)i, TAB_ACTIONS);
     }
     return changed;
 }
@@ -413,6 +472,9 @@ bool gpui_kit_accordion_header(
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
     bool toggled = hovered && ctx->pointer_just_clicked;
+#ifndef GPUI_WEB_BUILD
+    if (activate(ctx->win, id, GPUI_A11Y_BUTTON, ACCORDION_ACTIONS, *expanded)) toggled = true;
+#endif
     if (toggled) {
         *expanded = !(*expanded);
         gpui_window_set_focus(ctx->win, id);
@@ -433,7 +495,7 @@ bool gpui_kit_accordion_header(
                      th->text_secondary);
     }
     paint_label(ctx, label_area(bounds, 12, 32), title, th->font_size_md, th->text_primary, false);
-    emit_a11y(ctx, id, GPUI_A11Y_BUTTON, bounds, title, false, false, *expanded, 0.0f);
+    emit_a11y(ctx, id, GPUI_A11Y_BUTTON, bounds, title, false, false, *expanded, 0.0f, ACCORDION_ACTIONS);
     return toggled;
 }
 
@@ -483,7 +545,7 @@ void gpui_kit_dialog_overlay(
     if (title && *title) content.y += content.h + 4;
     content.h = fminf(th->font_size_md + 8, bottom - content.y);
     paint_label(ctx, content, body, th->font_size_md, th->text_secondary, false);
-    emit_a11y(ctx, id, GPUI_A11Y_DIALOG, modal_bounds, title, false, false, true, 0.0f);
+    emit_a11y(ctx, id, GPUI_A11Y_DIALOG, modal_bounds, title, false, false, true, 0.0f, 0);
 }
 
 void gpui_kit_toast(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *message, uint32_t accent_rgba) {
@@ -508,11 +570,11 @@ void gpui_kit_toast(gpui_widget_ctx_t *ctx, gpui_rect_f_t bounds, const char *me
     paint_label(ctx, label_area(bounds, 31, 10), message, th->font_size_md, th->text_primary, false);
 #ifdef GPUI_WEB_BUILD
     if (ctx->a11y) {
-        emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, message, false, false, false, 0);
+        emit_a11y(ctx, UINT64_MAX - ctx->a11y->count, GPUI_A11Y_LABEL, bounds, message, false, false, false, 0, 0);
     }
 #else
     emit_a11y(ctx, UINT64_MAX - gpui_agent_pending_count(ctx->win), GPUI_A11Y_LABEL,
-              bounds, message, false, false, false, 0);
+              bounds, message, false, false, false, 0, 0);
 #endif
 }
 

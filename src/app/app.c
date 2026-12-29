@@ -200,6 +200,13 @@ gpui_window_t *gpui_window_create(gpui_app_t *app, const gpui_window_desc_t *des
         gpui_window_destroy(w);
         return nullptr;
     }
+#ifndef GPUI_WEB_BUILD
+    w->agents.allocator = a;
+    if (gpui_window_agent_reserve(w, 32) != GPUI_OK) {
+        gpui_window_destroy(w);
+        return nullptr;
+    }
+#endif
     if (app->window_count < GPUI_MAX_WINDOWS) {
         app->windows[app->window_count++] = w;
     }
@@ -220,6 +227,9 @@ void gpui_window_destroy(gpui_window_t *win) {
         }
     }
     gpui_allocator_t a = win->allocator;
+#ifndef GPUI_WEB_BUILD
+    gpui_agent_destroy(&win->agents);
+#endif
     if (win->keymap != nullptr) { gpui_keymap_destroy(win->keymap); }
     if (win->events != nullptr) { gpui_event_queue_destroy(win->events); }
     if (win->renderer != nullptr) { gpui_renderer_destroy(win->renderer); }
@@ -385,6 +395,7 @@ static gpui_status_t window_step_impl(
 
 #ifndef GPUI_WEB_BUILD
     win->agents.collecting = false;
+    win->agents.has_click = false;
 #endif
     gpui_scene_finish(&win->scene);
 

@@ -31,10 +31,10 @@ static void paint(gpui_window_t *w, void *data) {
     bool checked = step > 0;
     (void)gpui_kit_checkbox(&ctx, 1U, bounds, "Sync", &checked);
     if (!step) (void)gpui_kit_button(&ctx, UINT64_C(0x100000001), bounds, "Save", GPUI_BTN_PRIMARY, true);
-    if (step == 2) gpui_kit_dialog_overlay(&ctx, 8U, bounds, bounds, "Modal", "Details");
+    if (step == 2) gpui_kit_dialog_overlay(&ctx, 10008U, bounds, bounds, "Modal", "Details");
     if (step == 3) (void)gpui_kit_button(&ctx, 1U, bounds, "Duplicate", GPUI_BTN_PRIMARY, false);
     if (step == 4) {
-        for (uint32_t i=0; i<GPUI_ID_LIMIT; ++i) {
+        for (uint32_t i=0; i<4096; ++i) {
             gpui_a11y_node_t n = {.id=i+2U};
             (void)gpui_window_agent_emit(w, &n);
         }
@@ -60,8 +60,15 @@ static void snapshot_contract(void) {
         gpui_window_invalidate(w);
         TEST_ASSERT(gpui_window_step_frame(w, 0, &rendered) == GPUI_OK && rendered);
         gpui_status_t result = gpui_window_agent_snapshot(w, &snap);
-        if (step == 3 || step == 4) {
-            TEST_ASSERT(result == (step == 3 ? GPUI_ERR_ALREADY_EXISTS : GPUI_ERR_CAPACITY_EXCEEDED));
+        if (step == 4) {
+            TEST_ASSERT(result == GPUI_OK && snap.count == 4097 && gpui_window_agent_find(w,4097));
+            TEST_ASSERT(gpui_window_agent_reserve(w, 9000) == GPUI_OK);
+            TEST_ASSERT(gpui_window_agent_snapshot(w,&snap) == GPUI_OK && snap.nodes[4096].id == 4097);
+            TEST_ASSERT(snap.removed_count == 1 && snap.removed_ids[0] == 10008);
+            continue;
+        }
+        if (step == 3) {
+            TEST_ASSERT(result == GPUI_ERR_ALREADY_EXISTS);
             TEST_ASSERT(snap.count == 0 && !gpui_window_agent_find(w, 1));
             continue;
         }
@@ -70,10 +77,13 @@ static void snapshot_contract(void) {
             TEST_ASSERT(snap.revision == 1 && snap.count == 2 && snap.changed_count == 2);
             const gpui_a11y_node_t *save = gpui_window_agent_find(w, gpui_id_make(1,1));
             TEST_ASSERT(save && save->disabled && strcmp(save->label,"Save") == 0);
+        } else if (frame == 6) {
+            TEST_ASSERT(snap.count == 1 && snap.removed_count == 4096 && !snap.changed_count);
+            TEST_ASSERT(snap.removed_ids[4095] == 4097);
         } else if (step == 1) {
             TEST_ASSERT(snap.changed_count == 1 && snap.changed_indices[0] == 0 && snap.nodes[0].checked);
             TEST_ASSERT(snap.count == 1 && snap.removed_count == 1);
-            TEST_ASSERT(snap.removed_ids[0] == (frame == 6 ? 8 : gpui_id_make(1,1)));
+            TEST_ASSERT(snap.removed_ids[0] == gpui_id_make(1,1));
             TEST_ASSERT(snap.revision == snap.previous_revision+1U);
         } else {
             TEST_ASSERT(snap.count == 1 && snap.nodes[0].role == GPUI_A11Y_DIALOG);

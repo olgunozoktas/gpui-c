@@ -999,6 +999,8 @@ WASM_EXPORT uint32_t gpui_web_last_frame_allocs(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_idle_skips(uint32_t handle);
 WASM_EXPORT uint64_t gpui_web_a11y_id(uint32_t handle, uint32_t index);
 WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index);
+WASM_EXPORT float gpui_web_a11y_bound(uint32_t handle, uint32_t index, uint32_t axis);
+WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT uint32_t gpui_web_a11y_count(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_a11y_role(uint32_t handle, uint32_t index);
@@ -1512,6 +1514,35 @@ WASM_EXPORT float gpui_web_a11y_value(uint32_t handle, uint32_t index) {
     return tree && index < tree->count ? tree->nodes[index].value_num : 0;
 }
 
+WASM_EXPORT float gpui_web_a11y_bound(uint32_t handle, uint32_t index, uint32_t axis) {
+    web_instance_t *st = lookup_inst(handle);
+    const gpui_a11y_tree_t *tree = st ? active_a11y(st) : nullptr;
+    if (!tree || index >= tree->count) return 0;
+    const gpui_rect_f_t b = tree->nodes[index].bounds;
+    switch (axis) {
+        case 0: return b.x;
+        case 1: return b.y;
+        case 2: return b.w;
+        case 3: return b.h;
+        default: return 0;
+    }
+}
+
+static bool clickable_role(gpui_a11y_role_t role) {
+    return role == GPUI_A11Y_BUTTON || role == GPUI_A11Y_TAB ||
+           role == GPUI_A11Y_CHECKBOX || role == GPUI_A11Y_SWITCH;
+}
+
+WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id) {
+    web_instance_t *st = lookup_inst(handle);
+    if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE || st->ptr_clicked || st->ptr_down) return -1;
+    const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
+    if (!node || node->disabled) return -2;
+    if (!clickable_role(node->role) && node->role != GPUI_A11Y_SLIDER) return -3;
+    gpui_window_set_focus(st->win, id);
+    return 0;
+}
+
 /* Resolve stable IDs against the last painted tree. Use the same click path
    as a physical pointer, including modal hit testing and invalidation. */
 WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id) {
@@ -1519,8 +1550,7 @@ WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t 
     if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE || st->ptr_clicked || st->ptr_down) return -1;
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
-    if (node->role != GPUI_A11Y_BUTTON && node->role != GPUI_A11Y_TAB &&
-        node->role != GPUI_A11Y_CHECKBOX && node->role != GPUI_A11Y_SWITCH) return -3;
+    if (!clickable_role(node->role)) return -3;
     gpui_rect_f_t b = node->bounds;
     return gpui_web_pointer(handle, b.x + b.w * 0.5f, b.y + b.h * 0.5f, 0, 1);
 }

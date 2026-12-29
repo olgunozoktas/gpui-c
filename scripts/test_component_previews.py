@@ -43,6 +43,49 @@ def check(browser, url, width, variant):
             (el.tagName !== 'BUTTON' || el.dataset.gpuiAction === 'activate'))""")
         ids = nodes.evaluate_all("els => els.map(el => el.dataset.gpuiId)")
         assert len(ids) == len(set(ids))
+        assert nodes.evaluate_all("""els => {
+            const api = window.__gpuiDocs.instance;
+            if (api.inspect("0-invalid") !== null || api.getProp("unknown") !== null) return false;
+            if (!api.describe().props.every(p => typeof api.getProp(p.key) ===
+                (p.type === "bool" ? "boolean" : "number"))) return false;
+            const canvas = document.getElementById("gpui-demo-canvas");
+            return els.every(el => {
+                const id = el.dataset.gpuiId, info = api.inspect(id);
+                if (!info || info.id !== id || info.role !== el.getAttribute("role") ||
+                    info.label !== el.getAttribute("aria-label") ||
+                    JSON.stringify(info.state) !== el.dataset.gpuiState ||
+                    JSON.stringify(info.actions) !== el.dataset.gpuiActions) return false;
+                const {x,y,w,h} = info.bounds, sample = info.color;
+                if (!(w > 0 && h > 0) || !sample || sample.x !== Math.floor(x+w/2) ||
+                    sample.y !== Math.floor(y+h/2)) return false;
+                const pixel = canvas.getContext("2d").getImageData(sample.x,sample.y,1,1).data;
+                if (!sample.rgba.every((v,i) => v === pixel[i])) return false;
+                return info.actions.length || (!api.activate(id) && !api.focus(id) && !api.setValue(id, 0));
+            });
+        }"""), c["id"]
+        if c["id"] in ("checkbox", "switch", "accordion", "slider", "tabs"):
+            assert page.evaluate("""id => {
+                const api = window.__gpuiDocs.instance, info = api.inspect(id);
+                const {state, actions} = info;
+                if (!actions.includes("focus") || !api.focus(id)) return false;
+                api.stepNow(performance.now());
+                if (!api.inspect(id).state.focused) return false;
+                if (info.role === "slider") {
+                    if (api.setValue(id, state.max + 1) || !api.setValue(id, 27)) return false;
+                    api.stepNow(performance.now());
+                    return api.inspect(id).state.value === 27 && api.getProp("value") === 27 &&
+                        api.setValue(id, state.value);
+                }
+                if (info.role === "tab") return api.select(id) && api.select(id);
+                const key = "checked" in state ? "checked" : "expanded";
+                const method = key === "checked" ? "setChecked" : "setExpanded";
+                if (api[method](id, 1) || !api[method](id,!state[key]) || !api[method](id,!state[key]))
+                    return false;
+                api.stepNow(performance.now());
+                if (api.inspect(id).state[key] === state[key] || !api[method](id,state[key])) return false;
+                api.stepNow(performance.now());
+                return api.inspect(id).state[key] === state[key];
+            }""", ids[0]), c["id"]
         if c["id"] in ("badge", "toast"):
             assert nodes.count() == (4 if c["id"] == "badge" else 3)
         if c["id"] in ("checkbox", "switch", "accordion"):
@@ -58,6 +101,10 @@ def check(browser, url, width, variant):
         if c["id"] == "button":
             page.locator("#ctrl-disabled").check()
             expect(nodes.first).to_be_disabled()
+            assert page.evaluate("""id => {
+                const api = window.__gpuiDocs.instance;
+                return !api.inspect(id).actions.length && !api.activate(id) && !api.focus(id);
+            }""", ids[0])
             page.locator("#ctrl-disabled").uncheck()
             expect(nodes.first).to_be_enabled()
         if c["id"] == "tabs":

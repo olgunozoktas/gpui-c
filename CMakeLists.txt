@@ -417,7 +417,7 @@ set(GPUI_CORE_SOURCES
 )
 
 if(NOT GPUI_WEB)
-    list(APPEND GPUI_CORE_SOURCES src/app/agent.c)
+    list(APPEND GPUI_CORE_SOURCES src/app/agent.c src/kit/agent_controls.c)
 endif()
 if(APPLE AND NOT GPUI_WEB)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -717,6 +717,7 @@ if(NOT GPUI_WEB)
             test_scene_renderer
             test_concurrency
             test_agent
+            test_agent_controls
             test_widgets_e2e
             test_property_fuzz
         )

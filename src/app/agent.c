@@ -1,6 +1,58 @@
 #include "agent_internal.h"
 #include <string.h>
 
+/* One aligned block for node data and deltas, plus one for the index. */
+static const size_t stride = sizeof(gpui_a11y_node_t) + sizeof(uint64_t) + 2*sizeof(uint32_t);
+
+void gpui_agent_destroy(agent_state_t *s) {
+    for (unsigned i = 0; i < 2; i++) {
+        agent_bank_t *b = &s->banks[i];
+        gpui_id_map_destroy(&b->index);
+        if (b->nodes) s->allocator.free(s->allocator.ctx, b->nodes, stride * b->capacity);
+    }
+}
+
+static gpui_status_t grow(agent_state_t *s, agent_bank_t *b, uint32_t n) {
+    if (n <= b->capacity) return GPUI_OK;
+    if (n > GPUI_MAP_MAX || n > SIZE_MAX / stride) return GPUI_ERR_CAPACITY_EXCEEDED;
+    gpui_allocator_t a = s->allocator;
+    b->index.alloc = a.alloc;
+    b->index.release = a.free;
+    b->index.ctx = a.ctx;
+    if (gpui_id_map_reserve(&b->index, n)) return GPUI_ERR_OUT_OF_MEMORY;
+    gpui_a11y_node_t *nodes = a.alloc(a.ctx, n * stride, 8);
+    if (!nodes) return GPUI_ERR_OUT_OF_MEMORY;
+    uint64_t *removed = (void *)(nodes + n);
+    uint32_t *actions = (void *)(removed + n);
+    uint32_t *changed = actions + n;
+    if (b->index.count) {
+        memcpy(nodes, b->nodes, b->index.count * sizeof(*nodes));
+        memcpy(actions, b->actions, b->index.count * sizeof(*actions));
+    }
+    if (b == &s->banks[s->current] && s->view.revision) {
+        memcpy(changed, b->changed, s->view.changed_count * sizeof(*changed));
+        memcpy(removed, b->removed, s->view.removed_count * sizeof(*removed));
+        s->view.nodes = nodes;
+        s->view.changed_indices = changed;
+        s->view.removed_ids = removed;
+    }
+    if (b->nodes) a.free(a.ctx, b->nodes, stride * b->capacity);
+    b->nodes = nodes;
+    b->actions = actions;
+    b->removed = removed;
+    b->changed = changed;
+    b->capacity = n;
+    return GPUI_OK;
+}
+
+gpui_status_t gpui_window_agent_reserve(gpui_window_t *win, uint32_t n) {
+    if (!win) return GPUI_ERR_INVALID_ARG;
+    agent_state_t *s = gpui_agent_storage(win);
+    if (s->collecting) return GPUI_ERR_INVALID_STATE;
+    gpui_status_t status = grow(s, &s->banks[0], n);
+    return status == GPUI_OK ? grow(s, &s->banks[1], n) : status;
+}
+
 static bool same(const gpui_a11y_node_t *a, const gpui_a11y_node_t *b) {
     return a->id == b->id && a->parent_id == b->parent_id && a->role == b->role &&
         a->focused == b->focused && a->disabled == b->disabled && a->checked == b->checked &&
@@ -12,7 +64,7 @@ static bool same(const gpui_a11y_node_t *a, const gpui_a11y_node_t *b) {
 
 void gpui_agent_begin(agent_state_t *s) {
     agent_bank_t *next = &s->banks[1U - s->current];
-    gpui_id_index_reset(&next->index);
+    gpui_id_map_reset(&next->index);
     s->pending = GPUI_OK;
     s->collecting = true;
 }
@@ -28,12 +80,19 @@ gpui_status_t gpui_window_agent_emit(gpui_window_t *win, const gpui_a11y_node_t 
     if (!s->collecting) return GPUI_ERR_INVALID_STATE;
     if (s->pending != GPUI_OK) return s->pending;
     agent_bank_t *next = &s->banks[1U - s->current];
-    int pos = gpui_id_index_insert(&next->index, node->id);
+    if (next->index.count == next->capacity) {
+        uint32_t n = next->capacity;
+        if (n == GPUI_MAP_MAX) return s->pending = GPUI_ERR_CAPACITY_EXCEEDED;
+        s->pending = grow(s, next, n > GPUI_MAP_MAX/2 ? GPUI_MAP_MAX : 2U*n);
+        if (s->pending != GPUI_OK) return s->pending;
+    }
+    int pos = gpui_id_map_insert(&next->index, node->id);
     if (pos < 0) {
-        s->pending = pos == GPUI_ID_FULL ? GPUI_ERR_CAPACITY_EXCEEDED : GPUI_ERR_ALREADY_EXISTS;
+        s->pending = pos == GPUI_MAP_DUPLICATE ? GPUI_ERR_ALREADY_EXISTS : GPUI_ERR_OUT_OF_MEMORY;
         return s->pending;
     }
     gpui_a11y_node_t *dst = &next->nodes[pos];
+    next->actions[pos] = 0;
     *dst = *node;
     dst->label[sizeof(dst->label)-1U] = 0;
     return GPUI_OK;
@@ -45,22 +104,26 @@ void gpui_agent_commit(agent_state_t *s) {
     s->status = s->pending;
     if (s->pending != GPUI_OK) return;
     const agent_bank_t *old = &s->banks[s->current];
-    const agent_bank_t *next = &s->banks[1U - s->current];
+    agent_bank_t *next = &s->banks[1U - s->current];
+    /* A shrinking tree may remove every previous node. */
+    s->status = grow(s, next, old->index.count);
+    if (s->status != GPUI_OK) return;
     uint32_t changed = 0, removed = 0;
     for (uint32_t i = 0; i < next->index.count; ++i) {
-        if (i >= old->index.count || !same(&old->nodes[i], &next->nodes[i]))
-            s->changed[changed++] = i;
+        if (i >= old->index.count || old->actions[i] != next->actions[i] || !same(&old->nodes[i], &next->nodes[i]))
+            next->changed[changed++] = i;
     }
     if (!changed && old->index.count == next->index.count && s->view.revision) return;
     for (uint32_t i = 0; i < old->index.count; ++i) {
         const uint64_t id = old->nodes[i].id;
-        if (gpui_id_index_find(&next->index, id) < 0) s->removed[removed++] = id;
+        if (i < next->index.count && next->nodes[i].id == id) continue;
+        if (gpui_id_map_find(&next->index, id) < 0) next->removed[removed++] = id;
     }
     s->view = (gpui_agent_snapshot_t){
         .previous_revision = s->view.revision, .revision = s->view.revision + 1U,
         .nodes = next->nodes, .count = next->index.count,
-        .changed_indices = s->changed, .changed_count = changed,
-        .removed_ids = s->removed, .removed_count = removed,
+        .changed_indices = next->changed, .changed_count = changed,
+        .removed_ids = next->removed, .removed_count = removed,
     };
     s->current = 1U - s->current;
 }
@@ -80,6 +143,6 @@ const gpui_a11y_node_t *gpui_window_agent_find(const gpui_window_t *win, uint64_
     const agent_state_t *s = gpui_agent_read_storage(win);
     if (s->status != GPUI_OK) return nullptr;
     const agent_bank_t *bank = &s->banks[s->current];
-    int pos = gpui_id_index_find(&bank->index, id);
+    int pos = gpui_id_map_find(&bank->index, id);
     return pos >= 0 ? &bank->nodes[pos] : nullptr;
 }
