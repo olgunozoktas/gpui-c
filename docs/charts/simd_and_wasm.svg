@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="330" viewBox="0 0 900 330" role="img" aria-label="GPUI-C SIMD Speedup, WASM Footprint and 360Hz Frame Budget">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b101b"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="330" rx="14" fill="url(#bg2)" stroke="#1f2937" stroke-width="1.5"/>
+
+  <!-- Left Panel: SIMD Acceleration -->
+  <text x="26" y="34" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="15.5" font-weight="700">Runtime-Dispatched SIMD Speedup (Lower = Faster)</text>
+  <text x="26" y="52" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11.5">Isolated Scalar / AVX2 / AVX-512 / ARM64 NEON / WASM SIMD128 kernels</text>
+
+  <!-- Group 1: 1080p Alpha Blend -->
+  <g transform="translate(26, 72)">
+    <text x="0" y="12" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">1080p Alpha Blend (Native)</text>
+    <text x="0" y="30" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">Scalar</text>
+    <rect x="64" y="20" width="290" height="12" rx="3" fill="url(#slate)"/>
+    <text x="362" y="30" fill="#cbd5e1" font-family="ui-monospace,monospace" font-size="10.5">6,575 µs</text>
+
+    <text x="0" y="48" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">AVX2</text>
+    <rect x="64" y="38" width="29" height="12" rx="3" fill="url(#sky)"/>
+    <text x="101" y="48" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="10.5">656 µs (10.0×)</text>
+
+    <text x="0" y="66" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">AVX-512</text>
+    <rect x="64" y="56" width="25" height="12" rx="3" fill="url(#teal)"/>
+    <text x="97" y="66" fill="#6ee7b7" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">576 µs (11.4×)</text>
+  </g>
+
+  <!-- Group 2: 1MB UTF-8 -->
+  <g transform="translate(26, 158)">
+    <text x="0" y="12" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">1 MB UTF-8 Validation (Native)</text>
+    <text x="0" y="30" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">Scalar</text>
+    <rect x="64" y="20" width="290" height="12" rx="3" fill="url(#slate)"/>
+    <text x="362" y="30" fill="#cbd5e1" font-family="ui-monospace,monospace" font-size="10.5">622 µs</text>
+
+    <text x="0" y="48" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">AVX-512</text>
+    <rect x="64" y="38" width="11" height="12" rx="3" fill="url(#teal)"/>
+    <text x="83" y="48" fill="#6ee7b7" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">22.3 µs (27.9×)</text>
+  </g>
+
+  <!-- Group 3: Browser WASM SIMD128 -->
+  <g transform="translate(26, 226)">
+    <text x="0" y="12" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Live Browser Alpha Blend (518K px, Chromium)</text>
+    <text x="0" y="30" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">Scalar</text>
+    <rect x="64" y="20" width="290" height="12" rx="3" fill="url(#slate)"/>
+    <text x="362" y="30" fill="#cbd5e1" font-family="ui-monospace,monospace" font-size="10.5">3,630 µs</text>
+
+    <text x="0" y="48" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">SIMD128</text>
+    <rect x="64" y="38" width="93" height="12" rx="3" fill="url(#sky)"/>
+    <text x="165" y="48" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">1,160 µs (3.13×)</text>
+  </g>
+
+  <line x1="455" y1="22" x2="455" y2="308" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Right Panel: Node-Free WASM Footprint & 360Hz Frame Budget -->
+  <text x="480" y="34" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="15.5" font-weight="700">Node-Free WASM Size &amp; 360 Hz Frame Budget</text>
+  <text x="480" y="52" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11.5">Zero Node.js · Single host import [env.now_ms] · 0 steady heap allocs</text>
+
+  <g transform="translate(480, 74)">
+    <text x="0" y="12" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Standalone .wasm Footprint (KB)</text>
+    <text x="0" y="32" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">Scalar (core)</text>
+    <rect x="112" y="21" width="165" height="13" rx="3" fill="url(#slate)"/>
+    <text x="285" y="32" fill="#cbd5e1" font-family="ui-monospace,monospace" font-size="10.5">142 KB</text>
+
+    <text x="0" y="52" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">SIMD128 (core)</text>
+    <rect x="112" y="41" width="174" height="13" rx="3" fill="url(#sky)"/>
+    <text x="294" y="52" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="10.5">150 KB</text>
+
+    <text x="0" y="72" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">Scalar + GSAP</text>
+    <rect x="112" y="61" width="231" height="13" rx="3" fill="url(#slate)"/>
+    <text x="351" y="72" fill="#cbd5e1" font-family="ui-monospace,monospace" font-size="10.5">199 KB</text>
+
+    <text x="0" y="92" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">SIMD128 + GSAP</text>
+    <rect x="112" y="81" width="240" height="13" rx="3" fill="url(#teal)"/>
+    <text x="360" y="92" fill="#6ee7b7" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">207 KB</text>
+  </g>
+
+  <g transform="translate(480, 198)">
+    <text x="0" y="12" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">1080p 1K Quads Render Time vs. 360 Hz (2.78 ms)</text>
+    <rect x="0" y="24" width="380" height="14" rx="4" fill="#1e293b"/>
+    <rect x="0" y="24" width="273" height="14" rx="4" fill="url(#teal)"/>
+    <rect x="0" y="44" width="380" height="14" rx="4" fill="#1e293b"/>
+    <rect x="0" y="44" width="325" height="14" rx="4" fill="url(#sky)"/>
+    <line x1="380" y1="20" x2="380" y2="66" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 2"/>
+    <text x="6" y="34" fill="#042f2e" font-family="ui-monospace,monospace" font-size="10" font-weight="700">Median: 2.00 ms</text>
+    <text x="6" y="54" fill="#082f49" font-family="ui-monospace,monospace" font-size="10" font-weight="700">P99: 2.38 ms (within 360 Hz budget)</text>
+    <text x="0" y="82" fill="#94a3b8" font-family="ui-monospace,monospace" font-size="10.5">Dirty 128×128 tile redraw: <tspan fill="#6ee7b7" font-weight="700">77.9 µs</tspan>  ·  Steady allocs: <tspan fill="#6ee7b7" font-weight="700">0 B</tspan></text>
+  </g>
+</svg>

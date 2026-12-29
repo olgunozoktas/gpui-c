@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="470" viewBox="0 0 900 470" role="img" aria-label="GPUI-C vs Zed GPUI Rust Benchmark Comparison">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b101b"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="cBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="rBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="470" rx="14" fill="url(#bg)" stroke="#1f2937" stroke-width="1.5"/>
+
+  <text x="28" y="38" fill="#f8fafc" font-family="system-ui,-apple-system,sans-serif" font-size="18" font-weight="700">GPUI-C (ISO C23, GCC 13 -O3) vs. Zed GPUI / Rust (rustc 1.100 -O3)</text>
+  <text x="28" y="58" fill="#94a3b8" font-family="system-ui,-apple-system,sans-serif" font-size="12">Same Intel Xeon 4-vCPU host · Median latency (lower is better) · Honest head-to-head including Rust-faster rows</text>
+
+  <!-- Legend -->
+  <rect x="615" y="24" width="12" height="12" rx="3" fill="url(#cBar)"/>
+  <text x="633" y="35" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">GPUI-C (C23)</text>
+  <rect x="735" y="24" width="12" height="12" rx="3" fill="url(#rBar)"/>
+  <text x="753" y="35" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Rust / GPUI</text>
+
+  <line x1="28" y1="74" x2="872" y2="74" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Normalized bar helper: each row scales relative to max(c, rust) = 360px -->
+  <!-- Row 1: 1M Height Update: C 0.18 us vs Rust 420.45 us (2335x C) -->
+  <g transform="translate(28, 92)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">1M Height Update (Fenwick vs PrefixSum)</text>
+    <rect x="275" y="0" width="4" height="12" rx="2" fill="url(#cBar)"/>
+    <text x="285" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">0.18 µs</text>
+    <rect x="275" y="15" width="360" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="643" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5">420.45 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="11" font-weight="700">2,335× C</text>
+  </g>
+
+  <!-- Row 2: 1080p Alpha Blend: C 575.77 us vs Rust 3478.93 us (6.04x C) -->
+  <g transform="translate(28, 138)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">1080p Alpha Blend (AVX-512 vs scalar)</text>
+    <rect x="275" y="0" width="60" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="342" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">575.77 µs</text>
+    <rect x="275" y="15" width="360" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="643" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5">3,478.93 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="11" font-weight="700">6.04× C</text>
+  </g>
+
+  <!-- Row 3: 100K HitTest: C 62.56 us vs Rust 170.05 us (2.72x C) -->
+  <g transform="translate(28, 184)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">100K Hit-Test (SoA AVX-512 vs AoS)</text>
+    <rect x="275" y="0" width="132" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="415" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">62.56 µs</text>
+    <rect x="275" y="15" width="360" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="643" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5">170.05 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="11" font-weight="700">2.72× C</text>
+  </g>
+
+  <!-- Row 4: 1MB UTF-8: C 22.26 us vs Rust 46.78 us (2.10x C) -->
+  <g transform="translate(28, 230)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">1 MB UTF-8 Validation (AVX-512 vs std)</text>
+    <rect x="275" y="0" width="171" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="454" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">22.26 µs</text>
+    <rect x="275" y="15" width="360" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="643" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5">46.78 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="11" font-weight="700">2.10× C</text>
+  </g>
+
+  <!-- Row 5: 1M Scroll Seek: C 0.82 us vs Rust 1.03 us (1.26x C) -->
+  <g transform="translate(28, 276)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">1M Variable-Height Scroll Seek</text>
+    <rect x="275" y="0" width="286" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="569" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">0.82 µs</text>
+    <rect x="275" y="15" width="360" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="643" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5">1.03 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace,monospace" font-size="11" font-weight="700">1.26× C</text>
+  </g>
+
+  <!-- Row 6: EntityStore 10K: C 730.65 us vs Rust 701.42 us (1.04x Rust) -->
+  <g transform="translate(28, 322)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">10K Entity Create + Destroy</text>
+    <rect x="275" y="0" width="360" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="643" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5">730.65 µs</text>
+    <rect x="275" y="15" width="346" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="629" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">701.42 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,monospace" font-size="11" font-weight="700">1.04× Rust</text>
+  </g>
+
+  <!-- Row 7: Arena 10K*64B: C 48.22 us vs Rust 34.87 us (1.38x Rust) -->
+  <g transform="translate(28, 368)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">Arena 10K×64B Alloc + Reset</text>
+    <rect x="275" y="0" width="360" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="643" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5">48.22 µs</text>
+    <rect x="275" y="15" width="260" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="543" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">34.87 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,monospace" font-size="11" font-weight="700">1.38× Rust</text>
+  </g>
+
+  <!-- Row 8: Full 100K Layout: C 1685.30 us (incr 10.52 us!) vs Rust 719.83 us -->
+  <g transform="translate(28, 414)">
+    <text x="0" y="14" fill="#f1f5f9" font-family="system-ui,sans-serif" font-size="12.5" font-weight="600">Full 100K Layout (C incr 1-node: 10.5 µs)</text>
+    <rect x="275" y="0" width="360" height="12" rx="3" fill="url(#cBar)"/>
+    <text x="643" y="10" fill="#38bdf8" font-family="ui-monospace,monospace" font-size="11.5">1,685.30 µs</text>
+    <rect x="275" y="15" width="154" height="12" rx="3" fill="url(#rBar)"/>
+    <text x="437" y="25" fill="#fbbf24" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700">719.83 µs</text>
+    <rect x="748" y="3" width="96" height="22" rx="11" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
+    <text x="796" y="18" text-anchor="middle" fill="#fcd34d" font-family="ui-monospace,monospace" font-size="11" font-weight="700">2.34× Rust</text>
+  </g>
+</svg>

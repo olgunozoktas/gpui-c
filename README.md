@@ -1,68 +1,77 @@
 # GPUI-C
 
-**GPUI-C** is a high-performance, data-oriented, cross-platform native GUI framework written in **ISO C23**, clean-room redesigned after [Zed GPUI](https://github.com/zed-industries/gpui) and [GPUI-Kit](https://github.com/longbridge/gpui-kit).
+**GPUI-C** is a high-performance, data-oriented, cross-platform native & WebAssembly GUI framework written in **ISO C23**, clean-room redesigned after [Zed GPUI](https://github.com/zed-industries/gpui) and [GPUI-Kit](https://github.com/longbridge/gpui-kit) — with **zero Node.js**, **zero steady-state heap allocations**, optional pinned **GSAP-C** animation integration, and **101 kernel-proved AnTT Polyglot v2.0.0 obligations**.
+
+**Live Interactive Docs & WASM SIMD128 Playground:** https://olgunozoktas.github.io/gpui-c/
+
+---
+
+## Architecture Pipeline
+
+```mermaid
+flowchart LR
+    A["Events & Input<br/>X11 · Wayland · Win32 · AppKit · UIKit · Android · Web"] --> B["Reactive Graph & Entities<br/>Generational Handles · 0 Steady Allocs"]
+    B --> C["SoA Incremental Layout<br/>Flexbox + Grid · 10.5 µs 1-Node Edit"]
+    C --> D["Scene Graph & Optional GSAP-C<br/>Idle-Frame Sleep · Dirty Rects"]
+    D --> E["2-Pass CSR Tile SIMD Renderer<br/>AVX-512 · AVX2 · ARM64 NEON · WASM128"]
+    E --> F["Framebuffer / Present<br/>360 Hz P99 Budget · Bit-Exact Parity"]
+```
+
+---
+
+## Head-to-Head Benchmarks: GPUI-C (ISO C23) vs. Zed GPUI (Rust)
+
+![GPUI-C vs Zed GPUI Rust Benchmarks](docs/charts/benchmark_vs_rust.svg)
+
+---
+
+## SIMD Speedup, Node-Free WASM Footprint & 360 Hz Frame Budget
+
+![GPUI-C SIMD Speedup, WASM Footprint and 360Hz Frame Budget](docs/charts/simd_and_wasm.svg)
+
+---
+
+## Formal Verification & Multi-Platform Status
+
+![GPUI-C Formal Verification and Multi-Platform Status](docs/charts/verification_matrix.svg)
+
+---
 
 ## Highlights
 
-- **Pure ISO C23 Core & Stable C ABI**: Warning-free (`-Werror`) under GCC 13 and Clang 18, C++20 header-compatible (`g++ -std=c++20 -Wall -Wextra -Werror` verified), `-fvisibility=hidden` with explicit `GPUI_API` exports.
-- **Zero Steady-State Heap Allocations**: Double-buffered virtual-memory frame arenas (`gpui_frame_arena_t`), power-of-two `stride_shift` slab allocator (`2.39×` faster than glibc `malloc`/`free`), and `gpui_debug_allocator_t` asserting `0` steady-state heap allocations per frame in E2E tests.
-- **Runtime-Dispatched SIMD**: Isolated per-ISA translation units (`Scalar`, `SSE4.2`, `AVX2+FMA`, `AVX-512F/BW/VL`) with safe CPUID/XGETBV dispatch (`13.1×` speedup on 1080p alpha blend, `29.4×` speedup on 1 MB UTF-8 validation, vectorized in-register mask packing on 100K SoA hit-testing).
-- **SoA Incremental Layout Engine**: Flexbox + Grid with dirty subtree pruning and constraint memoization (**100,000 nodes full: 1.58 ms**, **1-node incremental edit: 10.6 µs** — 149× faster).
-- **Typographically Accurate Text & Large-File Buffer**: HarfBuzz shaping + FreeType2 rasterization + FriBidi BiDi + Fontconfig + shelf-packed A8 Glyph Atlas (`0.12 µs` cache HIT) + borrow-free SWAR Piece Table (**1,000,000-line edit median: 0.08 µs**).
-- **Tile-Based 2-Pass CSR SIMD Software Renderer**: 64×64 tiles with 2-pass CSR command binning (**1080p 1K quads full redraw: 2.00 ms median / 2.38 ms P99 — under 360 Hz 2.78 ms budget**; **dirty 128×128 redraw: 77.9 µs**), anti-aliased SDF rounded rects/shadows, strict device-loss recovery, and PNG golden export.
-- **GPUI-Kit C Components**: Dark/Light semantic theme, Button, Checkbox, Switch, Slider, Progress, Badge, Tabs, Accordion, Dialog Overlay, Toast, Accessibility Tree, Binary-Split Dock, Piece-Table CodeEditor, DataTable, and **1,000,000-item variable-height VirtualList** (`0.83 µs` scroll via Fenwick tree).
-- **Formally Modeled & Sanitizer-Verified**: 6/6 TLA+/TLC specs passing (2 real counterexamples caught & fixed), 63/63 CBMC properties verified, 11/11 CTest passing across GCC 13, Clang 18 ThinLTO, Hardened, GCC/Clang ASan+UBSan, TSan, Valgrind Memcheck, and Cppcheck.
+- **Pure ISO C23 Core & Stable C ABI**: Warning-free (`-Werror`) under GCC 13 and Clang 18, C++20 header-compatible, `-fvisibility=hidden` with explicit `GPUI_API` exports.
+- **Zero Steady-State Heap Allocations**: Double-buffered virtual-memory frame arenas (`gpui_frame_arena_t`), power-of-two slab allocator (`2.39×` faster than glibc `malloc`/`free`), and `gpui_debug_allocator_t` asserting `0` steady-state frame allocations.
+- **Runtime-Dispatched SIMD**: Isolated per-ISA translation units (`Scalar`, `SSE4.2`, `AVX2+FMA`, `AVX-512F/BW/VL`, `ARM64 NEON`, `WASM SIMD128`) with differential verification against scalar reference.
+- **Native Desktop, Mobile & WebAssembly**: Linux X11 + Native Wayland (`xdg-shell`, bit-for-bit identical screenshots), Linux ARM64 NEON, Windows x64 Win32 (`mingw-w64` cross-compiled), macOS AppKit Universal 2, Android NDK (16 KB ELF page alignment), iOS/iPadOS UIKit XCFramework, and freestanding Node-free WebAssembly (`142 KB–207 KB`).
+- **Offline Supply Chain & Formal Proofs**: Pinned `deps/manifest.json` + SHA-256 verification (8/8 negative failure tests incl. tar traversal/symlink defense), **101/101** AnTT Polyglot v2.0.0 proofs, **8/8** TLA+/TLC specs, and **48/48** CBMC checks.
 
 ## Quick Start
 
 ```bash
-# Configure & build Release (GCC 13 + Ninja)
-cmake --preset release
-cmake --build build/release -j$(nproc)
+# 1. Native Linux Release (with optional pinned GSAP-C, zero network)
+GPUI_OFFLINE=1 ./scripts/prepare_deps.sh && ./scripts/verify_deps.sh
+cmake --preset release-gsap && cmake --build --preset release-gsap --parallel
+ctest --test-dir build/release-gsap --output-on-failure
 
-# Run all 11 test suites
-ctest --test-dir build/release --output-on-failure
+# 2. All 6 Native + Node-Free WebAssembly Configs (Scalar + SIMD128, GSAP OFF/ON)
+./scripts/build_all_6_configs.sh
+cmake --build --preset web-scalar-gsap --target pages_package
 
-# Run example applications
-./build/release/dashboard_app /tmp/dashboard.png
-./build/release/code_editor_demo
-./build/release/stress_100k
-
-# Run benchmarks
-./build/release/bench_allocators
-./build/release/bench_simd
-./build/release/bench_layout
-./build/release/bench_text
-./build/release/bench_renderer
-./build/release/bench_virtual_list
-
-# Run Head-to-Head GPUI-C (ISO C23) vs. Zed GPUI / Rust (rustc) Benchmarks
-./benchmarks/compare_gpui_rust/run_compare.sh
-
-# Build Standalone WebAssembly (ZERO Node.js, ZERO npm, ZERO Emscripten — clang + lld only)
-./scripts/build_wasm.sh
-# Outputs: wasm/dist/gpui-c-scalar.wasm (111 KB), wasm/dist/gpui-c-simd128.wasm (119 KB), wasm/dist/gpui-c.js
-
-# Build Single-File Offline Documentation + Live Embedded WASM Playground
-python3 scripts/bundle_docs_standalone.py docs/site/gpui-c-docs-standalone.html
+# 3. Local Multi-Platform & Docker Dev Kit (zero Node.js, non-root, offline)
+./tools/doctor.sh
+./tools/verify.sh linux
+docker compose run --rm native-test
+docker compose run --rm desktop-test   # Xvfb X11 + Headless Weston Wayland
+docker compose run --rm arm64-test     # ELF aarch64 + NEON (labeled QEMU)
+docker compose run --rm web-test       # Node-free WASM + Pages verification
 ```
 
-## Documentation Index
+## Documentation & Reports
 
-| Document | Contents |
-|---|---|
-| `ARCHITECTURE.md` | Layered architecture and subsystem contracts |
-| `FEATURE_PARITY.md` | Honest GPUI & GPUI-Kit parity tracking (`[x]`/`[~]`/`[ ]`) |
-| `API.md` / `ABI.md` | Public C23 API headers & binary compatibility guarantees |
-| `MEMORY_MODEL.md` / `OWNERSHIP.md` | Allocators, lifetimes, generational handle protocol |
-| `THREADING.md` | Lock-free SPSC/MPSC memory ordering & scheduler idle sleep |
-| `RENDERING.md` | Scene batching, 2-pass CSR tile SIMD renderer, Vulkan probe status |
-| `PERFORMANCE.md` / `BENCHMARKS.md` / `OPTIMIZATIONS.md` | Frame budgets, full percentiles, compiler/PGO matrix, BEFORE/AFTER A/B log |
-| `SECURITY.md` / `TESTING.md` | Hardening flags, sanitizer/Valgrind/Cppcheck matrix, unrun tests |
-| `FORMAL_VERIFICATION.md` / `ANTT_RESULTS.md` | TLA+/TLC, CBMC scopes/bounds, honest AnTT HTTP 403 block status |
-| `ROADMAP.md` / `PROGRESS.md` / `KNOWN_ISSUES.md` / `CHANGELOG.md` | Milestones, status, known limitations, release log |
-| `DEPENDENCIES.md` / `LICENSES.md` / `docs/adr/README.md` | Dependency pinning, licenses, Architecture Decision Records |
+- **Verification Reports**: [`reports/RELEASE_REPORT.md`](reports/RELEASE_REPORT.md) · [`reports/NATIVE_PLATFORMS_REPORT.md`](reports/NATIVE_PLATFORMS_REPORT.md) · [`LOCAL_TESTING.md`](LOCAL_TESTING.md)
+- **Architecture & Core**: [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`FEATURE_PARITY.md`](FEATURE_PARITY.md) · [`API.md`](API.md) · [`ABI.md`](ABI.md) · [`MEMORY_MODEL.md`](MEMORY_MODEL.md) · [`RENDERING.md`](RENDERING.md)
+- **Benchmarks & Formal**: [`BENCHMARKS.md`](BENCHMARKS.md) · [`PERFORMANCE.md`](PERFORMANCE.md) · [`FORMAL_VERIFICATION.md`](FORMAL_VERIFICATION.md) · [`ANTT_RESULTS.md`](ANTT_RESULTS.md) · [`docs/GSAP_INTEGRATION.md`](docs/GSAP_INTEGRATION.md)
 
 ## License
 
-Apache License 2.0 (`LICENSE`).
+Apache License 2.0 (`LICENSE`). Optional `GSAP-C` dependency is MIT-licensed.
