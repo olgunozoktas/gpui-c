@@ -1068,7 +1068,7 @@ console.log(panel.instance.describe())
     # Independent, dependency-free download also used by native windows.
     agent_dir = os.path.join(out_dir, "agent-id")
     os.makedirs(agent_dir, exist_ok=True)
-    for src in ("examples/agent-id/agent_ui.h", "examples/agent-id/test_ui.c", "examples/agent-id/bench.c", "include/gpui/id_map.h", "reports/benchmarks/agent-map.json", "reports/benchmarks/agent-scale.json", "include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
+    for src in ("reports/benchmarks/agent-patch.json", "examples/agent-id/agent_ui.h", "examples/agent-id/test_ui.c", "examples/agent-id/bench.c", "include/gpui/id_map.h", "reports/benchmarks/agent-map.json", "reports/benchmarks/agent-scale.json", "include/gpui/id_index.h", "examples/id_index.c", "LICENSE", "reports/benchmarks/agent-index.json"):
         shutil.copyfile(os.path.join(root, src), os.path.join(agent_dir, os.path.basename(src)))
     with open(os.path.join(agent_dir, "agent-index.json"), encoding="utf-8") as f:
         result = json.load(f)
@@ -1088,6 +1088,19 @@ console.log(panel.instance.describe())
     map_rows = "".join(f'<tr><td>{r["ids"]:,}</td><td>{r["map"]["lookup_ns"]:.2f}</td>'
                        f'<td>{r["sorted"]["lookup_ns"]:.2f}</td><td>{r["lookup_speedup"]:.2f}×</td>'
                        f'<td>{r["map"]["bytes"]:,}</td></tr>' for r in map_data["results"])
+    with open(os.path.join(agent_dir, "agent-patch.json"), encoding="utf-8") as f:
+        paired = json.load(f)["summary"]
+    full, patch = paired["full"], paired["patch"]
+    patch_table = f"""<h2 id="patch">One million custom nodes</h2>
+<p>Four paired runs on one EPYC 9V74 CPU thread. Each path contributed 24 warm frames per workload. The caller already knows which records changed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Headless frame</th><th>Full p50 / p95 ms</th><th>Patch p50 / p95 ms</th></tr></thead><tbody>"""
+    for key, label in (("unchanged", "Unchanged"), ("updated", "1,000 value changes")):
+        patch_table += f'<tr><td>{label}</td>'
+        for stats in (full[key], patch[key]):
+            patch_table += f'<td>{stats["p50_ms"]:.3f} / {stats["p95_ms"]:.3f}</td>'
+        patch_table += '</tr>'
+    patch_table += f"""</tbody></table></div>
+<p>Median peak RSS before structural changes was {full["stable_peak_kib"]:,.0f} KiB with full emission and {patch["stable_peak_kib"]:,.0f} KiB with patches. Both reserve the same virtual space. Removing 10,000 rows required full emission and took {full["shrunk_ms"]:.1f} ms after full updates and {patch["shrunk_ms"]:.1f} ms after patches. The spare buffer can incur first-touch costs. No per-node drawing or platform delivery is timed.</p>"""
     agent_body = f"""
 <h1>Native ID Index</h1>
 <p>Find a control by its 64-bit ID. Use the standalone header in C99 or C++11, or query the last frame presented by a GPUI-C window.</p>
@@ -1104,6 +1117,9 @@ if (gpui_id_map_reserve(&amp;ids, 1000000) == 0) {{
 }}
 gpui_id_map_destroy(&amp;ids);</code></pre>
 <p>One headless GPUI-C window with {scale["nodes"]:,} semantic nodes measured {scale["mixed_lookup_ns_per_query"]:.2f} ns per mixed query. First publication took {scale["frame_ms"]["initial"]:.1f} ms. Updating 1,000 nodes while emitting the full tree took {scale["frame_ms"]["updated"]:.1f} ms. This single run excludes drawing individual widgets. Virtualize large views. <a href="agent-scale.json">Window data</a></p>
+{patch_table}
+<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes or recovery on the next frame.</p>
+<p><a href="agent-patch.json">Paired samples</a> · Reproduce with <code>taskset -c 2 python3 scripts/bench_agent_patch.py</code> after a release build.</p>
 <h2>Inspect and operate a control</h2>
 <p>Read <code>gpui_window_agent_properties</code> and <code>gpui_window_agent_actions</code>. Queue one supported click, focus, checked state, expansion, slider value or tab selection on a clean window. Step the frame and inspect again. Use <code>gpui_window_agent_pixel</code> for composited pixels.</p>
 <pre><code>const node = instance.inspect("104");
@@ -1346,6 +1362,7 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
         ui = json.load(f)
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
     shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
+    perf_body += patch_table + '<p><a href="../agent-id/#patch">Patch API and raw samples</a></p>'
     perf_body += '<h2>Native control lookup</h2>' + agent_table
     perf_body += '<p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p>'
     perf_body += """<h2 id="agent">Agent control updates</h2>

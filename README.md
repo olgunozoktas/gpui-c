@@ -153,3 +153,25 @@ buffers. Reserve both with gpui_window_agent_reserve before a large workload.
 See the [action guide and handoff](docs/HANDOFF.md) and
 [portable adapter](https://github.com/olgunozoktas/gpui-c/tree/agent-id).
 [Benchmarks and limitations](BENCHMARKS.md#native-control-lookup).
+
+For a stable custom-only tree, emit the first frame normally. In later
+paint callbacks use the most recent snapshot revision and pass complete
+replacement nodes sorted by their old positions. The caller tracks dirty
+records. Use one patch per paint, with zero records to retain the tree.
+
+```c
+gpui_agent_snapshot_t prior;
+if (stable && gpui_window_agent_snapshot(win, &prior) == GPUI_OK) {
+    gpui_status_t result = gpui_window_agent_patch(win, prior.revision,
+                                                   dirty_nodes, dirty_count);
+    if (result != GPUI_OK) schedule_full_frame();
+} else {
+    emit_all_custom_nodes(win);
+}
+```
+
+The scheduling and emission helpers above belong to the application.
+Build updates against that same revision. For delayed work, retain the
+original revision with the batch. Use full frames for insertions, removals,
+reordering, built-in widgets and error recovery. Never mix a patch with
+emission in the same frame. [Measured tradeoffs](BENCHMARKS.md#sparse-updates-to-stable-custom-trees).

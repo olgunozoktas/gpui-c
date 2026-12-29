@@ -73,6 +73,40 @@ The benchmark verifies every ID after each frame. It omits per-node
 drawing, DOM creation, device delivery and interprocess calls. Virtualize
 large lists. These times cannot predict GPU performance.
 
+### Sparse updates to stable custom trees
+
+Use `taskset -c 2 python3 scripts/bench_agent_patch.py` after a release build.
+[Raw samples and summary](reports/benchmarks/agent-patch.json) for d2e612e on
+Linux x86-64, one AMD EPYC 9V74 thread, GCC 14.2, benchmark compiled with
+`-std=c23 -O3 -DNDEBUG`. Four paired rounds alternate process order. Each
+process reserves both banks, emits one million custom labels, then warms up
+with one unchanged frame and one update. Each path contributes 24 measured
+frames per workload. P50 is the conventional median and P95 uses nearest rank.
+
+| Warm headless frame | Full p50 / p95 ms | Patch p50 / p95 ms |
+|---|---:|---:|
+| No semantic changes | 112.393 / 157.136 | 0.609 / 0.874 |
+| Toggle 1,000 known values | 131.987 / 170.519 | 0.795 / 1.524 |
+
+The caller knows which records changed. Timing includes record construction,
+a 1000 × 1000 headless frame and publication. Each frame is followed by a
+full ID, value and revision check outside the timer, which can warm caches.
+There is no per-node drawing, change discovery, DOM or device transport.
+Both paths use the same renderer and lookup implementation. One million
+lookups with 12.5% misses averaged 95.74 and 68.70 ns per query respectively
+(median of four batch means).
+
+Median process peak RSS recorded **before structural changes** fell from
+280,790 to 159,872 KiB. Both paths reserve the same virtual capacity.
+Sparse writes avoid touching most pages in the spare bank. This advantage
+can disappear after full rebuilds. Removing the final 10,000 nodes required
+full emission in both paths and took 147.56 ms after full updates versus
+288.65 ms after patches. Budget for first touch when returning to full
+emission. Initial builds run identical code and varied between 154 and
+572 ms. Neither startup nor lookup differences establish a speedup. The
+first patch after two full presentations may clear a populated spare
+index. The stable workload here starts after only one full presentation.
+
 ## Agent controls in Chromium
 
 Three unchanged checkbox nodes, Chromium 156.0.8078.79. Reusing keyed nodes

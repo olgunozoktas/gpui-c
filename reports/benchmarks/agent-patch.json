@@ -1,0 +1,390 @@
+{
+  "warm_columns": [
+    "unchanged",
+    "updated"
+  ],
+  "summary": {
+    "full": {
+      "unchanged": {
+        "p50_ms": 112.3932235,
+        "p95_ms": 157.135789
+      },
+      "updated": {
+        "p50_ms": 131.9867755,
+        "p95_ms": 170.518644
+      },
+      "initial_ms": 161.7335,
+      "shrunk_ms": 147.5595,
+      "stable_peak_kib": 280790.0,
+      "mixed_lookup_ns_per_query": 95.7355
+    },
+    "patch": {
+      "unchanged": {
+        "p50_ms": 0.6089994999999999,
+        "p95_ms": 0.874212
+      },
+      "updated": {
+        "p50_ms": 0.7952295,
+        "p95_ms": 1.524031
+      },
+      "initial_ms": 190.3865,
+      "shrunk_ms": 288.64750000000004,
+      "stable_peak_kib": 159872.0,
+      "mixed_lookup_ns_per_query": 68.69749999999999
+    }
+  },
+  "runs": [
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 42.445,
+      "frame_ms": {
+        "initial": 572.088,
+        "unchanged": 591.208,
+        "updated": 135.238,
+        "shrunk": 133.699
+      },
+      "patch": false,
+      "stable_peak_kib": 280836,
+      "warm_ms": [
+        [
+          100.44965,
+          151.306799
+        ],
+        [
+          114.752256,
+          184.887134
+        ],
+        [
+          94.947542,
+          139.02942
+        ],
+        [
+          157.135789,
+          109.898767
+        ],
+        [
+          113.13977,
+          122.946544
+        ],
+        [
+          106.119044,
+          157.477348
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 112.442
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.887,
+      "frame_ms": {
+        "initial": 154.386,
+        "unchanged": 0.464,
+        "updated": 1.262,
+        "shrunk": 171.981
+      },
+      "patch": true,
+      "stable_peak_kib": 159864,
+      "warm_ms": [
+        [
+          0.451346,
+          0.647586
+        ],
+        [
+          0.519818,
+          0.803707
+        ],
+        [
+          0.553658,
+          0.786752
+        ],
+        [
+          0.452939,
+          0.687436
+        ],
+        [
+          0.46726,
+          1.524031
+        ],
+        [
+          0.874212,
+          1.125593
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 66.289
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.948,
+      "frame_ms": {
+        "initial": 358.976,
+        "unchanged": 0.891,
+        "updated": 1.327,
+        "shrunk": 308.248
+      },
+      "patch": true,
+      "stable_peak_kib": 159860,
+      "warm_ms": [
+        [
+          0.765741,
+          0.615929
+        ],
+        [
+          0.576852,
+          0.833462
+        ],
+        [
+          0.469033,
+          0.725532
+        ],
+        [
+          0.705121,
+          0.683219
+        ],
+        [
+          0.81934,
+          0.936343
+        ],
+        [
+          0.741606,
+          1.142708
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 81.77
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 6.901,
+      "frame_ms": {
+        "initial": 160.581,
+        "unchanged": 195.264,
+        "updated": 164.946,
+        "shrunk": 155.435
+      },
+      "patch": false,
+      "stable_peak_kib": 280784,
+      "warm_ms": [
+        [
+          141.665094,
+          170.487584
+        ],
+        [
+          104.801516,
+          115.163401
+        ],
+        [
+          129.245827,
+          162.659325
+        ],
+        [
+          131.307252,
+          150.120178
+        ],
+        [
+          123.669064,
+          146.914258
+        ],
+        [
+          119.465241,
+          170.518644
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 131.464
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 7.034,
+      "frame_ms": {
+        "initial": 159.743,
+        "unchanged": 149.782,
+        "updated": 119.787,
+        "shrunk": 139.684
+      },
+      "patch": false,
+      "stable_peak_kib": 280796,
+      "warm_ms": [
+        [
+          115.926723,
+          124.944131
+        ],
+        [
+          129.399806,
+          166.917044
+        ],
+        [
+          109.887786,
+          140.274176
+        ],
+        [
+          154.832981,
+          107.539888
+        ],
+        [
+          85.212675,
+          104.606445
+        ],
+        [
+          77.259723,
+          110.136089
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 79.029
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.968,
+      "frame_ms": {
+        "initial": 174.084,
+        "unchanged": 0.544,
+        "updated": 0.784,
+        "shrunk": 325.679
+      },
+      "patch": true,
+      "stable_peak_kib": 159884,
+      "warm_ms": [
+        [
+          0.681076,
+          0.702557
+        ],
+        [
+          0.463845,
+          1.409802
+        ],
+        [
+          0.436405,
+          0.590532
+        ],
+        [
+          0.792641,
+          3.330929
+        ],
+        [
+          0.84623,
+          1.184379
+        ],
+        [
+          0.477755,
+          0.935152
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 68.357
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 8.619,
+      "frame_ms": {
+        "initial": 206.689,
+        "unchanged": 0.587,
+        "updated": 0.832,
+        "shrunk": 269.047
+      },
+      "patch": true,
+      "stable_peak_kib": 159880,
+      "warm_ms": [
+        [
+          0.592034,
+          0.762336
+        ],
+        [
+          0.625965,
+          0.759592
+        ],
+        [
+          0.64294,
+          0.700014
+        ],
+        [
+          0.481761,
+          0.963884
+        ],
+        [
+          3.672495,
+          1.094236
+        ],
+        [
+          0.699423,
+          0.745762
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 69.038
+    },
+    {
+      "nodes": 1000000,
+      "updated": 1000,
+      "removed": 10000,
+      "final_revision": 9,
+      "reserve_ms": 5.535,
+      "frame_ms": {
+        "initial": 162.886,
+        "unchanged": 216.192,
+        "updated": 168.713,
+        "shrunk": 300.845
+      },
+      "patch": false,
+      "stable_peak_kib": 280772,
+      "warm_ms": [
+        [
+          202.71875,
+          155.326425
+        ],
+        [
+          107.237766,
+          119.594067
+        ],
+        [
+          111.646677,
+          109.084362
+        ],
+        [
+          91.880711,
+          108.391718
+        ],
+        [
+          106.850572,
+          111.94713
+        ],
+        [
+          107.558909,
+          112.790135
+        ]
+      ],
+      "queries": 1000000,
+      "misses": 125000,
+      "mixed_lookup_ns_per_query": 66.345
+    }
+  ]
+}

@@ -31,8 +31,37 @@ Use stable application IDs and decimal strings for JSON. Keep the top 2³² IDs 
 - Package web-scalar and web-simd128 together and repeat with the -gsap presets. Run web_package, web_verify and web_test on the matching scalar preset. Run `cmake --build --preset web-scalar-gsap --target docs_verify`, `python3 scripts/test_component_previews.py` and `python3 scripts/test_ui_kit.py`. The catalog contains 20 browser and two native-only entries. Chromium checks used widths 390 and 1360. The DOM test varied under load. Repeat before attributing a timing change to code.
 - From specs/tla run `java -cp "$TLA_JAR" tlc2.TLC NativeAgentQueue`. TLC reached 352 distinct states without an error for two requests and one target. The model omits allocation and rendering. `bash scripts/run_antt_if_available.sh` ran [AnTT Polyglot](https://github.com/olgunozoktas/antt-polyglot) on the existing verified C kernels only. Check that the tool actually ran. `python3 scripts/review.py --base a207b4e` prepared 11 files and excluded seven for the runtime commit.
 
+## Issue 3 • sparse custom updates from 05b68f8
+
+Commits 90a80c4 and d2e612e add gpui_window_agent_patch. Start with the
+[README paint example](../README.md#native-control-lookup) and
+[paired measurements](../BENCHMARKS.md#sparse-updates-to-stable-custom-trees).
+The public snapshot uses a contiguous array. Paging would change pointer
+semantics or require materialization. Virtualization remains preferable if
+only visible rows must be exposed. For a stable custom tree whose producer
+already tracks changes, stage dirty records in the spare bank and update the
+published bank after successful presentation. Keep full emission for
+built-in widgets and structural changes. Invalid frames block reads until a
+valid full presentation. No additional runtime dependency was introduced.
+
+Independent review caught role and parent changes, malformed emission and
+a modal clearing pending errors. Tests now exercise all three and failures
+in both spare-bank allocations. The initial benchmark fixture mistakenly
+reset values on unchanged repeats. Its full-record verifier caught this
+before any results were published. The final runs use identical toggles in
+both paths. Stable RSS savings rely on lazy page commitment. See #5 for
+the structural fallback cost.
+
+Run `ctest --test-dir build/release -R test_agent --output-on-failure`,
+then the full matrix above. In specs/tla run
+`java -cp "$TLA_JAR" tlc2.TLC NativeAgentPatch`. The two-node,
+three-revision model reached 1,580 distinct states. Recovery assumes a
+successful full retry. AnTT checks the existing verified kernels only.
+Alibaba OCR prepared six reviewable files and excluded six for the runtime
+range. Raw results live in reports/benchmarks/agent-patch.json.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
-2. [#3](https://github.com/olgunozoktas/gpui-c/issues/3) tracks lower full-frame cost and peak memory. Start with scripts/bench_agent_scale.sh and profile first-touch costs separately. Compare virtualization and sparse updates before changing src/app/agent.c.
+2. [#5](https://github.com/olgunozoktas/gpui-c/issues/5) tracks full rebuild cost after sparse updates. Start with `taskset -c 2 python3 scripts/bench_agent_patch.py`. Measure page faults on removal and the first subsequent patch.
 3. [#4](https://github.com/olgunozoktas/gpui-c/issues/4) tracks real-device validation and richer operations on actual controls. Start with docs/component-map.json and tests/test_agent_controls.c. Record unsupported behavior and validate delayed actions across modal changes.
