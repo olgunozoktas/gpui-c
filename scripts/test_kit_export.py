@@ -21,6 +21,8 @@ from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_form_owner import check_form_owner
 from check_invitation_rows import check_invitation_rows
+from check_invitation_errors import check_invitation_errors
+from check_invitation_prefix import check_invitation_prefix
 from check_invitation_guards import check_invitation_guards
 from check_invitation_dense import check_invitation_dense
 from check_invitation_edits import check_invitation_edits
@@ -95,6 +97,8 @@ def check(tmp):
             check_settings(page)
             check_form_owner(page)
             check_invitation_rows(page)
+            check_invitation_errors(page)
+            check_invitation_prefix(page)
             check_invitation_guards(page)
             check_invitation_dense(page)
             check_invitation_edits(page)

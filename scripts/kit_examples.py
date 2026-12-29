@@ -119,14 +119,19 @@ host.append(selection);""",
 const host = document.querySelector('#preview');
 const editor = mountInvitations(host);
 const field = editor.root.querySelector('[data-gpui-part="email"]');
-const state = editor.inspect(field.dataset.gpuiId);""",
+const state = editor.inspect(field.dataset.gpuiId);
+editor.root.addEventListener('submit', () => {
+  const first = editor.errors()[0];
+  if (first) editor.inspect(first.id, {bounds:true});
+});""",
         "api": [
             ("mountInvitations(host)", "Mount outside any other form. Preview validates addresses locally without sending invitations or granting access."),
             ("editor.root", "Access the form. Hide its host to retain a draft or use Reset to start with one empty row."),
             ("editor.inspect(id, options)", "Read phase, invalid, disabled and focus by control ID. The control must belong to this form. Selects include index and checkboxes include checked. Request bounds or colors with true. Stale IDs return null. Typed text is omitted."),
+            ("editor.errors()", "Read published errors in row order as {id, code} pairs. Codes are required, malformed and duplicate. Unavailable fields are omitted. This call does not run validation."),
             ("editor.destroy()", "Clear the fields and remove the form."),
         ],
-        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. Use Add and Remove to preserve numbering. A control assigned to another form returns null on inspection. On error, read the focused field’s invalid state and follow aria-describedby. Dispatch input for each address changed in code. A silent edit can leave feedback stale until Preview checks every field. Keep all fields in order and enabled. A blocked field prevents the whole preview. Changing a role keeps existing address errors. Never log email addresses.",
+        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. Use Add and Remove to preserve numbering. A control assigned to another form returns null on inspection. Use errors() to find affected controls by ID. An empty list alone cannot confirm a successful preview. Dispatch input for each address changed in code. A silent edit can leave feedback stale until Preview checks every field. Keep all fields in order and enabled. A blocked field prevents the whole preview. Changing a role keeps existing address errors. Never log email addresses.",
     },
     "settings": {
         "title": "Workspace settings",

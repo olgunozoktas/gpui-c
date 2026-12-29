@@ -1012,3 +1012,24 @@ test_kit_export and test_kit_docs. Reference open-design-rs at 88bf914.
 No C changes for AnTT. Next isolate visible focus cost, initial preview
 and silent edits near the end of a large form. Track standalone access
 under #10.
+
+## #53 · Published errors and visible preview from d00982a
+
+Call editor.errors() for published {id, code} pairs. Use inspect(id)
+for details. Codes are required, malformed and duplicate. Check phase
+before concluding that a form passed. The list omits targets rejected
+by inspect and does not include draft text. A retry with a changed field
+now reuses the validated prefix and first mismatch reading while rebuilding
+group membership for all rows. This avoids a second value read for every
+unaffected earlier control. The operation still walks the list.
+
+Four independent passes covered public errors, prefix read counts, the
+bounded model and implementation review. Baseline failed the single-read
+check. New code passed. Review exercised 3,000 mixed edits and retries.
+See BENCHMARKS.md and FORMAL_VERIFICATION.md for visible timings and
+model bounds. Run the kit lock check, rebuild, then run test_ui_kit,
+test_kit_export and test_kit_docs. Reference open-design-rs at b5b7dd4.
+No changed C kernels for AnTT. Next profile the first-preview regression
+before specializing that path. Measure bulk errors() enumeration against
+individual queries, then consider a shared contract for settings and
+account forms. Continue standalone access tracking under #10.

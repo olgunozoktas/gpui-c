@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,26 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/invitation-visible.json"), encoding="utf-8") as src:
+        visible = json.load(src)
+    kit_metrics += """<h2 id="invitation-visible">Visible invitation forms and error focus</h2>
+<p>The first preview finds a blank final field. The retry changes it to a duplicate without
+an input event. Both submissions move focus from Preview to that field.
+Median milliseconds per submission. Focus time is included in total time.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Width</th><th>Rows</th>
+<th>Preview</th><th>Before</th><th>After</th><th>Focus before</th><th>Focus after</th></tr></thead><tbody>"""
+    for case in visible["cases"]:
+        med = case["median"]
+        for key in ("First", "Late"):
+            kit_metrics += (f'<tr><td>{case["session"]}</td><td>{case["width"]}</td><td>{case["size"]}</td>'
+                            f'<td>{key}</td><td>{med["before"+key]:.3f}</td><td>{med["after"+key]:.3f}</td>'
+                            f'<td>{med["before"+key+"Focus"]:.3f}</td><td>{med["after"+key+"Focus"]:.3f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Two Chromium 156 launches against d00982a, 18 alternating pairs per viewport and size.
+CSS and forced layout included. Screen presentation and physical input excluded.
+At 250 rows the late retry improved while first previews took longer. Ten-row results varied.
+<a href="invitation-visible.json">Raw samples and hashes</a> ·
+<a href="../ui/invitations.html">Invitation API</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/invitation-preview.json"), encoding="utf-8") as src:
         previews = json.load(src)
     kit_metrics += """<h2 id="invitation-preview">Retrying an unchanged invitation list</h2>

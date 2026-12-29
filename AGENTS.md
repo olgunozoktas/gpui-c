@@ -312,3 +312,13 @@ Reuse invalid feedback only for identical ordered normalized keys and
 unchanged blank or malformed classifications. Test silent assignments,
 first-error focus, dense duplicates, unrelated hidden helpers and late
 blockers. Report first-correction cost separately from retry timing.
+
+## Ordered invitation errors (#53)
+
+Keep errors() read-only and limited to fresh {id, code} pairs for
+inspectable invalid fields in form order. Never return input or error
+text. An empty array does not establish success. Check the phase.
+Reuse only the verified prefix before a changed address. Include that
+prefix in duplicate grouping. Run InvitationPrefix, verify a single
+validation read of untouched fields, and separate focus from total
+submission duration in visible benchmarks.

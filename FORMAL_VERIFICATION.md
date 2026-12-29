@@ -266,3 +266,15 @@ These checks concern abstract values. check_invitation_guards.py exercises
 native ownership paths, disabled controls, blocked retries and error
 focus. check_invitation_dense.py covers 128 rows, silent replacements,
 duplicate ordering and controls redirected to another form.
+
+## Invitation prefix reuse (#53)
+
+InvitationPrefix checks three ordered rows with blank, malformed, two
+equivalent spellings and two further valid addresses. TLC compared 204
+invalid prior drafts against 216 replacements each, generating 88,128
+states with 44,064 distinct pairs. MatchesScan passed for every pair.
+A temporary mutation dropping prefix membership failed the invariant.
+The model checks group membership and feedback across the split.
+check_invitation_prefix.py exercises actual field reads and focus.
+check_invitation_errors.py checks published codes, ownership, privacy
+and teardown in Chromium. The model abstracts away DOM behavior.

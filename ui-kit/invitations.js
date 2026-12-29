@@ -122,12 +122,14 @@ export function mountInvitations(host) {
       : phase === "invalid" ? "Check the highlighted addresses." : "";
   }
 
+  const required = "Enter an email address.";
+  const malformed = "Enter a valid email address.";
   const duplicate = "This address is already listed.";
   let validation;
   function readAddress(email) {
     const address = email.value.trim().toLowerCase();
-    if (!address) return {message:"Enter an email address."};
-    if (email.validity.typeMismatch) return {message:"Enter a valid email address."};
+    if (!address) return {message:required};
+    if (email.validity.typeMismatch) return {message:malformed};
     return {address, message:""};
   }
   function showError({email, error}, message) {
@@ -147,29 +149,50 @@ export function mountInvitations(host) {
 
   // Preview and structural edits always read the entire form. Only an invalid
   // draft keeps a private duplicate index, scoped to this exact row order.
-  function validate(focus) {
+  function validate(focus, mismatch, current) {
     const entries = new Map(), groups = new Map();
     let first, errors = 0;
     for (const row of rows.values()) {
-      const {address, message} = readAddress(row.email);
-      const entry = {row, address, order:entries.size, message};
+      const order = entries.size;
+      // A retry already checked every address up to the mismatch. A later
+      // row cannot change an earlier error, but can duplicate an earlier key.
+      const reuse = mismatch && order < mismatch.order;
+      let entry;
+      if (reuse) entry = validation.entries.get(row.email);
+      else {
+        const value = order === mismatch?.order ? current : readAddress(row.email);
+        entry = {row, address:value.address, order, message:value.message};
+      }
       entries.set(row.email, entry);
-      if (address) {
-        const group = groups.get(address);
+      if (entry.address) {
+        const group = groups.get(entry.address);
         if (group) {
           group.push(entry);
           entry.message = duplicate;
-        } else groups.set(address, [entry]);
+        } else groups.set(entry.address, [entry]);
       }
       if (entry.message) {
         first ??= row.email;
         ++errors;
       }
-      showError(row, entry.message);
+      if (!reuse) showError(row, entry.message);
     }
     validation = errors ? {entries, groups, errors} : undefined;
     publish(first ? "invalid" : focus ? "preview" : "editing");
     if (focus) first?.focus();
+  }
+
+  function errors() {
+    const result = [];
+    if (!validation || signal.aborted) return result;
+    for (const {row, message} of validation.entries.values()) {
+      if (!message) continue;
+      const id = row.key + "-email";
+      if (!inspect(id)?.invalid) continue;
+      const code = message === required ? "required" : message === malformed ? "malformed" : "duplicate";
+      result.push({id, code});
+    }
+    return result;
   }
 
   function mark(entry, message) {
@@ -303,7 +326,7 @@ export function mountInvitations(host) {
       for (const entry of validation.entries.values()) {
         const current = readAddress(entry.row.email);
         if (current.address !== entry.address ||
-            (!current.address && current.message !== entry.message)) return validate(true);
+            (!current.address && current.message !== entry.message)) return validate(true, entry, current);
         if (entry.message) first ??= entry.row.email;
       }
       first.focus();
@@ -311,7 +334,7 @@ export function mountInvitations(host) {
     }
     validate(true);
   }, {signal});
-  return {root, inspect, destroy() {
+  return {root, inspect, errors, destroy() {
     lifetime.abort();
     binding.destroy();
     clearRows();

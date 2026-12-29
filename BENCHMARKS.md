@@ -1337,3 +1337,33 @@ synthetic events and microtask checkpoints. They exclude initial setup,
 changed drafts between previews, style, paint and device input latency.
 The measurements combine direct field path checks and duplicate index
 reuse. They do not isolate a single cause.
+
+## Visible invitation preview (#53)
+
+Run `python3 scripts/bench_invitation_visible.py` with d00982a available.
+[Raw timings and fixture hashes](reports/benchmarks/invitation-visible.json)
+use Chromium 156 in two launches at 390 × 900 and 1360 × 900 CSS pixels.
+Each variant uses its own shadow root with the shipped styles. Only the
+timed form is visible. After three warmup pairs, 18 pairs alternate order.
+First means a submission from editing with a blank last field on an
+already mounted editor. Late means a silent replacement of that field by
+a case variant of the first address on retry. Each starts with Preview
+focused. The test verifies the new error, focus and viewport intersection.
+
+Median milliseconds per operation at 250 rows. Focus is a nested call,
+included in the corresponding total. See the raw report for ten rows
+and first-preview focus times.
+
+| Run | Width | First before → after | Late before → after | Late focus before → after |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 390 | 3.462 → 3.832 | 2.668 → 2.545 | 1.212 → 1.255 |
+| 1 | 1360 | 3.993 → 4.025 | 3.535 → 3.200 | 1.700 → 1.495 |
+| 2 | 390 | 3.715 → 3.910 | 3.375 → 2.805 | 1.715 → 1.462 |
+| 2 | 1360 | 4.250 → 4.498 | 4.110 → 3.680 | 1.885 → 1.725 |
+
+Late retry medians improved 4.6–16.9% at 250 rows. First previews were
+0.032–0.370 ms slower. At ten rows the late result ranged from 4% faster
+to 21% slower. These measurements include forced layout and a microtask
+checkpoint. They exclude mounting, physical input, paint and screen
+presentation. A separate regression test counts reads of unchanged
+prefix controls. The timing report does not measure errors() enumeration.
