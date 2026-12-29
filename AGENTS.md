@@ -355,3 +355,14 @@ docs/catalog.json and check_registry_platforms.py. Verify declared headers,
 conditional build flags, scene IDs, action masks and live availability
 independently. Never infer device support from a matching name or symbol.
 Recompute the size report and verify checksums before publication.
+
+### Native focus and display evidence (#57)
+
+When a built-in control gains focus during paint, check both the automatic
+index and the optional accessibility tree for stale focus. Verify the entire
+rendered frame against a forced repaint with the same state. Include clipped
+outlines, disabled controls and active and inactive tabs. Do not replay
+application callbacks to fix decoration. Use a mapped window, explicit
+backend assertion and independent readback for X11 claims. Run
+test_agent_controls and test_agent_x11 and document any absent target.
+Keep Xvfb, software Vulkan and real device results separate.

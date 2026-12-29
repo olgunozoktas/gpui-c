@@ -450,7 +450,28 @@ gpui_platform_kind_t gpui_window_platform_kind(const gpui_window_t *win) {
 }
 gpui_platform_window_t *gpui_window_platform_window(gpui_window_t *win) { return win != nullptr ? win->plat_win : nullptr; }
 gpui_focus_id_t gpui_window_focused_id(const gpui_window_t *win) { return win != nullptr ? win->focused_id : GPUI_FOCUS_NONE; }
-void gpui_window_set_focus(gpui_window_t *win, gpui_focus_id_t id) { if (win != nullptr) { win->focused_id = id; win->dirty = true; } }
+void gpui_window_set_focus(gpui_window_t *win, gpui_focus_id_t id) {
+    if (!win) return;
+#ifndef GPUI_WEB_BUILD
+    /* A later widget can take focus after the previous one emitted its node
+     * and outline. Correct only the frame in progress, without replaying paint. */
+    agent_state_t *s = &win->agents;
+    if (s->collecting && win->focused_id && win->focused_id != id) {
+        agent_bank_t *bank = &s->banks[1U - s->current];
+        const int previous = gpui_id_map_find(&bank->index, win->focused_id);
+        if (previous >= 0 && bank->actions[previous]) bank->nodes[previous].focused = false;
+        if (s->focus_quad < win->scene.quad_count) {
+            gpui_quad_t *quad = &win->scene.quads[s->focus_quad];
+            quad->bg_rgba = s->unfocused_bg;
+            quad->border_rgba = s->unfocused_border;
+            quad->border_width = s->unfocused_width;
+        }
+        s->focus_quad = UINT32_MAX;
+    }
+#endif
+    win->focused_id = id;
+    win->dirty = true;
+}
 uint64_t gpui_window_frame_count(const gpui_window_t *win) { return win != nullptr ? win->frame_count : 0U; }
 
 void gpui_window_get_size(const gpui_window_t *win, uint32_t *out_w, uint32_t *out_h, float *out_scale) {

@@ -19,6 +19,11 @@ typedef struct agent_state {
     double pending_value;
     uint32_t pending_action;
     bool has_click;
+    /* One previously painted focus decoration, by index to avoid borrowed pointers. */
+    uint32_t focus_quad, unfocused_bg, unfocused_border;
+    float unfocused_width;
+    uint64_t mirror_id;
+    uint32_t mirror_slot;
     gpui_agent_snapshot_t view;
     gpui_status_t status;
     gpui_status_t pending;

@@ -1104,3 +1104,33 @@ Next add per-device evidence for native controls and validate action
 availability against live backends. Preserve the #53 first-preview work.
 The separate repository push dry run returned HTTP 403. Track access in
 #10 and keep publishing the verified ui-kit branch in the meantime.
+
+## [#57](https://github.com/olgunozoktas/gpui-c/issues/57) · focus transfer on Linux X11
+
+Baseline 401f534 passed headless checks but a new assertion reproduced two
+focused records after Save → checkbox. The immediate-mode renderer had
+already emitted Save before checkbox activation. An independent review
+found the disabled-source case too. The native window now corrects the
+staging node through the existing ID index and restores the old quad's
+unfocused colors and border by index, including tab pills. A culled
+quad must never overwrite the preceding primitive. The optional mirror
+uses a slot and ID without retaining a tree pointer. Scratch space is
+constant per window. Replaying paint could duplicate application work.
+
+CMake registers test_agent_x11 when X11, Xvfb, xvfb-run and xauth are
+available on a native build. tests/agent_x11.h observes the window in an
+isolated X server and reuses tests/test_agent_controls.c for all six
+actions and a control ID above 2^53. See BENCHMARKS.md for reproduction.
+Independent passes covered Xlib, masks, TLC and the native diff.
+Release with GSAP passed 20 tests, release without GSAP passed 20 and
+ASan+UBSan passed 21. Set VK_DRIVER_FILES to Mesa's lvp_icd.json for
+software Vulkan when the default loader skips test_vk_offscreen. A build
+with X11 disabled passed the headless contract. Scalar and SIMD128 modules
+rebuilt byte-identically after isolating native decoration handling.
+The design reference was open-design-rs 86d7d62.
+
+Next reproduce [#58](https://github.com/olgunozoktas/gpui-c/issues/58)
+when a host opens a modal before a queued action is painted. Clearing
+metadata after painting cannot undo callbacks. Preserve legitimate actions
+that open their own modal. Real devices, other display servers and #10
+remain separate work.

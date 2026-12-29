@@ -320,3 +320,18 @@ Both static and shared release builds exposed all 17 agent functions.
 The GSAP build exposed 50 catalog functions. Disabling GSAP removed the
 five adapter functions. Eight native agent test cases passed per build.
 An exported X11 symbol alone cannot establish a working display.
+
+## Native focus transfer and server observation (#57)
+
+TLC exhausted NativeAgentQueue (352 distinct states with one target and up
+to two requests), NativeAgentAppend (28732), NativeAgentPatch (1580),
+AgentControls (36) and AgentRefresh (340). Queue progress assumes continued
+painting. The queue model excludes multiple focus targets and failed
+presentation. AnTT Polyglot completed the existing verified C kernel checks
+with zero SARIF results. Neither check establishes focus or pixel equality.
+
+The C tests compare the published node and optional mirror over all 49
+ordered focus pairs across seven targets, plus a disabled-source case.
+Each pair compares every RGBA pixel with the next forced repaint. Xvfb
+runs the same tests and independently samples checkbox colors on the
+server. This covers a software X11 window without a window manager.

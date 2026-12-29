@@ -51,6 +51,23 @@ static gpui_rect_f_t label_area(gpui_rect_f_t bounds, float indent, float end) {
     return bounds;
 }
 
+#ifndef GPUI_WEB_BUILD
+static void push_focus_quad(gpui_widget_ctx_t *ctx, const gpui_quad_t *quad,
+                            uint32_t bg, uint32_t border, float width) {
+    gpui_scene_t *scene = gpui_window_scene(ctx->win);
+    const uint32_t before = scene->quad_count;
+    (void)gpui_scene_push_quad(scene, quad);
+    /* Clipped quads also return OK but do not occupy a slot. */
+    if (scene->quad_count > before) {
+        agent_state_t *s = gpui_agent_storage(ctx->win);
+        s->focus_quad = before;
+        s->unfocused_bg = bg;
+        s->unfocused_border = border;
+        s->unfocused_width = width;
+    }
+}
+#endif
+
 static void focus_outline(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t box, float radius) {
     if (id == 0 || gpui_window_focused_id(ctx->win) != id) return;
     gpui_quad_t ring = {
@@ -59,7 +76,11 @@ static void focus_outline(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t box
         .border_width = 2,
         .border_rgba = ctx->theme->border_focus,
     };
+#ifdef GPUI_WEB_BUILD
     (void)gpui_scene_push_quad(gpui_window_scene(ctx->win), &ring);
+#else
+    push_focus_quad(ctx, &ring, 0, 0, 0);
+#endif
 }
 
 /* Small diagonal strokes also work with the built-in ASCII fallback font. */
@@ -139,6 +160,17 @@ static void emit_a11y(
     if (label != nullptr) {
         snprintf(n.label, sizeof(n.label), "%s", label);
     }
+#ifndef GPUI_WEB_BUILD
+    if (disabled || !id) n.focused = false;
+    if (n.focused && ctx->a11y) {
+        /* A caller-owned mirror may move between pushes. Never retain its address. */
+        agent_state_t *s = gpui_agent_storage(ctx->win);
+        if (s->mirror_slot < ctx->a11y->count && ctx->a11y->nodes[s->mirror_slot].id == s->mirror_id)
+            ctx->a11y->nodes[s->mirror_slot].focused = false;
+        s->mirror_slot = ctx->a11y->count;
+        s->mirror_id = id;
+    }
+#endif
     if (ctx->a11y) (void)gpui_a11y_push(ctx->a11y, &n);
 #ifndef GPUI_WEB_BUILD
     if (gpui_window_agent_emit(ctx->win, &n) == GPUI_OK) {
@@ -481,7 +513,15 @@ bool gpui_kit_tabs(
                 .corner_radius = th->radius_sm,
                 .border_width = active || focused ? 1.0f : 0.0f,
             };
-            (void)gpui_scene_push_quad(scene, &pill);
+#ifndef GPUI_WEB_BUILD
+            if (focused) {
+                push_focus_quad(ctx, &pill, active || hovered ? fill : 0,
+                                th->border_subtle, active ? 1.0f : 0.0f);
+            } else
+#endif
+            {
+                (void)gpui_scene_push_quad(scene, &pill);
+            }
         }
         (void)gpui_scene_push_hitbox(scene, base_id + i, tb, true);
         paint_label(ctx, tb, labels[i], th->font_size_md,

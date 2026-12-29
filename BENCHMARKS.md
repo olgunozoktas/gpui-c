@@ -1428,3 +1428,33 @@ All three variants use the same reviewed source hashes for this revision.
 The 3496 additional compressed bytes describe 74 gallery examples, 20
 WASM scenes and 22 native entries. The sets overlap. This measures local
 storage only. Each of the nine example archives still excludes the index.
+
+## Native X11 agent transitions (#57)
+
+Linux x86_64, GCC release-gsap, GPUI software renderer, 180 × 240 window
+on a private 1024 × 768 × 24 Xvfb server. Three fresh processes run eight
+warmups and 100 alternating checked states each. Each transition starts
+before querying the allowed actions. The first timestamp follows frame
+submission and XFlush. The second follows property checks, local pixel
+verification and matching XGetImage readback on a separate connection.
+The color must alternate so a stale frame cannot pass the next sample.
+
+| Endpoint | Pooled median (µs) | Nearest-rank p95 (µs) |
+| --- | ---: | ---: |
+| Frame submitted | 291.0 | 1650.1 |
+| Server pixel observed | 377.4 | 1891.8 |
+
+Both rows include the same starting work. XGetImage polling and host
+scheduling contribute to the tail. This is a baseline for this fixture.
+Physical input, compositor scanout, GPU performance and comparisons with
+Zed require separate measurements. [Raw nanoseconds](reports/benchmarks/agent-x11.json).
+
+With Xlib development files, Xvfb, xvfb-run and xauth on PATH at configure
+time, run the following from the prepared repository.
+
+```sh
+cmake --preset release-gsap
+cmake --build --preset release-gsap --target test_agent_x11 test_agent_controls
+ctest --test-dir build/release-gsap -R 'test_agent_(x11|controls)' --output-on-failure
+python3 scripts/bench_agent_x11.py
+```
