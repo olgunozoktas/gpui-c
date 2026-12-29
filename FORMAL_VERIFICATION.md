@@ -278,3 +278,18 @@ The model checks group membership and feedback across the split.
 check_invitation_prefix.py exercises actual field reads and focus.
 check_invitation_errors.py checks published codes, ownership, privacy
 and teardown in Chromium. The model abstracts away DOM behavior.
+
+## Published field errors (#54)
+
+FormErrors abstracts login as two fields with silent and notified edits,
+publication, availability, reset and destruction. PublishedOnly checks
+field order, membership, reported codes and the password code restriction.
+TLC generated 4,321 states, 432 distinct, depth eight. A temporary mutation
+reporting the draft classification instead of the published code violated
+the invariant. The routine runner now includes this model.
+
+AccountCancellation, AccountEdit, AccountView, AccountVisibility and
+Settings passed with 4,552, 35, 60, 63 and 176 distinct states respectively.
+The models omit actual DOM ownership and value getter access. Browser
+checks check_account_errors.py and check_settings_errors.py cover both,
+plus callback rejection, reset, focus, fresh snapshots and teardown.

@@ -1367,3 +1367,30 @@ to 21% slower. These measurements include forced layout and a microtask
 checkpoint. They exclude mounting, physical input, paint and screen
 presentation. A separate regression test counts reads of unchanged
 prefix controls. The timing report does not measure errors() enumeration.
+
+## Finding published field errors (#54)
+
+Run `python3 scripts/bench_form_errors.py` for the
+[raw samples and source hashes](reports/benchmarks/form-errors.json).
+Both paths must return identical ordered control IDs. Bulk reads project
+IDs from errors() and individual reads filter a precomputed list through
+inspect(). The latter does not need to discover controls or compute error
+codes. Each fixture submits once with the last indicated fields blank.
+Two Chromium 156 launches at 1360 × 900 use three warmups and 18 measured
+paired blocks, alternating order. Each block contains max(12, floor(600
+divided by field count)) reads. Times exclude setup, validation, rendering
+and result comparison. Median microseconds per list in launch order.
+
+| Form | Errors / fields | Bulk | Individual |
+| --- | ---: | ---: | ---: |
+| Settings | 1 / 1 | 8.80 / 5.55 | 8.25 / 5.14 |
+| Login | 2 / 2 | 16.97 / 9.23 | 16.36 / 7.26 |
+| Recovery | 1 / 1 | 8.29 / 3.65 | 8.53 / 3.64 |
+| Invitations | 1 / 10 | 5.96 / 5.38 | 59.25 / 53.79 |
+| Invitations | 1 / 250 | 4.79 / 5.42 | 1002.92 / 1161.04 |
+| Invitations | 250 / 250 | 1104.58 / 1066.25 | 1224.58 / 858.33 |
+
+Bulk enumeration still walks all invitation entries but skips availability
+checks for valid fields. The sparse invitation result is specific to that
+workload. Small and all-invalid forms showed no consistent speed benefit.
+Use inspect for a known field and errors for ordered reasons.

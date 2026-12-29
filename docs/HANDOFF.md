@@ -1033,3 +1033,24 @@ No changed C kernels for AnTT. Next profile the first-preview regression
 before specializing that path. Measure bulk errors() enumeration against
 individual queries, then consider a shared contract for settings and
 account forms. Continue standalone access tracking under #10.
+
+## #54 · Shared field errors from 89ad1e8
+
+Settings, login and recovery now follow #53's errors() contract. Keep
+codes in component state as part of field validation. Workspace names
+publish required or too-long. Email publishes required or malformed.
+A password can only publish required. Inspect the original ID before
+reporting it. An empty array cannot confirm success. Check phase for
+rejected settings saves and account failures. Hidden or replaced fields
+are omitted and callback messages never enter results.
+
+Four independent passes covered settings, accounts, bounded models and
+review. A queued reset must preserve feedback from newer submissions.
+See FORMAL_VERIFICATION.md for the FormErrors mutation and BENCHMARKS.md
+for sparse versus dense enumeration. Verify the kit lock, regenerate
+the site and run test_ui_kit, test_kit_export and test_kit_docs.
+Reference open-design-rs fetched at 2968243. No C changes for AnTT.
+Next move the field error contract into public component metadata so
+agents can discover supported error codes without executing examples.
+Keep the initial visible invitation preview regression from #53 open
+for profiling. Track standalone repository access under #10.

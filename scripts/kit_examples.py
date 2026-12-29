@@ -153,10 +153,14 @@ const pane = mountSettings(host, {
   }
 });
 const field = pane.root.querySelector('[data-gpui-part="name"]');
-const state = pane.inspect(field.dataset.gpuiId);""",
+const state = pane.inspect(field.dataset.gpuiId);
+function nameError() {
+  return pane.errors().find(issue => issue.id === field.dataset.gpuiId)?.code;
+}""",
         "api": [
             ("value", "Set a nonblank name up to 80 characters, system, light or dark appearance and a notifications boolean."),
             ("onSave(next, { signal })", "Return false or reject to keep the exact draft. Accept to save the trimmed name. The host applies preferences."),
+            ("pane.errors()", "Read published workspace name errors in fresh {id, code} pairs. Codes are required and too-long. Save failures are reported by phase, never as field messages."),
             ("pane.inspect(id, options)", "Read phase, invalid, disabled and focus by control ID. The control must belong to this form. Selects include index and checkboxes include checked. Request bounds or colors with true. Stale IDs return null. Typed text is omitted."),
             ("pane.destroy()", "Abort the save signal and remove the form."),
         ],
@@ -210,10 +214,15 @@ const account = mountAccount(document.querySelector('#preview'), {
   mode: 'login'
 });
 const submit = account.root.querySelector('[data-gpui-part="submit"]');
-const state = account.inspect(submit.dataset.gpuiId);""",
+const state = account.inspect(submit.dataset.gpuiId);
+function firstError() {
+  const [issue] = account.errors();
+  return issue && account.inspect(issue.id);
+}""",
         "api": [
             ("mode", "Start in login or forgot-password mode. Without callbacks, both forms only validate locally."),
             ("onSignIn / onRecover", "Handlers receive (data, {signal}). Forward the signal to your request to cancel pending work on mode change or destroy. Reject on failure. The host manages sessions."),
+            ("account.errors()", "Find published invalid fields in the current view. Each result has id and code (required or malformed). Hidden controls and callback failures are omitted. Check phase separately."),
             ("account.inspect(id, options)", "Read phase, invalid, disabled and focused. Only the reveal button includes pressed. Request bounds or colors with true. Inactive IDs return null. Returning to a mode reuses its IDs for new controls."),
             ("account.setMode(mode)", "Switch forms and ignore late results from the prior view."),
             ("account.destroy()", "Clear input values and remove the layout."),

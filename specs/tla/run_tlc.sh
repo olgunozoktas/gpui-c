@@ -23,6 +23,7 @@ SPECS=(
     TaskPages
     TaskKeys
     FormReset
+    FormErrors
     AppShell
     Settings
     Invitations

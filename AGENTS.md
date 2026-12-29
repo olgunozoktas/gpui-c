@@ -322,3 +322,13 @@ Reuse only the verified prefix before a changed address. Include that
 prefix in duplicate grouping. Run InvitationPrefix, verify a single
 validation read of untouched fields, and separate focus from total
 submission duration in visible benchmarks.
+
+## Form errors across views (#54)
+
+Each validated form should expose errors() in field order. Store a
+stable code during validation. Avoid parsing translated labels or
+rereading drafts during queries. Return fresh {id, code} pairs filtered
+through the same ownership and availability checks as inspect(). Clear
+the published code with its error on reset or replacement. Keep service
+failures in phase. Test silent edits, reset ordering, mode changes,
+blocked getters and callbacks in both browser suites. Run FormErrors.

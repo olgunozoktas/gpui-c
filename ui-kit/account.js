@@ -93,19 +93,22 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       error.id = input.id + "-error";
       error.setAttribute("role", "alert");
       input.setAttribute("aria-describedby", error.id);
+      const record = {id:input.dataset.gpuiId, input, validate, error, code:""};
       function validate() {
-        const message = input.validity.valueMissing ? "Enter your " + text.toLowerCase() + "."
-          : input.validity.typeMismatch ? "Enter a valid email address." : "";
+        const validity = input.validity;
+        record.code = validity.valueMissing ? "required" : validity.typeMismatch ? "malformed" : "";
+        const message = record.code === "required" ? "Enter your " + text.toLowerCase() + "."
+          : record.code === "malformed" ? "Enter a valid email address." : "";
         if (error.textContent !== message) error.textContent = message;
         if (input.ariaInvalid !== String(!!message)) input.setAttribute("aria-invalid", String(!!message));
         return !message;
       }
-      fields.push({input, validate, error});
+      fields.push(record);
       input.addEventListener("input", () => {
         // Capture already published the filled flag. Recheck only active errors.
         if (submit.disabled || phase === "idle") return;
-        const cleared = error.textContent && validate();
-        const next = fields.some(f => f.input.ariaInvalid === "true") ? "invalid" : "idle";
+        const cleared = record.code && validate();
+        const next = fields.some(f => f.code) ? "invalid" : "idle";
         if (next !== phase) update(next);
         else if (cleared) binding.refreshSubtree(input);
       }, options);
@@ -175,9 +178,10 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
           binding.refreshSubtree(reveal);
         }
         if (prior !== submission) return;
-        for (const {input, error} of fields) {
-          error.textContent = "";
-          input.removeAttribute("aria-invalid");
+        for (const field of fields) {
+          field.code = "";
+          field.error.textContent = "";
+          field.input.removeAttribute("aria-invalid");
         }
         update("idle");
       }, 0);
@@ -239,7 +243,16 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       if (group && (parent.parentNode !== group || (group !== form && group.parentNode !== form))) return null;
       return inspectFormControl(form, slot, controlId, phase, options);
     }
-    return {email, inspect, destroy() {
+    function errors() {
+      const result = [];
+      if (phase === "invalid") {
+        for (const {id, code} of fields) {
+          if (code && inspect(id)?.invalid) result.push({id, code});
+        }
+      }
+      return result;
+    }
+    return {email, inspect, errors, destroy() {
       events.abort();
       for (const {input} of fields) input.value = "";
       form.remove();
@@ -264,7 +277,10 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
   function inspect(controlId, options) {
     return view ? view.inspect(controlId, options) : null;
   }
-  return {root, setMode, inspect, destroy() {
+  function errors() {
+    return view ? view.errors() : [];
+  }
+  return {root, setMode, inspect, errors, destroy() {
     if (destroyed) return;
     destroyed = true;
     const old = view;

@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,25 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/form-errors.json"), encoding="utf-8") as src:
+        form_errors = json.load(src)
+    kit_metrics += """<h2 id="form-errors">Finding invalid fields</h2>
+<p>Both methods return the same ordered IDs. The first takes IDs from errors().
+The second calls inspect() for every known field ID. Median microseconds per list,
+lower is faster. The last fields are blank.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Form</th><th>Fields</th>
+<th>Errors</th><th>errors()</th><th>Individual inspect()</th></tr></thead><tbody>"""
+    for case in form_errors["cases"]:
+        med = case["median"]
+        kit_metrics += (f'<tr><td>{case["session"]}</td><td>{html.escape(case["kind"])}</td>'
+                        f'<td>{case["size"]}</td><td>{case["count"]}</td>'
+                        f'<td>{med["errors"]:.2f}</td><td>{med["inspect"]:.2f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Two Chromium 156 launches, 18 paired blocks per case. Excludes setup, validation and rendering.
+Bulk lookup skipped most availability checks in lists with one error. Small forms and lists
+with every field invalid showed mixed results. <a href="form-errors.json">Samples and hashes</a> ·
+<a href="../ui/account.html">Account</a> · <a href="../ui/settings.html">Settings</a> ·
+<a href="../ui/invitations.html">Invitations</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/invitation-visible.json"), encoding="utf-8") as src:
         visible = json.load(src)
     kit_metrics += """<h2 id="invitation-visible">Visible invitation forms and error focus</h2>
