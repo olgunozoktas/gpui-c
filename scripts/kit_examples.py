@@ -1,6 +1,34 @@
 """Runnable HTML module examples for the copy groups in export_kit.py."""
 
 EXAMPLES = {
+    "inbox": {
+        "title": "Notification inbox",
+        "category": "Workspace",
+        "description": "Review updates, filter unread messages and mark one or all as read.",
+        "code": """import { mountInbox } from './src/inbox.js';
+
+const inbox = mountInbox(document.querySelector('#preview'), {
+  id: 'updates',
+  pageSize: 3,
+  items: [
+    { key: 'review', kind: 'review', time: '5 min', title: 'Design approved',
+      detail: 'Mia approved the new checkout flow.' },
+    { key: 'comment', time: '24 min', title: 'New comment on Atlas',
+      detail: 'Leo asked about the mobile layout.' },
+    { key: 'release', kind: 'update', time: '1 hr', title: 'Release ready',
+      detail: 'Version 2.4 is ready for testing.', read: true },
+    { key: 'notes', time: 'Yesterday', title: 'Meeting notes',
+      detail: 'Nora shared the project brief.' }
+  ]
+});""",
+        "api": [
+            ("id", "Use a distinct lowercase public slug for each inbox. A new mount on the same host replaces the old view."),
+            ("items", "Provide a unique key and a title. Optional fields are detail, time, read and kind (comment, review or update). Data stays local."),
+            ("pageSize", "Positive integer, default 5. Only the current page is mounted. Mark all read applies to every page."),
+            ("inbox.destroy()", "Remove the view and release its event handlers.")
+        ],
+        "agents": "Read filter, unread, total, page and pages from the root. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. Page zero means there are no matches."
+    },
     "tasks": {
         "title": "Task board",
         "category": "Workspace",

@@ -24,6 +24,7 @@ SPECS=(
     AppShell
     Settings
     Invitations
+    Inbox
     PointerIdle
     GenerationalHandle
     IdMapTruncate

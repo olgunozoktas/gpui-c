@@ -208,3 +208,10 @@ raised during the scan queued. Partial refresh must leave sibling records
 intact. Ignore calls through disposed bindings, including after remount.
 When a component owns all slots in a bound layout, reuse that binding and
 let its original owner tear it down. Test with check_agent_refresh.py.
+
+For filtered inboxes keep per-item IDs stable across page boundaries,
+publish global counts, and distinguish no results from page one.
+Use live button identity as well as the item key when accepting actions.
+Cover a reinserted stale button, same-host remount, focus after removing
+the final unread item and bulk actions on later pages. Exclude message
+text and timestamps from agent metadata.

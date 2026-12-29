@@ -18,6 +18,7 @@ from check_agent_refresh import check_agent_refresh
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_tasks import check_tasks
+from check_inbox import check_inbox
 from check_task_pages import check_task_pages
 from check_projects import check_projects
 from check_project_pages import check_project_pages
@@ -57,6 +58,7 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_inbox(page)
             check_tasks(page)
             check_task_pages(page)
             check_projects(page)

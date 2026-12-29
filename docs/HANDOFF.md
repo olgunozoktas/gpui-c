@@ -726,3 +726,23 @@ suites. Keep the during-visit mutation test. An observer queue drained
 after traversal can lose changes to a control already visited. The
 performance harness counts control aria-busy reads separately from timing.
 Next check physical-device latency and user-perceived focus behavior (#11).
+
+### Notification inbox (#39)
+
+Added a local HTML module for workspace notifications. The standalone
+[example](https://olgunozoktas.github.io/gpui-c/ui/inbox.html) has nine
+component groups in its surrounding catalog. See ui-kit/inbox.js and
+inbox.css for the implementation. The legacy gallery uses #example-inbox.
+[Mobile light](site/inbox/inbox39-390.png) · [Desktop dark](site/inbox/gallery39-1360.png)
+
+The component copies public records, indexes unread keys and only mounts
+one page. Mark all read applies to the full snapshot. All-mode toggles
+retain the actual button. A filtered removal moves focus to the same
+slot when available, the last remaining slot otherwise, or the filter
+when empty. A detached button reinserted at its old position initially
+passed key checks. Now require the current map entry to be that exact
+button. See scripts/check_inbox.py for the regression and both test
+runners for integration. Automated review also covered RTL and large text.
+This module neither delivers messages nor persists choices. See
+BENCHMARKS.md for the 100,000-item case. Next profile filtered deletion
+cost and design a host-backed data API before handling unbounded streams.

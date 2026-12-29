@@ -99,7 +99,7 @@ def page_shell(
 
     variant_button = ('<button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>'
                       if 'id="gpui-demo-canvas"' in body_html or active_route == "ui-kit/" else "")
-    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./inbox.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -1122,7 +1122,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <p>Try a complete app layout or open the C playground to inspect a component as you interact.</p>
 <nav class="kit-jumps" aria-label="Featured browser controls">
 <a href="#kit-playground">C / WASM playground</a><a href="./README.md">Integration guide</a>
-<a href="#example-app-shell">App shell</a><a href="#example-projects">Projects</a><a href="#example-tasks">My tasks</a><a href="#example-invitations">Invitations</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
+<a href="#example-app-shell">App shell</a><a href="#example-projects">Projects</a><a href="#example-tasks">My tasks</a><a href="#example-inbox">Inbox</a><a href="#example-invitations">Invitations</a><a href="#example-settings">Settings</a><a href="#example-login">Sign in</a><a href="#example-forgot-password">Forgot password</a>
 <a href="#example-split-layout">Split layout</a><a href="#example-button-group">Buttons</a>
 <a href="#example-date-range-picker">Date range</a>
 <a href="#example-tag-input">Tag input</a><a href="#example-multi-select">Multi-select</a>
@@ -1142,6 +1142,9 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <h2>Application shell</h2>
 <p>Explore a sample design studio. Below 600 px of available space, open Menu to switch views. In My tasks, add a third task to any column to try its page controls. Changes are local to this preview and reset on reload.</p>
 <div id="app-shell"></div>
+<h2>Notification inbox</h2>
+<p>Select a notification to toggle its read status. Changes stay in this browser tab until reload.</p>
+<div id="inbox"></div>
 <h2>Account screens</h2>
 <p>Try validation with sample data only. No account is accessed and no email is sent.</p>
 <div id="account"></div>
@@ -1626,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1692,6 +1695,23 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/inbox.json"), encoding="utf-8") as src:
+        inbox = json.load(src)
+    kit_metrics += """<h2 id="inbox">Notification inbox</h2>
+<p>The <a href="../ui/inbox.html">inbox</a> keeps the full snapshot in memory and mounts ten
+notifications per page for this test. Filtering scans the records. Mark all read applies
+to the whole list. Timings are medians in milliseconds.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Items</th><th>Elements</th>
+<th>Mount</th><th>Toggle one</th><th>Unread filter</th><th>Mark all read</th></tr></thead><tbody>"""
+    for sample in inbox["cases"]:
+        kit_metrics += f'<tr><td>{sample["size"]:,}</td><td>{sample["nodes"]}</td>'
+        for key in ("mount", "toggle", "filter", "markAll"):
+            kit_metrics += f'<td>{sample["median_ms"][key]:.2f}</td>'
+        kit_metrics += '</tr>'
+    kit_metrics += """</tbody></table></div>
+<p>Chromium 156 at 1360 × 900, 760 px host, three warmups and 15 rounds.
+Includes forced layout. Excludes sample generation, deferred observers and presentation.
+<a href="inbox.json">Raw samples and source hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/task-pages.json"), encoding="utf-8") as src:
         lane_samples = json.load(src)
     kit_metrics += """<h2 id="task-pages">Independent task columns</h2>

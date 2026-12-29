@@ -94,3 +94,15 @@ work. TLC explored 340 distinct states (1,189 generated, depth nine).
 Clearing on return or on a partial refresh violated RecordOrder in
 separate mutations. The model abstracts DOM structure and disposal.
 Browser checks cover nested IDs, stale binding calls and remount.
+
+### Notification inbox (#39)
+
+Inbox.tla uses five ordered public keys and a page size of two with all
+32 initial read patterns. TLC generated 2,957 states and explored 502
+distinct states. Invariants check page validity, visible keys by source
+rank and global unread count. Transitions constrain toggles, bulk read,
+filters and movement. Internal pages are zero-based. The UI publishes
+one-based pages or zero for no matches. The browser tests separately
+cover focus, validation, metadata, remount and stale button rejection.
+An incorrect increment on marking a notification read violated
+PagingAndCounts at depth two in a temporary mutated spec.

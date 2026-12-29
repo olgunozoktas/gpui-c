@@ -523,6 +523,7 @@
     "segmented-control": "steps",
     "stepper": "steps",
     "date-range-picker": "period",
+    "inbox": "inbox",
     "tasks": "tasks",
     "projects": "projects",
     "invitations": "invitations",

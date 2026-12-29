@@ -960,3 +960,24 @@ left 22 and 13 reads respectively in a separate diagnostic run.
 [Hidden samples](reports/benchmarks/agent-refresh.json) and
 [forced layout samples](reports/benchmarks/agent-refresh-visible.json)
 include module hashes.
+
+### Paged notification inbox (#39)
+
+Run scripts/bench_inbox.py. [Raw samples](reports/benchmarks/inbox.json)
+include hashes for all four files. Linux Chromium 156, 1360 × 900, 760 px
+host and ten items per page. Each of 15 rounds after three warmups mounts
+a fresh local snapshot, marks the first item read, selects Unread and
+marks all read. Medians in milliseconds include forced layout after
+each step. Timing excludes data generation, deferred observers, display
+and network. The machine also ran browser tests.
+
+| Items | Descendants after mount | Mount | Toggle | Filter | Mark all read |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 113 | 4.9 | 0.9 | 3.2 | 1.1 |
+| 1,000 | 113 | 5.4 | 0.7 | 4.1 | 1.2 |
+| 100,000 | 113 | 49.1 | 0.7 | 10.2 | 1.1 |
+
+The live DOM depends on page size. Source data, normalized records,
+order and unread membership still consume memory proportional to item
+count. Filtering scans the snapshot. Removing the first unread entry
+can shift the remaining filtered array. No heap or native timing claim.

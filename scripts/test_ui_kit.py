@@ -17,6 +17,7 @@ from check_agent_refresh import check_agent_refresh
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_tasks import check_tasks
+from check_inbox import check_inbox
 from check_task_pages import check_task_pages
 from check_projects import check_projects
 from check_project_pages import check_project_pages
@@ -76,7 +77,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_agent_refresh, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset, check_tasks, check_task_pages):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_agent_refresh, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset, check_tasks, check_task_pages, check_inbox):
         check_module(page)
     shell = page.locator("#example-app-shell")
     menu = shell.locator('[data-gpui-part="toggle"]')

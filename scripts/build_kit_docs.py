@@ -22,6 +22,7 @@ ICONS = {
     "app-shell":"M3 4h18v16H3zM9 4v16M9 9h12",
     "split-layout":"M3 4h18v16H3zM12 4v16",
     "projects":"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    "inbox":"M4 14h5l2 3h2l2-3h5M4 14l3-9h10l3 9v6H4z",
     "tasks":"M4 4h4v14H4zM10 4h4v8h-4zM16 4h4v16h-4z",
     "invitations":"M3 5h18v14H3zM3 6l9 7 9-7",
     "date-range-picker":"M3 5h18v16H3zM8 3v5M16 3v5M3 11h18M8 16h8",

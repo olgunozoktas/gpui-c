@@ -9,6 +9,7 @@ from verify_kit import KIT, PUBLIC, verify
 
 BASE = ["kit.css", "agent.js"]
 GROUPS = {
+    "inbox": BASE + ["inbox.css", "inbox.js"],
     "tasks": BASE + ["tasks.css", "tasks.js"],
     "projects": BASE + ["projects.css", "projects.js"],
     "invitations": BASE + ["shell.css", "shell.js", "invitations.css", "invitations.js"],

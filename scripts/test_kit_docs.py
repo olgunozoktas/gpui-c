@@ -18,6 +18,7 @@ from verify_kit import PUBLIC, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIEWS = {
+    "inbox": ".gk-inbox",
     "tasks": ".gk-tasks",
     "projects": ".gk-projects",
     "invitations": ".gk-invitations",
