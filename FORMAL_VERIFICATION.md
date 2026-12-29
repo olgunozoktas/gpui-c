@@ -125,3 +125,11 @@ input copying or mutation of the underlying dataset by a server.
 ## InboxRequest (#41)
 
 The TLC run for specs/tla/InboxRequest.cfg explored 10,370 generated states, 2,305 distinct, depth 13 with six requests in one mount. Ownership and Safety hold for superseded reads, serialized writes, late completion, read-only recovery and destruction. A negative control letting stale responses commit violated Ownership at depth 3. This checks abstract request ordering. Browser tests cover response validation, reentrant remounts and focus. Server consistency and eventual responses are outside the model.
+
+### Inherited disabled updates (#42)
+
+AgentRefresh now includes a group mutation affecting both observed flags.
+TLC generated 1,529 states, 340 distinct, depth seven. Omitting descendant
+queuing from GroupToggle violated Covered. This models a common change
+to two affected controls and abstracts DOM inheritance. Chromium checks
+fieldset toggles, the first legend exception, role metadata, focus and IDs.

@@ -771,3 +771,22 @@ memory retention before adding a server-backed mode.
 A local snapshot still copies every item. The optional source in [inbox.js](../ui-kit/inbox.js) lets the application supply only the visible page. See [the contract](../ui-kit/README.md) and the offline example in scripts/kit_examples.py. Wait for ready before reading totals or selecting rows. The provider owns stable keys, ordering, counts, authorization, persistence and clamping after changes. Cancellation cannot undo a server write. Retry reads authoritative state.
 
 Independent review found two lifecycle cases. Publish mount ownership before aborting the old request since abort handlers can synchronously remount. Hold focus on the status during pending navigation even when the disabled control briefly retains focus. Never take focus back from another control. scripts/check_inbox_source.py drives delayed and out-of-order replies in both test_ui_kit.py and test_kit_export.py. Run test_kit_docs.py for the live keyboard example and bench_inbox_source.py for the local comparison. See FORMAL_VERIFICATION.md for the bounded model. The change affects browser modules only. No C kernel changed for AnTT. Next measure a host with realistic latency and reconcile concurrent edits across clients before making service-level claims.
+
+## Issue 42 • agent updates from 9cc0d9e
+
+A fieldset disabled change inside a binding left descendant metadata stale.
+Visit that subtree on delivery and rely on :disabled for the first legend
+exception. This covers changes observed inside the bound host. External
+ancestors still require an explicit refresh. Derive the scope token only
+for new identities and run input-specific selectors only for inputs.
+The expanded check_agent_refresh.py caught the old behavior on a stale
+site. test_ui_kit.py now checks every unmodified public module against
+its source before launching Chromium. The generated demo embeds WASM
+hashes and stays outside this byte comparison.
+
+Run scripts/bench_inbox_binding.py with the pinned baseline in Git history.
+Both sessions showed lower unchanged scan medians. A trial cloning static
+row shapes had inconsistent paired Next results and was discarded. The
+50-row Next regression remains open for profiling. Separate DOM creation,
+style and layout before attempting another optimization. No C or WASM
+kernel changed for AnTT. See BENCHMARKS.md and FORMAL_VERIFICATION.md.

@@ -95,6 +95,44 @@ def check_agent_refresh(page):
             field.disabled = false;
             await Promise.resolve();
             check(!state(field).disabled, 'Stale destroy disconnected replacement observer');
+
+            host.insertAdjacentHTML('beforeend', `
+              <fieldset disabled>
+                <legend><button>Options</button></legend>
+                <button role="switch" aria-checked="false">Alerts</button>
+              </fieldset>`);
+            const group = host.lastElementChild;
+            const [options, alerts] = group.querySelectorAll('button');
+            await Promise.resolve();
+            const alertsId = alerts.dataset.gpuiId;
+            check(!state(options).disabled && state(alerts).disabled && !alerts.disabled,
+                  'Button state missed inherited disabling or the first legend exception');
+            check(alertsId === 'refresh-activate-switch-1' && alerts.dataset.gpuiComponent === 'switch'
+                  && state(alerts).checked === false, 'Button lost explicit role or checked state');
+            group.disabled = false;
+            await Promise.resolve();
+            check(state(alerts).disabled === false, 'Observer missed enabled fieldset');
+            group.disabled = true;
+            await Promise.resolve();
+            check(!state(options).disabled && state(alerts).disabled, 'Observer missed disabled fieldset');
+            group.disabled = false;
+            binding.refreshSubtree(group);
+            check(state(alerts).disabled === false, 'Subtree refresh missed enabled button');
+            alerts.focus();
+            alerts.setAttribute('aria-disabled', 'true');
+            alerts.setAttribute('aria-checked', 'true');
+            options.setAttribute('aria-pressed', 'mixed');
+            await Promise.resolve();
+            check(state(alerts).disabled && state(alerts).checked && state(options).pressed === 'mixed',
+                  'Observer missed button ARIA changes');
+            alerts.removeAttribute('aria-disabled');
+            options.removeAttribute('aria-pressed');
+            delete alerts.dataset.gpuiId;
+            binding.refresh();
+            check(!state(alerts).disabled && !('pressed' in state(options)),
+                  'Full refresh retained removed ARIA state');
+            check(document.activeElement === alerts && alerts.dataset.gpuiId === alertsId,
+                  'Full refresh lost button focus or identity');
         } finally {
             binding.destroy();
             host.remove();

@@ -1021,3 +1021,25 @@ Run `python3 scripts/bench_inbox_source.py` for the [raw samples and module hash
 | 1,000,000 | 1.8175 | — | 1.7175 | — |
 
 Medians include generation in the source, readiness checks and forced layout. Local input construction, teardown, network, storage and screen presentation are excluded. Small timing differences can reflect warmup and noise. Local Next was faster at both comparable sizes. The million-row case simulates the total and exercises only two pages. No full million-row load or heap size was measured.
+
+## Agent refresh and Next (#42)
+
+Run `python3 scripts/bench_inbox_binding.py` with 9cc0d9e available locally.
+[Raw samples, paired differences and hashes](reports/benchmarks/inbox-binding.json).
+Only agent.js varies. Two fresh Linux Chromium 156 sessions each used
+eight warmup pairs and 40 alternating pairs per size. Values are medians
+in milliseconds at 1360 × 900 with a 760 px host. Each refresh sample
+averages 20 synchronous scans of the unchanged second page. Next measures
+a programmatic click through readiness and layout with an immediate
+100,000-item logical source. It excludes network and paint.
+
+| Session | Rows | Refresh before | Refresh after | Next before | Next after |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 10 | 0.1141 | 0.0979 | 4.8750 | 4.7400 |
+| 1 | 50 | 0.4269 | 0.3520 | 9.6125 | 10.5125 |
+| 2 | 10 | 0.1205 | 0.0959 | 4.1725 | 3.6575 |
+| 2 | 50 | 0.3937 | 0.3284 | 8.6400 | 8.7775 |
+
+Refresh medians fell 14–20%. Next improved at ten rows and regressed at
+fifty in both sessions. Small differences may include scheduling and GC.
+Measure again on target devices before generalizing to user-visible latency.

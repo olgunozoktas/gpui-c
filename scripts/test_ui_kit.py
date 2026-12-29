@@ -9,6 +9,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 from check_choices import check_choices
+from verify_kit import KIT, PUBLIC
 from check_scales import check_scales
 from check_account import check_account
 from check_account_edit import check_account_edit
@@ -239,7 +240,15 @@ def benchmark(browser, url):
     page.close()
 
 
+def check_built_kit(directory):
+    for name in PUBLIC:
+        target = directory / name
+        if not target.is_file() or target.read_bytes() != (KIT / name).read_bytes():
+            raise RuntimeError(f"Rebuild _site before browser tests. Stale UI kit file: {name}")
+
+
 if __name__ == "__main__":
+    check_built_kit(ROOT / "_site" / "ui-kit")
     handler = partial(Handler, directory=str(ROOT / "_site"))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
         threading.Thread(target=server.serve_forever, daemon=True).start()

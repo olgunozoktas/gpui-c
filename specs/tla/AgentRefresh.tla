@@ -18,6 +18,13 @@ Mutate(c) ==
     /\ queued' = queued \cup {c}
     /\ UNCHANGED <<published, phase, remaining>>
 
+\* Expand an observed fieldset toggle into the affected descendants.
+\* Here both controls inherit disabled and neither has a local override.
+GroupToggle ==
+    /\ live' = [c \in Controls |-> ~live[c]]
+    /\ queued' = Controls
+    /\ UNCHANGED <<published, phase, remaining>>
+
 Start(scope) ==
     /\ phase = "idle"
     /\ remaining' = scope
@@ -46,6 +53,7 @@ Deliver ==
 
 Next ==
     \/ \E c \in Controls : Mutate(c) \/ Visit(c) \/ Start({c})
+    \/ GroupToggle
     \/ Start(Controls) \/ Finish \/ Deliver
 
 Covered == \A c \in Controls : published[c] # live[c] => c \in queued \cup remaining

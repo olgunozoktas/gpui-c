@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,24 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/inbox-binding.json"), encoding="utf-8") as src:
+        binding = json.load(src)
+    kit_metrics += """<h2 id="inbox-binding">Agent metadata and page changes</h2>
+<p>Two Chromium 156 sessions compare the agent module from 9cc0d9e with the updated module.
+Each row shows medians in milliseconds over 40 alternating pairs after eight warmups.
+Refresh measures an unchanged inbox. Next includes an immediate host response and forced layout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Session</th><th>Rows</th>
+<th>Refresh before</th><th>Refresh after</th><th>Next before</th><th>Next after</th></tr></thead><tbody>"""
+    for case in binding["cases"]:
+        kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["size"]}</td>'
+        for metric in ("refresh", "next"):
+            for version in ("before", "after"):
+                kit_metrics += f'<td>{case["median_ms"][metric][version]:.4f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Refresh improved in both sessions. Next was faster at ten rows and slower at fifty.
+The host reports 100,000 items. No network or paint timing is included.
+<a href="inbox-binding.json">Paired measurements and hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/inbox-source.json"), encoding="utf-8") as src:
         inbox_source = json.load(src)
     kit_metrics += """<h2 id="inbox-source">Loading one notification page at a time</h2>
