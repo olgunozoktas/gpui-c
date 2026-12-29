@@ -1820,3 +1820,40 @@ Wayland lacks text delivery. Test Windows execution, macOS, Android and
 iOS with real keyboards, accessibility and touch, including short windows
 where scaling down can make controls too small. Recheck on device before
 claiming visual parity. #85 remains separate WASM memory work.
+
+## #85 · Reclaim aligned WASM allocations
+
+Baseline 8cab264 consumed whole free blocks in reverse release order.
+A smaller allocation could keep a much larger payload, and alignment gaps
+never rejoined free space. Repeated ordinary teardown alone reproduced the
+plain 6 → 5 loss. A best-fit alternative (smallest adequate
+aligned original block within the old size cutoff) retained six plain and
+five GSAP in a scalar experiment. It still failed the fenced-hole reuse
+check in tests/wasm_allocator.c. Choose address order, split large suffixes
+and absorb the alignment prefix in the existing 16-byte header. Recover
+both neighbors on release and rewind only the free heap suffix. A 16-page
+growth request that exceeds the cap now retries the exact required count.
+Each operation examines at most the current holes once, without allocating
+metadata. Free now takes linear time in the number of holes. A long series
+of alternating releases can be quadratic. This is a single-threaded runtime
+for valid allocation lifetimes. A magic tag cannot validate arbitrary pointers.
+
+Four independent contributions covered the lifecycle harness, allocator
+tests, TLC and review. The review caught the near-cap false failure.
+WasmHeap explored 204,082 generated and 17,246 distinct states at depth 12.
+It models ten units and abstracts growth, byte copying, pointer arithmetic
+and list representation. AnTT Polyglot proved 40 obligations on the
+existing core kernels only. The local Alibaba OCR delegate prepares review
+inputs. It does not supply an independent approval.
+
+See BENCHMARKS.md for commands and costs. Both shipping profiles passed 48
+reference steps on both targets. The browser adapter test checks actual
+pixels in both canvases after a second mount invalidates the first view.
+Release 23/23, release-gsap 24/24, ASan+UBSan 25/25 with software Vulkan.
+Both stock/private link orders passed. Keep previous #82 measurements
+historical. The per-module ceiling and slot limit did not change.
+
+Next #87 compares same-binary and alternating controls on a quiet host.
+Both timing runs showed slower active SIMD128 and lifecycle medians.
+Do not infer a cause from code layout or allocation without a profile.
+Continue native work separately in #83 and #86.

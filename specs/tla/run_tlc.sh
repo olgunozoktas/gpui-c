@@ -11,6 +11,8 @@ rm -f "$SCRIPT_DIR"/*_TTrace_*.tla "$SCRIPT_DIR"/*_TTrace_*.bin
 
 SPECS=(
     Interner
+    WasmHeap
+    AccountForm
     AgentControls
     ModalFocus
     FocusRing

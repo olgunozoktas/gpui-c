@@ -2600,3 +2600,57 @@ software frames per view. These are different scenes. They exclude display
 presentation, typing and network, and establish no comparison with Zed,
 browser engines or mobile hardware. The GSAP WASM packages grew by 1,650 B
 (scalar) and 1,466 B (SIMD128) over 68dca43 with the added API surface.
+
+## WASM remount capacity (#85)
+
+Compare 8cab264 with the source revision in reports/provenance-gsap.json.
+Chromium 156.0.8078.79 on Linux x86-64, AMD EPYC 9V74, clang 19 -O3.
+Use the web-scalar and web-simd128 presets, then the same pair with -gsap.
+Run web_package, web_verify and web_test from each scalar build. Keep
+separate before and after bundles. With Python Playwright and Chromium run
+
+```sh
+python3 scripts/test_mount_cycles.py OLD/web OLD/web-gsap --observe
+python3 scripts/test_mount_cycles.py dist/web dist/web-gsap
+python3 scripts/test_allocator_wasm.py
+python3 scripts/test_canvas_growth.py
+python3 scripts/bench_gsap_arena.py --stock OLD/web-gsap --compact dist/web-gsap
+taskset -c 2,3 python3 scripts/bench_gsap_arena.py --rounds 10 --stock OLD/web-gsap --compact dist/web-gsap
+```
+
+One module per scenario, 760 × 320, eight slots, 256 MiB maximum. Counts
+show initial fill → tenth refill. Retained MiB are final linear memory
+after teardown. Addressable pages include unused space. They exclude
+browser, GPU and process overhead. Scalar and SIMD128 agreed in every row.
+
+| Profile and release sequence | Old count | New count | Old MiB | New MiB |
+|---|---:|---:|---:|---:|
+| Plain, extra failed creation | 6 → 5 | 6 → 6 | 255.69 | 254.69 |
+| Plain, full teardown | 6 → 5 | 6 → 6 | 255.69 | 254.69 |
+| Plain, alternating slots | 6 → 6 | 6 → 6 | 255.69 | 254.69 |
+| GSAP, extra failed creation | 5 → 4 | 5 → 5 | 255.81 | 255.88 |
+| GSAP, full teardown | 5 → 5 | 5 → 5 | 229.88 | 214.06 |
+| GSAP, alternating slots | 5 → 5 | 5 → 5 | 227.81 | 214.06 |
+
+The initial one-dashboard footprint stayed 43.125 MiB. Exact growth retry
+lets the deliberately failing GSAP case use one more 64 KiB page. All four
+modules grew 957 bytes. In a separate exploratory reverse-release scalar
+probe without scene exercises, the old GSAP count reached three. The
+controlled series above uses ascending release and exercises reduced motion.
+Do not combine the two workloads.
+
+GSAP medians in µs, median of visit medians, alternating order. Each visit
+includes four warmups and twelve samples, eight active frames per sample.
+Creation includes the gallery. Lifecycle adds one dashboard step and teardown.
+These samples exclude browser display. The repeat constrained process affinity
+to two logical CPUs on a shared host. Other work, including verification,
+overlapped parts of these measurements. Results do not establish causation.
+
+| Workload | Six pairs before → after | Ten pairs before → after |
+|---|---:|---:|
+| Scalar active | 359.375 → 359.375 | 406.25 → 400 |
+| SIMD128 active | 268.75 → 293.75 | 303.125 → 315.625 |
+| Scalar lifecycle | 2600 → 2675 | 2825 → 2800 |
+| SIMD128 lifecycle | 2075 → 2225 | 2350 → 2500 |
+
+[Before](reports/benchmarks/mount-before.json) · [After](reports/benchmarks/mount-after.json) · [Initial timing](reports/benchmarks/mount-timing.json) · [Repeat](reports/benchmarks/mount-repeat.json) · [Timing follow-up](https://github.com/olgunozoktas/gpui-c/issues/87)

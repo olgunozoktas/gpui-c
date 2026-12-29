@@ -671,3 +671,10 @@ keyboard, pointer cancellation, focus changes during paint, stale targets,
 close and teardown on each enabled host. Test a narrow frame and HiDPI.
 Use only sample input in offline demos. Never send raw passwords to the
 text renderer or publish editable values through agent metadata.
+
+For freestanding allocator changes run scripts/test_allocator_wasm.py,
+scripts/test_mount_cycles.py and scripts/test_canvas_growth.py. Require
+both GSAP profiles and both WASM targets at the shipping ceiling. Keep
+--observe for historical baselines only. Check partial teardown, failed
+creation, stale handles and post-growth pixels. Report capacity, retained
+pages and frame cost separately. Update WasmHeap for policy changes.

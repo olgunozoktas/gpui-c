@@ -21,8 +21,10 @@ typedef struct wasm_block_hdr {
     size_t size;
     struct wasm_block_hdr *next;
     uint32_t magic;
-    uint32_t pad;
+    uint32_t pad; /* Allocated: bytes before header. Free: zero. */
 } wasm_block_hdr_t;
+
+static_assert(sizeof(wasm_block_hdr_t) == 16U);
 
 #define WASM_ALLOC_MAGIC 0x47505549U
 #define WASM_FREED_MAGIC 0xDEAD4652U
@@ -47,11 +49,9 @@ static bool heap_ensure(uintptr_t need_end) {
         return false;
     }
     size_t pages = (size_t)((delta + 65535U) / 65536U);
-    if (pages < 16U) {
-        pages = 16U;
-    }
-    size_t prev = __builtin_wasm_memory_grow(0, pages);
-    if (prev == (size_t)-1) {
+    /* Amortize growth, but do not reject a fitting allocation near the cap. */
+    size_t prev = __builtin_wasm_memory_grow(0, pages < 16U ? 16U : pages);
+    if (prev == (size_t)-1 && (pages >= 16U || __builtin_wasm_memory_grow(0, pages) == (size_t)-1)) {
         return false;
     }
     g_heap_end = (uintptr_t)__builtin_wasm_memory_size(0) * 65536U;
@@ -75,18 +75,29 @@ void *aligned_alloc(size_t alignment, size_t size) {
     /* Round size up to multiple of 16 */
     size_t req = (size + 15U) & ~(size_t)15U;
 
-    /* Try reusing a sufficiently aligned free block (first-fit) */
-    wasm_block_hdr_t **pp = &g_free_list;
-    while (*pp != nullptr) {
-        wasm_block_hdr_t *blk = *pp;
-        uintptr_t payload = (uintptr_t)(blk + 1);
-        if (blk->size >= req && blk->size <= req * 4U + 4096U && (payload & (alignment - 1U)) == 0U) {
-            *pp = blk->next;
-            blk->next = nullptr;
-            blk->magic = WASM_ALLOC_MAGIC;
-            return (void *)payload;
+    /* Free extents are address ordered. Align inside a hole, retaining the
+     * prefix with the allocation so free can recover every byte. Payloads
+     * never move. All extents are multiples of 16 within the wasm32 cap. */
+    for (wasm_block_hdr_t **link = &g_free_list; *link; link = &(*link)->next) {
+        wasm_block_hdr_t *hole = *link;
+        uintptr_t start = (uintptr_t)(hole + 1);
+        size_t pad = (0U - start) & (alignment - 1U);
+        if (hole->size < req || hole->size - req < pad) continue;
+        size_t rest = hole->size - req - pad;
+        wasm_block_hdr_t *next = hole->next;
+        uintptr_t payload = start + pad;
+        if (rest >= sizeof(*hole) + 16U) {
+            wasm_block_hdr_t *tail = (wasm_block_hdr_t *)(payload + req);
+            *tail = (wasm_block_hdr_t){.size = rest - sizeof(*tail), .next = next,
+                                       .magic = WASM_FREED_MAGIC};
+            next = tail;
+        } else {
+            req += rest;
         }
-        pp = &blk->next;
+        *link = next;
+        wasm_block_hdr_t *hdr = (wasm_block_hdr_t *)(payload - sizeof(*hdr));
+        *hdr = (wasm_block_hdr_t){.size = req, .magic = WASM_ALLOC_MAGIC, .pad = pad};
+        return (void *)payload;
     }
 
     /* Bump allocate with checked overflow guards */
@@ -109,7 +120,7 @@ void *aligned_alloc(size_t alignment, size_t size) {
     hdr->size = req;
     hdr->next = nullptr;
     hdr->magic = WASM_ALLOC_MAGIC;
-    hdr->pad = 0U;
+    hdr->pad = aligned - raw;
     g_heap_cur = next_cur;
     return (void *)aligned;
 }
@@ -138,9 +149,33 @@ void free(void *ptr) {
     if (hdr->magic != WASM_ALLOC_MAGIC) {
         return; /* Rejects double-free and invalid pointers without cycling g_free_list */
     }
+    uintptr_t begin = (uintptr_t)hdr - hdr->pad;
+    uintptr_t end = (uintptr_t)ptr + hdr->size;
     hdr->magic = WASM_FREED_MAGIC;
-    hdr->next = g_free_list;
-    g_free_list = hdr;
+
+    /* Only the immediate neighbors can be contiguous. A released suffix
+     * returns to the bump range without shrinking the JS memory buffer. */
+    wasm_block_hdr_t **link = &g_free_list;
+    while (*link && (uintptr_t)(*link + 1) + (*link)->size < begin)
+        link = &(*link)->next;
+    wasm_block_hdr_t *next = *link;
+    if (next && (uintptr_t)next < begin) {
+        begin = (uintptr_t)next;
+        next = next->next;
+    }
+    if (next && (uintptr_t)next == end) {
+        end += sizeof(*next) + next->size;
+        next = next->next;
+    }
+    if (end == g_heap_cur) {
+        g_heap_cur = begin;
+        *link = next;
+    } else {
+        wasm_block_hdr_t *hole = (wasm_block_hdr_t *)begin;
+        *hole = (wasm_block_hdr_t){.size = end - begin - sizeof(*hole),
+                                   .next = next, .magic = WASM_FREED_MAGIC};
+        *link = hole;
+    }
 }
 
 void *realloc(void *ptr, size_t size) {

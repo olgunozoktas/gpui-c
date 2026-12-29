@@ -8,7 +8,7 @@ def interner_report(web, plain, cpu):
         raise ValueError("Incomplete string storage comparison")
     versions = ("stock", "compact")
     sizes = [web["memory"]["scalar"][v]["one"]["mounted"][0] for v in versions]
-    out = [f'''<h2 id="interner">WebAssembly startup memory</h2>
+    out = [f'''<h2 id="interner">WebAssembly startup memory · earlier interner trial</h2>
 <p>String storage now grows on the first insertion. The application can open more
 760 × 320 dashboards under the same 256 MiB maximum. Existing symbols keep their
 addresses through growth.</p>
@@ -33,7 +33,7 @@ addresses through growth.</p>
             (mounts, reused), = counts
             out.append(f"<tr><th scope='row'>{name} · {mode}</th><td>{mounts}</td><td>{reused}</td></tr>")
     out.append('''</tbody></table></div>
-<p>The plain build lost one slot on remount. Both variants retained pages after
+<p>In this earlier trial the plain build lost one slot on remount. See <a href="#remount">current remount results</a>. Both variants retained pages after
 teardown. Linear memory measures addressable bytes in the module, excluding
 browser and GPU memory. We tested two mount passes and checked stale handles.</p>
 <details><summary>Timing, throughput and trade-offs</summary>

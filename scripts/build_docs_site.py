@@ -12,6 +12,7 @@ from combobox_report import mount_report
 from gsap_report import gsap_report
 from arena_report import arena_report
 from interner_report import interner_report
+from wasm_mount_report import wasm_mount_report
 from gsap_cache_report import cache_report
 from directory_report import directory_report, directory_pair_report
 import html
@@ -471,6 +472,8 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .plot-row { display: grid; align-items: center; grid-template-columns: 64px minmax(0, 1fr) 82px; gap: 8px; font-size: 13px; line-height: 2; }
 .plot-row svg { display: block; background: var(--elevated); border-radius: 3px; fill: var(--text-muted); }
 .plot-row:last-child svg { fill: var(--accent); }
+.mount-plot .plot-row { grid-template-columns: 100px minmax(0,1fr) 50px; }
+.mount-plot .plot-row:nth-child(even) svg { fill: var(--accent); }
 .plot-row span:last-child { font: 12px var(--font-mono); text-align: right; }
 .wasm-plot details { border-top: 1px solid var(--border); }
 .wasm-plot summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 12px 0; }
@@ -1808,6 +1811,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
     perf_body += """</tbody></table></div>
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
+    perf_body += wasm_mount_report(root)
     interner_trials = []
     for suffix in ("", "-plain", "-cpu"):
         with open(os.path.join(root, f"reports/benchmarks/interner{suffix}.json"), encoding="utf-8") as src:
@@ -1821,7 +1825,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += cache_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/gsap-pair.json"), encoding="utf-8") as src:
         perf_body += gsap_report(json.load(src))
-    for file in ("interner.json", "interner-isolated.json", "interner-plain.json", "interner-cpu.json",
+    for file in ("mount-before.json", "mount-after.json", "mount-timing.json", "mount-repeat.json",
+                 "interner.json", "interner-isolated.json", "interner-plain.json", "interner-cpu.json",
                  "arena.json", "arena-eight.json", "gsap-cache.json", "gsap-pair.json", "redraw-gsap.json", "redraw-plain.json", "redraw-controls.json",
                  "control-pixels.json", "control-contrast.txt"):
         shutil.copyfile(os.path.join(root, "reports", "benchmarks", file),
