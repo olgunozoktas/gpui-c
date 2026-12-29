@@ -158,10 +158,13 @@ reverse Tab and invalid-field focus at large text sizes. The gallery
 lets its header scroll away on short screens.
 
 Default forms demonstrate validation locally. Only use sample values.
-For real authentication supply async onSignIn({email,password}) and
-onRecover({email}) in the second argument. Resolve only on success and
-reject on failure. The host owns the secure backend, sessions and cancellation.
-Switching views ignores late results. It does not cancel external requests.
+For real authentication supply async onSignIn({email,password}, {signal})
+and onRecover({email}, {signal}) in the options. Existing handlers may
+ignore the second argument. Each attempt receives a fresh AbortSignal.
+Forward it to your host request to stop pending work on mode change or
+destroy. The form ignores late results. Cancellation cannot undo an
+operation already accepted by a server. The host owns the secure backend
+and sessions. Resolve only on success and reject on failure.
 During a deferred callback, the form takes focus if disabling a focused
 control left focus on the document. Tab can still reach recovery or back.
 Settlement restores the prior control only if focus stayed on the form.

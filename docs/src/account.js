@@ -24,7 +24,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     description:"One place for your projects, files and team."
   });
   const {root, main} = layout;
-  let view;
+  let view, destroyed = false;
 
   function render(mode) {
     const login = mode === "login";
@@ -66,7 +66,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       return element;
     }
 
-    let phase;
+    let phase, request;
     const fields = [];
     function field(type, text, autocomplete) {
       const group = append(form, "div", "field");
@@ -155,7 +155,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     }
     form.addEventListener("reset", event => {
       // Retain the submitted draft for retry while the host is working.
-      if (submit.disabled) {
+      if (phase === "pending" || submit.disabled) {
         event.preventDefault();
         return;
       }
@@ -175,7 +175,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       }, 0);
     }, options);
     form.addEventListener("submit", async () => {
-      if (!active() || submit.disabled) return;
+      if (!active() || phase === "pending" || submit.disabled) return;
       ++submission;
       const invalid = fields.filter(field => !field.validate());
       if (invalid.length) {
@@ -183,20 +183,31 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
         if (document.activeElement !== invalid[0].input) invalid[0].input.focus();
         return;
       }
+      // Disabling a focused control can synchronously run host blur listeners.
+      const payload = callback && (login ? {email:email.value, password:password.value} : {email:email.value});
       const tree = form.getRootNode();
       const previous = tree.activeElement;
       update("pending", login ? "Checking details…" : "Processing request…");
+      if (!active()) return;
       // Disabling the active field can leave focus on the document. Give
       // Tab a stable starting point while a host callback is outstanding.
       const lostFocus = () => !tree.activeElement || tree.activeElement === document.body;
       const anchor = callback && previous?.disabled && form.contains(previous) &&
         (tree.activeElement === previous || lostFocus());
       if (anchor) form.focus({preventScroll:true});
+      if (!active()) return;
       const restore = () => {
         if (form.contains(previous) && (anchor ? tree.activeElement === form : lostFocus())) previous.focus();
       };
       try {
-        if (callback) await callback(login ? {email:email.value, password:password.value} : {email:email.value});
+        if (callback) {
+          request = new AbortController();
+          try {
+            await callback(payload, {signal:request.signal});
+          } finally {
+            request = undefined;
+          }
+        }
       } catch {
         if (active()) {
           update("error", login ? "Unable to sign in. Try again." : "Unable to request a link. Try again.");
@@ -217,22 +228,31 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       for (const {input} of fields) input.value = "";
       binding.destroy();
       form.remove();
+      return request;
     }};
   }
 
   function setMode(next) {
     checkMode(next);
     if (!view || next === mode) return;
-    view.destroy();
+    const old = view;
+    view = null;
     mode = next;
-    view = render(mode);
-    view.email.focus();
+    const pending = old.destroy();
+    if (!destroyed) view = render(mode);
+    const replacement = view;
+    // Host abort listeners may destroy the app or change modes again.
+    pending?.abort();
+    if (view && view === replacement) view.email.focus();
   }
   view = render(mode);
   return {root, setMode, destroy() {
-    if (!view) return;
-    view.destroy();
+    if (destroyed) return;
+    destroyed = true;
+    const old = view;
     view = null;
+    const pending = old?.destroy();
     layout.destroy();
+    pending?.abort();
   }};
 }
