@@ -106,3 +106,18 @@ one-based pages or zero for no matches. The browser tests separately
 cover focus, validation, metadata, remount and stale button rejection.
 An incorrect increment on marking a notification read violated
 PagingAndCounts at depth two in a temporary mutated spec.
+
+### Inbox cursor (#40)
+
+InboxCursor.tla models seven fixed records with all 128 initial unread
+subsets. The cursor for the current page advances when its first unread
+item is removed. The rank at each saved boundary must equal the number
+of unread items on earlier pages. Check page membership independently
+by rank. Leaving the unread filter is modeled as a reset. Inbox.tla
+covers the All view and its transitions.
+
+TLC generated 2,707 states and reached 568 distinct states with page
+size two. Sizes one, three and eight reached 1,349, 386 and 255 distinct
+states. Advancing the cursor by one extra position on removal violated
+CursorCorrect at depth two. This finite check does not model the DOM,
+input copying or mutation of the underlying dataset by a server.

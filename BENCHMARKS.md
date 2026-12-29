@@ -981,3 +981,31 @@ The live DOM depends on page size. Source data, normalized records,
 order and unread membership still consume memory proportional to item
 count. Filtering scans the snapshot. Removing the first unread entry
 can shift the remaining filtered array. No heap or native timing claim.
+
+### Unread page cursors (#40)
+
+Run scripts/bench_inbox_cursor.py with b6b926b in local git. See
+[paired samples](reports/benchmarks/inbox-cursor.json) for all module hashes.
+Linux Chromium 156, 1360 × 900, 760 px host, ten notifications per page.
+Three launches rotate the case order. Each runs three warmup pairs then
+16 alternating pairs. The same input and support files are used in each
+pair. Mark the first row read, filter unread, mark the first filtered
+row read, then mark all read. Unlike #39, this includes filtered removal.
+The table shows pooled median milliseconds for each operation. Includes
+forced layout and synchronous focus. Excludes input generation, checks,
+observer delivery, teardown and presentation.
+
+| Items | Initially unread | Mount | Toggle | Filter | Filtered removal | Mark all |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 7 | 5.220 → 4.518 | 0.780 → 0.678 | 3.088 → 2.563 | 2.770 → 2.780 | 1.298 → 1.720 |
+| 1,000 | 667 | 4.065 → 3.538 | 0.573 → 0.585 | 3.108 → 3.088 | 4.135 → 3.380 | 1.270 → 1.108 |
+| 100,000 | 66,667 | 45.425 → 29.013 | 0.540 → 0.553 | 10.003 → 2.298 | 2.933 → 2.763 | 1.220 → 1.118 |
+| 100,000 | 20 | 25.660 → 24.383 | 0.505 → 0.493 | 5.433 → 2.630 | 2.833 → 2.928 | 0.908 → 1.025 |
+
+At 100,000 records, filtering was faster in 47 of 48 regular pairs and
+44 of 48 sparse pairs. Mount was faster in 35 and 29 respectively, with
+a slower median in one launch for each pattern. At 1,000 items the filter
+won only 16 pairs. Mark all was slower at ten items in each launch.
+Do not extrapolate to small lists, heap usage, physical devices or arbitrary
+sparsity. An earlier prototype measured a slower sparse mount. The final
+version preallocates the ordered array and checks duplicate keys on insert.

@@ -746,3 +746,22 @@ runners for integration. Automated review also covered RTL and large text.
 This module neither delivers messages nor persists choices. See
 BENCHMARKS.md for the 100,000-item case. Next profile filtered deletion
 cost and design a host-backed data API before handling unbounded streams.
+
+### Unread page cursors (#40)
+
+The b6b926b inbox filtered all keys on every entry to Unread. It also
+shifted the suffix for a filtered removal. The new implementation keeps
+ordered records, one byte per read flag and a stack of offsets for the
+current unread traversal. Only validation requires a temporary key set.
+Each page stops when full. Marking the first visible item read advances
+the saved scan position to avoid repeated scans of the same cleared prefix.
+All and bulk read reset the stack. Empty last pages pop a single boundary.
+
+The invariant assumes earlier pages cannot change while on a later page.
+Invalidate boundaries if adding live host updates or remote data. A sparse
+gap may require scanning the whole flag array. Mark all fills the array.
+See InboxCursor.tla and scripts/check_inbox_cursor.py for rank and reference
+checks. The browser fixture mutates the caller's records after mounting
+and covers gaps of 4,096 entries. See BENCHMARKS.md for host variability,
+including slower bulk actions. Next measure sparse repeated removals and
+memory retention before adding a server-backed mode.

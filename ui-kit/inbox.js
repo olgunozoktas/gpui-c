@@ -34,22 +34,37 @@ function icon(parent, kind) {
   wrap.append(svg);
 }
 
+function snapshot(items) {
+  const keys = new Set();
+  const records = new Array(items.length);
+  const flags = new Uint8Array(items.length);
+  let initialCount = 0;
+  for (let index = 0; index < flags.length; ++index) {
+    const {key, title, detail = "", time = "", read = false, kind = "comment"} = items[index];
+    if (!slug(key) || typeof title !== "string" || !title.trim() ||
+        typeof detail !== "string" || typeof time !== "string" || typeof read !== "boolean" ||
+        typeof kind !== "string" || !Object.hasOwn(icons, kind))
+      throw new TypeError("Invalid notification");
+    if (keys.add(key).size !== index + 1) throw new TypeError("Duplicate notification key");
+    if (!read) {
+      flags[index] = 1;
+      initialCount++;
+    }
+    records[index] = {key, title, detail, time, kind};
+  }
+  return {records, flags, initialCount};
+}
+
 /** A local snapshot. Use distinct public IDs for simultaneous mounts. */
 export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5} = {}) {
   if (!slug(id) || !Array.isArray(items)) throw new TypeError("Invalid inbox");
   if (!Number.isSafeInteger(pageSize) || pageSize < 1) throw new RangeError("Invalid page size");
-  const unread = new Set();
-  const records = new Map();
-  for (const {key, title, detail = "", time = "", read = false, kind = "comment"} of items) {
-    if (!slug(key) || records.has(key) || typeof title !== "string" || !title.trim() ||
-        typeof detail !== "string" || typeof time !== "string" || typeof read !== "boolean" ||
-        typeof kind !== "string" || !Object.hasOwn(icons, kind))
-      throw new TypeError("Invalid notification or duplicate key");
-    records.set(key, {title, detail, time, kind});
-    if (!read) unread.add(key);
-  }
-  const keys = [...records.keys()];
-  let visible = keys, filter = "all", offset = 0;
+  let {records, flags, initialCount:unread} = snapshot(items);
+  let filter = "all", offset = 0;
+  // Only the current unread page can lose rows. Earlier pages therefore
+  // keep their source boundaries until the next filter change.
+  const starts = [0];
+  const shown = [];
   mounts.get(host)?.destroy();
   const root = node(host, "section");
   root.className = "gk-inbox";
@@ -84,23 +99,40 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
   const lifetime = new AbortController();
   const buttons = new Map();
 
-  function paint(el) {
-    const read = !unread.has(el.dataset.item);
+  function paint(el, index) {
+    const read = !flags[index];
     el.setAttribute("aria-pressed", String(read));
     el.title = read ? "Mark unread" : "Mark read";
   }
 
   function publish() {
-    const pages = Math.ceil(visible.length / pageSize);
+    const pages = Math.ceil((filter === "all" ? records.length : unread) / pageSize);
     const page = pages ? offset / pageSize + 1 : 0;
-    root.dataset.gpuiState = JSON.stringify({filter, total:keys.length, unread:unread.size, page, pages});
-    count.textContent = unread.size + " unread";
-    mark.disabled = !unread.size;
+    root.dataset.gpuiState = JSON.stringify({filter, total:records.length, unread, page, pages});
+    count.textContent = unread + " unread";
+    mark.disabled = !unread;
     return {page, pages};
   }
 
   function render() {
-    if (offset >= visible.length) offset = Math.max(0, Math.ceil(visible.length / pageSize) - 1) * pageSize;
+    shown.length = 0;
+    if (filter === "unread") {
+      if (offset && offset >= unread) {
+        starts.pop();
+        offset -= pageSize;
+      }
+      let cursor = starts[starts.length - 1];
+      const end = Math.min(pageSize, unread - offset);
+      while (shown.length < end) {
+        const index = flags.indexOf(1, cursor);
+        if (index < 0) throw new Error("Inconsistent unread count");
+        shown.push(index);
+        cursor = index + 1;
+      }
+    } else {
+      const end = Math.min(records.length, offset + pageSize);
+      for (let i = offset; i < end; ++i) shown.push(i);
+    }
     const {page, pages} = publish();
     buttons.clear();
     all.setAttribute("aria-pressed", String(filter === "all"));
@@ -112,8 +144,8 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
     prev.disabled = page <= 1;
     next.disabled = page >= pages;
     const fragment = document.createDocumentFragment();
-    for (const key of visible.slice(offset, offset + pageSize)) {
-      const {title, detail, time, kind} = records.get(key);
+    for (const index of shown) {
+      const {key, title, detail, time, kind} = records[index];
       const row = node(fragment, "li");
       row.dataset.kind = kind;
       const item = button(row, "toggle", undefined, key);
@@ -126,7 +158,7 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
       if (detail) node(copy, "span", detail);
       node(item, "small", time);
       node(item, "i").setAttribute("aria-hidden", "true");
-      paint(item);
+      paint(item, index);
     }
     list.replaceChildren(fragment);
     binding.refresh();
@@ -141,23 +173,34 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
       const target = el === all ? "all" : "unread";
       if (target === filter && !offset) return;
       filter = target;
-      visible = filter === "all" ? keys : keys.filter(key => unread.has(key));
+      starts.length = 1;
+      starts[0] = 0;
       offset = 0;
     } else if (el === next || el === prev) {
+      if (filter === "unread") {
+        if (el === next) starts.push(shown[shown.length - 1] + 1);
+        else starts.pop();
+      }
       offset += el === next ? pageSize : -pageSize;
     } else if (el === mark) {
-      unread.clear();
-      if (filter === "unread") visible = [];
+      flags.fill(0);
+      unread = 0;
+      starts.length = 1;
+      starts[0] = 0;
+      if (filter === "unread") offset = 0;
     } else {
       const key = el.dataset.item;
       if (buttons.get(key) !== el) return;
       slot = Array.prototype.indexOf.call(list.children, el.parentElement);
-      if (slot < 0 || visible[offset + slot] !== key) return;
-      if (!unread.delete(key)) unread.add(key);
-      if (filter === "unread") visible.splice(offset + slot, 1);
-      else {
+      const index = shown[slot];
+      if (index === undefined || records[index].key !== key) return;
+      flags[index] ^= 1;
+      unread += flags[index] ? 1 : -1;
+      // Do not scan the growing read prefix again when draining a page.
+      if (filter === "unread" && slot === 0) starts[starts.length - 1] = index + 1;
+      if (filter === "all") {
         // Preserve the toggled control and its focus on the All page.
-        paint(el);
+        paint(el, index);
         publish();
         binding.refreshSubtree(el);
         binding.refreshSubtree(mark);
@@ -175,11 +218,9 @@ export function mountInbox(host, {id = defaultId(host), items = [], pageSize = 5
     mounts.delete(host);
     lifetime.abort();
     binding.destroy();
-    records.clear();
+    records.length = shown.length = starts.length = 0;
     buttons.clear();
-    unread.clear();
-    visible = [];
-    keys.length = 0;
+    flags = null;
     root.remove();
   }};
   mounts.set(host, instance);

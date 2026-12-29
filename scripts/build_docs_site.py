@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1697,10 +1697,37 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 <a href="agent-refresh.json">Hidden samples</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/inbox.json"), encoding="utf-8") as src:
         inbox = json.load(src)
+    with open(os.path.join(root, "reports/benchmarks/inbox-cursor.json"), encoding="utf-8") as src:
+        paired_inbox = json.load(src)
+    def filter_wins(pattern):
+        case = next(c for c in paired_inbox["cases"] if c["size"] == 100000 and c["pattern"] == pattern)
+        before = case["baseline"]["samples_ms"]["filter"]
+        after = case["candidate"]["samples_ms"]["filter"]
+        wins = sum(new < old for old, new in zip(before, after, strict=True))
+        return f"{wins} of {len(before)}"
+
     kit_metrics += """<h2 id="inbox">Notification inbox</h2>
-<p>The <a href="../ui/inbox.html">inbox</a> keeps the full snapshot in memory and mounts ten
-notifications per page for this test. Filtering scans the records. Mark all read applies
-to the whole list. Timings are medians in milliseconds.</p>
+<p>The <a href="../ui/inbox.html">inbox</a> now searches a compact array of unread flags until
+the page is full. It still stores the full snapshot. The previous release collected every
+matching key before showing the first page. Median milliseconds before → after, ten rows per page.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Items</th><th>Unread at start</th>
+<th>Mount</th><th>Toggle</th><th>Filter</th><th>Mark first unread</th><th>Mark all</th></tr></thead><tbody>"""
+    for case in paired_inbox["cases"]:
+        kit_metrics += f'<tr><td>{case["size"]:,}</td><td>{case["initial_unread"]:,}</td>'
+        for key in ("mount", "toggle", "filter", "remove", "markAll"):
+            before = case["baseline"]["median_ms"][key]
+            after = case["candidate"]["median_ms"][key]
+            kit_metrics += f'<td>{before:.3f} → {after:.3f}</td>'
+        kit_metrics += '</tr>'
+    kit_metrics += f"""</tbody></table></div>
+<p>Three Chromium 156 launches, each with three warmups and 16 alternating pairs.
+Includes forced layout and synchronous focus handling, excludes deferred observers and presentation.
+At 100,000 items the filter was faster in {filter_wins("regular")} regular pairs and {filter_wins("sparse")} sparse pairs.
+In the sparse case only every 5,000th record starts unread. Mount timings varied across launches.
+Mark all now clears a byte per record
+and some cases were slower. <a href="inbox-cursor.json">Paired samples and source hashes</a></p>
+<h3>Original inbox measurements at b6b926b</h3>
+<p>Separate run in milliseconds. This earlier sequence skipped marking the first filtered row.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Items</th><th>Elements</th>
 <th>Mount</th><th>Toggle one</th><th>Unread filter</th><th>Mark all read</th></tr></thead><tbody>"""
     for sample in inbox["cases"]:

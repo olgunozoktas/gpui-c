@@ -215,3 +215,9 @@ Use live button identity as well as the item key when accepting actions.
 Cover a reinserted stale button, same-host remount, focus after removing
 the final unread item and bulk actions on later pages. Exclude message
 text and timestamps from agent metadata.
+
+When changing inbox pagination, compare each visible page against
+independent full filtering. Cover sparse gaps, backtracking, empty last
+pages, bulk-read reset and reactivating keys in reverse order.
+The saved unread page offsets are only valid while edits cannot affect
+earlier pages. Invalidate or rebuild them before accepting external edits.

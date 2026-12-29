@@ -25,6 +25,7 @@ SPECS=(
     Settings
     Invitations
     Inbox
+    InboxCursor
     PointerIdle
     GenerationalHandle
     IdMapTruncate
