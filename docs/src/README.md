@@ -665,3 +665,51 @@ flags. The C headers live in GPUI-C. For native controls query
 IDs lossless, for example as decimal strings across JSON bridges. Always
 recheck instance state. A catalog entry alone cannot establish OS support,
 a running backend, permission to act or visual equivalence.
+
+## [Searchable combobox](https://olgunozoktas.github.io/gpui-c/ui/combobox.html)
+
+Copy the combobox group with its license. Load kit.css and combobox.css
+and mount on a dedicated element inside a .gk container. For validation,
+place it inside the owning form before mounting.
+
+```js
+import { mountCombobox } from "./combobox.js"
+
+const picker = mountCombobox(document.querySelector("#destination"), {
+  label: "Destination",
+  required: true,
+  value: "pdx",
+  options: [
+    {key: "pdx", label: "Portland", detail: "Oregon"},
+    {key: "pwm", label: "Portland", detail: "Maine"},
+    {key: "sea", label: "Seattle", detail: "Washington", disabled: true}
+  ],
+  onChange: key => updateItinerary(key)
+})
+```
+
+Read picker.value in the host submit handler. It is a key or null.
+The input has no name, so it never submits draft text. Supply unique,
+nonempty string keys and distinguish duplicate labels with detail. The
+mount snapshots its options. Destroy before replacing the list or moving
+to another form. User selection changes call onChange after the DOM
+update. Editing a selection or clearing it reports null. Reset restores
+the initial selection silently. Use picker.reset() for an immediate
+reset. Native form reset respects cancellation and reconciles after its
+default action. errors() returns fresh {id, code} pairs for invalid fields.
+
+Search is a case-insensitive substring match over label and detail.
+Arrow keys skip disabled choices. Home and End jump to the first and
+last enabled match. Page Up, Page Down and the footer buttons move by
+eight. Enter accepts the active row. Escape and Tab dismiss the list.
+Composition input defers filtering until compositionend.
+
+Use picker.root to discover actual controls and inspect their
+data-gpui-id with picker.inspect(id, {bounds:true, colors:true}).
+IDs are stable by original option index for this mount. Reacquire
+nodes after filtering or paging. Options outside the mounted window
+cannot be inspected. Use input events and native clicks, respecting
+disabled controls. The agent snapshot never publishes labels, query
+text or host keys. Destroy an unused picker with picker.destroy().
+This HTML module runs without WASM. The language datalist remains
+a separate gallery example.
