@@ -55,6 +55,7 @@ def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
         ("", "Home & Quickstart"),
         ("showcase/", "6 Interactive Scenes"),
         ("animation-lab/", "GSAP-C Animation Lab"),
+        ("ui-kit/", "UI Kit & Agents"),
         ("performance/", "Performance Lab"),
         ("api/", "API, ABI & Security"),
     ]
@@ -94,6 +95,8 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
+    kit_assets = ('<link rel="stylesheet" href="./kit.css"><script type="module" src="./demo.js"></script>'
+                  if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -105,6 +108,7 @@ def page_shell(
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="{html.escape(canonical)}">
   <link rel="stylesheet" href="{rp}assets/styles.css">
+  {kit_assets}
 </head>
 <body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
   <header class="topbar">
@@ -343,6 +347,8 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .topbar { background:color-mix(in srgb, var(--bg) 92%,transparent); }
 .nav-link.active { background:color-mix(in srgb, var(--accent) 12%,transparent); }
 .btn-primary { background:var(--action); color:white; }
+.scroll-table { overflow-x:auto; }
+.kit-demo { margin:20px 0; }
 .studio { border:1px solid var(--border); border-radius:16px; background:var(--surface); overflow:hidden; margin:24px 0; }
 .studio-head,.studio-controls,.studio .ctrl-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
 .studio-head { padding:12px 18px; justify-content:space-between; border-bottom:1px solid var(--border); font-size:14px; }
@@ -770,6 +776,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (varBtn) {
     varBtn.addEventListener("click", () => {
       forceScalar = !forceScalar;
+      if (document.getElementById("kit-demo")) {
+        const url = new URL(location.href);
+        url.searchParams.set("variant", forceScalar ? "scalar" : "auto");
+        location.assign(url);
+        return;
+      }
       mountInteractiveDemo();
     });
   }
@@ -971,6 +983,35 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
     write_file(os.path.join(out_dir, "assets", "search-index.json"), json.dumps(search_index, indent=2))
 
     all_urls = [f"https://olgunozoktas.github.io{base_path}"]
+
+    choices = "".join(f'<option value="{c["scene_id"]}"{" selected" if c["id"] == "slider" else ""}>{html.escape(c["name"])}</option>'
+                      for c in components if c["browser_capable"])
+    kit_body = f"""
+<h1>UI Kit &amp; agents</h1>
+<p>Compose a responsive panel around the same C renderer. Switch components and watch the state below change as you interact.</p>
+<label for="kit-scene">Component</label>
+<select class="btn-ghost" id="kit-scene" data-gpui-part="scene-picker">{choices}</select>
+<div id="kit-demo" class="kit-demo"></div>
+<h2>Live component state</h2>
+<pre><code id="kit-state">Loading WebAssembly…</code></pre>
+<h2>Use the kit</h2>
+<p>Load <a href="kit.css" download>kit.css</a> and import <a href="kit.js" download>kit.js</a> beside your packaged GPUI-C runtime. No build step is required.</p>
+<pre><code>import {{ mountPanel }} from "./kit.js"
+const panel = mountPanel(host, runtime, 103)
+panel.instance.setPropF32(5, 72)
+console.log(panel.instance.describe())
+// Call panel.destroy() when unmounting.</code></pre>
+<p>Compose with <code>gk-stack</code>, <code>gk-row</code>, <code>gk-grid</code>, <code>gk-gap-4</code> and <code>gk-rounded</code>. Override <code>--gk-unit</code>, <code>--gk-radius</code> and <code>--gk-accent</code> on your panel. CSS styles the host controls. Canvas pixels use the C theme.</p>
+<h2>Agent contract</h2>
+<p>Find a panel by <code>data-gpui-scope</code>. Read its canvas attributes <code>data-gpui-component</code>, <code>data-gpui-scene</code>, <code>data-gpui-state</code>, <code>data-gpui-props</code> and <code>data-gpui-actions</code>. The last three are JSON. Change a labeled input with <code>data-gpui-key</code> or click a <code>data-gpui-action</code> button. Verify the state after the next render.</p>
+<p>Expand Canvas controls (Developer inspector in the component gallery) for named buttons and switches. Match <code>data-gpui-id</code> within a scene. Use <code>instance.activate(id)</code> for supported controls and check the return value. Read-only labels have no action. No screen coordinates or remote service required.</p>
+"""
+    write_file(os.path.join(out_dir, "ui-kit", "index.html"), page_shell(
+        "UI Kit & Agents", "Live GPUI-C agent controls and utility classes", "ui-kit/", base_path,
+        components, rev, version, kit_body, {}))
+    for asset in ("kit.css", "demo.js", "kit.js", "LICENSE"):
+        shutil.copyfile(os.path.join(root, "ui-kit", asset), os.path.join(out_dir, "ui-kit", asset))
+    all_urls.append(f"https://olgunozoktas.github.io{base_path}ui-kit/")
 
     # 1. Home & Quickstart
     matrix_rows = []
@@ -1181,7 +1222,7 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
     perf_body += """<h2 id="components">Component redraws</h2>
 <p>Published 8e01541 vs redesigned f62c146, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 259,646 and 211,918 to 267,645 bytes.</p>
-<div style="overflow-x:auto"><table class="data-tbl">
+<div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
     for cid, rows in ui["runs"].items():
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"

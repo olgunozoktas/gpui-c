@@ -167,7 +167,7 @@ def main():
 
     # 5. Verify zero unsafe DOM/code sinks in docs-app.js and gpui-c.js
     unsafe_sinks = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function")
-    for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js"):
+    for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js", "ui-kit/kit.js"):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):
             jt = open(jp, "r", encoding="utf-8").read()

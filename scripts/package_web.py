@@ -122,6 +122,11 @@ def cmd_package(args):
 
     gsap_enabled = bool(scalar_meta.get("gsap_enabled"))
     rev_str = git_rev_with_dirty(root)
+    from component_contract import generated
+    loader = (Path(root) / "wasm/gpui-c.js").read_text()
+    components = json.loads((Path(root) / "docs/catalog.json").read_text())["components"]
+    if generated(loader, components) != loader:
+        sys.exit("PACKAGE_FAIL: run python3 scripts/component_contract.py to refresh the agent contract")
     with staged_output(out_dir, root, [scalar_src, simd_src]) as stage:
         sbom, prov = build_package(root, stage, scalar_src, simd_src, scalar_meta, simd_meta, rev_str)
 

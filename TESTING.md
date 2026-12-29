@@ -66,3 +66,8 @@ After `cmake --build --preset web-scalar-gsap --target docs_verify`, run
 `CAPTURE=1 python3 scripts/test_component_previews.py` with Python Playwright
 and Chromium installed. Captures go to build/visual. The tests check interaction
 and layout. Inspect the captures for typography, color and composition.
+
+Generate the component schema with `python3 scripts/component_contract.py`.
+Both web packaging and docs_verify check it. After building the site,
+`python3 scripts/test_ui_kit.py` mounts every component in the optional kit
+and reports the DOM synchronization benchmark in Chromium.

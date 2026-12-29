@@ -128,3 +128,11 @@ docker compose run --rm web-test       # Node-free WASM + Pages verification
 ## License
 
 Apache License 2.0 (`LICENSE`). Optional `GSAP-C` dependency is MIT-licensed.
+
+### UI Kit and agent contracts
+
+[Open the live kit](https://olgunozoktas.github.io/gpui-c/ui-kit/) or
+[use the optional local package](ui-kit/README.md). Every catalog scene
+provides its ID, typed properties, actions and current public state on
+the canvas. The core host exposes `instance.describe()` and
+`instance.activate(id)` without the kit. See [component rules](AGENTS.md).
