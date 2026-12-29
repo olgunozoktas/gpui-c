@@ -191,10 +191,12 @@ static bool wasm128_validate_utf8(const uint8_t *data, size_t len) {
     size_t i = 0U;
     while (i + 16U <= len) {
         v128_t v = wasm_v128_load(data + i);
-        if (wasm_i8x16_bitmask(v) == 0) {
+        uint32_t mask = (uint32_t)wasm_i8x16_bitmask(v);
+        if (mask == 0U) {
             i += 16U;
             continue;
         }
+        i += (size_t)__builtin_ctz(mask);
         if (!gpui_scalar_validate_utf8_non_ascii_run(data, len, &i)) {
             return false;
         }

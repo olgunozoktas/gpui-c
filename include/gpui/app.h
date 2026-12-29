@@ -44,6 +44,12 @@ typedef struct gpui_app gpui_app_t;
 typedef struct gpui_window gpui_window_t;
 
 typedef void (*gpui_render_callback_fn)(gpui_window_t *win, void *user_ctx);
+typedef void (*gpui_anim_step_fn)(
+    double dt_sec,
+    uint64_t frame_token,
+    void *user_ctx,
+    bool *out_any_changed,
+    bool *out_needs_next_frame);
 
 typedef struct gpui_app_config {
     uint32_t worker_threads;
@@ -78,6 +84,7 @@ GPUI_API gpui_window_t *gpui_window_create(gpui_app_t *app, const gpui_window_de
 GPUI_API void gpui_window_destroy(gpui_window_t *win);
 
 GPUI_API void gpui_window_set_render_cb(gpui_window_t *win, gpui_render_callback_fn cb, void *user_ctx);
+GPUI_API void gpui_window_set_animation_cb(gpui_window_t *win, gpui_anim_step_fn cb, void *user_ctx);
 GPUI_API void gpui_window_invalidate(gpui_window_t *win);
 GPUI_API bool gpui_window_is_dirty(const gpui_window_t *win);
 GPUI_API gpui_status_t gpui_window_resize(gpui_window_t *win, uint32_t width, uint32_t height, float scale_factor);
@@ -88,6 +95,14 @@ GPUI_API gpui_status_t gpui_window_inject_event(gpui_window_t *win, const gpui_e
 /* Executes one deterministic frame tick: drains events, flushes reactive graph, runs 3-phase render if dirty (0 heap allocs steady-state!) */
 GPUI_API gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bool *out_rendered);
 
+/* Executes one monotonic-clock frame tick with optional animation provider (single clock owner + idle-frame skip) */
+GPUI_API gpui_status_t gpui_window_step_frame_timed(
+    gpui_window_t *win,
+    double now_sec,
+    uint32_t clear_rgba,
+    bool *out_rendered,
+    bool *out_needs_next_frame);
+
 /* Subsystems owned by Window */
 GPUI_API gpui_arena_t *gpui_window_frame_arena(gpui_window_t *win);
 GPUI_API gpui_layout_engine_t *gpui_window_layout(gpui_window_t *win);
@@ -95,6 +110,7 @@ GPUI_API gpui_text_engine_t *gpui_window_text(gpui_window_t *win);
 GPUI_API gpui_scene_t *gpui_window_scene(gpui_window_t *win);
 GPUI_API gpui_renderer_t *gpui_window_renderer(gpui_window_t *win);
 GPUI_API gpui_keymap_t *gpui_window_keymap(gpui_window_t *win);
+GPUI_API gpui_platform_window_t *gpui_window_platform_window(gpui_window_t *win);
 GPUI_API gpui_focus_id_t gpui_window_focused_id(const gpui_window_t *win);
 GPUI_API void gpui_window_set_focus(gpui_window_t *win, gpui_focus_id_t id);
 GPUI_API uint64_t gpui_window_frame_count(const gpui_window_t *win);

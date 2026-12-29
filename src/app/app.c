@@ -1,5 +1,6 @@
 #include "gpui/app.h"
 
+#include <math.h>
 #include <string.h>
 
 #define GPUI_MAX_WINDOWS 32U
@@ -30,6 +31,8 @@ struct gpui_window {
 
     gpui_render_callback_fn render_cb;
     void *render_ctx;
+    gpui_anim_step_fn anim_cb;
+    void *anim_ctx;
     gpui_focus_id_t focused_id;
 
     uint32_t width;
@@ -38,6 +41,11 @@ struct gpui_window {
     uint32_t scene_max_sprites;
     float scale_factor;
     bool dirty;
+    bool suspended;
+    bool surface_lost;
+    bool has_clock;
+    double last_clock_sec;
+    uint64_t logical_frame_token;
     uint64_t frame_count;
     uint64_t last_reactive_epoch;
 };
@@ -116,9 +124,42 @@ gpui_window_t *gpui_window_create(gpui_app_t *app, const gpui_window_desc_t *des
     w->scene_max_quads = cap_fit;
     w->scene_max_sprites = cap_fit;
 
-    w->platform = (desc->platform == GPUI_PLATFORM_LINUX_X11 && gpui_platform_x11_available())
-                      ? gpui_platform_x11()
-                      : gpui_platform_headless();
+    switch (desc->platform) {
+        case GPUI_PLATFORM_WEB:
+            w->platform = gpui_platform_web();
+            break;
+        case GPUI_PLATFORM_LINUX_WAYLAND:
+            w->platform = gpui_platform_wayland_available() ? gpui_platform_wayland() : gpui_platform_headless();
+            break;
+        case GPUI_PLATFORM_LINUX_X11:
+            w->platform = gpui_platform_x11_available() ? gpui_platform_x11() : gpui_platform_headless();
+            break;
+        case GPUI_PLATFORM_WIN32:
+            w->platform = gpui_platform_win32_available() ? gpui_platform_win32() : gpui_platform_headless();
+            break;
+        case GPUI_PLATFORM_MACOS:
+            w->platform = gpui_platform_macos_available() ? gpui_platform_macos() : gpui_platform_headless();
+            break;
+        case GPUI_PLATFORM_ANDROID:
+            w->platform = gpui_platform_android_available() ? gpui_platform_android() : gpui_platform_headless();
+            break;
+        case GPUI_PLATFORM_IOS:
+            w->platform = gpui_platform_ios_available() ? gpui_platform_ios() : gpui_platform_headless();
+            break;
+        case GPUI_PLATFORM_AUTO:
+            if (gpui_platform_wayland_available()) { w->platform = gpui_platform_wayland(); }
+            else if (gpui_platform_x11_available()) { w->platform = gpui_platform_x11(); }
+            else if (gpui_platform_win32_available()) { w->platform = gpui_platform_win32(); }
+            else if (gpui_platform_macos_available()) { w->platform = gpui_platform_macos(); }
+            else if (gpui_platform_android_available()) { w->platform = gpui_platform_android(); }
+            else if (gpui_platform_ios_available()) { w->platform = gpui_platform_ios(); }
+            else { w->platform = gpui_platform_headless(); }
+            break;
+        case GPUI_PLATFORM_HEADLESS:
+        default:
+            w->platform = gpui_platform_headless();
+            break;
+    }
 
     if (w->platform->create_window(desc, a, &w->plat_win) != GPUI_OK) {
         w->platform = gpui_platform_headless();
@@ -186,6 +227,13 @@ void gpui_window_set_render_cb(gpui_window_t *win, gpui_render_callback_fn cb, v
     }
 }
 
+void gpui_window_set_animation_cb(gpui_window_t *win, gpui_anim_step_fn cb, void *user_ctx) {
+    if (win != nullptr) {
+        win->anim_cb = cb;
+        win->anim_ctx = user_ctx;
+    }
+}
+
 void gpui_window_invalidate(gpui_window_t *win) {
     if (win != nullptr) {
         win->dirty = true;
@@ -218,13 +266,18 @@ gpui_status_t gpui_window_inject_event(gpui_window_t *win, const gpui_event_t *e
     return gpui_event_push(win->events, ev);
 }
 
-gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bool *out_rendered) {
+static gpui_status_t window_step_impl(
+    gpui_window_t *win,
+    bool has_timestamp,
+    double now_sec,
+    uint32_t clear_rgba,
+    bool *out_rendered,
+    bool *out_needs_next_frame) {
     if (win == nullptr) {
         return GPUI_ERR_INVALID_ARG;
     }
-    if (out_rendered != nullptr) {
-        *out_rendered = false;
-    }
+    if (out_rendered != nullptr) { *out_rendered = false; }
+    if (out_needs_next_frame != nullptr) { *out_needs_next_frame = false; }
 
     (void)win->platform->poll_events(win->plat_win, win->events, 0U);
 
@@ -232,10 +285,53 @@ gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bo
     while (gpui_event_pop(win->events, &ev)) {
         if (ev.kind == GPUI_EVENT_WINDOW_RESIZE && ev.width > 0U && ev.height > 0U) {
             (void)gpui_window_resize(win, ev.width, ev.height, win->scale_factor);
+        } else if (ev.kind == GPUI_EVENT_APP_SUSPEND) {
+            win->suspended = true;
+        } else if (ev.kind == GPUI_EVENT_APP_RESUME) {
+            win->suspended = false;
+            win->has_clock = false; /* Rebase monotonic clock on resume: zero accidental animation jump */
+            win->dirty = true;
+        } else if (ev.kind == GPUI_EVENT_SURFACE_LOST) {
+            win->surface_lost = true;
+        } else if (ev.kind == GPUI_EVENT_SURFACE_RECREATED) {
+            win->surface_lost = false;
+            win->dirty = true;
         } else if (ev.kind == GPUI_EVENT_KEY_DOWN) {
             (void)gpui_keymap_dispatch(win->keymap, ev.key_code, ev.modifiers);
             win->dirty = true;
         } else {
+            win->dirty = true;
+        }
+    }
+
+    /* Stop display and animation work while backgrounded/suspended */
+    if (win->suspended) {
+        return GPUI_OK;
+    }
+
+    /* Advance optional animation provider using one monotonic clock BEFORE reactive flush & idle skip */
+    bool needs_next = false;
+    if (win->anim_cb != nullptr && has_timestamp) {
+        double dt_sec = 0.0;
+        if (!GPUI_ISFINITE(now_sec)) {
+            now_sec = win->has_clock ? win->last_clock_sec : 0.0;
+        }
+        if (win->has_clock) {
+            if (now_sec > win->last_clock_sec) {
+                dt_sec = now_sec - win->last_clock_sec;
+                /* Explicit tab-resume clamp so hidden-tab gaps do not explode springs */
+                if (dt_sec > 0.25) { dt_sec = 0.25; }
+                win->last_clock_sec = now_sec;
+            }
+            /* Backward timestamps keep last_clock_sec unchanged and use dt_sec = 0.0 */
+        } else {
+            win->has_clock = true;
+            win->last_clock_sec = now_sec;
+        }
+        win->logical_frame_token += 1U;
+        bool anim_changed = false;
+        win->anim_cb(dt_sec, win->logical_frame_token, win->anim_ctx, &anim_changed, &needs_next);
+        if (anim_changed) {
             win->dirty = true;
         }
     }
@@ -249,8 +345,12 @@ gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bo
         }
     }
 
-    /* Idle skip: zero unnecessary frame rendering when nothing changed */
-    if (!win->dirty) {
+    if (out_needs_next_frame != nullptr) {
+        *out_needs_next_frame = needs_next;
+    }
+
+    /* Idle skip or suspended surface: zero unnecessary rendering when clean or surface lost */
+    if (!win->dirty || win->surface_lost) {
         return GPUI_OK;
     }
 
@@ -288,12 +388,26 @@ gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bo
     return GPUI_OK;
 }
 
+gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bool *out_rendered) {
+    return window_step_impl(win, false, 0.0, clear_rgba, out_rendered, nullptr);
+}
+
+gpui_status_t gpui_window_step_frame_timed(
+    gpui_window_t *win,
+    double now_sec,
+    uint32_t clear_rgba,
+    bool *out_rendered,
+    bool *out_needs_next_frame) {
+    return window_step_impl(win, true, now_sec, clear_rgba, out_rendered, out_needs_next_frame);
+}
+
 gpui_arena_t *gpui_window_frame_arena(gpui_window_t *win) { return win != nullptr ? gpui_frame_arena_current(&win->frame_arena) : nullptr; }
 gpui_layout_engine_t *gpui_window_layout(gpui_window_t *win) { return win != nullptr ? win->layout : nullptr; }
 gpui_text_engine_t *gpui_window_text(gpui_window_t *win) { return win != nullptr ? win->text : nullptr; }
 gpui_scene_t *gpui_window_scene(gpui_window_t *win) { return win != nullptr ? &win->scene : nullptr; }
 gpui_renderer_t *gpui_window_renderer(gpui_window_t *win) { return win != nullptr ? win->renderer : nullptr; }
 gpui_keymap_t *gpui_window_keymap(gpui_window_t *win) { return win != nullptr ? win->keymap : nullptr; }
+gpui_platform_window_t *gpui_window_platform_window(gpui_window_t *win) { return win != nullptr ? win->plat_win : nullptr; }
 gpui_focus_id_t gpui_window_focused_id(const gpui_window_t *win) { return win != nullptr ? win->focused_id : GPUI_FOCUS_NONE; }
 void gpui_window_set_focus(gpui_window_t *win, gpui_focus_id_t id) { if (win != nullptr) { win->focused_id = id; win->dirty = true; } }
 uint64_t gpui_window_frame_count(const gpui_window_t *win) { return win != nullptr ? win->frame_count : 0U; }

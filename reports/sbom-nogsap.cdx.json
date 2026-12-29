@@ -1,0 +1,34 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [],
+  "metadata": {
+    "component": {
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "gpui-c",
+      "properties": [
+        {
+          "name": "git_revision",
+          "value": "f83af1de6adff0a384241f3c59b68198b47fc444-dirty"
+        },
+        {
+          "name": "gsap_enabled",
+          "value": "false"
+        },
+        {
+          "name": "node_free",
+          "value": "true"
+        }
+      ],
+      "type": "framework",
+      "version": "0.2.0"
+    }
+  },
+  "specVersion": "1.5",
+  "version": 1
+}

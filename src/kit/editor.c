@@ -67,8 +67,8 @@ void gpui_editor_paint(gpui_widget_ctx_t *ctx, gpui_code_editor_t *ed, gpui_rect
     if (ctx == nullptr || ctx->win == nullptr || ctx->theme == nullptr || ed == nullptr || ed->doc == nullptr) {
         return;
     }
-    if (!isfinite(bounds.w) || !isfinite(bounds.h) || bounds.w <= 4.0f || bounds.h <= 4.0f ||
-        !isfinite(ed->line_height) || ed->line_height <= 1.0f) {
+    if (!GPUI_ISFINITE(bounds.w) || !GPUI_ISFINITE(bounds.h) || bounds.w <= 4.0f || bounds.h <= 4.0f ||
+        !GPUI_ISFINITE(ed->line_height) || ed->line_height <= 1.0f) {
         return;
     }
     const gpui_theme_t *th = ctx->theme;
@@ -86,7 +86,7 @@ void gpui_editor_paint(gpui_widget_ctx_t *ctx, gpui_code_editor_t *ed, gpui_rect
     if (gpui_scene_push_clip(scene, (gpui_rect_f_t){bounds.x + 2.0f, bounds.y + 2.0f, bounds.w - 4.0f, bounds.h - 4.0f}) == GPUI_OK) {
         size_t total_lines = gpui_piece_table_line_count(ed->doc);
         float raw_lines = bounds.h / ed->line_height;
-        if (!isfinite(raw_lines) || raw_lines < 0.0f) { raw_lines = 0.0f; }
+        if (!GPUI_ISFINITE(raw_lines) || raw_lines < 0.0f) { raw_lines = 0.0f; }
         if (raw_lines > 4095.0f) { raw_lines = 4095.0f; }
         size_t visible_lines = (size_t)raw_lines + 1U;
         char line_buf[256];

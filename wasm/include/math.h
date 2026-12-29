@@ -4,9 +4,9 @@
 #define NAN (__builtin_nanf(""))
 #define INFINITY (__builtin_inff())
 
-static inline int isfinite(double x) {
-    return __builtin_isfinite(x);
-}
+#define isfinite(x) __builtin_isfinite(x)
+#define isnan(x) __builtin_isnan(x)
+#define isinf(x) __builtin_isinf(x)
 static inline float fabsf(float x) {
     return __builtin_fabsf(x);
 }

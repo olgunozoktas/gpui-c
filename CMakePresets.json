@@ -194,6 +194,119 @@
         "CMAKE_C_FLAGS_DEBUG": "-O1 -g",
         "GPUI_ENABLE_ASAN_UBSAN": "ON"
       }
+    },
+    {
+      "name": "release-gsap",
+      "inherits": "release",
+      "displayName": "Release + GSAP-C (GCC -O3)",
+      "cacheVariables": {
+        "GPUI_ENABLE_GSAP": "ON"
+      }
+    },
+    {
+      "name": "asan-ubsan-gsap",
+      "inherits": "asan-ubsan",
+      "displayName": "ASan + UBSan + GSAP-C (GCC)",
+      "cacheVariables": {
+        "GPUI_ENABLE_GSAP": "ON"
+      }
+    },
+    {
+      "name": "web-scalar",
+      "inherits": "base",
+      "displayName": "WebAssembly Scalar (Node-free Clang wasm32)",
+      "toolchainFile": "${sourceDir}/cmake/wasm32-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "GPUI_WEB": "ON",
+        "GPUI_ENABLE_SIMD128": "OFF",
+        "GPUI_ENABLE_GSAP": "OFF"
+      }
+    },
+    {
+      "name": "web-simd128",
+      "inherits": "web-scalar",
+      "displayName": "WebAssembly SIMD128 (Node-free Clang wasm32)",
+      "cacheVariables": {
+        "GPUI_ENABLE_SIMD128": "ON",
+        "GPUI_ENABLE_GSAP": "OFF"
+      }
+    },
+    {
+      "name": "web-scalar-gsap",
+      "inherits": "web-scalar",
+      "displayName": "WebAssembly Scalar + GSAP-C (Node-free Clang wasm32)",
+      "cacheVariables": {
+        "GPUI_ENABLE_SIMD128": "OFF",
+        "GPUI_ENABLE_GSAP": "ON"
+      }
+    },
+    {
+      "name": "web-simd128-gsap",
+      "inherits": "web-scalar",
+      "displayName": "WebAssembly SIMD128 + GSAP-C (Node-free Clang wasm32)",
+      "cacheVariables": {
+        "GPUI_ENABLE_SIMD128": "ON",
+        "GPUI_ENABLE_GSAP": "ON"
+      }
+    },
+    {
+      "name": "linux-arm64",
+      "inherits": "base",
+      "displayName": "Linux AArch64 Cross-Compile (ARM64 + NEON, GSAP=OFF)",
+      "toolchainFile": "${sourceDir}/cmake/aarch64-linux-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "GPUI_ENABLE_GSAP": "OFF",
+        "GPUI_ENABLE_X11": "OFF",
+        "GPUI_ENABLE_WAYLAND": "OFF",
+        "GPUI_ENABLE_VULKAN": "OFF"
+      }
+    },
+    {
+      "name": "linux-arm64-gsap",
+      "inherits": "linux-arm64",
+      "displayName": "Linux AArch64 Cross-Compile (ARM64 + NEON, GSAP=ON)",
+      "cacheVariables": {
+        "GPUI_ENABLE_GSAP": "ON"
+      }
+    },
+    {
+      "name": "win64-mingw",
+      "inherits": "base",
+      "displayName": "Windows x86_64 Cross-Compile (MinGW-w64 Win32, GSAP=OFF)",
+      "toolchainFile": "${sourceDir}/cmake/mingw64-x86_64-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "GPUI_BUILD_SHARED": "OFF",
+        "GPUI_ENABLE_GSAP": "OFF",
+        "GPUI_ENABLE_X11": "OFF",
+        "GPUI_ENABLE_WAYLAND": "OFF",
+        "GPUI_ENABLE_VULKAN": "OFF"
+      }
+    },
+    {
+      "name": "win64-mingw-gsap",
+      "inherits": "win64-mingw",
+      "displayName": "Windows x86_64 Cross-Compile (MinGW-w64 Win32, GSAP=ON)",
+      "cacheVariables": {
+        "GPUI_ENABLE_GSAP": "ON"
+      }
     }
+  ],
+  "buildPresets": [
+    { "name": "release", "configurePreset": "release" },
+    { "name": "release-gsap", "configurePreset": "release-gsap" },
+    { "name": "web-scalar", "configurePreset": "web-scalar" },
+    { "name": "web-simd128", "configurePreset": "web-simd128" },
+    { "name": "web-scalar-gsap", "configurePreset": "web-scalar-gsap" },
+    { "name": "web-simd128-gsap", "configurePreset": "web-simd128-gsap" },
+    { "name": "linux-arm64", "configurePreset": "linux-arm64" },
+    { "name": "linux-arm64-gsap", "configurePreset": "linux-arm64-gsap" },
+    { "name": "win64-mingw", "configurePreset": "win64-mingw" },
+    { "name": "win64-mingw-gsap", "configurePreset": "win64-mingw-gsap" }
   ]
 }

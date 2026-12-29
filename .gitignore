@@ -11,3 +11,7 @@ build/
 states/
 *.dot
 .DS_Store
+_site/
+dist/
+artifacts/
+deps/src/

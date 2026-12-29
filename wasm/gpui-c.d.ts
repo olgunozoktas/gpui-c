@@ -1,36 +1,51 @@
-export interface GpuiWasmStats {
-  frameMs: number;
-  frameAllocs: number;
-  tilesDrawn: number;
-  drawCalls: number;
-  simdLevel: number;
-  simdName: string;
-  clicks: number;
-  isDark: boolean;
-  sliderVal: number;
-  activeTab: number;
-}
-
-export interface GpuiWasmInstance {
-  readonly exports: WebAssembly.Exports;
-  readonly memory: WebAssembly.Memory;
-  readonly simd128: boolean;
-  init(width?: number, height?: number): void;
-  renderToCanvas(
-    ctx: CanvasRenderingContext2D,
-    state?: { x?: number; y?: number; down?: boolean; clicked?: boolean; forceTheme?: -1 | 0 | 1 }
-  ): GpuiWasmStats;
-  stats(): GpuiWasmStats;
-  benchBlendUs(pixels?: number, simd?: boolean): number;
-  benchLayoutUs(groups?: number, leavesPerGroup?: number): number;
-  benchVlistUs(items?: number): number;
-  selfTest(): number;
-}
-
-export function supportsWasmSimd128(): boolean;
-export function loadGpuiWasm(options?: {
-  baseUrl?: string;
-  wasmUrl?: string;
-  bytes?: BufferSource;
+export interface GpuiLoadOptions {
+  baseDir?: string;
   forceScalar?: boolean;
-}): Promise<GpuiWasmInstance>;
+  verifyManifest?: boolean;
+}
+
+export interface GpuiFrameTelemetry {
+  rendered: boolean;
+  needsNext: boolean;
+  frameMs: number;
+  allocs: number;
+  idleSkips: number;
+  fbHash: number;
+  a11yCount: number;
+}
+
+export interface GpuiMountOptions {
+  width?: number;
+  height?: number;
+  sceneId?: number;
+  a11yRoot?: HTMLElement | null;
+  onFrame?: (t: GpuiFrameTelemetry) => void;
+}
+
+export function detectWasmSimd128(): boolean;
+export function loadGpuiWasmModule(options?: GpuiLoadOptions): Promise<GpuiWasmRuntime>;
+
+export class GpuiWasmRuntime {
+  readonly exports: WebAssembly.Exports;
+  readonly meta: {
+    variant: "scalar" | "simd128";
+    wasmFile: string;
+    wasmBytes: number;
+    hasSimd128: boolean;
+    hasGsap: boolean;
+  };
+  mountCanvas(canvas: HTMLCanvasElement, opts?: GpuiMountOptions): GpuiCanvasInstance;
+}
+
+export class GpuiCanvasInstance {
+  selectScene(sceneId: number): void;
+  setPropI32(propId: number, val: number): void;
+  setPropF32(propId: number, val: number): void;
+  getPropI32(propId: number): number;
+  getPropF32(propId: number): number;
+  triggerAction(actionId: number): void;
+  resize(width: number, height: number): void;
+  requestFrame(): void;
+  stepNow(nowMs: number): number;
+  destroy(): void;
+}

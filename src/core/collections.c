@@ -359,7 +359,7 @@ void gpui_sparse_set_clear(gpui_sparse_set_t *s) {
  * ========================================================================= */
 gpui_status_t gpui_fenwick_init(gpui_fenwick_t *ft, size_t count, double default_val, gpui_allocator_t backing) {
     if (ft == nullptr || backing.alloc == nullptr || backing.free == nullptr ||
-        !isfinite(default_val) || default_val < 0.0) {
+        !GPUI_ISFINITE(default_val) || default_val < 0.0) {
         return GPUI_ERR_INVALID_ARG;
     }
     memset(ft, 0, sizeof(*ft));
@@ -411,7 +411,7 @@ void gpui_fenwick_destroy(gpui_fenwick_t *ft) {
 }
 
 gpui_status_t gpui_fenwick_set(gpui_fenwick_t *ft, size_t index, double new_val) {
-    if (ft == nullptr || index >= ft->count || !isfinite(new_val) || new_val < 0.0) {
+    if (ft == nullptr || index >= ft->count || !GPUI_ISFINITE(new_val) || new_val < 0.0) {
         return GPUI_ERR_INVALID_ARG;
     }
     double delta = new_val - ft->values[index];
@@ -449,7 +449,7 @@ double gpui_fenwick_total(const gpui_fenwick_t *ft) {
 }
 
 size_t gpui_fenwick_find_offset(const gpui_fenwick_t *ft, double target_offset) {
-    if (ft == nullptr || ft->count == 0U || !isfinite(target_offset) || target_offset <= 0.0) {
+    if (ft == nullptr || ft->count == 0U || !GPUI_ISFINITE(target_offset) || target_offset <= 0.0) {
         return 0U;
     }
     if (target_offset >= ft->total_sum) {

@@ -1,29 +1,35 @@
-# AnTT & antt-polyglot Integration Results
+# AnTT Polyglot v2.0.0 Formal Verification Results
 
-## Access Verification
+`olgunozoktas/antt-polyglot` (`200ff8c1838629ce06019e3c53d438ccb528b489`, Apache-2.0) was attached to project resources, built locally (`antt 0.0.0`), and executed directly against both GPUI-C's verified core kernels and the pinned GSAP-C verified kernel.
 
-Attempted to inspect `https://github.com/olgunozoktas/antt-polyglot` on 2026-12-28 via:
-1. `gh repo view olgunozoktas/antt-polyglot` → `GraphQL: Resource not accessible by integration (repository)`
-2. `gh api repos/olgunozoktas/antt-polyglot` → `HTTP 403: Resource not accessible by integration`
-3. Unauthenticated `git clone https://github.com/olgunozoktas/antt-polyglot.git` → `fatal: could not read Username for 'https://github.com': terminal prompts disabled`
+## Executed Commands & Exact Verdicts
 
-### Root Cause
-`olgunozoktas/antt-polyglot` is a private repository not attached to this conversation's project resources in the GitHub App installation. Per Section 16 of the mission directives:
-- Unsupported or inaccessible capabilities are **never** fabricated or assumed.
-- Controls that could not be executed are reported transparently with exact reasons.
+### 1. GPUI-C Verified Core Arithmetic & Boundary Kernels (`src/core/gpui_verified.c`)
+- **Command**: `antt verify --lang c --only-antt src/core/gpui_verified.c` (plus `--json` saved to `reports/antt/gpui_verified.json`)
+- **Result**: **PASS — 25 proved [8 contracts, 17 guards], 0 refused, 0 skipped, 8 preconditions assumed, 0 toolchain failures, 0 error diagnostics**
+- **Verified Functions**:
+  1. `gpui_verified_clamp_i32` (signed `ℤ` mode: clamp range + `i32` overflow safety)
+  2. `gpui_verified_ring_next` (unsigned `ℕ` mode: `< cap` + `u32` overflow safety)
+  3. `gpui_verified_align_up_64` (alignment `[offset, offset + 63]`, div-by-zero, underflow, overflow safety)
+  4. `gpui_verified_fb_bytes` (`width * height * 4 <= 268435456` for `1..8192`, `u32` overflow safety)
+  5. `gpui_verified_tile_count` (`(dim + 63) / 64` in `[1..128]`, div-by-zero & overflow safety)
+  6. `gpui_verified_binding_next_gen` (`gen + 1` non-zero monotonicity & overflow safety)
+  7. `gpui_verified_binding_matches` (pure `uint32_t` binding slot/generation/active validation — AnTT caught and forced fixing an initial mixed signed/unsigned `int32_t`/`uint32_t` signature!)
+  8. `gpui_verified_span_in_bounds` (`offset + len <= total_bytes` linear-memory bounds check, subtraction underflow & overflow safety)
 
-## Prepared Integration Hooks
+### 2. Pinned GSAP-C Verified Kernel (`deps/src/gsap-c/src/gsap_verified.c` @ `f234a8d2daaf`)
+- **Command**: `antt verify --lang c --only-antt deps/src/gsap-c/src/gsap_verified.c`
+- **Result**: **PASS — 76 proved [26 contracts, 50 guards], 0 refused, 0 skipped, 26 preconditions assumed, 0 toolchain failures, 0 error diagnostics**
 
-To enable immediate AnTT integration as soon as `olgunozoktas/antt-polyglot` is attached to the project or installed on `PATH`:
-1. All 6 formal verification specifications live in standard `specs/tla/*.tla` + `specs/tla/*.cfg` with runner `specs/tla/run_tlc.sh`.
-2. Verification outputs are persisted under `reports/tla/`, `reports/cbmc/`, `reports/sanitizers/`, `reports/agents/`, and `reports/benchmarks/`.
-3. `.github/workflows/ci.yml` defines an `antt-polyglot-gate` job calling `scripts/run_antt_if_available.sh`.
-4. `scripts/run_antt_if_available.sh` checks for `antt-polyglot` or `antt` on `PATH` and emits an explicit `SKIPPED (not installed / repo inaccessible)` status rather than falsely claiming `PASS`.
+## Combined Summary
 
-## Current Status
+| Target | Contracts | Guards | Total Proved | Refused | Skipped | Status | Artifact |
+|---|---:|---:|---:|---:|---:|---|---|
+| `src/core/gpui_verified.c` | 8 | 17 | **25** | 0 | 0 | **PASS** | `reports/antt/gpui_verified.{txt,json}` |
+| `deps/src/gsap-c/src/gsap_verified.c` | 26 | 50 | **76** | 0 | 0 | **PASS** | `reports/antt/gsap_verified.txt` |
+| **Combined** | **34** | **67** | **101** | **0** | **0** | **PASS** | `scripts/run_antt_if_available.sh` |
 
-| Check | Status | Reason |
-|---|---|---|
-| `antt-polyglot` source inspection | **NOT RUN (Blocked)** | Private repo HTTP 403 (`Resource not accessible by integration`) |
-| `antt-polyglot` audit suite | **NOT RUN (Blocked)** | Repository/binary unavailable in VM |
-| Independent TLC (6/6 specs) + CBMC (63/63) + ASan/UBSan/LSan/TSan + Valgrind (11/11) + Cppcheck + Clang-Tidy | **VERIFIED** | Executed directly in VM; see `FORMAL_VERIFICATION.md` and `TESTING.md` |
+## Scope & Honest Boundaries
+- AnTT Polyglot proofs are zero-axiom kernel-checked mathematical proofs of the annotated C functions under their stated `@antt requires:` preconditions.
+- They do **not** constitute a whole-program proof of unannotated C files (`sw_renderer.c`, `layout_engine.c`, `gsap_core.c`), which are separately verified by ASan+UBSan+TSan, Valgrind, 7 TLA+/TLC specs (`GsapBridgeLifecycle.tla` + 6 core specs), CBMC (`tests/cbmc/verify_core.c`), and runtime tests.
+- AnTT Polyglot is strictly an optional formal verification tool and is **not** part of the product build or runtime dependency closure.

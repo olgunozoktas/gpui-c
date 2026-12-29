@@ -1,0 +1,98 @@
+CBMC version 5.95.1 (cbmc-5.95.1) 64-bit x86_64 linux
+Parsing tests/cbmc/verify_core.c
+Parsing src/core/gpui_verified.c
+Converting
+Type-checking gpui_verified
+Type-checking verify_core
+Generating GOTO Program
+Adding CPROVER library (x86_64)
+Removal of function pointers and virtual functions
+Generic Property Instrumentation
+Running with 8 object bits, 56 offset bits (default)
+Starting Bounded Model Checking
+Runtime Symex: 0.0365981s
+size of program expression: 404 steps
+simple slicing removed 8 assignments
+Generated 58 VCC(s), 28 remaining after simplification
+Runtime Postprocess Equation: 0.000130127s
+Passing problem to propositional reduction
+converting SSA
+Runtime Convert SSA: 0.0854074s
+Running propositional reduction
+Post-processing
+Runtime Post-process: 6.906e-06s
+Solving with MiniSAT 2.2.1 with simplifier
+13992 variables, 49097 clauses
+SAT checker: instance is UNSATISFIABLE
+Runtime Solver: 0.463648s
+Runtime decision procedure: 0.551883s
+
+** Results:
+include/gpui/config.h function gpui_ckd_add_size
+[gpui_ckd_add_size.overflow.1] line 114 arithmetic overflow on unsigned - in 18446744073709551615ul - b: SUCCESS
+[gpui_ckd_add_size.overflow.2] line 117 arithmetic overflow on unsigned + in a + b: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.1] line 117 dereference failure: pointer NULL in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.2] line 117 dereference failure: pointer invalid in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.3] line 117 dereference failure: deallocated dynamic object in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.4] line 117 dereference failure: dead object in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.5] line 117 dereference failure: pointer outside object bounds in *out: SUCCESS
+[gpui_ckd_add_size.pointer_dereference.6] line 117 dereference failure: invalid integer address in *out: SUCCESS
+
+include/gpui/config.h function gpui_ckd_mul_size
+[gpui_ckd_mul_size.division-by-zero.1] line 126 division by zero in 18446744073709551615ul / a: SUCCESS
+[gpui_ckd_mul_size.overflow.1] line 129 arithmetic overflow on unsigned * in a * b: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.1] line 129 dereference failure: pointer NULL in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.2] line 129 dereference failure: pointer invalid in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.3] line 129 dereference failure: deallocated dynamic object in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.4] line 129 dereference failure: dead object in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.5] line 129 dereference failure: pointer outside object bounds in *out: SUCCESS
+[gpui_ckd_mul_size.pointer_dereference.6] line 129 dereference failure: invalid integer address in *out: SUCCESS
+
+src/core/gpui_verified.c function gpui_verified_align_up_64
+[gpui_verified_align_up_64.overflow.1] line 44 arithmetic overflow on unsigned - in (unsigned int)64 - offset % (unsigned int)64: SUCCESS
+[gpui_verified_align_up_64.overflow.2] line 44 arithmetic overflow on unsigned + in offset + ((unsigned int)64 - offset % (unsigned int)64): SUCCESS
+
+src/core/gpui_verified.c function gpui_verified_binding_next_gen
+[gpui_verified_binding_next_gen.overflow.1] line 62 arithmetic overflow on unsigned + in gen + (unsigned int)1: SUCCESS
+
+src/core/gpui_verified.c function gpui_verified_fb_bytes
+[gpui_verified_fb_bytes.overflow.1] line 50 arithmetic overflow on unsigned * in width * height: SUCCESS
+[gpui_verified_fb_bytes.overflow.2] line 50 arithmetic overflow on unsigned * in width * height * (unsigned int)4: SUCCESS
+
+src/core/gpui_verified.c function gpui_verified_ring_next
+[gpui_verified_ring_next.overflow.1] line 32 arithmetic overflow on unsigned + in idx + (unsigned int)1: SUCCESS
+[gpui_verified_ring_next.overflow.2] line 35 arithmetic overflow on unsigned + in idx + (unsigned int)1: SUCCESS
+
+src/core/gpui_verified.c function gpui_verified_span_in_bounds
+[gpui_verified_span_in_bounds.overflow.1] line 89 arithmetic overflow on unsigned - in total_bytes - offset: SUCCESS
+
+src/core/gpui_verified.c function gpui_verified_tile_count
+[gpui_verified_tile_count.overflow.1] line 56 arithmetic overflow on unsigned + in dim + (unsigned int)63: SUCCESS
+
+tests/cbmc/verify_core.c function main
+[main.assertion.1] line 35 assertion res >= a && res >= b: SUCCESS
+[main.assertion.2] line 37 assertion gpui_ckd_add_size(&res, SIZE_MAX, 1U) == true: SUCCESS
+[main.assertion.3] line 38 assertion gpui_ckd_mul_size(&res, SIZE_MAX, 2U) == true: SUCCESS
+[main.assertion.4] line 39 assertion gpui_ckd_mul_size(&res, 0U, SIZE_MAX) == false && res == 0U: SUCCESS
+[main.assertion.5] line 40 assertion gpui_ckd_mul_size(&res, 8192U, 8192U) == false && res == 67108864U: SUCCESS
+[main.assertion.6] line 41 assertion gpui_ckd_mul_size(&res, (size_t)1U << 32U, (size_t)1U << 32U) == true: SUCCESS
+[main.assertion.7] line 49 assertion gpui_handle_index(h) == idx: SUCCESS
+[main.assertion.8] line 50 assertion gpui_handle_gen(h) == gen: SUCCESS
+[main.assertion.9] line 51 assertion gpui_handle_tag(h) == tag: SUCCESS
+[main.assertion.10] line 52 assertion h != GPUI_HANDLE_INVALID: SUCCESS
+[main.assertion.11] line 60 assertion bytes >= 4U && bytes <= 268435456U: SUCCESS
+[main.assertion.12] line 61 assertion (bytes & 3U) == 0U: SUCCESS
+[main.assertion.13] line 63 assertion tx >= 1U && tx <= 128U: SUCCESS
+[main.assertion.14] line 64 assertion tx * 64U >= w: SUCCESS
+[main.overflow.1] line 64 arithmetic overflow on unsigned * in tx * 64u: SUCCESS
+[main.assertion.15] line 71 assertion aligned >= off && aligned <= off + 63U: SUCCESS
+[main.overflow.2] line 71 arithmetic overflow on unsigned + in off + 63u: SUCCESS
+[main.assertion.16] line 72 assertion (aligned & 63U) == 0U: SUCCESS
+[main.assertion.17] line 80 assertion nxt < cap: SUCCESS
+[main.assertion.18] line 92 assertion act != 0U && slot < max_slots && bgen != 0U && bgen == lgen: SUCCESS
+[main.assertion.19] line 103 assertion span_off + span_len <= total: SUCCESS
+[main.overflow.3] line 103 arithmetic overflow on unsigned + in span_off + span_len: SUCCESS
+[main.assertion.20] line 113 assertion c >= lo && c <= hi: SUCCESS
+
+** 0 of 48 failed (1 iterations)
+VERIFICATION SUCCESSFUL

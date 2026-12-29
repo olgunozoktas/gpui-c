@@ -1,0 +1,1092 @@
+#!/usr/bin/env python3
+"""
+Node-free Catalog-Driven GitHub Pages Static Site Generator for GPUI-C.
+Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.xml,
+404.html, .nojekyll, and verified WASM package under _site/ with configurable --base-path
+(default /gpui-c/). Zero Node.js, zero inline <script>, zero remote CDNs, zero innerHTML.
+"""
+import argparse
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+CSP_META = (
+    "default-src 'self'; "
+    "script-src 'self' 'wasm-unsafe-eval'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "connect-src 'self'; "
+    "font-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'"
+)
+
+
+def git_rev(root: str) -> str:
+    try:
+        return subprocess.check_output(["git", "-C", root, "rev-parse", "--short=12", "HEAD"], text=True).strip()
+    except Exception:
+        return "local"
+
+
+def norm_base(bp: str) -> str:
+    s = "/" + bp.strip("/")
+    return "/" if s == "/" else s + "/"
+
+
+def rel_prefix(route: str) -> str:
+    """Compute relative path from nested directory route back to site root."""
+    depth = len([p for p in route.strip("/").split("/") if p])
+    return "./" if depth == 0 else "../" * depth
+
+
+def write_file(path: str, content: str):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(content)
+
+
+def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
+    top_links = [
+        ("", "Home & Quickstart"),
+        ("showcase/", "6 Interactive Scenes"),
+        ("animation-lab/", "GSAP-C Animation Lab"),
+        ("performance/", "Performance Lab"),
+        ("api/", "API, ABI & Security"),
+    ]
+    out = ['<nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>']
+    for route, label in top_links:
+        cls = "nav-link active" if route == active_route else "nav-link"
+        href = f"{rp}{route}" if route else f"{rp}index.html"
+        out.append(f'<a class="{cls}" href="{href}">{html.escape(label)}</a>')
+    out.append("</nav>")
+
+    cats = {}
+    for c in catalog:
+        cats.setdefault(c["category"], []).append(c)
+    for cat_name, items in cats.items():
+        out.append(f'<nav class="nav-group" aria-label="{html.escape(cat_name)}"><div class="nav-title">{html.escape(cat_name)}</div>')
+        for c in items:
+            cls = "nav-link active" if c["route"] == active_route else "nav-link"
+            badge = "" if c["browser_capable"] else ' <span class="tag-native">native</span>'
+            out.append(f'<a class="{cls}" href="{rp}{c["route"]}">{html.escape(c["name"])}{badge}</a>')
+        out.append("</nav>")
+    return "\n".join(out)
+
+
+def page_shell(
+    title: str,
+    description: str,
+    active_route: str,
+    base_path: str,
+    catalog: list,
+    rev: str,
+    version: str,
+    body_html: str,
+    page_config: dict,
+) -> str:
+    rp = rel_prefix(active_route)
+    canonical = f"https://olgunozoktas.github.io{base_path}{active_route}"
+    sidebar = build_sidebar(catalog, active_route, rp)
+    cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
+
+    return f"""<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="{CSP_META}">
+  <title>{html.escape(title)} — GPUI-C Documentation</title>
+  <meta name="description" content="{html.escape(description)}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="{html.escape(canonical)}">
+  <link rel="stylesheet" href="{rp}assets/styles.css">
+</head>
+<body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <a class="brand" href="{rp}index.html">GPUI-C <span class="brand-ver">v{html.escape(version)}</span></a>
+      <span class="rev-pill" title="Source revision">rev {html.escape(rev)}</span>
+    </div>
+    <div class="topbar-right">
+      <label class="search-wrap" for="site-search">
+        <span class="sr-only">Search documentation</span>
+        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
+        <div id="search-results" class="search-results" role="listbox" hidden></div>
+      </label>
+      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      {sidebar}
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      {body_html}
+      <footer class="site-footer">
+        <div>GPUI-C v{html.escape(version)} ({html.escape(rev)}) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="{rp}assets/docs-app.js"></script>
+</body>
+</html>
+"""
+
+
+def build_styles_css() -> str:
+    return """/* GPUI-C Documentation Studio Theme — Clean Editorial Dark/Light, Zero External Fonts */
+:root {
+  --bg: #0c0e13;
+  --surface: #141821;
+  --elevated: #1c2230;
+  --border: #283142;
+  --text: #eef2f8;
+  --text-muted: #98a4ba;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --code-bg: #0f131a;
+  --radius: 8px;
+  --sidebar-w: 252px;
+  --topbar-h: 56px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+html[data-theme="light"] {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --elevated: #eef2f7;
+  --border: #d5dde9;
+  --text: #111827;
+  --text-muted: #4b5563;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --code-bg: #f1f5f9;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); line-height: 1.55; overflow-x: hidden; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  height: var(--topbar-h); padding: 0 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+.brand { color: var(--text); font-weight: 700; font-size: 1.05rem; text-decoration: none; letter-spacing: -0.02em; }
+.brand-ver { font-size: 0.78rem; color: var(--accent); font-weight: 600; }
+.rev-pill { font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
+
+.search-wrap { position: relative; }
+#site-search {
+  width: 240px; max-width: 40vw; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.86rem;
+}
+.search-results {
+  position: absolute; top: calc(100% + 4px); right: 0; width: 320px; max-height: 360px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.35); z-index: 40; padding: 6px;
+}
+.search-item { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--text); font-size: 0.86rem; }
+.search-item:hover, .search-item:focus { background: var(--elevated); outline: none; }
+.search-item small { display: block; color: var(--text-muted); font-size: 0.75rem; }
+
+.btn-primary, .btn-ghost, .btn-icon {
+  font-family: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  border-radius: 6px; padding: 6px 12px; border: 1px solid var(--border);
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost, .btn-icon { background: var(--elevated); color: var(--text); }
+.btn-ghost:hover, .btn-icon:hover { border-color: var(--accent); }
+.btn-icon { display: none; }
+
+.layout-shell { display: flex; min-height: calc(100vh - var(--topbar-h)); width: 100%; }
+.sidebar {
+  width: var(--sidebar-w); flex: 0 0 var(--sidebar-w);
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 16px 12px; overflow-y: auto;
+}
+.nav-group { margin-bottom: 18px; }
+.nav-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: 4px 10px; }
+.nav-link {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 10px; border-radius: 6px; text-decoration: none; color: var(--text-muted); font-size: 0.88rem;
+}
+.nav-link:hover { background: var(--elevated); color: var(--text); }
+.nav-link.active { background: rgba(59, 130, 246, 0.14); color: var(--accent); font-weight: 600; }
+.tag-native { font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
+
+.main-content { flex: 1 1 auto; min-width: 0; max-width: 1100px; padding: 28px 32px; }
+
+h1 { margin: 0 0 8px; font-size: 1.9rem; letter-spacing: -0.025em; }
+h2 { margin: 28px 0 12px; font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+h3 { margin: 18px 0 8px; font-size: 1.02rem; }
+p.lead { color: var(--text-muted); font-size: 1rem; margin: 0 0 20px; }
+
+.badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pill { font-size: 0.76rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--elevated); border: 1px solid var(--border); }
+.pill.ok { border-color: var(--success); color: var(--success); }
+.pill.warn { border-color: var(--warning); color: var(--warning); }
+.pill.info { border-color: var(--accent); color: var(--accent); }
+
+.demo-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 22px;
+}
+.demo-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.demo-status { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); }
+.demo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+.demo-grid.full { grid-template-columns: minmax(0, 1fr); }
+.canvas-frame { position: relative; background: #090b10; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+canvas.gpui-canvas { display: block; width: 100%; height: auto; cursor: pointer; touch-action: none; }
+.canvas-error { padding: 14px; color: var(--danger); font-family: var(--font-mono); font-size: 0.84rem; }
+
+.controls-panel {
+  background: var(--elevated); border: 1px solid var(--border); border-radius: 6px; padding: 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ctrl-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; }
+.ctrl-row label { display: flex; justify-content: space-between; color: var(--text-muted); font-weight: 500; }
+.ctrl-row input[type="range"], .ctrl-row select { width: 100%; }
+.ctrl-row.check { flex-direction: row; align-items: center; justify-content: space-between; }
+.ctrl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+.telemetry-bar {
+  display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; padding: 8px 10px;
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+  font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-muted);
+}
+
+.a11y-mirror {
+  margin-top: 10px; padding: 10px; background: var(--code-bg); border: 1px dashed var(--border);
+  border-radius: 6px; font-size: 0.8rem;
+}
+.a11y-mirror-nodes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.a11y-mirror-nodes > div {
+  padding: 2px 8px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 0.74rem;
+}
+
+pre {
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+  padding: 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.84rem; line-height: 1.45;
+}
+code { font-family: var(--font-mono); font-size: 0.88em; }
+
+.code-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+
+table.data-tbl { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.88rem; }
+table.data-tbl th, table.data-tbl td { padding: 8px 10px; border: 1px solid var(--border); text-align: left; }
+table.data-tbl th { background: var(--elevated); font-weight: 600; }
+
+.callout { padding: 12px 14px; border-radius: 6px; border-left: 3px solid var(--accent); background: var(--surface); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 14px 0; }
+.callout.warn { border-left-color: var(--warning); }
+
+.scene-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.scene-tab { padding: 7px 13px; border-radius: 6px; border: 1px solid var(--border); background: var(--elevated); color: var(--text); cursor: pointer; font-weight: 600; font-size: 0.84rem; }
+.scene-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.pager { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
+.pager a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.site-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+  .topbar-left, .topbar-right { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .rev-pill { display: none; }
+  #site-search { width: 140px; max-width: 48vw; }
+  .btn-icon { display: inline-flex; }
+  .sidebar { position: fixed; top: 92px; left: 0; bottom: 0; z-index: 25; transform: translateX(-100%); transition: transform 160ms ease; }
+  .sidebar.open { transform: translateX(0); }
+  .main-content { padding: 16px 12px; width: 100%; }
+  .demo-grid { grid-template-columns: minmax(0, 1fr); }
+  table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
+}
+"""
+
+
+def build_docs_app_js() -> str:
+    return """/**
+ * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
+ */
+import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
+
+const rootPrefix = document.body.dataset.root || "./";
+const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");
+
+let activeRuntime = null;
+let activeInstance = null;
+let forceScalar = new URLSearchParams(window.location.search).get("variant") === "scalar";
+
+function setTheme(mode) {
+  document.documentElement.setAttribute("data-theme", mode);
+  const btn = document.getElementById("theme-toggle");
+  if (btn) btn.textContent = mode === "dark" ? "Light" : "Dark";
+  if (activeInstance) {
+    activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
+  }
+}
+
+async function initSearch() {
+  const input = document.getElementById("site-search");
+  const box = document.getElementById("search-results");
+  if (!input || !box) return;
+  let index = [];
+  try {
+    const resp = await fetch(`${rootPrefix}assets/search-index.json`, { credentials: "same-origin" });
+    if (resp.ok) index = await resp.json();
+  } catch {
+    return;
+  }
+
+  function renderMatches(q) {
+    const term = q.trim().toLowerCase();
+    if (!term) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    const hits = index
+      .filter((item) => item.search.includes(term))
+      .slice(0, 10);
+    const frag = document.createDocumentFragment();
+    if (hits.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "search-item";
+      empty.textContent = "No matching components or symbols";
+      frag.appendChild(empty);
+    } else {
+      for (const h of hits) {
+        const a = document.createElement("a");
+        a.className = "search-item";
+        a.href = `${rootPrefix}${h.route}`;
+        a.textContent = h.name;
+        const sm = document.createElement("small");
+        sm.textContent = `${h.category} · ${h.symbols.join(", ")}`;
+        a.appendChild(sm);
+        frag.appendChild(a);
+      }
+    }
+    box.replaceChildren(frag);
+    box.hidden = false;
+  }
+
+  input.addEventListener("input", () => renderMatches(input.value));
+  document.addEventListener("click", (ev) => {
+    if (!box.contains(ev.target) && ev.target !== input) box.hidden = true;
+  });
+}
+
+function wireCopyButtons() {
+  for (const btn of document.querySelectorAll("[data-copy-target]")) {
+    btn.addEventListener("click", async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent || "");
+        const prev = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      } catch {
+        btn.textContent = "Copy blocked";
+      }
+    });
+  }
+}
+
+function parseHashConfig() {
+  const h = window.location.hash || "";
+  if (!h.startsWith("#cfg=")) return {};
+  try {
+    const params = new URLSearchParams(h.slice(5));
+    const out = {};
+    for (const [k, v] of params.entries()) {
+      const num = Number(v);
+      if (Number.isFinite(num)) out[k] = num;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeHashConfig(values) {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) {
+    params.set(k, String(v));
+  }
+  const hash = "#cfg=" + params.toString();
+  history.replaceState(null, "", hash);
+}
+
+async function mountInteractiveDemo() {
+  const canvas = document.getElementById("gpui-demo-canvas");
+  if (!canvas) return;
+  const statusEl = document.getElementById("demo-status");
+  const telEl = document.getElementById("demo-telemetry");
+  const errEl = document.getElementById("demo-error");
+  const a11yNodesEl = document.getElementById("a11y-mirror-nodes");
+
+  if (activeInstance) {
+    activeInstance.destroy();
+    activeInstance = null;
+  }
+
+  if (statusEl) statusEl.textContent = `Loading verified WASM (${forceScalar ? "Scalar" : "Auto SIMD128"})...`;
+  if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+
+  try {
+    activeRuntime = await loadGpuiWasmModule({
+      baseDir: `${rootPrefix}wasm`,
+      forceScalar
+    });
+  } catch (err) {
+    if (errEl) {
+      errEl.hidden = false;
+      errEl.textContent = String(err);
+    }
+    if (statusEl) statusEl.textContent = "WASM verification or load failed";
+    return;
+  }
+
+  const varBtn = document.getElementById("variant-toggle");
+  if (varBtn) varBtn.textContent = activeRuntime.meta.hasSimd128 ? "SIMD128" : "Scalar";
+
+  const selfRc = activeRuntime.exports.gpui_wasm_self_test();
+  const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
+
+  activeInstance = activeRuntime.mountCanvas(canvas, {
+    width: pageConfig.width || 760,
+    height: pageConfig.height || 360,
+    sceneId: initialScene,
+    a11yRoot: a11yNodesEl,
+    onFrame(t) {
+      if (telEl) {
+        const gsapInfo = activeRuntime.meta.hasGsap
+          ? ` | GSAP-C: ON (bindings=${activeRuntime.exports.gpui_web_gsap_live_bindings(t.handle)}, active=${activeRuntime.exports.gpui_web_gsap_active_tweens(t.handle)})`
+          : " | GSAP-C: OFF (built-in spring)";
+        telEl.textContent =
+          `Variant: ${activeRuntime.meta.variant.toUpperCase()} (${(activeRuntime.meta.wasmBytes / 1024).toFixed(1)} KB)` +
+          ` | Frame: ${t.frameMs.toFixed(2)} ms | Heap Allocs: ${t.allocs}` +
+          ` | Idle Skips: ${t.idleSkips} | A11y Nodes: ${t.a11yCount}` +
+          ` | Self-Test: ${selfRc === 0 ? "PASS" : "FAIL"}` +
+          ` | FB Hash: 0x${t.fbHash.toString(16).padStart(8, "0")}${gsapInfo}`;
+      }
+    }
+  });
+
+  if (statusEl) {
+    statusEl.textContent = `Live C23 WASM ready · ${activeRuntime.meta.variant.toUpperCase()} · GSAP-C ${activeRuntime.meta.hasGsap ? "ENABLED" : "DISABLED"}`;
+  }
+
+  /* Apply URL hash config for non-sensitive typed controls */
+  const hashCfg = parseHashConfig();
+  const currentValues = {};
+  const ctrlInputs = document.querySelectorAll("[data-prop-id]");
+
+  for (const el of ctrlInputs) {
+    const propId = Number(el.dataset.propId);
+    const kind = el.dataset.propKind;
+    const key = el.dataset.propKey;
+    const valEl = document.getElementById(`val-${key}`);
+
+    if (key in hashCfg) {
+      if (el.type === "checkbox") el.checked = hashCfg[key] !== 0;
+      else el.value = String(hashCfg[key]);
+    }
+
+    const applyValue = () => {
+      const num = el.type === "checkbox" ? (el.checked ? 1 : 0) : Number(el.value);
+      currentValues[key] = num;
+      if (valEl) valEl.textContent = String(num);
+      if (kind === "f32") activeInstance.setPropF32(propId, num);
+      else activeInstance.setPropI32(propId, num);
+    };
+    applyValue();
+    el.addEventListener("input", applyValue);
+    el.addEventListener("change", applyValue);
+  }
+
+  for (const btn of document.querySelectorAll("[data-action-id]")) {
+    btn.addEventListener("click", () => {
+      activeInstance.triggerAction(Number(btn.dataset.actionId));
+    });
+  }
+
+  const resetBtn = document.getElementById("btn-reset-demo");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      activeInstance.triggerAction(1);
+      for (const el of ctrlInputs) {
+        const defVal = el.dataset.defaultVal;
+        if (el.type === "checkbox") el.checked = defVal === "1";
+        else el.value = defVal;
+        el.dispatchEvent(new Event("input"));
+      }
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    });
+  }
+
+  const shareBtn = document.getElementById("btn-share-demo");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", () => {
+      writeHashConfig(currentValues);
+      shareBtn.textContent = "URL Updated!";
+      setTimeout(() => { shareBtn.textContent = "Share Config"; }, 1200);
+    });
+  }
+
+  /* 6-scene switcher on Showcase page */
+  const sceneTabs = document.querySelectorAll("[data-scene-tab]");
+  for (const tab of sceneTabs) {
+    tab.addEventListener("click", () => {
+      for (const t of sceneTabs) t.classList.remove("active");
+      tab.classList.add("active");
+      activeInstance.selectScene(Number(tab.dataset.sceneTab));
+    });
+  }
+
+  /* Parity trace button */
+  const parityBtn = document.getElementById("btn-run-parity");
+  const parityOut = document.getElementById("parity-output");
+  if (parityBtn && parityOut) {
+    parityBtn.addEventListener("click", () => {
+      const rc = activeRuntime.exports.gpui_web_run_parity_trace(activeInstance.handle);
+      const len = activeRuntime.exports.gpui_web_parity_trace_len(activeInstance.handle);
+      const lastW = len > 0 ? activeRuntime.exports.gpui_web_parity_sidebar_w(activeInstance.handle, len - 1) : 0;
+      const lastB0 = len > 0 ? activeRuntime.exports.gpui_web_parity_bar0(activeInstance.handle, len - 1) : 0;
+      const hash = (activeRuntime.exports.gpui_web_parity_fb_hash_lo(activeInstance.handle) >>> 0).toString(16).padStart(8, "0");
+      parityOut.textContent =
+        `Parity 40-frame trace rc=${rc} | samples=${len} | final sidebar_w=${lastW.toFixed(4)} | final bar0=${lastB0.toFixed(4)} | fb_hash=0x${hash}`;
+      activeInstance.stepNow(performance.now());
+    });
+  }
+
+  /* Performance Lab live benchmarks */
+  const benchBtn = document.getElementById("btn-run-benchmarks");
+  const benchOut = document.getElementById("bench-output");
+  if (benchBtn && benchOut) {
+    benchBtn.addEventListener("click", () => {
+      const ex = activeRuntime.exports;
+      const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
+      const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
+      const speedup = simdBlend > 0 ? (scBlend / simdBlend) : 1.0;
+      const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
+      const vlUs = ex.gpui_wasm_bench_vlist_us(200000);
+      benchOut.textContent =
+        `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):\n` +
+        `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us\n` +
+        `  Alpha Blend 518,400 px Active : ${simdBlend.toFixed(1)} us (${speedup.toFixed(2)}x)\n` +
+        `  SoA Layout 1,051 nodes        : ${layUs.toFixed(1)} us\n` +
+        `  Fenwick VirtualList 200K seek : ${vlUs.toFixed(2)} us`;
+    });
+  }
+
+  /* Expose clean test hook for automated Node-free browser verification */
+  window.__gpuiDocs = {
+    runtime: activeRuntime,
+    instance: activeInstance,
+    pageConfig
+  };
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const menuBtn = document.getElementById("menu-toggle");
+  const sidebar = document.getElementById("sidebar");
+  if (menuBtn && sidebar) {
+    menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+  }
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      setTheme(cur === "dark" ? "light" : "dark");
+    });
+  }
+  const varBtn = document.getElementById("variant-toggle");
+  if (varBtn) {
+    varBtn.addEventListener("click", () => {
+      forceScalar = !forceScalar;
+      mountInteractiveDemo();
+    });
+  }
+
+  initSearch();
+  wireCopyButtons();
+  mountInteractiveDemo();
+});
+
+window.addEventListener("pagehide", () => {
+  if (activeInstance) {
+    activeInstance.destroy();
+    activeInstance = null;
+  }
+});
+"""
+
+
+def render_prop_controls(props: list, actions: list) -> str:
+    parts = []
+    for p in props:
+        pid = p["id"]
+        key = html.escape(p["key"])
+        lbl = html.escape(p["label"])
+        kind = html.escape(p["kind"])
+        defv = p["default"]
+        if p["type"] == "bool":
+            chk = " checked" if defv else ""
+            parts.append(
+                f'<div class="ctrl-row check">'
+                f'<label for="ctrl-{key}">{lbl}</label>'
+                f'<input id="ctrl-{key}" type="checkbox" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}"{chk}>'
+                f'</div>'
+            )
+        elif p["type"] == "range":
+            parts.append(
+                f'<div class="ctrl-row">'
+                f'<label for="ctrl-{key}"><span>{lbl}</span><span id="val-{key}">{defv}</span></label>'
+                f'<input id="ctrl-{key}" type="range" min="{p["min"]}" max="{p["max"]}" step="{p["step"]}" value="{defv}" '
+                f'data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}">'
+                f'</div>'
+            )
+        elif p["type"] == "select":
+            opts = []
+            for o in p["options"]:
+                sel = " selected" if o["v"] == defv else ""
+                opts.append(f'<option value="{o["v"]}"{sel}>{html.escape(o["t"])}</option>')
+            parts.append(
+                f'<div class="ctrl-row">'
+                f'<label for="ctrl-{key}">{lbl}</label>'
+                f'<select id="ctrl-{key}" data-prop-id="{pid}" data-prop-kind="{kind}" data-prop-key="{key}" data-default-val="{defv}">{"".join(opts)}</select>'
+                f'</div>'
+            )
+
+    if actions:
+        act_btns = [f'<button type="button" class="btn-primary" data-action-id="{a["id"]}">{html.escape(a["label"])}</button>' for a in actions]
+        parts.append(f'<div class="ctrl-actions">{"".join(act_btns)}</div>')
+
+    parts.append(
+        '<div class="ctrl-actions">'
+        '<button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button>'
+        '<button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button>'
+        '</div>'
+    )
+    return "\n".join(parts)
+
+
+def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
+    syms = " ".join(f"<code>{html.escape(s)}</code>" for s in c["symbols"])
+    flags = ", ".join(c["required_flags"]) if c["required_flags"] else "None (default build)"
+    plat_badges = (
+        f'<span class="pill ok">Native: {html.escape(c["platforms"]["native"])}</span>'
+        f'<span class="pill {"ok" if c["platforms"]["web_scalar"] == "complete" else "warn"}">Web Scalar: {html.escape(c["platforms"]["web_scalar"])}</span>'
+        f'<span class="pill {"ok" if c["platforms"]["web_simd128"] == "complete" else "warn"}">Web SIMD128: {html.escape(c["platforms"]["web_simd128"])}</span>'
+    )
+
+    if c["browser_capable"]:
+        ctrl_html = render_prop_controls(c.get("props", []), c.get("actions", []))
+        preview = f"""
+<section class="demo-card" aria-label="Live WebAssembly Demo">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Initializing GPUI-C WebAssembly...</strong>
+    <span class="pill info">Rendered in ISO C23 WASM</span>
+  </div>
+  <div class="demo-grid">
+    <div>
+      <div class="canvas-frame">
+        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
+        <div id="demo-error" class="canvas-error" hidden></div>
+      </div>
+      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+      <div class="a11y-mirror">
+        <strong>Live Semantic A11y DOM Mirror</strong> (synced from <code>gpui_a11y_tree_t</code>)
+        <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="controls-panel" aria-label="Typed Property Controls">
+      {ctrl_html}
+    </div>
+  </div>
+</section>
+"""
+    else:
+        preview = f"""
+<div class="callout warn">
+  <strong>Native-Only Facility:</strong> {html.escape(c["summary"])}
+  This entry is explicitly tracked in <code>docs/catalog.json</code> and excluded from browser-capable demo totals rather than faked with HTML replicas.
+</div>
+"""
+
+    prev_link = f'<a href="{rp}{prev_c["route"]}">&larr; {html.escape(prev_c["name"])}</a>' if prev_c else "<span></span>"
+    next_link = f'<a href="{rp}{next_c["route"]}">{html.escape(next_c["name"])} &rarr;</a>' if next_c else "<span></span>"
+
+    return f"""
+<h1>{html.escape(c["name"])}</h1>
+<p class="lead">{html.escape(c["summary"])}</p>
+<div class="badge-row">{plat_badges}</div>
+{preview}
+<h2>C23 Usage Example</h2>
+<div class="code-head">
+  <span>Header: <code>{html.escape(c["header"])}</code> · Source: <code>{html.escape(c["example_file"])}</code></span>
+  <button type="button" class="btn-ghost" data-copy-target="code-snippet">Copy C</button>
+</div>
+<pre id="code-snippet"><code>{html.escape(c["snippet"])}</code></pre>
+
+<h2>API Surface &amp; Contract</h2>
+<table class="data-tbl">
+  <tbody>
+    <tr><th>Public Symbols</th><td>{syms}</td></tr>
+    <tr><th>Required Flags</th><td><code>{html.escape(flags)}</code></td></tr>
+    <tr><th>Accessibility</th><td>{html.escape(c["a11y"])}</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warn">
+  <strong>Common Mistake &amp; Fix:</strong> {html.escape(c["mistake"])}
+</div>
+
+<div class="pager">{prev_link}{next_link}</div>
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", required=True)
+    ap.add_argument("--web-dist", required=True)
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--base-path", default="/gpui-c/")
+    args = ap.parse_args()
+
+    root = os.path.abspath(args.root)
+    web_dist = os.path.abspath(args.web_dist)
+    out_dir = os.path.abspath(args.out_dir)
+    base_path = norm_base(args.base_path)
+
+    catalog_path = os.path.join(root, "docs", "catalog.json")
+    catalog_doc = json.load(open(catalog_path, "r", encoding="utf-8"))
+    components = catalog_doc["components"]
+    version = catalog_doc["version"]
+    rev = git_rev(root)
+
+    if os.path.isdir(out_dir):
+        shutil.rmtree(out_dir)
+    os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
+    os.makedirs(os.path.join(out_dir, "wasm"), exist_ok=True)
+
+    # Copy verified WASM distribution (EVERY manifest-listed file + metadata) into _site/wasm/
+    man_path = os.path.join(web_dist, "manifest.json")
+    if not os.path.isfile(man_path):
+        sys.stderr.write(f"DOCS_FAIL: missing verified web distribution in {web_dist}\n")
+        sys.exit(2)
+    web_man = json.load(open(man_path, "r", encoding="utf-8"))
+    copy_names = set(web_man.get("files", {}).keys()) | {
+        "gpui-c-scalar.wasm", "gpui-c-simd128.wasm", "gpui-c.js", "gpui-c.d.ts",
+        "manifest.json", "SHA256SUMS", "sbom.cdx.json", "provenance.json",
+    }
+    for fname in sorted(copy_names):
+        src = os.path.join(web_dist, fname)
+        if os.path.isfile(src):
+            shutil.copyfile(src, os.path.join(out_dir, "wasm", fname))
+
+    # Write static CSS, ES module app, catalog, search index, and .nojekyll
+    write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css())
+    write_file(os.path.join(out_dir, "assets", "docs-app.js"), build_docs_app_js())
+    shutil.copyfile(catalog_path, os.path.join(out_dir, "assets", "catalog.json"))
+    write_file(os.path.join(out_dir, ".nojekyll"), "\n")
+
+    search_index = []
+    for c in components:
+        blob = " ".join([c["name"], c["id"], c["category"], c["summary"]] + c["aliases"] + c["symbols"]).lower()
+        search_index.append({
+            "id": c["id"],
+            "name": c["name"],
+            "category": c["category"],
+            "route": c["route"],
+            "symbols": c["symbols"],
+            "search": blob,
+        })
+    write_file(os.path.join(out_dir, "assets", "search-index.json"), json.dumps(search_index, indent=2))
+
+    all_urls = [f"https://olgunozoktas.github.io{base_path}"]
+
+    # 1. Home & Quickstart
+    matrix_rows = []
+    for c in components:
+        matrix_rows.append(
+            f'<tr><td><a href="./{c["route"]}">{html.escape(c["name"])}</a></td>'
+            f'<td>{html.escape(c["category"])}</td>'
+            f'<td>{html.escape(c["platforms"]["native"])}</td>'
+            f'<td>{html.escape(c["platforms"]["web_scalar"])}</td>'
+            f'<td>{html.escape(c["platforms"]["web_simd128"])}</td></tr>'
+        )
+    home_body = f"""
+<h1>GPUI-C — ISO C23 Native &amp; WebAssembly GUI Framework</h1>
+<p class="lead">One ISO C23 codebase compiling natively and to freestanding WebAssembly (Scalar + SIMD128) with zero Node.js, zero Emscripten, optional pinned GSAP-C motion, and formal verification (TLA+/TLC, CBMC, AnTT Polyglot).</p>
+<div class="badge-row">
+  <span class="pill ok">Zero Node.js / Zero npm</span>
+  <span class="pill ok">0 Steady-State Heap Allocs/Frame</span>
+  <span class="pill info">WASM Scalar + SIMD128</span>
+  <span class="pill info">Optional GSAP-C C23 Adapter</span>
+</div>
+
+<section class="demo-card" aria-label="Live Interactive Quickstart Demo">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Loading verified GPUI-C WebAssembly...</strong>
+    <div>
+      <a class="btn-primary" href="./showcase/">Open All 6 Scenes</a>
+      <a class="btn-ghost" href="./animation-lab/">GSAP-C Lab</a>
+    </div>
+  </div>
+  <div class="demo-grid full">
+    <div>
+      <div class="canvas-frame">
+        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="460" tabindex="0" aria-label="GPUI-C interactive showcase canvas"></canvas>
+        <div id="demo-error" class="canvas-error" hidden></div>
+      </div>
+      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+    </div>
+  </div>
+</section>
+
+<h2>Node-Free Offline Build Quickstart</h2>
+<div class="code-head">
+  <span>Builds all 6 configurations (Native GSAP OFF/ON, Web Scalar/SIMD128 GSAP OFF/ON)</span>
+  <button type="button" class="btn-ghost" data-copy-target="qs-cmd">Copy Commands</button>
+</div>
+<pre id="qs-cmd"><code># 1. Verify &amp; unpack pinned offline dependencies
+GPUI_OFFLINE=1 ./scripts/prepare_deps.sh &amp;&amp; ./scripts/verify_deps.sh
+
+# 2. Build Native + WebAssembly Scalar &amp; SIMD128 (Zero Node.js)
+cmake --preset release &amp;&amp; cmake --build --preset release --parallel
+cmake --preset web-scalar-gsap &amp;&amp; cmake --build --preset web-scalar-gsap --parallel
+cmake --preset web-simd128-gsap &amp;&amp; cmake --build --preset web-simd128-gsap --parallel
+cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
+
+<h2>Catalog Component Coverage Matrix ({len(components)} Entries)</h2>
+<table class="data-tbl">
+  <thead><tr><th>Component</th><th>Category</th><th>Native</th><th>Web Scalar</th><th>Web SIMD128</th></tr></thead>
+  <tbody>{"".join(matrix_rows)}</tbody>
+</table>
+"""
+    write_file(
+        os.path.join(out_dir, "index.html"),
+        page_shell("Home & Quickstart", "GPUI-C ISO C23 native and WebAssembly GUI framework documentation", "", base_path, components, rev, version, home_body, {"scene_id": 0, "width": 800, "height": 460}),
+    )
+
+    # 2. 6-Scene Showcase Page
+    showcase_body = """
+<h1>6 Interactive GPUI-C Application Scenes</h1>
+<p class="lead">Every scene below is rendered directly by the ISO C23 engine inside WebAssembly with zero HTML widget replicas and event-driven idle-frame sleep.</p>
+<div class="scene-tabs" role="tablist">
+  <button type="button" class="scene-tab active" data-scene-tab="0">1. Component Gallery</button>
+  <button type="button" class="scene-tab" data-scene-tab="1">2. Animated Dashboard</button>
+  <button type="button" class="scene-tab" data-scene-tab="2">3. CodeEditor</button>
+  <button type="button" class="scene-tab" data-scene-tab="3">4. 1M VirtualList &amp; Table</button>
+  <button type="button" class="scene-tab" data-scene-tab="4">5. Dock Splits</button>
+  <button type="button" class="scene-tab" data-scene-tab="5">6. Renderer Diagnostics</button>
+</div>
+<section class="demo-card">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Loading WASM...</strong>
+    <div class="ctrl-actions">
+      <button type="button" class="btn-primary" data-action-id="2">Toggle Sidebar</button>
+      <button type="button" class="btn-ghost" data-action-id="3">Reverse</button>
+      <button type="button" class="btn-ghost" data-action-id="4">Animate Bars</button>
+      <button type="button" class="btn-ghost" data-action-id="5">Toggle Dialog</button>
+      <button type="button" class="btn-ghost" data-action-id="6">Scroll &amp; Recycle Rows</button>
+    </div>
+  </div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="500" tabindex="0" aria-label="GPUI-C 6-scene interactive canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
+  </div>
+  <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  <div class="a11y-mirror">
+    <strong>Live Semantic A11y DOM Mirror</strong>
+    <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
+  </div>
+</section>
+
+<h2>Deterministic Native vs. WebAssembly Trace Parity</h2>
+<p>Runs the exact same 40-frame Animated Dashboard script (<code>examples/animated_dashboard_scene.c</code>) inside browser WASM. Final geometry (<code>sidebar_w</code>, <code>bar0</code>) and idle-skip invariants match native builds within tolerance, while <code>fb_hash</code> is verified bit-exact between Scalar and SIMD128 WASM (native uses FreeType/HarfBuzz whereas freestanding WASM uses the embedded 5&times;7 glyph atlas).</p>
+<p><button type="button" class="btn-primary" id="btn-run-parity">Run 40-Frame Parity Trace</button></p>
+<pre id="parity-output">Click "Run 40-Frame Parity Trace" to execute inside WASM.</pre>
+"""
+    write_file(
+        os.path.join(out_dir, "showcase", "index.html"),
+        page_shell("6 Interactive Scenes", "Six live C-rendered GPUI-C WebAssembly application scenes", "showcase/", base_path, components, rev, version, showcase_body, {"scene_id": 0, "width": 800, "height": 500}),
+    )
+    all_urls.append(f"https://olgunozoktas.github.io{base_path}showcase/")
+
+    # 3. Dedicated GSAP-C Animation Lab
+    gsap_comp = next(c for c in components if c["id"] == "gsap-adapter")
+    anim_body = render_component_page(gsap_comp, None, None, "../")
+    write_file(
+        os.path.join(out_dir, "animation-lab", "index.html"),
+        page_shell("GSAP-C Animation Lab", "Interactive GSAP-C C23 adapter laboratory running in GPUI-C WASM", "animation-lab/", base_path, components, rev, version, anim_body, {"scene_id": 119, "width": 760, "height": 260}),
+    )
+    all_urls.append(f"https://olgunozoktas.github.io{base_path}animation-lab/")
+
+    # 4. Performance Lab
+    perf_body = """
+<h1>Performance Lab &amp; Verified Benchmarks</h1>
+<p class="lead">Run bounded, repeatable WebAssembly benchmarks directly in your browser and compare against published native GPUI-C vs. Zed GPUI (Rust) measurements.</p>
+
+<section class="demo-card">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Loading WASM runtime...</strong>
+    <button type="button" class="btn-primary" id="btn-run-benchmarks">Run Live Browser Benchmarks</button>
+  </div>
+  <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="220" tabindex="0" aria-label="Renderer diagnostics canvas"></canvas>
+  <div id="demo-error" class="canvas-error" hidden></div>
+  <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  <h3>Device-Dependent Browser Observation</h3>
+  <pre id="bench-output">Click "Run Live Browser Benchmarks" to measure Scalar vs. SIMD128 alpha blend, SoA layout, and 200K VirtualList seek on this device.</pre>
+</section>
+
+<h2>Published Native Reference Benchmarks (Linux x86_64 Xeon 2.00 GHz, GCC 13 -O3 vs. rustc 1.100.0 -C opt-level=3)</h2>
+<p class="callout">Exact verbatim medians from <code>reports/benchmarks/gpui_c_vs_gpui_rust.txt</code>, including workloads where Rust was faster. Browser measurements above are device-dependent observations.</p>
+<table class="data-tbl">
+  <thead><tr><th>Workload (Median)</th><th>GPUI-C (ISO C23)</th><th>Zed GPUI / Rust</th><th>Observation</th></tr></thead>
+  <tbody>
+    <tr><td>Arena 10K &times; 64B + reset (n=200)</td><td>48.22 us</td><td>34.87 us</td><td>Rust 1.38&times; faster</td></tr>
+    <tr><td>EntityStore / EntityMap 10K &times; 64B (n=100)</td><td>730.65 us</td><td>701.42 us</td><td>Rust 1.04&times; faster</td></tr>
+    <tr><td>UTF-8 Validation 1 MB (n=100)</td><td>22.26 us (AVX-512) / 28.01 us (AVX2)</td><td>46.78 us (<code>std::str</code>)</td><td>GPUI-C 2.10&times; faster (AVX-512)</td></tr>
+    <tr><td>Alpha Blend 1080p (n=100)</td><td>575.77 us (AVX-512) / 656.30 us (AVX2)</td><td>3,478.93 us (scalar slice)</td><td>GPUI-C 6.04&times; faster (AVX-512)</td></tr>
+    <tr><td>HitTest 100K rects (n=100)</td><td>62.56 us (AVX-512) / 65.72 us (AVX2)</td><td>170.05 us (AoS Vec)</td><td>GPUI-C 2.72&times; faster (AVX-512)</td></tr>
+    <tr><td>Full Layout 100K nodes (n=100)</td><td>1,685.30 us (full) / 10.52 us (1-node incr)</td><td>719.83 us (AoS full)</td><td>Rust 2.34&times; faster full; GPUI-C incremental skips 99.4%</td></tr>
+    <tr><td>VirtualList 1M scroll seek (n=500)</td><td>0.82 us (Fenwick)</td><td>1.03 us (Vec binsearch)</td><td>GPUI-C 1.26&times; faster</td></tr>
+    <tr><td>VirtualList 1M height update (n=500/60)</td><td>0.18 us (O(log N) Fenwick)</td><td>420.45 us (O(N) prefix rebuild)</td><td>GPUI-C 2,335.8&times; faster</td></tr>
+  </tbody>
+</table>
+"""
+    write_file(
+        os.path.join(out_dir, "performance", "index.html"),
+        page_shell("Performance Lab", "Live WASM benchmarks and native GPUI-C vs GPUI Rust results", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
+    )
+    all_urls.append(f"https://olgunozoktas.github.io{base_path}performance/")
+
+    # 5. API, ABI, Security & Deployment Runbook
+    api_body = """
+<h1>API Reference, Web ABI v2 &amp; Supply-Chain Runbook</h1>
+<p class="lead">Complete reference for the freestanding WebAssembly ABI v2, strict CSP headers, offline dependency verification, and Node-free GitHub Pages publishing.</p>
+
+<h2>WebAssembly ABI v2 Contract</h2>
+<table class="data-tbl">
+  <thead><tr><th>Export</th><th>Signature</th><th>Ownership / Guarantee</th></tr></thead>
+  <tbody>
+    <tr><td><code>gpui_web_abi_version</code></td><td><code>() -&gt; u32</code></td><td>Returns <code>2</code>; host aborts on mismatch.</td></tr>
+    <tr><td><code>gpui_web_create</code></td><td><code>(w, h, dpr) -&gt; u32 handle</code></td><td>Generation-tagged multi-instance handle (up to 8 concurrent canvases).</td></tr>
+    <tr><td><code>gpui_web_step</code></td><td><code>(handle, now_ms) -&gt; i32</code></td><td>Bit 0 = rendered, Bit 1 = needs_next_frame. Returns 0 when idle (no rAF loop).</td></tr>
+    <tr><td><code>gpui_web_fb_ptr</code></td><td><code>(handle) -&gt; u32 offset</code></td><td>Borrowed RGBA8 linear-memory span; recreate TypedArray view after memory.grow.</td></tr>
+    <tr><td><code>gpui_web_destroy</code></td><td><code>(handle) -&gt; void</code></td><td>Deterministically frees window, app, GSAP-C arena, and invalidates handle.</td></tr>
+  </tbody>
+</table>
+
+<h2>Strict Self-Hosting HTTP Headers</h2>
+<pre><code>Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Cache-Control: public, max-age=31536000, immutable  # for content-hashed assets</code></pre>
+<p>Note: GitHub Pages does not allow arbitrary HTTP response headers; this site enforces supported directives via an early <code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code> tag and requires zero COOP/COEP or SharedArrayBuffer headers.</p>
+
+<h2>Offline Verification, Docker Dev Kit &amp; Local Hardware Commands (No Node.js)</h2>
+<pre><code># 1. Inspect host build vs. execution capabilities
+./tools/doctor.sh                      # Linux / macOS
+pwsh -File ./tools/doctor.ps1          # Windows x64 / ARM64
+
+# 2. Native &amp; Docker verification (produces redacted artifacts/&lt;rev&gt;/&lt;target&gt;/&lt;arch&gt;/&lt;run-id&gt;/result.json)
+./tools/verify.sh linux
+./tools/verify.sh docker
+docker compose build native-test desktop-test arm64-test web-test preview
+docker compose run --rm native-test
+docker compose run --rm desktop-test   # Isolated Xvfb X11 + Headless Weston Wayland
+docker compose run --rm arm64-test     # Linux ARM64 + NEON (labeled QEMU user-mode)
+docker compose run --rm web-test       # Node-free Scalar+SIMD128 WASM + Pages
+
+# 3. Preview locally under the real GitHub Pages prefix (/gpui-c/)
+docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></pre>
+
+<h2>Native Desktop, Mobile, ARM64 &amp; Browser Verification Matrix</h2>
+<p class="callout">Tracks exact observed stage status (<code>passed</code> vs. <code>blocked</code> awaiting native hardware). Docker validates Linux/ARM64/X11/Wayland/WASM/Android-NDK builds; Windows Win32 execution requires native Windows, and Apple targets require macOS + Xcode.</p>
+<table class="data-tbl">
+  <thead><tr><th>Target</th><th>Arch</th><th>Compile &amp; Link</th><th>Execute / GUI</th><th>Next Local Command</th></tr></thead>
+  <tbody>
+    <tr><td>Linux Native (X11 + Wayland)</td><td><code>x86_64</code></td><td>passed (GSAP ON/OFF)</td><td>passed (13/13 CTest, Xvfb X11, Headless Weston Wayland, Docker)</td><td><code>./tools/verify.sh linux</code></td></tr>
+    <tr><td>Linux ARM64 + NEON</td><td><code>aarch64</code></td><td>passed (NEON verified via objdump)</td><td>passed (labeled QEMU user-mode + Docker <code>arm64-test</code>; physical hardware profiling pending)</td><td><code>docker compose run --rm arm64-test</code></td></tr>
+    <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
+    <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
+    <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>blocked (requires local licensed <code>ANDROID_SDK_ROOT</code>)</td><td>blocked (no <code>/dev/kvm</code> or licensed SDK in sandbox)</td><td><code>./tools/verify.sh android-emulator</code></td></tr>
+    <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires macOS + <code>xcrun simctl</code>)</td><td><code>./tools/verify.sh ios-simulator</code></td></tr>
+    <tr><td>Browser WebAssembly</td><td><code>wasm32</code> Scalar + SIMD128</td><td>passed (Node-free, 2-dir reproducible)</td><td>passed (Chromium SIMD128 3.13&times; blend, bit-exact parity; Firefox/Safari skipped)</td><td><code>docker compose run --rm web-test</code></td></tr>
+  </tbody>
+</table>
+"""
+    write_file(
+        os.path.join(out_dir, "api", "index.html"),
+        page_shell("API, ABI & Security", "GPUI-C Web ABI v2, CSP headers, and supply-chain runbook", "api/", base_path, components, rev, version, api_body, {"scene_id": -1}),
+    )
+    all_urls.append(f"https://olgunozoktas.github.io{base_path}api/")
+
+    # 6. Per-component pages (100% of catalog.json!)
+    for idx, c in enumerate(components):
+        prev_c = components[idx - 1] if idx > 0 else None
+        next_c = components[idx + 1] if idx + 1 < len(components) else None
+        rp = rel_prefix(c["route"])
+        body = render_component_page(c, prev_c, next_c, rp)
+        write_file(
+            os.path.join(out_dir, c["route"], "index.html"),
+            page_shell(
+                c["name"],
+                c["summary"],
+                c["route"],
+                base_path,
+                components,
+                rev,
+                version,
+                body,
+                {"scene_id": c["scene_id"], "component_id": c["id"], "width": 760, "height": 320},
+            ),
+        )
+        all_urls.append(f"https://olgunozoktas.github.io{base_path}{c['route']}")
+
+    # 7. Useful 404 page
+    nf_body = f"""
+<h1>404 — Page Not Found</h1>
+<p class="lead">The requested documentation route does not exist under <code>{html.escape(base_path)}</code>.</p>
+<p><a class="btn-primary" href="{base_path}">Return to GPUI-C Home</a> <a class="btn-ghost" href="{base_path}showcase/">Open 6 Interactive Scenes</a></p>
+"""
+    write_file(
+        os.path.join(out_dir, "404.html"),
+        page_shell("Not Found", "Page not found", "", base_path, components, rev, version, nf_body, {"scene_id": -1}),
+    )
+
+    # 8. Sitemap XML
+    sm_entries = "\n".join(f"  <url><loc>{html.escape(u)}</loc></url>" for u in all_urls)
+    write_file(
+        os.path.join(out_dir, "sitemap.xml"),
+        f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{sm_entries}\n</urlset>\n',
+    )
+
+    print(f"[docs_site] Generated {len(all_urls)} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
+
+
+if __name__ == "__main__":
+    main()

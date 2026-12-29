@@ -34,7 +34,7 @@ gpui_status_t gpui_dock_split(
     if (dock->node_count > 62U) {
         return GPUI_ERR_CAPACITY_EXCEEDED;
     }
-    if (!isfinite(ratio)) {
+    if (!GPUI_ISFINITE(ratio)) {
         ratio = 0.5f;
     }
     if (ratio < 0.05f) { ratio = 0.05f; }
@@ -69,17 +69,17 @@ static void dock_layout_rec(gpui_dock_tree_t *dock, uint32_t idx, gpui_rect_f_t 
     if (idx >= dock->node_count || idx >= 64U || depth >= 64U) {
         return;
     }
-    if (!isfinite(bounds.x)) { bounds.x = 0.0f; }
-    if (!isfinite(bounds.y)) { bounds.y = 0.0f; }
-    if (!isfinite(bounds.w) || bounds.w < 0.0f) { bounds.w = 0.0f; }
-    if (!isfinite(bounds.h) || bounds.h < 0.0f) { bounds.h = 0.0f; }
+    if (!GPUI_ISFINITE(bounds.x)) { bounds.x = 0.0f; }
+    if (!GPUI_ISFINITE(bounds.y)) { bounds.y = 0.0f; }
+    if (!GPUI_ISFINITE(bounds.w) || bounds.w < 0.0f) { bounds.w = 0.0f; }
+    if (!GPUI_ISFINITE(bounds.h) || bounds.h < 0.0f) { bounds.h = 0.0f; }
 
     gpui_dock_node_t *n = &dock->nodes[idx];
     n->computed_rect = bounds;
     if (n->is_leaf) {
         return;
     }
-    float ratio = isfinite(n->ratio) ? n->ratio : 0.5f;
+    float ratio = GPUI_ISFINITE(n->ratio) ? n->ratio : 0.5f;
     if (ratio < 0.05f) { ratio = 0.05f; }
     if (ratio > 0.95f) { ratio = 0.95f; }
 

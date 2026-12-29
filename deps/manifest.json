@@ -1,0 +1,60 @@
+{
+  "manifest_version": 1,
+  "project": "gpui-c",
+  "source_date_epoch": 1735400000,
+  "trust_model": {
+    "policy": "Offline-first verified-archive acquisition separated from CMake compilation; no floating tags, no implicit FetchContent downloads, no Node.js or npm packages.",
+    "residual_trust": [
+      "Repository maintainers who review manifest digest updates and local patches",
+      "Host OS package provenance for clang-18, wasm-ld-18, gcc-13, cmake, ninja, and python3",
+      "Target browser origin serving static assets with strict CSP"
+    ]
+  },
+  "toolchain": {
+    "native_cc": "gcc 13.3.0 / clang 18.1.3",
+    "wasm_cc": "clang-18 (--target=wasm32-unknown-unknown, freestanding -nostdlib)",
+    "wasm_ld": "wasm-ld-18 (Ubuntu LLD 18.1.3)",
+    "cmake": "3.28.3",
+    "ninja": "1.11.1",
+    "python": "3.12.16 (standard library only)",
+    "node_required": false,
+    "emscripten_required": false
+  },
+  "dependencies": [
+    {
+      "name": "gsap-c",
+      "optional_flag": "GPUI_ENABLE_GSAP",
+      "version": "2.0.0-pinned",
+      "revision": "f234a8d2daaf633b45c752640926923e0777d1fb",
+      "source_url": "https://github.com/olgunozoktas/gsap-c/archive/f234a8d2daaf633b45c752640926923e0777d1fb.tar.gz",
+      "archive": "deps/cache/gsap-c-f234a8d2daaf633b45c752640926923e0777d1fb.tar.gz",
+      "sha256": "a8f60d548448a58142807f49699b5aa694fd9dc9f6ff0de8034fe545d31f810e",
+      "extract_dir": "deps/src/gsap-c",
+      "strip_prefix": "gsap-c-f234a8d2daaf633b45c752640926923e0777d1fb",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "targets": ["native", "wasm32-scalar", "wasm32-simd128"],
+      "sources": [
+        "src/gsap_verified.c",
+        "src/gsap_math.c",
+        "src/gsap_ease.c",
+        "src/gsap_extended.c",
+        "src/gsap_plugins.c",
+        "src/gsap_morphsvg.c",
+        "src/gsap_scrolltrigger.c",
+        "src/gsap_core.c"
+      ],
+      "patches": [],
+      "build_flags": {
+        "c_standard": "c11",
+        "scalar_excludes_simd": true,
+        "wasm_freestanding": true
+      },
+      "provenance": "Archived deterministically via git archive --format=tar | gzip -n -9 from reviewed commit f234a8d2daaf633b45c752640926923e0777d1fb"
+    }
+  ],
+  "fonts": {
+    "web_default_profile": "reduced-embedded-bitmap-plus-system-fallback-free",
+    "description": "Deterministic in-binary 5x7 ASCII + extended Latin/Turkish glyph rasterizer compiled directly into src/text/text_engine.c with zero network font fetches; native builds optionally link system FreeType2/HarfBuzz/FriBidi/Fontconfig."
+  }
+}

@@ -53,7 +53,7 @@ uint32_t gpui_simd_detect_features(void) {
             }
         }
     }
-#elif defined(__aarch64__)
+#elif defined(__aarch64__) || defined(_M_ARM64)
     feats |= GPUI_SIMD_NEON;
 #elif defined(__wasm_simd128__)
     feats |= GPUI_SIMD_WASM128;
@@ -89,7 +89,11 @@ bool gpui_simd_level_supported(gpui_simd_level_t level) {
             return false;
 #endif
         case GPUI_SIMD_LEVEL_NEON:
-            return false; /* No dedicated NEON TU yet; falls back cleanly to scalar */
+#if defined(__aarch64__) || defined(_M_ARM64)
+            return (f & GPUI_SIMD_NEON) != 0U;
+#else
+            return false;
+#endif
         case GPUI_SIMD_LEVEL_WASM128:
 #if defined(__wasm_simd128__)
             return (f & GPUI_SIMD_WASM128) != 0U;
@@ -117,6 +121,10 @@ const gpui_simd_ops_t *gpui_simd_get_for_level(gpui_simd_level_t level) {
         case GPUI_SIMD_LEVEL_WASM128:
             return &gpui_simd_ops_scalar;
     }
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    if (level == GPUI_SIMD_LEVEL_NEON) {
+        return &gpui_simd_ops_neon;
+    }
 #elif defined(__wasm_simd128__)
     if (level == GPUI_SIMD_LEVEL_WASM128) {
         return &gpui_simd_ops_wasm128;
@@ -140,6 +148,10 @@ const gpui_simd_ops_t *gpui_simd_get(void) {
         ops = &gpui_simd_ops_avx2;
     } else if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_SSE42)) {
         ops = &gpui_simd_ops_sse42;
+    }
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_NEON)) {
+        ops = &gpui_simd_ops_neon;
     }
 #elif defined(__wasm_simd128__)
     ops = &gpui_simd_ops_wasm128;

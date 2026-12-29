@@ -1,0 +1,60 @@
+# Reference Multi-Platform CI Workflow Template for GPUI-C
+# NOTE: Stored under ci/templates/ (NOT .github/workflows/) because GitHub Actions
+# workflows are intentionally disabled per repository owner directive.
+# Copy to .github/workflows/multi-platform.yml only when explicitly authorized.
+
+name: GPUI-C Multi-Platform Verification (Template)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run native Linux x64, Xvfb X11, headless Weston Wayland & ARM64 QEMU verification
+        run: ./tools/verify.sh linux
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run native Linux ARM64 + NEON verification
+        run: ./tools/verify.sh linux
+
+  windows-x64:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run native Windows x64 Win32 verification
+        shell: pwsh
+        run: pwsh -File ./tools/verify.ps1 -Target windows -Arch x64
+
+  windows-arm64:
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run native Windows ARM64 Win32 verification
+        shell: pwsh
+        run: pwsh -File ./tools/verify.ps1 -Target windows -Arch arm64
+
+  macos-and-ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run macOS Universal 2 & iOS/iPadOS Simulator verification
+        run: |
+          ./tools/verify.sh macos
+          ./tools/verify.sh ios-simulator
+          ./tools/verify.sh ipad-simulator
+
+  wasm-regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Node-free WASM Scalar+SIMD128 & Pages verification
+        run: ./scripts/build_all_6_configs.sh && cmake --build --preset web-scalar-gsap --target pages_package

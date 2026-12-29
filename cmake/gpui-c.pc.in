@@ -1,11 +1,11 @@
-prefix=@CMAKE_INSTALL_PREFIX@
+prefix=${pcfiledir}/../..
 exec_prefix=${prefix}
 libdir=${exec_prefix}/@CMAKE_INSTALL_LIBDIR@
-includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+includedir=${exec_prefix}/@CMAKE_INSTALL_INCLUDEDIR@
 
 Name: gpui-c
 Description: @PROJECT_DESCRIPTION@
 Version: @PROJECT_VERSION@
 Libs: -L${libdir} -lgpui_c
 Libs.private: -lm -lpthread -ldl -lfreetype -lharfbuzz -lfribidi -lfontconfig -lpng16 -lX11
-Cflags: -I${includedir}
+Cflags: -I${includedir}@GPUI_PC_CFLAGS@

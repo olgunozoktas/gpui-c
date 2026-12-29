@@ -198,8 +198,8 @@ bool gpui_kit_slider(
     float max_val,
     float *value) {
     if (ctx == nullptr || ctx->win == nullptr || ctx->theme == nullptr || value == nullptr ||
-        !isfinite(min_val) || !isfinite(max_val) || max_val <= min_val ||
-        !isfinite(bounds.w) || bounds.w <= 0.0f) {
+        !GPUI_ISFINITE(min_val) || !GPUI_ISFINITE(max_val) || max_val <= min_val ||
+        !GPUI_ISFINITE(bounds.w) || bounds.w <= 0.0f) {
         return false;
     }
     const gpui_theme_t *th = ctx->theme;
@@ -207,15 +207,15 @@ bool gpui_kit_slider(
     bool changed = false;
     if (ctx->pointer_down && pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds)) {
         float frac = (ctx->pointer_x - bounds.x) / bounds.w;
-        if (!isfinite(frac) || frac < 0.0f) { frac = 0.0f; }
+        if (!GPUI_ISFINITE(frac) || frac < 0.0f) { frac = 0.0f; }
         if (frac > 1.0f) { frac = 1.0f; }
         *value = min_val + frac * (max_val - min_val);
         gpui_window_set_focus(ctx->win, id);
         changed = true;
     }
 
-    float norm = isfinite(*value) ? ((*value - min_val) / (max_val - min_val)) : 0.0f;
-    if (!isfinite(norm) || norm < 0.0f) { norm = 0.0f; }
+    float norm = GPUI_ISFINITE(*value) ? ((*value - min_val) / (max_val - min_val)) : 0.0f;
+    if (!GPUI_ISFINITE(norm) || norm < 0.0f) { norm = 0.0f; }
     if (norm > 1.0f) { norm = 1.0f; }
 
     float ty = bounds.y + (bounds.h - 6.0f) * 0.5f;
@@ -240,7 +240,7 @@ void gpui_kit_progress(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t bounds
     if (ctx == nullptr || ctx->win == nullptr || ctx->theme == nullptr) {
         return;
     }
-    if (!isfinite(fraction) || fraction < 0.0f) { fraction = 0.0f; }
+    if (!GPUI_ISFINITE(fraction) || fraction < 0.0f) { fraction = 0.0f; }
     if (fraction > 1.0f) { fraction = 1.0f; }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);

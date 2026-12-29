@@ -3,7 +3,7 @@
 #include <math.h>
 
 float gpui_ease_eval(gpui_easing_t easing, float t) {
-    if (!isfinite(t) || t <= 0.0f) { return 0.0f; }
+    if (!GPUI_ISFINITE(t) || t <= 0.0f) { return 0.0f; }
     if (t >= 1.0f) { return 1.0f; }
     switch (easing) {
         case GPUI_EASE_LINEAR:
@@ -22,7 +22,7 @@ float gpui_ease_eval(gpui_easing_t easing, float t) {
 }
 
 void gpui_spring_step(gpui_spring_state_t *spring, float dt_sec) {
-    if (spring == nullptr || !isfinite(dt_sec) || dt_sec <= 0.0f || spring->settled) {
+    if (spring == nullptr || !GPUI_ISFINITE(dt_sec) || dt_sec <= 0.0f || spring->settled) {
         return;
     }
     if (dt_sec > 0.033f) {

@@ -1,54 +1,56 @@
-# Feature Parity Matrix (GPUI & GPUI-Kit → GPUI-C)
+# Feature Parity Matrix (GPUI, GPUI-Kit & GSAP-C → GPUI-C)
 
-Reference commits inspected locally on 2026-12-28:
+Reference commits pinned & verified locally:
 - `zed-industries/gpui` (Apache-2.0)
 - `longbridge/gpui-kit` (Apache-2.0)
-- `olgunozoktas/antt-polyglot` — *Inaccessible (private repo, HTTP 403 `Resource not accessible by integration`); see `ANTT_RESULTS.md`.*
+- `olgunozoktas/gsap-c` (`f234a8d2daaf633b45c752640926923e0777d1fb`, MIT, SHA-256 verified offline archive)
+- `olgunozoktas/antt-polyglot` (`200ff8c1838629ce06019e3c53d438ccb528b489`, Apache-2.0; see `ANTT_RESULTS.md`)
 
 Status legend:
-- `[x]` Implemented, unit/integration tested, sanitizer-verified
-- `[~]` Partial or platform-bounded (exact scope stated in Notes)
-- `[ ]` Not yet implemented (planned)
+- **Complete**: Implemented, exercised, and verified on target
+- **Partial**: Functional subset verified; exact boundary stated in Notes
+- **Unavailable**: Native-only or platform-excluded by design
+- **Unverified**: Not yet executed on target host/engine
 
-## 1. GPUI Core Parity
+## 1. GPUI Core & Platform Matrix
 
-| Feature | Reference (`zed-industries/gpui`) | GPUI-C Module | Status | Notes |
-|---|---|---|---|---|
-| Generational Entity Map | `app/entity_map.rs` (`SlotMap`) | `include/gpui/handle.h`, `src/reactive/entity_store.c` | [x] | 64-bit generational handles (index+gen+tag), type-checked, TLA+ & conformance tested |
-| Frame Element Arena | `arena.rs` (`Arena`, `Chunk`) | `include/gpui/memory.h`, `src/core/memory.c` | [x] | Double-buffered frame arena + POSIX `mmap`/`mprotect` reserve; 0 steady-state heap allocs verified |
-| Reactive Observation & Effects | `app.rs`, `subscription.rs` | `include/gpui/reactive.h`, `src/reactive/reactive_graph.c` | [x] | Acyclic DAG, Kahn topological flush, re-entrancy guard, multi-window epoch; TLA+ verified |
-| 3-Phase Element Pipeline | `element.rs` (`request_layout`/`prepaint`/`paint`) | `include/gpui/app.h`, `src/app/app.c` | [x] | Frame step drains events, flushes reactive graph, runs render callback & submits scene |
-| Flexbox & Grid Layout | `taffy.rs` | `include/gpui/layout.h`, `src/layout/layout_engine.c` | [x] | SoA engine, Flex + Grid, dirty subtree pruning, constraint memoization, `DISPLAY_NONE` |
-| Scene & Primitive Batching | `scene.rs` (`Quad`, `Shadow`, `Sprite`) | `include/gpui/scene.h`, `src/scene/scene.c` | [~] | Quads, shadows, mono sprites, viewport culling, dirty rects; vector `Path`/`PolychromeSprite` planned |
-| Content Masks & Clipping | `scene.rs` (`ContentMask`) | `src/scene/scene.c`, `src/renderer/sw_renderer.c` | [x] | 32-level stack-based scissor intersection with NaN-safe clamping |
-| Hitboxes & Spatial Hit Testing | `window.rs`, `scene.rs` (`HitboxId`) | `src/scene/spatial_index.c`, `src/app/event.c` | [x] | Arena-allocated 8×8 CSR grid spatial index with descending Z-order hit queries |
-| Keymap, Focus & Action Dispatch | `focus.rs`, `key_dispatch.rs`, `action.rs` | `include/gpui/event.h`, `src/app/event.c` | [x] | Coalescing pointer/scroll event queue, keymap dispatch, window focus tracking |
-| Text Shaping & Rasterization | `text_system.rs` | `include/gpui/text.h`, `src/text/text_engine.c` | [x] | HarfBuzz + FreeType2 + FriBidi (with ASCII fast path) + Fontconfig + shelf-packed A8 Glyph Atlas |
-| Large Document Buffer | `ropey` / `sum_tree` | `src/text/piece_table.c` | [x] | Piece Table with SWAR newline counter & undo/redo; benchmarked on 1,000,000 lines |
-| Animations & Springs | `spring.rs`, `easing.rs` | `src/app/animation.c` | [x] | Linear, cubic in-out, out-expo easing + damped spring physics with NaN/dt guards |
-| Task Scheduler & Executors | `executor.rs`, `gpui_scheduler` | `include/gpui/scheduler.h`, `src/platform/scheduler.c` | [x] | Lock-free SPSC/MPSC queues, bounded worker pool, cancellation, `CLOCK_MONOTONIC` idle sleep, TLA+ verified |
-| Headless Test Platform | `test.rs` | `src/platform/platform_headless.c` | [x] | Deterministic event injection, frame stepping, golden PNG export & pixel diff |
-| Native Linux Platform (X11) | `gpui_platform_linux` | `src/platform/platform_x11.c` | [~] | Real libX11 bridge compiled & linked; interactive display presentation not executed in headless VM |
-| Native Linux Wayland Platform | `gpui_platform_linux` | `include/gpui/platform.h` | [ ] | Platform vtable contract defined; Wayland client bridge planned |
-| GPU Renderer (Vulkan 1.3) | `gpui_renderer_wgpu` | `src/renderer/vk_renderer.c` | [~] | Dynamic `libvulkan.so.1` runtime ICD/device probe implemented; GPU draw pipeline planned (reports SW fallback honestly) |
-| Software SIMD Tile Renderer | N/A (GPUI-C addition) | `src/renderer/sw_renderer.c` | [x] | 2-pass CSR tile binner + AVX-512/AVX2/SSE4.2/WASM128 alpha blend, SDF rounded rect/shadow, dirty rects, PNG |
-| WebAssembly (Zero-Node.js + SIMD128) | `gpui_platform_web` | `src/simd/simd_wasm.c`, `wasm/`, `scripts/build_wasm.sh` | [x] | Standalone `clang --target=wasm32 + wasm-ld` (111 KB Scalar, 119 KB SIMD128, 1 import `env.now_ms`); browser-verified 7.05× blend speedup & 0 steady-state allocs |
-| macOS Metal / Win32 D3D12 | `gpui_platform_{macos,windows}` | `include/gpui/platform.h` | [ ] | Platform vtable & portable C23 core ready; non-Linux native bridges require target host SDKs |
+| Feature | Native | Web Scalar | Web SIMD128 | A11y Status | Test / Evidence | Notes |
+|---|---|---|---|---|---|---|
+| Generational Entity Map (`src/reactive/entity_store.c`) | Complete | Complete | Complete | N/A | `test_handle_tla_conformance`, `HandleStore.tla` | 64-bit generational handles (index+gen+tag) |
+| Frame Element Arena (`src/core/memory.c`) | Complete | Complete | Complete | N/A | `test_memory`, `gpui_wasm_self_test` | Double-buffered arena; 0 steady-state heap allocs/frame |
+| Reactive DAG & Epoch Flush (`src/reactive/reactive_graph.c`) | Complete | Complete | Complete | Complete | `test_reactive`, `ReactiveGraph.tla` | Kahn topological flush; preserves idle-frame skip |
+| Timed Frame Loop & Single Clock (`src/app/app.c`) | Complete | Complete | Complete | Complete | `animated_dashboard`, `GsapBridgeLifecycle.tla` | `gpui_window_step_frame_timed`; stops rAF when idle |
+| SoA Flexbox & Grid Layout (`src/layout/layout_engine.c`) | Complete | Complete | Complete | Complete | `test_layout`, `/components/layout/` | Cache-aligned SoA with dirty subtree pruning |
+| Scene & Content Mask Clipping (`src/scene/scene.c`) | Complete | Complete | Complete | N/A | `test_scene_renderer` | 32-level scissor stack, dirty rects, viewport culling |
+| Spatial Grid Hit Testing (`src/scene/spatial_index.c`) | Complete | Complete | Complete | Complete | `test_scene_renderer`, `test_widgets_e2e` | Arena 8x8 CSR grid, descending Z-order queries |
+| Text Shaping & Glyph Atlas (`src/text/text_engine.c`) | Complete | Partial | Partial | Complete | `test_text`, `/components/text-engine/` | Native: FreeType2+HarfBuzz+FriBidi; WASM: embedded 5x7 ASCII bitmap atlas (reduced profile, 0 network fonts) |
+| Piece-Table Document Buffer (`src/text/piece_table.c`) | Complete | Complete | Complete | Complete | `test_text`, `/components/code-editor/` | SWAR newline count, undo/redo, 1M-line tested |
+| Built-in Easing & Springs (`src/app/animation.c`) | Complete | Complete | Complete | Complete | `animated_dashboard` (`GSAP=OFF`) | Always preserved when `GPUI_ENABLE_GSAP=OFF` |
+| Optional GSAP-C Adapter (`src/app/gsap_adapter.c`) | Complete | Complete | Complete | Complete | `test_gsap_adapter`, `GsapBridgeLifecycle.tla`, `/animation-lab/` | Single binary/WASM; bounded recycling (10K cycles); reduced motion; 0 symbols when OFF |
+| Software SIMD Tile Renderer (`src/renderer/sw_renderer.c`) | Complete | Complete | Complete | N/A | `test_simd`, `inspect_wasm.py` | 2-Pass CSR 64x64 tiles; Scalar has 0 SIMD128 opcodes; SIMD128 verified |
+| Browser Platform (`src/platform/platform_web.c`) | Complete | Complete | Complete | Complete | `gpui_wasm_self_test`, `_site/` | `gpui_platform_vtable_t`, multi-instance ABI v2, Canvas 2D |
+| Headless Platform (`src/platform/platform_headless.c`) | Complete | Complete | Complete | Complete | `test_widgets_e2e`, `animated_dashboard` | Deterministic event replay & framebuffer hash |
+| Linux X11 Platform (`src/platform/platform_x11.c`) | Partial | Unavailable | Unavailable | Partial | Compiled/linked native | Interactive X11 display pending Xvfb/desktop runner (queued next) |
+| Linux Wayland / Win32 / macOS / Mobile | Planned | Unavailable | Unavailable | Planned | Queued in Native Platforms milestone | Core C23 ABI & vtable ready |
+| Vulkan GPU Backend (`src/renderer/vk_renderer.c`) | Partial | Unavailable | Unavailable | N/A | Dynamic `libvulkan.so.1` probe | Falls back cleanly to `GPUI_BACKEND_SOFTWARE_SIMD` |
 
-## 2. GPUI-Kit Component Parity
+## 2. GPUI-Kit Component Parity (100% Catalog-Reconciled)
 
-| Component | Reference (`longbridge/gpui-kit`) | GPUI-C (`include/gpui/kit.h`) | Status | Notes |
-|---|---|---|---|---|
-| Semantic Theme & Tokens | `theme/` | `src/kit/theme.c` | [x] | Light & Dark palettes, typography sizes, border radii |
-| Button (variants/states) | `button/` | `src/kit/widgets.c` | [x] | Primary, Secondary, Ghost, Danger; hover/active/disabled + immediate A11y focus |
-| Badge & Toast | `badge.rs`, `toast.rs` | `src/kit/widgets.c` | [x] | Pill badges and notification toasts |
-| Checkbox & Switch | `checkbox.rs`, `switch.rs` | `src/kit/widgets.c` | [x] | Pointer toggle + A11y checked state (`RadioGroup` planned) |
-| Slider & Progress | `slider.rs`, `progress/` | `src/kit/widgets.c` | [x] | Continuous clamped drag slider + progress bar with NaN guards |
-| Code Editor | `input/` | `src/kit/editor.c` | [x] | Piece-Table backed, UTF-8 codepoint-aware backspace, 1M-line viewport rendering |
-| Tabs & Accordion Header | `tab/`, `accordion.rs` | `src/kit/widgets.c` | [x] | Single-active tab bar switching + expandable accordion header |
-| Dialog Overlay | `dialog/` | `src/kit/widgets.c` | [~] | Modal backdrop scrim + dialog card + opaque hitbox; Popover/Tooltip planned |
-| VirtualList (Variable Height) | `virtual_list.rs` | `src/kit/virtual_list.c` | [x] | Fenwick Tree `O(log N)` prefix sum & scroll re-clamp; benchmarked at 1,000,000 items |
-| DataTable (Virtual Rows) | `table/` | `src/kit/table.c` | [~] | Virtualized 100K+ rows & resizable columns implemented; column sorting comparator planned |
-| Dock & Resizable Split Panes | `dock/`, `resizable/` | `src/kit/dock.c` | [x] | Binary split tree layout & rendering with bounded depth and ratio clamping |
-| Tree View | `tree.rs` | N/A | [ ] | Planned (can compose over `gpui_virtual_list_t` + accordion headers) |
-| Accessibility Tree (A11y) | `base/src/a11y_cache.rs` | `src/kit/a11y.c` | [x] | Roles, NUL-safe labels, focus/checked/expanded/disabled states, bounds |
+| Component | Native | Web Scalar | Web SIMD128 | A11y Status | Live Docs Route | Notes |
+|---|---|---|---|---|---|---|
+| Button (`gpui_kit_button`) | Complete | Complete | Complete | Complete (`role=button`) | `/components/button/` | 4 semantic variants, disabled state |
+| Checkbox (`gpui_kit_checkbox`) | Complete | Complete | Complete | Complete (`role=checkbox`) | `/components/checkbox/` | Pointer toggle, `aria-checked` |
+| Switch (`gpui_kit_switch`) | Complete | Complete | Complete | Complete (`role=switch`) | `/components/switch/` | Instant pill toggle |
+| Slider (`gpui_kit_slider`) | Complete | Complete | Complete | Complete (`role=slider`) | `/components/slider/` | Clamped range drag + live property controls |
+| Progress (`gpui_kit_progress`) | Complete | Complete | Complete | Complete (`role=progressbar`) | `/components/progress/` | Normalized `[0..1]` bar |
+| Badge (`gpui_kit_badge`) | Complete | Complete | Complete | Partial (static text) | `/components/badge/` | Semantic status pills |
+| Tabs (`gpui_kit_tabs`) | Complete | Complete | Complete | Complete (`role=tab`) | `/components/tabs/` | Single-active tab bar |
+| Accordion (`gpui_kit_accordion_header`) | Complete | Complete | Complete | Complete (`aria-expanded`) | `/components/accordion/` | Collapsible disclosure header |
+| Dialog (`gpui_kit_dialog_overlay`) | Complete | Complete | Complete | Complete (`role=dialog`) | `/components/dialog/` | Backdrop scrim + focus-restoring pattern |
+| Toast (`gpui_kit_toast`) | Complete | Complete | Complete | Partial (`aria-live=polite`) | `/components/toast/` | Non-blocking notification banner |
+| VirtualList (`gpui_vlist_*`) | Complete | Complete | Complete | Complete (bounded visible rows) | `/components/virtual-list/` | 1,000,000 logical rows via Fenwick Tree `O(log N)` |
+| DataTable (`gpui_table_*`) | Partial | Partial | Partial | Complete (`role=table`) | `/components/data-table/` | 100K+ virtualized rows & column resize; sort comparator planned |
+| CodeEditor (`gpui_editor_*`) | Complete | Complete | Complete | Partial (canvas keyboard input) | `/components/code-editor/` | Piece-Table live editing; IME composition bridge partial |
+| Dock (`gpui_dock_*`) | Complete | Complete | Complete | Partial | `/components/dock/` | Fixed-capacity split pane tree, zero heap allocs |
+| Theme Tokens (`gpui_kit_theme_*`) | Complete | Complete | Complete | Complete | `/components/theme/` | Dark & Light semantic palettes |
+| Accessibility Tree (`gpui_a11y_*`) | Complete | Complete | Complete | Complete | `/components/accessibility/` | Mirrored live to semantic ARIA DOM in browser |

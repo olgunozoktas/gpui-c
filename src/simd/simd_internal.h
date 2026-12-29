@@ -9,6 +9,8 @@ extern const gpui_simd_ops_t gpui_simd_ops_scalar;
 extern const gpui_simd_ops_t gpui_simd_ops_sse42;
 extern const gpui_simd_ops_t gpui_simd_ops_avx2;
 extern const gpui_simd_ops_t gpui_simd_ops_avx512;
+#elif defined(__aarch64__) || defined(_M_ARM64)
+extern const gpui_simd_ops_t gpui_simd_ops_neon;
 #elif defined(__wasm_simd128__)
 extern const gpui_simd_ops_t gpui_simd_ops_wasm128;
 #endif

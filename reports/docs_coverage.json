@@ -1,0 +1,299 @@
+{
+  "browser_capable_total": 20,
+  "catalog_total": 22,
+  "components": [
+    {
+      "browser_capable": true,
+      "id": "button",
+      "name": "Button",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/button/",
+      "scene_id": 100,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "checkbox",
+      "name": "Checkbox",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/checkbox/",
+      "scene_id": 101,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "switch",
+      "name": "Switch",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/switch/",
+      "scene_id": 102,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "slider",
+      "name": "Slider",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/slider/",
+      "scene_id": 103,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "progress",
+      "name": "Progress",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/progress/",
+      "scene_id": 104,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "badge",
+      "name": "Badge",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/badge/",
+      "scene_id": 105,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "tabs",
+      "name": "Tabs",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/tabs/",
+      "scene_id": 106,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "accordion",
+      "name": "Accordion",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/accordion/",
+      "scene_id": 107,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "dialog",
+      "name": "Dialog",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/dialog/",
+      "scene_id": 108,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "toast",
+      "name": "Toast",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/toast/",
+      "scene_id": 109,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "virtual-list",
+      "name": "VirtualList (1M Rows)",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/virtual-list/",
+      "scene_id": 110,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "data-table",
+      "name": "DataTable",
+      "platforms": {
+        "native": "partial",
+        "web_scalar": "partial",
+        "web_simd128": "partial"
+      },
+      "route": "components/data-table/",
+      "scene_id": 111,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "code-editor",
+      "name": "CodeEditor",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/code-editor/",
+      "scene_id": 112,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "dock",
+      "name": "Dock & Split Tree",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/dock/",
+      "scene_id": 113,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "layout",
+      "name": "Flexbox Layout Engine",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/layout/",
+      "scene_id": 114,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "text-engine",
+      "name": "Text & Glyph Atlas",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "partial",
+        "web_simd128": "partial"
+      },
+      "route": "components/text-engine/",
+      "scene_id": 115,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "reactive",
+      "name": "Reactive Entity DAG",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/reactive/",
+      "scene_id": 116,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "theme",
+      "name": "Theme Tokens",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/theme/",
+      "scene_id": 117,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "accessibility",
+      "name": "Accessibility Tree",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/accessibility/",
+      "scene_id": 118,
+      "static_verified": true
+    },
+    {
+      "browser_capable": true,
+      "id": "gsap-adapter",
+      "name": "GSAP-C Animation Lab",
+      "platforms": {
+        "native": "complete",
+        "web_scalar": "complete",
+        "web_simd128": "complete"
+      },
+      "route": "components/gsap-adapter/",
+      "scene_id": 119,
+      "static_verified": true
+    },
+    {
+      "browser_capable": false,
+      "id": "x11-platform",
+      "name": "Linux X11 Platform",
+      "platforms": {
+        "native": "partial",
+        "web_scalar": "unavailable",
+        "web_simd128": "unavailable"
+      },
+      "route": "components/x11-platform/",
+      "scene_id": -1,
+      "static_verified": true
+    },
+    {
+      "browser_capable": false,
+      "id": "vulkan-renderer",
+      "name": "Vulkan GPU Backend",
+      "platforms": {
+        "native": "partial",
+        "web_scalar": "unavailable",
+        "web_simd128": "unavailable"
+      },
+      "route": "components/vulkan-renderer/",
+      "scene_id": -1,
+      "static_verified": true
+    }
+  ],
+  "discovered_kit_symbols": 12,
+  "errors": [],
+  "html_pages_verified": 28,
+  "native_only_total": 2,
+  "reconciled_kit_symbols": 12,
+  "schema_version": 1,
+  "status": "passed"
+}

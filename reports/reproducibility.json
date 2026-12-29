@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "source_date_epoch": 1735400000,
+  "dir_a": "/tmp/gpui_repro_alpha_164390",
+  "dir_b": "/tmp/gpui_repro_beta_path_longer_164390",
+  "scalar_wasm_sha256": "31660315f3b240c1b715b8aa726c2ab02cb525462317c6920753a3ab7458e6c7",
+  "simd128_wasm_sha256": "f546661a6517757c0de59474b2ac77e65f16d498a46856f1d3563c18e4dcdb0b",
+  "bit_for_bit_identical": true
+}

@@ -1,7 +1,20 @@
+#include "gpui/memory.h"
 #include "gpui/simd.h"
 #include "bench_common.h"
 
 #include <string.h>
+
+static const char *level_tag(gpui_simd_level_t lv) {
+    switch (lv) {
+        case GPUI_SIMD_LEVEL_SCALAR: return "Scalar";
+        case GPUI_SIMD_LEVEL_SSE42: return "SSE4.2";
+        case GPUI_SIMD_LEVEL_AVX2: return "AVX2";
+        case GPUI_SIMD_LEVEL_AVX512: return "AVX512";
+        case GPUI_SIMD_LEVEL_NEON: return "NEON";
+        case GPUI_SIMD_LEVEL_WASM128: return "WASM128";
+    }
+    return "Other";
+}
 
 int main(void) {
     const size_t PIXELS = 1920U * 1080U;
@@ -9,14 +22,15 @@ int main(void) {
     const size_t RUNS = 100U;
     double samples[100];
 
+    gpui_allocator_t alloc = gpui_allocator_system();
     const size_t RECTS_ALLOC = (RECTS + 63U) & ~(size_t)63U;
-    uint32_t *fb = (uint32_t *)aligned_alloc(64U, PIXELS * sizeof(uint32_t));
-    float *rx = (float *)aligned_alloc(64U, RECTS_ALLOC * sizeof(float));
-    float *ry = (float *)aligned_alloc(64U, RECTS_ALLOC * sizeof(float));
-    float *rw = (float *)aligned_alloc(64U, RECTS_ALLOC * sizeof(float));
-    float *rh = (float *)aligned_alloc(64U, RECTS_ALLOC * sizeof(float));
-    uint8_t *mask = (uint8_t *)aligned_alloc(64U, RECTS_ALLOC);
-    uint8_t *utf8 = (uint8_t *)aligned_alloc(64U, 1024U * 1024U);
+    uint32_t *fb = (uint32_t *)alloc.alloc(alloc.ctx, PIXELS * sizeof(uint32_t), 64U);
+    float *rx = (float *)alloc.alloc(alloc.ctx, RECTS_ALLOC * sizeof(float), 64U);
+    float *ry = (float *)alloc.alloc(alloc.ctx, RECTS_ALLOC * sizeof(float), 64U);
+    float *rw = (float *)alloc.alloc(alloc.ctx, RECTS_ALLOC * sizeof(float), 64U);
+    float *rh = (float *)alloc.alloc(alloc.ctx, RECTS_ALLOC * sizeof(float), 64U);
+    uint8_t *mask = (uint8_t *)alloc.alloc(alloc.ctx, RECTS_ALLOC, 64U);
+    uint8_t *utf8 = (uint8_t *)alloc.alloc(alloc.ctx, 1024U * 1024U, 64U);
     memset(fb, 0x40, PIXELS * sizeof(uint32_t));
     memset(utf8, 'A', 1024U * 1024U);
     for (size_t i = 0U; i < RECTS; ++i) {
@@ -28,10 +42,10 @@ int main(void) {
 
     uint32_t solid = gpui_rgba8_premultiply(gpui_rgba8(59U, 130U, 246U, 140U));
     const gpui_simd_level_t levels[] = {
-        GPUI_SIMD_LEVEL_SCALAR, GPUI_SIMD_LEVEL_SSE42, GPUI_SIMD_LEVEL_AVX2, GPUI_SIMD_LEVEL_AVX512
+        GPUI_SIMD_LEVEL_SCALAR, GPUI_SIMD_LEVEL_SSE42, GPUI_SIMD_LEVEL_AVX2, GPUI_SIMD_LEVEL_AVX512, GPUI_SIMD_LEVEL_NEON
     };
 
-    for (size_t li = 0U; li < 4U; ++li) {
+    for (size_t li = 0U; li < 5U; ++li) {
         if (!gpui_simd_level_supported(levels[li])) { continue; }
         const gpui_simd_ops_t *ops = gpui_simd_get_for_level(levels[li]);
         char label[64];
@@ -45,7 +59,7 @@ int main(void) {
             bench_do_not_optimize_u64(fb[r]);
             samples[r] = (double)(t1 - t0) / 1e3;
         }
-        snprintf(label, sizeof(label), "SIMD Blend 1080p [%s]", ops->level == 0 ? "Scalar" : ops->level == 1 ? "SSE4.2" : ops->level == 2 ? "AVX2" : "AVX512");
+        snprintf(label, sizeof(label), "SIMD Blend 1080p [%s]", level_tag(ops->level));
         bench_print(label, bench_compute_stats(samples, RUNS));
 
         /* 100K SoA Hit Test */
@@ -57,7 +71,7 @@ int main(void) {
             bench_do_not_optimize_u64(mask[r]);
             samples[r] = (double)(t1 - t0) / 1e3;
         }
-        snprintf(label, sizeof(label), "SIMD HitTest 100K [%s]", ops->level == 0 ? "Scalar" : ops->level == 1 ? "SSE4.2" : ops->level == 2 ? "AVX2" : "AVX512");
+        snprintf(label, sizeof(label), "SIMD HitTest 100K [%s]", level_tag(ops->level));
         bench_print(label, bench_compute_stats(samples, RUNS));
 
         /* 1MB UTF-8 Validate */
@@ -69,10 +83,16 @@ int main(void) {
             bench_do_not_optimize_u64(ok ? 1U : 0U);
             samples[r] = (double)(t1 - t0) / 1e3;
         }
-        snprintf(label, sizeof(label), "SIMD UTF-8 1MB [%s]", ops->level == 0 ? "Scalar" : ops->level == 1 ? "SSE4.2" : ops->level == 2 ? "AVX2" : "AVX512");
+        snprintf(label, sizeof(label), "SIMD UTF-8 1MB [%s]", level_tag(ops->level));
         bench_print(label, bench_compute_stats(samples, RUNS));
     }
 
-    free(fb); free(rx); free(ry); free(rw); free(rh); free(mask); free(utf8);
+    alloc.free(alloc.ctx, fb, PIXELS * sizeof(uint32_t));
+    alloc.free(alloc.ctx, rx, RECTS_ALLOC * sizeof(float));
+    alloc.free(alloc.ctx, ry, RECTS_ALLOC * sizeof(float));
+    alloc.free(alloc.ctx, rw, RECTS_ALLOC * sizeof(float));
+    alloc.free(alloc.ctx, rh, RECTS_ALLOC * sizeof(float));
+    alloc.free(alloc.ctx, mask, RECTS_ALLOC);
+    alloc.free(alloc.ctx, utf8, 1024U * 1024U);
     return 0;
 }

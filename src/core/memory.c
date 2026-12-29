@@ -7,16 +7,26 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(_WIN32)
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <malloc.h>
+#  include <windows.h>
+#  define GPUI_PLATFORM_POSIX 0
+#  define GPUI_PLATFORM_WIN32 1
+#elif defined(__unix__) || defined(__APPLE__)
 #  include <sys/mman.h>
 #  include <unistd.h>
 #  define GPUI_PLATFORM_POSIX 1
+#  define GPUI_PLATFORM_WIN32 0
 #else
 #  define GPUI_PLATFORM_POSIX 0
+#  define GPUI_PLATFORM_WIN32 0
 #endif
 
 /* =========================================================================
- * System Allocator (aligned_alloc / posix_memalign safe wrapper)
+ * System Allocator (aligned_alloc / posix_memalign / _aligned_malloc wrapper)
  * ========================================================================= */
 static void *sys_alloc(void *ctx, size_t size, size_t align) {
     (void)ctx;
@@ -33,7 +43,9 @@ static void *sys_alloc(void *ctx, size_t size, size_t align) {
     if (gpui_align_up_checked(&rounded, size, align)) {
         return nullptr;
     }
-#if GPUI_PLATFORM_POSIX
+#if GPUI_PLATFORM_WIN32
+    return _aligned_malloc(rounded, align);
+#elif GPUI_PLATFORM_POSIX
     void *ptr = nullptr;
     if (posix_memalign(&ptr, align, rounded) != 0) {
         return nullptr;
@@ -49,9 +61,21 @@ static void *sys_realloc(void *ctx, void *ptr, size_t old_size, size_t new_size,
         return sys_alloc(ctx, new_size, align);
     }
     if (new_size == 0U) {
+#if GPUI_PLATFORM_WIN32
+        _aligned_free(ptr);
+#else
         free(ptr);
+#endif
         return nullptr;
     }
+#if GPUI_PLATFORM_WIN32
+    (void)old_size;
+    size_t eff_align = align < sizeof(void *) ? sizeof(void *) : align;
+    if (!gpui_is_power_of_two(eff_align)) {
+        return nullptr;
+    }
+    return _aligned_realloc(ptr, new_size, eff_align);
+#else
     if (align <= alignof(max_align_t)) {
         return realloc(ptr, new_size);
     }
@@ -65,12 +89,17 @@ static void *sys_realloc(void *ctx, void *ptr, size_t old_size, size_t new_size,
     }
     free(ptr);
     return fresh;
+#endif
 }
 
 static void sys_free(void *ctx, void *ptr, size_t size) {
     (void)ctx;
     (void)size;
+#if GPUI_PLATFORM_WIN32
+    _aligned_free(ptr);
+#else
     free(ptr);
+#endif
 }
 
 gpui_allocator_t gpui_allocator_system(void) {
@@ -251,7 +280,11 @@ void gpui_debug_allocator_clear_fail(gpui_debug_allocator_t *dbg) {
  * Virtual Memory Reservation & Lazy Commitment
  * ========================================================================= */
 size_t gpui_vmem_page_size(void) {
-#if GPUI_PLATFORM_POSIX
+#if GPUI_PLATFORM_WIN32
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    return si.dwPageSize > 0U ? (size_t)si.dwPageSize : 4096U;
+#elif GPUI_PLATFORM_POSIX
     long ps = sysconf(_SC_PAGESIZE);
     return (ps > 0L) ? (size_t)ps : 4096U;
 #else
@@ -267,7 +300,9 @@ void *gpui_vmem_reserve(size_t bytes) {
     if (gpui_align_up_checked(&aligned, bytes, gpui_vmem_page_size())) {
         return nullptr;
     }
-#if GPUI_PLATFORM_POSIX
+#if GPUI_PLATFORM_WIN32
+    return VirtualAlloc(nullptr, aligned, MEM_RESERVE, PAGE_NOACCESS);
+#elif GPUI_PLATFORM_POSIX
     void *p = mmap(nullptr, aligned, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (p == MAP_FAILED) {
         return nullptr;
@@ -286,7 +321,9 @@ bool gpui_vmem_commit(void *ptr, size_t bytes) {
     if (gpui_align_up_checked(&aligned, bytes, gpui_vmem_page_size())) {
         return false;
     }
-#if GPUI_PLATFORM_POSIX
+#if GPUI_PLATFORM_WIN32
+    return VirtualAlloc(ptr, aligned, MEM_COMMIT, PAGE_READWRITE) != nullptr;
+#elif GPUI_PLATFORM_POSIX
     return mprotect(ptr, aligned, PROT_READ | PROT_WRITE) == 0;
 #else
     return true;
@@ -301,7 +338,9 @@ void gpui_vmem_release(void *ptr, size_t bytes) {
     if (gpui_align_up_checked(&aligned, bytes, gpui_vmem_page_size())) {
         return;
     }
-#if GPUI_PLATFORM_POSIX
+#if GPUI_PLATFORM_WIN32
+    (void)VirtualFree(ptr, 0U, MEM_RELEASE);
+#elif GPUI_PLATFORM_POSIX
     (void)munmap(ptr, aligned);
 #else
     free(ptr);

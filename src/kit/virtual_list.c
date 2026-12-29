@@ -4,7 +4,7 @@
 #include <string.h>
 
 static void clamp_scroll(gpui_virtual_list_t *vl) {
-    if (!isfinite(vl->scroll_offset)) {
+    if (!GPUI_ISFINITE(vl->scroll_offset)) {
         vl->scroll_offset = 0.0;
     }
     double max_scroll = gpui_fenwick_total(&vl->heights) - (double)vl->viewport_height;
@@ -25,8 +25,8 @@ gpui_status_t gpui_vlist_init(
     float viewport_height,
     uint32_t overscan,
     gpui_allocator_t backing) {
-    if (vl == nullptr || !isfinite(default_item_height) || default_item_height <= 0.0 ||
-        !isfinite(viewport_height) || viewport_height <= 0.0f) {
+    if (vl == nullptr || !GPUI_ISFINITE(default_item_height) || default_item_height <= 0.0 ||
+        !GPUI_ISFINITE(viewport_height) || viewport_height <= 0.0f) {
         return GPUI_ERR_INVALID_ARG;
     }
     memset(vl, 0, sizeof(*vl));
@@ -49,7 +49,7 @@ void gpui_vlist_destroy(gpui_virtual_list_t *vl) {
 }
 
 gpui_status_t gpui_vlist_set_item_height(gpui_virtual_list_t *vl, size_t index, double height) {
-    if (vl == nullptr || !isfinite(height) || height <= 0.0) {
+    if (vl == nullptr || !GPUI_ISFINITE(height) || height <= 0.0) {
         return GPUI_ERR_INVALID_ARG;
     }
     gpui_status_t st = gpui_fenwick_set(&vl->heights, index, height);
@@ -60,7 +60,7 @@ gpui_status_t gpui_vlist_set_item_height(gpui_virtual_list_t *vl, size_t index, 
 }
 
 void gpui_vlist_scroll_by(gpui_virtual_list_t *vl, double delta_y) {
-    if (vl == nullptr || !isfinite(delta_y)) {
+    if (vl == nullptr || !GPUI_ISFINITE(delta_y)) {
         return;
     }
     vl->scroll_offset += delta_y;
@@ -68,7 +68,7 @@ void gpui_vlist_scroll_by(gpui_virtual_list_t *vl, double delta_y) {
 }
 
 void gpui_vlist_scroll_to(gpui_virtual_list_t *vl, double offset_y) {
-    if (vl == nullptr || !isfinite(offset_y)) {
+    if (vl == nullptr || !GPUI_ISFINITE(offset_y)) {
         return;
     }
     vl->scroll_offset = offset_y;

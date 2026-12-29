@@ -291,11 +291,11 @@ static void layout_node_recursive(
     float node_y = oy + st->margin.top;
     float inner_avail_w = avail_w - (st->margin.left + st->margin.right);
     float inner_avail_h = avail_h - (st->margin.top + st->margin.bottom);
-    if (!isfinite(inner_avail_w) || inner_avail_w < 0.0f) { inner_avail_w = 0.0f; }
-    if (!isfinite(inner_avail_h) || inner_avail_h < 0.0f) { inner_avail_h = 0.0f; }
+    if (!GPUI_ISFINITE(inner_avail_w) || inner_avail_w < 0.0f) { inner_avail_w = 0.0f; }
+    if (!GPUI_ISFINITE(inner_avail_h) || inner_avail_h < 0.0f) { inner_avail_h = 0.0f; }
 
-    float node_w = (isfinite(st->width) && st->width > 0.0f) ? st->width : inner_avail_w;
-    float node_h = (isfinite(st->height) && st->height > 0.0f) ? st->height : inner_avail_h;
+    float node_w = (GPUI_ISFINITE(st->width) && st->width > 0.0f) ? st->width : inner_avail_w;
+    float node_h = (GPUI_ISFINITE(st->height) && st->height > 0.0f) ? st->height : inner_avail_h;
     node_w = clamp_dim(node_w, st->min_width, st->max_width);
     node_h = clamp_dim(node_h, st->min_height, st->max_height);
 
@@ -359,9 +359,9 @@ static void layout_node_recursive(
             vis_count += 1U;
             float m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
             float basis = is_row ? cs->width : cs->height;
-            if (isfinite(basis) && basis > 0.0f) {
+            if (GPUI_ISFINITE(basis) && basis > 0.0f) {
                 fixed_sum += basis + m_margin;
-            } else if (isfinite(cs->flex_grow) && cs->flex_grow > 0.0f) {
+            } else if (GPUI_ISFINITE(cs->flex_grow) && cs->flex_grow > 0.0f) {
                 fixed_sum += m_margin;
                 total_grow += cs->flex_grow;
             } else {
@@ -403,13 +403,13 @@ static void layout_node_recursive(
             }
             float m_margin = is_row ? (cs->margin.left + cs->margin.right) : (cs->margin.top + cs->margin.bottom);
             float basis = is_row ? cs->width : cs->height;
-            float main_sz = (isfinite(basis) && basis > 0.0f)
+            float main_sz = (GPUI_ISFINITE(basis) && basis > 0.0f)
                                 ? basis
-                                : ((isfinite(cs->flex_grow) && cs->flex_grow > 0.0f && total_grow > 0.0f)
+                                : ((GPUI_ISFINITE(cs->flex_grow) && cs->flex_grow > 0.0f && total_grow > 0.0f)
                                        ? (cs->flex_grow * inv_total_grow)
                                        : auto_share);
             float cross_basis = is_row ? cs->height : cs->width;
-            float cross_sz = (isfinite(cross_basis) && cross_basis > 0.0f) ? cross_basis : cross_avail;
+            float cross_sz = (GPUI_ISFINITE(cross_basis) && cross_basis > 0.0f) ? cross_basis : cross_avail;
             float cross_off = 0.0f;
             if (cross_sz < cross_avail) {
                 if (st->align_items == GPUI_ALIGN_CENTER) {
@@ -441,7 +441,7 @@ gpui_status_t gpui_layout_compute(
     float available_w,
     float available_h) {
     if (engine == nullptr || root >= engine->count ||
-        !isfinite(available_w) || !isfinite(available_h) ||
+        !GPUI_ISFINITE(available_w) || !GPUI_ISFINITE(available_h) ||
         available_w < 0.0f || available_h < 0.0f) {
         return GPUI_ERR_INVALID_ARG;
     }

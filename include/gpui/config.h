@@ -66,6 +66,7 @@
 #  define GPUI_NOINLINE    __attribute__((noinline))
 #  define GPUI_PREFETCH_R(p) __builtin_prefetch((p), 0, 3)
 #  define GPUI_PREFETCH_W(p) __builtin_prefetch((p), 1, 3)
+#  define GPUI_ISFINITE(x)   (__builtin_isfinite(x) != 0)
 #else
 #  define GPUI_LIKELY(x)   (x)
 #  define GPUI_UNLIKELY(x) (x)
@@ -73,6 +74,7 @@
 #  define GPUI_NOINLINE
 #  define GPUI_PREFETCH_R(p) ((void)(p))
 #  define GPUI_PREFETCH_W(p) ((void)(p))
+#  define GPUI_ISFINITE(x)   (isfinite(x) != 0)
 #endif
 
 /* Conservative cache-line alignment (avoid false sharing across x86_64 64B and Apple Silicon 128B) */
@@ -101,6 +103,21 @@
 #endif
 #ifndef GPUI_HAS_X11
 #  define GPUI_HAS_X11 0
+#endif
+#ifndef GPUI_HAS_WAYLAND
+#  define GPUI_HAS_WAYLAND 0
+#endif
+#ifndef GPUI_HAS_WIN32
+#  define GPUI_HAS_WIN32 0
+#endif
+#ifndef GPUI_HAS_MACOS
+#  define GPUI_HAS_MACOS 0
+#endif
+#ifndef GPUI_HAS_ANDROID
+#  define GPUI_HAS_ANDROID 0
+#endif
+#ifndef GPUI_HAS_IOS
+#  define GPUI_HAS_IOS 0
 #endif
 #ifndef GPUI_HAS_VULKAN
 #  define GPUI_HAS_VULKAN 0

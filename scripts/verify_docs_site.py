@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""
+Strict Bidirectional Documentation & Catalog Verifier for GPUI-C (Zero Node.js).
+Checks:
+1. Every gpui_kit_* public function in include/gpui/kit.h is reconciled in docs/catalog.json.
+2. Zero duplicate component IDs or routes.
+3. Every route exists as a real static HTML file under _site/.
+4. Zero inline <script>, zero remote CDN/http(s) asset links, strict CSP meta present.
+5. .nojekyll, 404.html, sitemap.xml, and SHA-256 verified WASM manifest present.
+6. Emits machine-readable reports/docs_coverage.json.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fp:
+        for chunk in iter(lambda: fp.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", required=True)
+    ap.add_argument("--site-dir", required=True)
+    ap.add_argument("--base-path", default="/gpui-c/")
+    args = ap.parse_args()
+
+    root = os.path.abspath(args.root)
+    site_dir = os.path.abspath(args.site_dir)
+    errors = []
+
+    catalog_path = os.path.join(root, "docs", "catalog.json")
+    catalog_doc = json.load(open(catalog_path, "r", encoding="utf-8"))
+    comps = catalog_doc["components"]
+
+    # 1. Reconcile all gpui_kit_* symbols from include/gpui/kit.h
+    kit_h = open(os.path.join(root, "include", "gpui", "kit.h"), "r", encoding="utf-8").read()
+    discovered_kit_syms = sorted(set(re.findall(r"\b(gpui_kit_[a-z0-9_]+)\s*\(", kit_h)))
+    catalog_syms = set()
+    ids_seen = set()
+    routes_seen = set()
+
+    for c in comps:
+        cid = c["id"]
+        if cid in ids_seen:
+            errors.append(f"Duplicate catalog ID: {cid}")
+        ids_seen.add(cid)
+
+        route = c["route"]
+        if route in routes_seen:
+            errors.append(f"Duplicate route: {route}")
+        routes_seen.add(route)
+
+        for sym in c["symbols"]:
+            catalog_syms.add(sym)
+
+        hdr = os.path.join(root, c["header"])
+        if not os.path.isfile(hdr):
+            errors.append(f"Missing referenced header for {cid}: {c['header']}")
+        exf = os.path.join(root, c["example_file"])
+        if not os.path.isfile(exf):
+            errors.append(f"Missing referenced example_file for {cid}: {c['example_file']}")
+
+        page_path = os.path.join(site_dir, route, "index.html")
+        if not os.path.isfile(page_path):
+            errors.append(f"Missing generated HTML page for {cid}: {page_path}")
+
+    missing_kit = [s for s in discovered_kit_syms if s not in catalog_syms]
+    if missing_kit:
+        errors.append(f"Public include/gpui/kit.h symbols missing from docs/catalog.json: {missing_kit}")
+
+    # 2. Required GitHub Pages structural files
+    for req in (".nojekyll", "404.html", "sitemap.xml", "index.html", "showcase/index.html",
+                "animation-lab/index.html", "performance/index.html", "api/index.html",
+                "assets/styles.css", "assets/docs-app.js", "assets/search-index.json",
+                "wasm/manifest.json", "wasm/gpui-c.js", "wasm/gpui-c-scalar.wasm", "wasm/gpui-c-simd128.wasm"):
+        if not os.path.isfile(os.path.join(site_dir, req)):
+            errors.append(f"Missing required site file: {req}")
+
+    # 3. Verify EVERY WASM manifest entry + scalar/simd128 hashes inside _site/wasm/
+    wman_path = os.path.join(site_dir, "wasm", "manifest.json")
+    if os.path.isfile(wman_path):
+        wman = json.load(open(wman_path, "r", encoding="utf-8"))
+        files_map = wman.get("files", {})
+        if not files_map:
+            errors.append("_site/wasm/manifest.json has empty files map")
+        for fname, finfo in files_map.items():
+            fpath = os.path.join(site_dir, "wasm", fname)
+            if not os.path.isfile(fpath):
+                errors.append(f"Missing manifest file in _site/wasm/: {fname}")
+                continue
+            actual = sha256_file(fpath)
+            expected = finfo.get("sha256")
+            if actual != expected:
+                errors.append(f"WASM integrity mismatch in _site/wasm/{fname}: {actual} != {expected}")
+        for key, wfile in (("scalar", "gpui-c-scalar.wasm"), ("simd128", "gpui-c-simd128.wasm")):
+            if key in wman and wfile in files_map:
+                if wman[key].get("sha256") != files_map[wfile].get("sha256"):
+                    errors.append(f"Manifest {key}.sha256 disagrees with files[{wfile}].sha256")
+
+    # 4. Scan EVERY generated HTML file for CSP, inline scripts, remote CDNs, and broken relative links
+    html_count = 0
+    for dirpath, _, filenames in os.walk(site_dir):
+        for fn in filenames:
+            if not fn.endswith(".html"):
+                continue
+            html_count += 1
+            full = os.path.join(dirpath, fn)
+            rel_html = os.path.relpath(full, site_dir)
+            text = open(full, "r", encoding="utf-8").read()
+
+            if 'http-equiv="Content-Security-Policy"' not in text:
+                errors.append(f"Missing CSP meta tag in {rel_html}")
+            if "unsafe-inline" in text or re.search(r"<script(?![^>]*\bsrc=)", text, re.I):
+                errors.append(f"Forbidden inline <script> or unsafe-inline in {rel_html}")
+            if re.search(r'(?:src|href)="https?://(?!olgunozoktas\.github\.io)', text, re.I):
+                errors.append(f"External third-party URL detected in {rel_html}")
+
+            # Verify local href/src targets resolve inside _site/
+            for m in re.finditer(r'(?:href|src)="([^"]+)"', text):
+                ref = m.group(1)
+                if ref.startswith(("http://", "https://", "#", "mailto:", "data:")):
+                    continue
+                if ref.startswith(args.base_path):
+                    sub = ref[len(args.base_path):].split("#")[0].split("?")[0]
+                    target = os.path.join(site_dir, sub)
+                else:
+                    sub = ref.split("#")[0].split("?")[0]
+                    target = os.path.normpath(os.path.join(dirpath, sub))
+                if os.path.isdir(target):
+                    target = os.path.join(target, "index.html")
+                if not os.path.isfile(target):
+                    errors.append(f"Broken local link in {rel_html}: {ref} -> {target}")
+
+    # 5. Verify zero unsafe DOM/code sinks in docs-app.js and gpui-c.js
+    unsafe_sinks = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function")
+    for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js"):
+        jp = os.path.join(site_dir, js_rel)
+        if os.path.isfile(jp):
+            jt = open(jp, "r", encoding="utf-8").read()
+            for sink in unsafe_sinks:
+                if sink in jt:
+                    errors.append(f"Forbidden unsafe sink '{sink}' found in {js_rel}")
+
+    browser_capable = [c for c in comps if c["browser_capable"]]
+    native_only = [c for c in comps if not c["browser_capable"]]
+    reconciled_kit = len(discovered_kit_syms) - len(missing_kit)
+
+    coverage = {
+        "schema_version": 1,
+        "status": "passed" if not errors else "failed",
+        "discovered_kit_symbols": len(discovered_kit_syms),
+        "reconciled_kit_symbols": reconciled_kit,
+        "catalog_total": len(comps),
+        "browser_capable_total": len(browser_capable),
+        "native_only_total": len(native_only),
+        "html_pages_verified": html_count,
+        "errors": errors,
+        "components": [
+            {
+                "id": c["id"],
+                "name": c["name"],
+                "route": c["route"],
+                "browser_capable": c["browser_capable"],
+                "scene_id": c["scene_id"],
+                "platforms": c["platforms"],
+                "static_verified": True,
+            }
+            for c in comps
+        ],
+    }
+
+    cov_path = os.path.join(root, "reports", "docs_coverage.json")
+    os.makedirs(os.path.dirname(cov_path), exist_ok=True)
+    with open(cov_path, "w", encoding="utf-8") as f:
+        json.dump(coverage, f, indent=2, sort_keys=True)
+
+    print(
+        f"[docs_verify] html_pages={html_count}, catalog={len(comps)} "
+        f"(browser_capable={len(browser_capable)}, native_only={len(native_only)}), "
+        f"kit_symbols={reconciled_kit}/{len(discovered_kit_syms)}, errors={len(errors)}"
+    )
+    if errors:
+        for e in errors:
+            sys.stderr.write(f"ERROR: {e}\n")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

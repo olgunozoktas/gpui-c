@@ -1,0 +1,11 @@
+.git
+build/
+_site/
+dist/
+artifacts/
+*.log
+*.ppm
+*.png
+*.profraw
+*.profdata
+specs/tla/*_TTrace_*

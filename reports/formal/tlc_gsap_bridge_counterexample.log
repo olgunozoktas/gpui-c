@@ -1,0 +1,110 @@
+TLC2 Version 2026.12.27.014309 (rev: 52a6ba2)
+Running breadth-first search Model-Checking with fp 29 and seed 424905005136036401 with 4 workers on 4 cores with 3445MB heap and 64MB offheap memory [pid: 120955] (Linux 6.18.65 amd64, Ubuntu 21.0.13.0.3 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/antigravity/gpui-c/specs/tla/GsapBridgeLifecycle.tla
+Parsing file /tmp/tlc-382081085018688554/Naturals.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-382081085018688554/FiniteSets.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-382081085018688554/_TLCTrace.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-382081085018688554/Sequences.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-382081085018688554/TLC.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-382081085018688554/TLCExt.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-382081085018688554/Integers.tla (jar:file:/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/9235329e-94ef-48cd-ab37-ea867c27b315/scratch/tools/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module GsapBridgeLifecycle
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module GsapBridgeLifecycle
+Starting... (2026-12-28 23:33:52)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-28 23:33:53.
+Error: Invariant IdleSchedulesNoFrame is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ tweenAlive = <<FALSE, FALSE>>
+/\ frameScheduled = FALSE
+/\ shutDown = FALSE
+/\ callbackOnFreed = 0
+/\ deferredSlots = {}
+/\ deferredCount = 0
+/\ tweenGen = <<0, 0>>
+/\ slotPendingUnbind = <<FALSE, FALSE>>
+/\ inDispatch = FALSE
+/\ staleDeliveryCount = 0
+/\ slotGen = <<1, 1>>
+/\ lastFrameToken = 0
+/\ slotActive = <<FALSE, FALSE>>
+/\ advancesThisToken = 0
+
+State 2: <Bind(1) line 59, col 5 to line 69, col 56 of module GsapBridgeLifecycle>
+/\ tweenAlive = <<FALSE, FALSE>>
+/\ frameScheduled = FALSE
+/\ shutDown = FALSE
+/\ callbackOnFreed = 0
+/\ deferredSlots = {}
+/\ deferredCount = 0
+/\ tweenGen = <<0, 0>>
+/\ slotPendingUnbind = <<FALSE, FALSE>>
+/\ inDispatch = FALSE
+/\ staleDeliveryCount = 0
+/\ slotGen = <<1, 1>>
+/\ lastFrameToken = 0
+/\ slotActive = <<TRUE, FALSE>>
+/\ advancesThisToken = 0
+
+State 3: <StartTween(1) line 72, col 5 to line 81, col 56 of module GsapBridgeLifecycle>
+/\ tweenAlive = <<TRUE, FALSE>>
+/\ frameScheduled = TRUE
+/\ shutDown = FALSE
+/\ callbackOnFreed = 0
+/\ deferredSlots = {}
+/\ deferredCount = 0
+/\ tweenGen = <<1, 0>>
+/\ slotPendingUnbind = <<FALSE, FALSE>>
+/\ inDispatch = FALSE
+/\ staleDeliveryCount = 0
+/\ slotGen = <<1, 1>>
+/\ lastFrameToken = 0
+/\ slotActive = <<TRUE, FALSE>>
+/\ advancesThisToken = 0
+
+State 4: <Bind(2) line 59, col 5 to line 69, col 56 of module GsapBridgeLifecycle>
+/\ tweenAlive = <<TRUE, FALSE>>
+/\ frameScheduled = TRUE
+/\ shutDown = FALSE
+/\ callbackOnFreed = 0
+/\ deferredSlots = {}
+/\ deferredCount = 0
+/\ tweenGen = <<1, 0>>
+/\ slotPendingUnbind = <<FALSE, FALSE>>
+/\ inDispatch = FALSE
+/\ staleDeliveryCount = 0
+/\ slotGen = <<1, 1>>
+/\ lastFrameToken = 0
+/\ slotActive = <<TRUE, TRUE>>
+/\ advancesThisToken = 0
+
+State 5: <UnbindImmediate(1) line 84, col 5 to line 95, col 56 of module GsapBridgeLifecycle>
+/\ tweenAlive = <<FALSE, FALSE>>
+/\ frameScheduled = TRUE
+/\ shutDown = FALSE
+/\ callbackOnFreed = 0
+/\ deferredSlots = {}
+/\ deferredCount = 0
+/\ tweenGen = <<0, 0>>
+/\ slotPendingUnbind = <<FALSE, FALSE>>
+/\ inDispatch = FALSE
+/\ staleDeliveryCount = 0
+/\ slotGen = <<2, 1>>
+/\ lastFrameToken = 0
+/\ slotActive = <<FALSE, TRUE>>
+/\ advancesThisToken = 0
+
+112 states generated, 62 distinct states found, 39 states left on queue.
+The depth of the complete state graph search is 6.
+Finished in 02s at (2026-12-28 23:33:53)
+Trace exploration spec path: specs/tla/GsapBridgeLifecycle_TTrace_1798500830.tla

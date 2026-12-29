@@ -4,7 +4,7 @@
 #include <string.h>
 
 static bool rect_is_valid(gpui_rect_f_t r) {
-    return isfinite(r.x) && isfinite(r.y) && isfinite(r.w) && isfinite(r.h) && r.w > 0.0f && r.h > 0.0f;
+    return GPUI_ISFINITE(r.x) && GPUI_ISFINITE(r.y) && GPUI_ISFINITE(r.w) && GPUI_ISFINITE(r.h) && r.w > 0.0f && r.h > 0.0f;
 }
 
 static gpui_rect_f_t rect_intersect(gpui_rect_f_t a, gpui_rect_f_t b) {
@@ -36,7 +36,7 @@ gpui_status_t gpui_scene_begin(
     uint32_t max_quads,
     uint32_t max_sprites) {
     if (scene == nullptr || frame_arena == nullptr ||
-        !isfinite(viewport_w) || !isfinite(viewport_h) || viewport_w <= 0.0f || viewport_h <= 0.0f) {
+        !GPUI_ISFINITE(viewport_w) || !GPUI_ISFINITE(viewport_h) || viewport_w <= 0.0f || viewport_h <= 0.0f) {
         return GPUI_ERR_INVALID_ARG;
     }
     memset(scene, 0, sizeof(*scene));
@@ -130,8 +130,8 @@ gpui_status_t gpui_scene_push_quad(gpui_scene_t *scene, const gpui_quad_t *quad)
     }
     uint32_t idx = scene->quad_count++;
     gpui_quad_t q = *quad;
-    if (!isfinite(q.corner_radius) || q.corner_radius < 0.0f) { q.corner_radius = 0.0f; }
-    if (!isfinite(q.border_width) || q.border_width < 0.0f) { q.border_width = 0.0f; }
+    if (!GPUI_ISFINITE(q.corner_radius) || q.corner_radius < 0.0f) { q.corner_radius = 0.0f; }
+    if (!GPUI_ISFINITE(q.border_width) || q.border_width < 0.0f) { q.border_width = 0.0f; }
     q.clip = clip;
     q.z_order = scene->next_z_order++;
     scene->quads[idx] = q;

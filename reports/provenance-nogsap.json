@@ -1,0 +1,40 @@
+{
+  "artifacts": {
+    "gpui-c-scalar.wasm": "2b5dcf75cc20b9df9e2abaf5379f09a62832b22261e3c8ad6401b6871359b783",
+    "gpui-c-simd128.wasm": "4105e7ba1f28ec2919e2d87558ba5eb0eaad146ffb504ef4db272603e664187f",
+    "gpui-c.d.ts": "5f2ef17fa440374e255e6ec28b6d3966b4b97d8d4302643b9a576b9ef7476f0a",
+    "gpui-c.js": "f20bde255a3588458cda3172e0959a2ebea531ec4998a82c681a3a47f87f2a09",
+    "inspect-scalar.json": "f0610174302dc91a8f6b750884e9a4c1530b5fd53acec85849c6d978f7ce5456",
+    "inspect-simd128.json": "0884cac1009ca30a6f0808acdefe9c13b780d74702459a68a1163d6db3c57477"
+  },
+  "gsap_enabled": false,
+  "node_free": true,
+  "scalar_meta": {
+    "compiler": "Clang 18.1.3",
+    "git_revision": "f83af1de6adff0a384241f3c59b68198b47fc444",
+    "gsap_enabled": false,
+    "simd128": false,
+    "variant": "gpui-c-scalar"
+  },
+  "schema": "gpui-c.provenance.v1",
+  "signed": false,
+  "simd128_meta": {
+    "compiler": "Clang 18.1.3",
+    "git_revision": "f83af1de6adff0a384241f3c59b68198b47fc444",
+    "gsap_enabled": false,
+    "simd128": true,
+    "variant": "gpui-c-simd128"
+  },
+  "source_date_epoch": 1735400000,
+  "source_revision": "f83af1de6adff0a384241f3c59b68198b47fc444-dirty",
+  "toolchain": {
+    "cmake": "3.28.3",
+    "emscripten_required": false,
+    "native_cc": "gcc 13.3.0 / clang 18.1.3",
+    "ninja": "1.11.1",
+    "node_required": false,
+    "python": "3.12.16 (standard library only)",
+    "wasm_cc": "clang-18 (--target=wasm32-unknown-unknown, freestanding -nostdlib)",
+    "wasm_ld": "wasm-ld-18 (Ubuntu LLD 18.1.3)"
+  }
+}

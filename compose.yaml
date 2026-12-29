@@ -1,0 +1,89 @@
+# GPUI-C Docker Development Kit
+# Security posture:
+# - Non-root user in all services; never uses privileged: true or Docker socket mounts
+# - Offline network_mode: none for build/test services once images are built
+# - Preview service binds strictly to loopback 127.0.0.1:8787 under /gpui-c/
+# - Optional KVM access restricted exclusively to the dedicated android-emulator profile
+
+services:
+  native-test:
+    build:
+      context: .
+      target: native-test
+    network_mode: "none"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+  desktop-test:
+    build:
+      context: .
+      target: desktop-test
+    network_mode: "none"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+  arm64-test:
+    build:
+      context: .
+      target: arm64-test
+    network_mode: "none"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+  web-test:
+    build:
+      context: .
+      target: web-test
+    network_mode: "none"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+
+  preview:
+    build:
+      context: .
+      target: preview
+    ports:
+      - "127.0.0.1:8787:8787"
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  android-build:
+    profiles: ["android"]
+    build:
+      context: .
+      target: android-build
+    network_mode: "none"
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - ANDROID_SDK_ROOT=/opt/android-sdk
+    volumes:
+      - "${ANDROID_SDK_HOST_DIR:-./.empty-android-sdk}:/opt/android-sdk:ro"
+
+  android-emulator:
+    profiles: ["android-emulator"]
+    build:
+      context: .
+      target: android-build
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    devices:
+      - "/dev/kvm:/dev/kvm"
+    environment:
+      - ANDROID_SDK_ROOT=/opt/android-sdk
+    volumes:
+      - "${ANDROID_SDK_HOST_DIR:-./.empty-android-sdk}:/opt/android-sdk:ro"
+    command:
+      - bash
+      - -lc
+      - |
+        echo "BLOCKED: Run ./tools/verify.sh android-emulator on a Linux/macOS host with KVM/HVF and a licensed Android system image (see LOCAL_TESTING.md)." >&2
+        exit 2

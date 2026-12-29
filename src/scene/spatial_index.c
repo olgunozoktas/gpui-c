@@ -21,9 +21,9 @@ struct gpui_spatial_index {
 };
 
 static uint32_t coord_to_cell(float coord, float origin, float inv_cell) {
-    if (!isfinite(coord)) { return 0U; }
+    if (!GPUI_ISFINITE(coord)) { return 0U; }
     float f = (coord - origin) * inv_cell;
-    if (!isfinite(f) || f <= 0.0f) { return 0U; }
+    if (!GPUI_ISFINITE(f) || f <= 0.0f) { return 0U; }
     if (f >= (float)(GRID_DIM - 1U)) { return GRID_DIM - 1U; }
     return (uint32_t)f;
 }
@@ -34,8 +34,8 @@ gpui_spatial_index_t *gpui_spatial_build(
     uint32_t count,
     gpui_rect_f_t world_bounds) {
     if (frame_arena == nullptr ||
-        !isfinite(world_bounds.x) || !isfinite(world_bounds.y) ||
-        !isfinite(world_bounds.w) || !isfinite(world_bounds.h) ||
+        !GPUI_ISFINITE(world_bounds.x) || !GPUI_ISFINITE(world_bounds.y) ||
+        !GPUI_ISFINITE(world_bounds.w) || !GPUI_ISFINITE(world_bounds.h) ||
         world_bounds.w <= 0.0f || world_bounds.h <= 0.0f) {
         return nullptr;
     }
@@ -57,7 +57,7 @@ gpui_spatial_index_t *gpui_spatial_build(
     uint32_t counts[GRID_CELLS] = {0};
     for (uint32_t i = 0U; i < count; ++i) {
         gpui_rect_f_t b = hitboxes[i].bounds;
-        if (!isfinite(b.x) || !isfinite(b.y) || !isfinite(b.w) || !isfinite(b.h) || b.w <= 0.0f || b.h <= 0.0f) {
+        if (!GPUI_ISFINITE(b.x) || !GPUI_ISFINITE(b.y) || !GPUI_ISFINITE(b.w) || !GPUI_ISFINITE(b.h) || b.w <= 0.0f || b.h <= 0.0f) {
             continue;
         }
         uint32_t x0 = coord_to_cell(b.x, world_bounds.x, idx->inv_cell_w);
@@ -97,7 +97,7 @@ gpui_spatial_index_t *gpui_spatial_build(
     memcpy(write_pos, idx->cell_offsets, GRID_CELLS * sizeof(uint32_t));
     for (uint32_t i = 0U; i < count; ++i) {
         gpui_rect_f_t b = hitboxes[i].bounds;
-        if (!isfinite(b.x) || !isfinite(b.y) || !isfinite(b.w) || !isfinite(b.h) || b.w <= 0.0f || b.h <= 0.0f) {
+        if (!GPUI_ISFINITE(b.x) || !GPUI_ISFINITE(b.y) || !GPUI_ISFINITE(b.w) || !GPUI_ISFINITE(b.h) || b.w <= 0.0f || b.h <= 0.0f) {
             continue;
         }
         uint32_t x0 = coord_to_cell(b.x, world_bounds.x, idx->inv_cell_w);
@@ -121,7 +121,7 @@ uint32_t gpui_spatial_hit_test(
     uint64_t *out_ids,
     uint32_t max_out) {
     if (idx == nullptr || idx->count == 0U || idx->cell_entries == nullptr ||
-        out_ids == nullptr || max_out == 0U || !isfinite(px) || !isfinite(py)) {
+        out_ids == nullptr || max_out == 0U || !GPUI_ISFINITE(px) || !GPUI_ISFINITE(py)) {
         return 0U;
     }
     if (px < idx->world.x || py < idx->world.y ||

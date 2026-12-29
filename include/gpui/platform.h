@@ -11,7 +11,13 @@ GPUI_EXTERN_C_BEGIN
 typedef enum gpui_platform_kind : uint8_t {
     GPUI_PLATFORM_HEADLESS = 0U,
     GPUI_PLATFORM_LINUX_X11 = 1U,
-    GPUI_PLATFORM_LINUX_WAYLAND = 2U
+    GPUI_PLATFORM_LINUX_WAYLAND = 2U,
+    GPUI_PLATFORM_WEB = 3U,
+    GPUI_PLATFORM_WIN32 = 4U,
+    GPUI_PLATFORM_MACOS = 5U,
+    GPUI_PLATFORM_ANDROID = 6U,
+    GPUI_PLATFORM_IOS = 7U,
+    GPUI_PLATFORM_AUTO = 255U
 } gpui_platform_kind_t;
 
 typedef struct gpui_window_desc {
@@ -38,6 +44,23 @@ typedef struct gpui_platform_vtable {
 GPUI_API const gpui_platform_vtable_t *gpui_platform_headless(void);
 GPUI_API const gpui_platform_vtable_t *gpui_platform_x11(void);
 GPUI_API bool gpui_platform_x11_available(void);
+GPUI_API const gpui_platform_vtable_t *gpui_platform_wayland(void);
+GPUI_API bool gpui_platform_wayland_available(void);
+GPUI_API const gpui_platform_vtable_t *gpui_platform_win32(void);
+GPUI_API bool gpui_platform_win32_available(void);
+GPUI_API const gpui_platform_vtable_t *gpui_platform_macos(void);
+GPUI_API bool gpui_platform_macos_available(void);
+GPUI_API const gpui_platform_vtable_t *gpui_platform_android(void);
+GPUI_API bool gpui_platform_android_available(void);
+GPUI_API const gpui_platform_vtable_t *gpui_platform_ios(void);
+GPUI_API bool gpui_platform_ios_available(void);
+GPUI_API const gpui_platform_vtable_t *gpui_platform_web(void);
+GPUI_API gpui_status_t gpui_platform_web_push_event(gpui_platform_window_t *win, const gpui_event_t *ev);
+GPUI_API const uint32_t *gpui_platform_web_last_fb(
+    const gpui_platform_window_t *win,
+    uint32_t *out_w,
+    uint32_t *out_h,
+    uint64_t *out_present_count);
 
 GPUI_EXTERN_C_END
 

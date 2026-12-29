@@ -13,8 +13,8 @@ gpui_status_t gpui_table_init(
     float viewport_height,
     gpui_allocator_t backing) {
     if (tbl == nullptr || cols == nullptr || col_count == 0U || row_count > UINT32_MAX ||
-        !isfinite(row_height) || row_height <= 0.0f ||
-        !isfinite(viewport_height) || viewport_height <= 0.0f ||
+        !GPUI_ISFINITE(row_height) || row_height <= 0.0f ||
+        !GPUI_ISFINITE(viewport_height) || viewport_height <= 0.0f ||
         backing.alloc == nullptr || backing.free == nullptr) {
         return GPUI_ERR_INVALID_ARG;
     }
@@ -74,7 +74,7 @@ void gpui_table_destroy(gpui_data_table_t *tbl) {
 }
 
 gpui_status_t gpui_table_resize_col(gpui_data_table_t *tbl, uint32_t col_idx, float new_width) {
-    if (tbl == nullptr || col_idx >= tbl->col_count || !isfinite(new_width)) {
+    if (tbl == nullptr || col_idx >= tbl->col_count || !GPUI_ISFINITE(new_width)) {
         return GPUI_ERR_INVALID_ARG;
     }
     gpui_table_column_t *c = &tbl->columns[col_idx];

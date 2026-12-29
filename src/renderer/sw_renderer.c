@@ -43,7 +43,7 @@ struct gpui_renderer {
 };
 
 static int32_t clamp_f_to_i32(float v, int32_t lo, int32_t hi, bool use_ceil) {
-    if (!isfinite(v)) {
+    if (!GPUI_ISFINITE(v)) {
         return lo;
     }
     if (v <= (float)lo) {
@@ -211,7 +211,7 @@ static void rasterize_shadow_tile(
     int32_t tx1,
     int32_t ty1,
     uint64_t *pixels_shaded) {
-    float blur = (isfinite(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
+    float blur = (GPUI_ISFINITE(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
     float bx0 = s->bounds.x + s->offset_x - blur;
     float by0 = s->bounds.y + s->offset_y - blur;
     float bx1 = s->bounds.x + s->bounds.w + s->offset_x + blur;
@@ -262,7 +262,7 @@ static void rasterize_sprite_tile(
     int32_t ty1,
     uint64_t *pixels_shaded) {
     if (atlas == nullptr || sp->atlas_w == 0U || sp->atlas_h == 0U ||
-        !isfinite(sp->bounds.x) || !isfinite(sp->bounds.y)) {
+        !GPUI_ISFINITE(sp->bounds.x) || !GPUI_ISFINITE(sp->bounds.y)) {
         return;
     }
     if (sp->bounds.x < -65536.0f || sp->bounds.x > 65536.0f ||
@@ -518,7 +518,7 @@ static bool cmd_tile_range(
     } else if (cmd->kind == GPUI_PRIM_SHADOW) {
         if (cmd->index >= scene->shadow_count || scene->shadows == nullptr) { return false; }
         const gpui_shadow_t *s = &scene->shadows[cmd->index];
-        float blur = (isfinite(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
+        float blur = (GPUI_ISFINITE(s->blur_radius) && s->blur_radius > 1.0f) ? s->blur_radius : 1.0f;
         x0 = s->bounds.x + s->offset_x - blur;
         y0 = s->bounds.y + s->offset_y - blur;
         x1 = s->bounds.x + s->bounds.w + s->offset_x + blur;

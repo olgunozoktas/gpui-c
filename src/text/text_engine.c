@@ -68,7 +68,7 @@ struct gpui_text_engine {
 };
 
 static uint32_t quantize_size(float px) {
-    if (!isfinite(px) || px < 4.0f) { px = 4.0f; }
+    if (!GPUI_ISFINITE(px) || px < 4.0f) { px = 4.0f; }
     if (px > 256.0f) { px = 256.0f; }
     return (uint32_t)lroundf(px * 4.0f);
 }
@@ -215,7 +215,7 @@ static gpui_glyph_metrics_t rasterize_or_fetch_glyph(gpui_text_engine_t *te, uin
                 for (uint32_t col = 0U; col < 5U; ++col) {
                     uint8_t bits = cols[col];
                     for (uint32_t row = 0U; row < 7U; ++row) {
-                        uint8_t alpha = ((bits >> row) & 1U) != 0U ? 255U : 0U;
+                        uint8_t alpha = (((uint32_t)bits >> row) & 1U) != 0U ? 255U : 0U;
                         for (uint32_t sy = 0U; sy < scale; ++sy) {
                             uint8_t *dst = te->atlas_pixels + ((size_t)(ay + row * scale + sy) * te->atlas_w) + ax + col * scale;
                             for (uint32_t sx = 0U; sx < scale; ++sx) {
@@ -379,7 +379,7 @@ static void text_clear_caches(gpui_text_engine_t *te) {
 }
 
 gpui_status_t gpui_text_load_font(gpui_text_engine_t *te, const char *font_path, float default_size_px) {
-    if (te == nullptr || !isfinite(default_size_px) || default_size_px <= 0.0f || default_size_px > 1024.0f) {
+    if (te == nullptr || !GPUI_ISFINITE(default_size_px) || default_size_px <= 0.0f || default_size_px > 1024.0f) {
         return GPUI_ERR_INVALID_ARG;
     }
 #if GPUI_HAS_FREETYPE
@@ -463,7 +463,7 @@ gpui_status_t gpui_text_shape(
     float font_size_px,
     const gpui_shaped_run_t **out_run) {
     if (te == nullptr || out_run == nullptr || (utf8 == nullptr && len > 0U) ||
-        !isfinite(font_size_px) || font_size_px <= 0.0f || font_size_px > 1024.0f ||
+        !GPUI_ISFINITE(font_size_px) || font_size_px <= 0.0f || font_size_px > 1024.0f ||
         len > (size_t)INT_MAX) {
         return GPUI_ERR_INVALID_ARG;
     }

@@ -16,6 +16,8 @@ SPECS=(
     ReactiveDependencyGraph
     SpscMpscQueue
     WindowResourceLifecycle
+    GsapBridgeLifecycle
+    NativePlatformLifecycle
 )
 
 FAIL=0

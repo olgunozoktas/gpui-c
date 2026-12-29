@@ -25,6 +25,7 @@ typedef struct wasm_block_hdr {
 } wasm_block_hdr_t;
 
 #define WASM_ALLOC_MAGIC 0x47505549U
+#define WASM_FREED_MAGIC 0xDEAD4652U
 
 static uintptr_t g_heap_cur = 0U;
 static uintptr_t g_heap_end = 0U;
@@ -42,12 +43,15 @@ static bool heap_ensure(uintptr_t need_end) {
         return true;
     }
     uintptr_t delta = need_end - g_heap_end;
+    if (delta > UINTPTR_MAX - 65535U) {
+        return false;
+    }
     size_t pages = (size_t)((delta + 65535U) / 65536U);
     if (pages < 16U) {
         pages = 16U;
     }
-    int32_t prev = __builtin_wasm_memory_grow(0, pages);
-    if (prev < 0) {
+    size_t prev = __builtin_wasm_memory_grow(0, pages);
+    if (prev == (size_t)-1) {
         return false;
     }
     g_heap_end = (uintptr_t)__builtin_wasm_memory_size(0) * 65536U;
@@ -59,11 +63,14 @@ void *aligned_alloc(size_t alignment, size_t size) {
     if (alignment < 16U) {
         alignment = 16U;
     }
-    if ((alignment & (alignment - 1U)) != 0U) {
+    if ((alignment & (alignment - 1U)) != 0U || alignment > 65536U) {
         return nullptr;
     }
     if (size == 0U) {
         size = 16U;
+    }
+    if (size > SIZE_MAX - 15U) {
+        return nullptr;
     }
     /* Round size up to multiple of 16 */
     size_t req = (size + 15U) & ~(size_t)15U;
@@ -73,19 +80,29 @@ void *aligned_alloc(size_t alignment, size_t size) {
     while (*pp != nullptr) {
         wasm_block_hdr_t *blk = *pp;
         uintptr_t payload = (uintptr_t)(blk + 1);
-        if (blk->size >= req && (payload & (alignment - 1U)) == 0U) {
+        if (blk->size >= req && blk->size <= req * 4U + 4096U && (payload & (alignment - 1U)) == 0U) {
             *pp = blk->next;
             blk->next = nullptr;
+            blk->magic = WASM_ALLOC_MAGIC;
             return (void *)payload;
         }
         pp = &blk->next;
     }
 
-    /* Bump allocate with header immediately before aligned payload */
+    /* Bump allocate with checked overflow guards */
+    if (g_heap_cur > UINTPTR_MAX - sizeof(wasm_block_hdr_t)) {
+        return nullptr;
+    }
     uintptr_t raw = g_heap_cur + sizeof(wasm_block_hdr_t);
+    if (raw > UINTPTR_MAX - (alignment - 1U)) {
+        return nullptr;
+    }
     uintptr_t aligned = (raw + (alignment - 1U)) & ~(uintptr_t)(alignment - 1U);
+    if (aligned < raw || req > UINTPTR_MAX - aligned) {
+        return nullptr;
+    }
     uintptr_t next_cur = aligned + req;
-    if (next_cur < aligned || !heap_ensure(next_cur)) {
+    if (!heap_ensure(next_cur)) {
         return nullptr;
     }
     wasm_block_hdr_t *hdr = (wasm_block_hdr_t *)(aligned - sizeof(wasm_block_hdr_t));
@@ -119,8 +136,9 @@ void free(void *ptr) {
     }
     wasm_block_hdr_t *hdr = ((wasm_block_hdr_t *)ptr) - 1;
     if (hdr->magic != WASM_ALLOC_MAGIC) {
-        return;
+        return; /* Rejects double-free and invalid pointers without cycling g_free_list */
     }
+    hdr->magic = WASM_FREED_MAGIC;
     hdr->next = g_free_list;
     g_free_list = hdr;
 }
@@ -307,6 +325,9 @@ int snprintf(char *restrict buf, size_t size, const char *restrict fmt, ...) {
             continue;
         }
         ++p;
+        if (*p == '\0') {
+            break;
+        }
         if (*p == '%') {
             put_ch(buf, size, &pos, '%');
             continue;
@@ -362,6 +383,25 @@ int snprintf(char *restrict buf, size_t size, const char *restrict fmt, ...) {
                 put_u64(buf, size, &pos, (uint64_t)(-(v + 1)) + 1ULL, width > 0 ? width - 1 : 0, pad);
             } else {
                 put_u64(buf, size, &pos, (uint64_t)v, width, pad);
+            }
+        } else if (*p == 'x' || *p == 'X') {
+            uint64_t v = is_z ? (uint64_t)va_arg(ap, size_t)
+                              : (lcount >= 2 ? va_arg(ap, unsigned long long)
+                                             : (lcount == 1 ? (uint64_t)va_arg(ap, unsigned long)
+                                                            : (uint64_t)va_arg(ap, unsigned int)));
+            const char *hex = (*p == 'X') ? "0123456789ABCDEF" : "0123456789abcdef";
+            char tmp[20];
+            int n = 0;
+            do {
+                tmp[n++] = hex[v & 0xFU];
+                v >>= 4U;
+            } while (v > 0U);
+            while (n < width) {
+                put_ch(buf, size, &pos, pad);
+                width -= 1;
+            }
+            while (n > 0) {
+                put_ch(buf, size, &pos, tmp[--n]);
             }
         } else if (*p == 'f') {
             double v = va_arg(ap, double);
