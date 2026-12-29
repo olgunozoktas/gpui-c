@@ -92,3 +92,13 @@
   color:var(--gk-fg); background:var(--gk-bg-hover);
 }
 .gk-inbox [role=status]:focus-visible { outline:2px solid var(--gk-border-focus); outline-offset:-3px; }
+
+/* Keep exact geometry by default and for print. Never hide a row from the DOM. */
+@media screen {
+  @supports (content-visibility:auto) and (contain-intrinsic-block-size:auto 6em) {
+    .gk-inbox[data-gpui-layout=deferred]:not(:focus-within) > ul > li:nth-child(n+11) {
+      content-visibility:auto;
+      contain-intrinsic-block-size:auto 6em;
+    }
+  }
+}
