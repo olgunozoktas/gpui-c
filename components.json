@@ -309,7 +309,15 @@
         "default": 1
       }
     ],
-    "actions": []
+    "actions": [],
+    "nodeActions": {
+      "list": [
+        "focus",
+        "scrollBy",
+        "scrollToRow"
+      ],
+      "listitem": []
+    }
   },
   "111": {
     "id": "data-table",

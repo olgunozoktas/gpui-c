@@ -51,19 +51,24 @@ export interface GpuiComponent {
   state: Record<string, number | boolean>;
   props: Array<{ id: number; key: string; kind: "i32" | "f32"; type: string; label: string; default: number;
     min?: number; max?: number; step?: number; options?: Array<{v: number; t: string}> }>;
+  nodeActions?: Record<string, GpuiNodeAction[]>;
   actions: Array<{ id: number; label: string }>;
 }
 
-export type GpuiNodeAction = "activate" | "focus" | "setChecked" | "setExpanded" | "select" | "setValue";
+export type GpuiNodeAction = "activate" | "focus" | "setChecked" | "setExpanded" | "select" | "setValue" | "scrollBy" | "scrollToRow";
 export interface GpuiNodeInspection {
   /** Unsigned decimal C identifier, scoped to this scene. */
   id: string;
+  parentId?: string;
   sceneId: number;
   role: string;
   label: string;
   actions: GpuiNodeAction[];
   state: { disabled: boolean; focused: boolean; checked?: boolean; expanded?: boolean;
-    selected?: boolean; value?: number; min?: number; max?: number };
+    selected?: boolean; value?: number; min?: number; max?: number;
+    /** Visible row interval [firstRow,endRow). Index is zero-based on list items. */
+    firstRow?: number; endRow?: number; index?: number; rowCount?: number;
+    offset?: number; maxOffset?: number; rowHeight?: number };
   /** Framebuffer pixels from the top left, independent of CSS scaling. */
   bounds: {x: number; y: number; w: number; h: number};
   /** Pixel at floor(x+w/2), floor(y+h/2), RGBA bytes in order. May include text.
@@ -85,6 +90,10 @@ export class GpuiCanvasInstance {
   select(id: string): boolean;
   /** Slider only, within the current inclusive min/max. */
   setValue(id: string, value: number): boolean;
+  /** Relative framebuffer pixels. The list clamps at either end. */
+  scrollBy(id: string, pixels: number): boolean;
+  /** Zero-based row. Read inspect(id) after the next paint. */
+  scrollToRow(id: string, index: number): boolean;
   selectScene(sceneId: number): void;
   setPropI32(propId: number, val: number): void;
   setPropF32(propId: number, val: number): void;

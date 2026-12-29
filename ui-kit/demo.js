@@ -5,7 +5,7 @@ const select = document.querySelector("#kit-scene");
 const host = document.querySelector("#kit-demo");
 const result = document.querySelector("#kit-state");
 try {
-  const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "b37e09081eacce9ab889d8fb627e4e3cd4a26d94810822fe2da3d5e7fb6f998b", "simd128": "0f2bf696267e37f6ed550105a2f5f60ab18cda2db6a0d80d04e166bee4ff628d"},baseDir:"../wasm",
+  const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "3331340ed29726af24bd942c3c88d739cfb54c65c2811865f0105f3c3c477d49", "simd128": "807367ec47d448df131f499862f64d6f8c6db8659ac3713f3256ce2f0ea0f367"},baseDir:"../wasm",
     forceScalar:new URLSearchParams(location.search).get("variant") === "scalar"});
   document.querySelector("#variant-toggle").textContent = runtime.meta.hasSimd128 ? "SIMD128" : "Scalar";
   let panel;
@@ -47,6 +47,13 @@ import {mountDocuments} from "./documents.js";
 mountDocuments(gallery.querySelector("#documents"));
 import {mountMedia} from "./media.js";
 mountMedia(gallery.querySelector("#media"));
+
+import { mountChoices } from "./choices.js";
+mountChoices(gallery.querySelector("#choices"));
+import { mountScales } from "./scales.js";
+mountScales(gallery.querySelector("#scales"));
+import { mountSteps } from "./steps.js";
+mountSteps(gallery.querySelector("#steps"));
 
 for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
   const target = "example-" + example.dataset.gpuiScope;

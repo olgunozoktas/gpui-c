@@ -1,20 +1,20 @@
 {
   "artifacts": {
-    "gpui-c-scalar.wasm": "b37e09081eacce9ab889d8fb627e4e3cd4a26d94810822fe2da3d5e7fb6f998b",
-    "gpui-c-simd128.wasm": "0f2bf696267e37f6ed550105a2f5f60ab18cda2db6a0d80d04e166bee4ff628d",
-    "gpui-c.d.ts": "efd09ee247c4aa61d0d028c9e150b55caa48554242873632e9abdb428f78f208",
-    "gpui-c.js": "c693202f77e8a88fa9656e3a6d52556a0a5b266d53db3fdd92a2994da789acbb",
-    "inspect-scalar.json": "00c6ed488d564d028e3e708d243a3e245bf3c42c2f16e0ec906490cbb837fd68",
-    "inspect-simd128.json": "c0a48f64b28278a70e756fa8254bd0fce3bc214240ceb06d874ba5691986dac4",
+    "gpui-c-scalar.wasm": "3331340ed29726af24bd942c3c88d739cfb54c65c2811865f0105f3c3c477d49",
+    "gpui-c-simd128.wasm": "807367ec47d448df131f499862f64d6f8c6db8659ac3713f3256ce2f0ea0f367",
+    "gpui-c.d.ts": "77bd5714d56d9751178e6ac040c26eee443e6ef38d1352443dc6312fa58d35b2",
+    "gpui-c.js": "37bbd7ebb2d44ce1a94a5cb8bb3df86355f6f138f90dec57e457595459945c91",
+    "inspect-scalar.json": "b2d9b7e6565522331dde578f034a5ef43a92aa97e3f5376dbde61226b7f94cf7",
+    "inspect-simd128.json": "5d323d9a6e3be2addc4d63b060f079a5f04c72d54d7381e7bb5e7ba82b57d13f",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
   },
   "gsap_enabled": true,
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "54bff55c5503d3ae10da90ed129029032d8cb1ac",
+    "git_revision": "7b02caede2a65bc5a58a1d454f5e7e785e84a71f",
     "gsap_enabled": true,
-    "sha256": "b37e09081eacce9ab889d8fb627e4e3cd4a26d94810822fe2da3d5e7fb6f998b",
+    "sha256": "3331340ed29726af24bd942c3c88d739cfb54c65c2811865f0105f3c3c477d49",
     "simd128": false,
     "variant": "gpui-c-scalar"
   },
@@ -22,14 +22,14 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "54bff55c5503d3ae10da90ed129029032d8cb1ac",
+    "git_revision": "7b02caede2a65bc5a58a1d454f5e7e785e84a71f",
     "gsap_enabled": true,
-    "sha256": "0f2bf696267e37f6ed550105a2f5f60ab18cda2db6a0d80d04e166bee4ff628d",
+    "sha256": "807367ec47d448df131f499862f64d6f8c6db8659ac3713f3256ce2f0ea0f367",
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "54bff55c5503d3ae10da90ed129029032d8cb1ac",
+  "source_revision": "7b02caede2a65bc5a58a1d454f5e7e785e84a71f",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,

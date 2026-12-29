@@ -134,7 +134,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "b37e09081eacce9ab889d8fb627e4e3cd4a26d94810822fe2da3d5e7fb6f998b", "simd128": "0f2bf696267e37f6ed550105a2f5f60ab18cda2db6a0d80d04e166bee4ff628d"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "3331340ed29726af24bd942c3c88d739cfb54c65c2811865f0105f3c3c477d49", "simd128": "807367ec47d448df131f499862f64d6f8c6db8659ac3713f3256ce2f0ea0f367"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
@@ -159,6 +159,8 @@ async function mountInteractiveDemo() {
   const inspector = document.querySelector(".studio .inspector");
   canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
   let syncProps;
+  const rangeFormat = initialScene === 110 ? new Intl.NumberFormat("en-US") : null;
+  let lastRange = "";
   activeInstance = activeRuntime.mountCanvas(canvas, {
     width: fluid ? fit() : pageConfig.width || 760,
     height: pageConfig.height || 360,
@@ -167,6 +169,15 @@ async function mountInteractiveDemo() {
     a11yRoot: a11yNodesEl,
     onFrame(t) {
       syncProps?.();
+      const list = rangeFormat && a11yNodesEl?.firstElementChild;
+      if (list && t.rendered) {
+        const {firstRow, endRow, rowCount} = JSON.parse(list.dataset.gpuiState);
+        const range = `${firstRow}-${endRow}`;
+        if (range !== lastRange) {
+          lastRange = range;
+          list.dataset.range = `Rows ${rangeFormat.format(firstRow+1)}–${rangeFormat.format(endRow)} of ${rangeFormat.format(rowCount)}`;
+        }
+      }
       if (telEl && (!inspector || inspector.open)) {
         const gsapInfo = activeRuntime.meta.hasGsap
           ? ` | GSAP-C: ON (bindings=${activeRuntime.exports.gpui_web_gsap_live_bindings(t.handle)}, active=${activeRuntime.exports.gpui_web_gsap_active_tweens(t.handle)})`
@@ -225,6 +236,11 @@ async function mountInteractiveDemo() {
       else activeInstance.setPropI32(propId, num);
     };
     applyValue();
+    if (key === "scroll" && rangeFormat && key in hashCfg) {
+      // Recover the exact offset even when the range input or float32 rounds.
+      const list = a11yNodesEl.firstElementChild;
+      if (list) activeInstance.scrollBy(list.dataset.gpuiId, hashCfg[key] - activeInstance.getProp(key));
+    }
     el.oninput = applyValue;
     el.onchange = applyValue;
   }
@@ -234,7 +250,8 @@ async function mountInteractiveDemo() {
       const key = el.dataset.propKey;
       if (!["tab","expanded","open","checked","on","value","scroll","val","dark"].includes(key)) continue;
       const id = Number(el.dataset.propId);
-      const n = el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
+      const n = key === "scroll" && rangeFormat ? activeInstance.getProp(key) :
+        el.dataset.propKind === "f32" ? Math.round(activeInstance.getPropF32(id)) : activeInstance.getPropI32(id);
       if (n === currentValues[key]) continue;
       currentValues[key] = n;
       if (el.type === "checkbox") el.checked = !!n;

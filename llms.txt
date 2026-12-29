@@ -84,5 +84,11 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - plot: ui-kit/#example-plot
 - web-view: ui-kit/#example-web-view
 - responsive-layout: ui-kit/#example-responsive-layout
+- tag-input: ui-kit/#example-tag-input
+- multi-select: ui-kit/#example-multi-select
+- range-slider: ui-kit/#example-range-slider
+- rating: ui-kit/#example-rating
+- segmented-control: ui-kit/#example-segmented-control
+- stepper: ui-kit/#example-stepper
 
 Native IDs and snapshot API: agent-id/ (headers: agent-id/id_map.h and agent-id/id_index.h)
