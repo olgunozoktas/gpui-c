@@ -463,7 +463,10 @@ const inbox = mountInbox(document.querySelector(".gk"), {
 The component takes a local snapshot. It never fetches or persists messages.
 Optional fields are detail, time, read and kind (comment, review, update).
 Titles and details display as plain text. Keep sensitive data out of public
-keys. Only the current page is mounted. Filtering scans the local records.
+keys. Only the current page is mounted. Unread searches a compact flag array
+until the page is full. Sparse matches can still require a long scan.
+Returning to All resets the unread page history. Each filter starts on
+page one when it has results.
 Mark all read affects every page. Select a row again in All to mark it unread.
 Use inbox.destroy() to unmount. Remounting on the same host replaces its inbox.
 
