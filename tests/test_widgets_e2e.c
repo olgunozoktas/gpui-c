@@ -346,6 +346,83 @@ static void test_regression_audit_fixes(void) {
     gpui_debug_allocator_destroy(oom_dbg);
 }
 
+static void test_restore_list_anchor(void) {
+    gpui_virtual_list_t vl;
+    TEST_ASSERT(gpui_vlist_init(&vl, 64, 24, 120, 3, gpui_allocator_system()) == GPUI_OK);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, 3.5) == GPUI_OK);
+    TEST_ASSERT(vl.scroll_offset == 963.5);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, NAN) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, -1.0) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 64, 0) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, 24) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(vl.scroll_offset == 963.5);
+    TEST_ASSERT(gpui_vlist_set_item_height(&vl, 2, 35.5) == GPUI_OK);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 40, 3.5) == GPUI_OK);
+    TEST_ASSERT(vl.scroll_offset == 975.0);
+    size_t index;
+    double offset;
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 40 && offset == 3.5);
+    TEST_ASSERT(gpui_vlist_scroll_to_item(&vl, 63, 1) == GPUI_OK);
+    TEST_ASSERT(vl.scroll_offset == gpui_fenwick_total(&vl.heights) - 120);
+    gpui_vlist_destroy(&vl);
+}
+
+static void test_fractional_row_boundary(void) {
+    gpui_virtual_list_t vl;
+    TEST_ASSERT(gpui_vlist_init(&vl, 100, 0.1, 1.0f, 0, gpui_allocator_system()) == GPUI_OK);
+    for (size_t row = 1; row < 90; ++row) {
+        double boundary = gpui_fenwick_prefix_sum(&vl.heights, row);
+        gpui_vlist_scroll_to(&vl, boundary);
+        size_t index;
+        double offset;
+        TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+        TEST_ASSERT(index == row && offset == 0.0);
+        TEST_ASSERT(gpui_vlist_visible_range(&vl).start_index == row);
+        TEST_ASSERT(gpui_fenwick_find_offset(&vl.heights, nextafter(boundary, 0.0)) == row - 1);
+    }
+    gpui_vlist_destroy(&vl);
+}
+
+static void test_virtual_list_logical_scroll_top(void) {
+    gpui_virtual_list_t vl;
+    size_t index = 99U;
+    double offset = -1.0;
+    TEST_ASSERT(gpui_vlist_init(&vl, 0U, 30.0, 12.0f, 5U, gpui_allocator_system()) == GPUI_OK);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(nullptr, &index, &offset) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, nullptr, &offset) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, nullptr) == GPUI_ERR_INVALID_ARG);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_ERR_NOT_FOUND);
+    TEST_ASSERT(index == 99U && offset == -1.0);
+    gpui_vlist_destroy(&vl);
+
+    TEST_ASSERT(gpui_vlist_init(&vl, 16U, 30.0, 12.0f, 5U, gpui_allocator_system()) == GPUI_OK);
+    const double below = nextafter(90.0, 0.0);
+    gpui_vlist_scroll_to(&vl, below);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 2U && offset == below - 60.0);
+    gpui_vlist_scroll_to(&vl, 90.0);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 3U && offset == 0.0);
+    const double above = nextafter(90.0, 100.0);
+    gpui_vlist_scroll_to(&vl, above);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 3U && offset == above - 90.0);
+    gpui_vlist_scroll_to(&vl, 89.75);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 2U && offset == 29.75);
+    TEST_ASSERT(gpui_vlist_set_item_height(&vl, 0U, 12.5) == GPUI_OK);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 3U && offset == 17.25);
+    gpui_vlist_scroll_to(&vl, 999.0);
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_OK);
+    TEST_ASSERT(index == 15U && offset == 18.0);
+    vl.scroll_offset = NAN;
+    TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &index, &offset) == GPUI_ERR_INVALID_STATE);
+    TEST_ASSERT(index == 15U && offset == 18.0);
+    gpui_vlist_destroy(&vl);
+}
+
 static void test_virtual_list_range_vs_linear(void) {
     /* Include powers of two and truncated right subtrees. Quarter-pixel
      * heights make exact boundary comparisons independent of rounding. */
@@ -358,7 +435,7 @@ static void test_virtual_list_range_vs_linear(void) {
         double prefix[258];
         for (size_t k = 0U; k < 500U; ++k) {
             size_t row = (k * 53U) % n;
-            double height = (double)(1U + (k * 17U) % 127U) * 0.25;
+            double height = k < 80U ? 8.0 : (double)(1U + (k * 17U) % 127U) * 0.25;
             TEST_ASSERT(gpui_vlist_set_item_height(&vl, row, height) == GPUI_OK);
             prefix[0] = 0.0;
             for (size_t i = 0U; i < n; ++i) {
@@ -370,6 +447,11 @@ static void test_virtual_list_range_vs_linear(void) {
             size_t start = 0U, end = 1U;
             while (start + 1U < n && prefix[start + 1U] <= vl.scroll_offset) { ++start; }
             while (end < n && prefix[end] <= vl.scroll_offset + (double)vl.viewport_height) { ++end; }
+            size_t logical_index;
+            double within;
+            TEST_ASSERT(gpui_vlist_logical_scroll_top(&vl, &logical_index, &within) == GPUI_OK);
+            TEST_ASSERT_EQ_U64(logical_index, start);
+            TEST_ASSERT(within == vl.scroll_offset - prefix[start]);
             for (uint32_t i = 0U; i < vl.overscan && (start > 0U || end < n); ++i) {
                 if (start > 0U) { --start; }
                 if (end < n) { ++end; }
@@ -389,6 +471,9 @@ int main(void) {
     RUN_TEST(test_events_coalescing_and_keymap);
     RUN_TEST(test_animations_and_nan_guards);
     RUN_TEST(test_regression_audit_fixes);
+    RUN_TEST(test_restore_list_anchor);
+    RUN_TEST(test_fractional_row_boundary);
+    RUN_TEST(test_virtual_list_logical_scroll_top);
     RUN_TEST(test_virtual_list_range_vs_linear);
     TEST_SUMMARY();
 }

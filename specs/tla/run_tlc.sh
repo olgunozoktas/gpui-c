@@ -18,6 +18,7 @@ SPECS=(
     WindowResourceLifecycle
     GsapBridgeLifecycle
     RoundedSpan
+    UniformRows
     NativePlatformLifecycle
 )
 

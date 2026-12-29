@@ -208,6 +208,15 @@ GPUI_API void gpui_vlist_destroy(gpui_virtual_list_t *vl);
 GPUI_API gpui_status_t gpui_vlist_set_item_height(gpui_virtual_list_t *vl, size_t index, double height);
 GPUI_API void gpui_vlist_scroll_by(gpui_virtual_list_t *vl, double delta_y);
 GPUI_API void gpui_vlist_scroll_to(gpui_virtual_list_t *vl, double offset_y);
+/* Restore a row anchor, clamped to the viewport at the end of the list.
+ * Require 0 <= offset_in_item < row height. Invalid anchors leave the scroll unchanged. */
+GPUI_API gpui_status_t gpui_vlist_scroll_to_item(
+    gpui_virtual_list_t *vl, size_t index, double offset_in_item);
+/* Row at the viewport top before overscan, plus the distance into that row.
+ * Empty lists return GPUI_ERR_NOT_FOUND. Both outputs are required and are
+ * written only on success. */
+GPUI_API gpui_status_t gpui_vlist_logical_scroll_top(
+    const gpui_virtual_list_t *vl, size_t *out_index, double *out_offset_in_item);
 GPUI_API gpui_visible_range_t gpui_vlist_visible_range(const gpui_virtual_list_t *vl);
 
 /* =========================================================================

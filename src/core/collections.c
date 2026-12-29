@@ -384,14 +384,26 @@ gpui_status_t gpui_fenwick_init(gpui_fenwick_t *ft, size_t count, double default
         return GPUI_ERR_OUT_OF_MEMORY;
     }
     ft->tree[0] = 0.0;
-    for (size_t i = 0U; i < count; ++i) {
-        ft->values[i] = default_val;
-        ft->tree[i + 1U] = default_val;
-    }
-    for (size_t i = 1U; i <= count; ++i) {
-        size_t parent = i + (i & (~i + 1U));
-        if (parent <= count) {
-            ft->tree[parent] += ft->tree[i];
+    /* Each cell spans lowbit(i) rows. For heights on a 1/16 px grid
+       below this bound even the full sum fits in 52 significand bits.
+       Keep the original addition order for arbitrary floating values. */
+    if (count <= UINT32_MAX && default_val <= 65536.0 &&
+        (double)(uint32_t)(default_val * 16.0) == default_val * 16.0) {
+        for (size_t i = 1U; i <= count; ++i) {
+            uint32_t pos = (uint32_t)i;
+            ft->tree[i] = default_val * (double)(pos & (0U - pos));
+            ft->values[i - 1U] = default_val;
+        }
+    } else {
+        for (size_t i = 0U; i < count; ++i) {
+            ft->values[i] = default_val;
+            ft->tree[i + 1U] = default_val;
+        }
+        for (size_t i = 1U; i <= count; ++i) {
+            size_t parent = i + (i & (~i + 1U));
+            if (parent <= count) {
+                ft->tree[parent] += ft->tree[i];
+            }
         }
     }
     ft->total_sum = default_val * (double)count;
@@ -416,6 +428,8 @@ gpui_status_t gpui_fenwick_set(gpui_fenwick_t *ft, size_t index, double new_val)
         return GPUI_ERR_INVALID_ARG;
     }
     double delta = new_val - ft->values[index];
+    /* Slot zero of this 1-based tree caches the uniform list height. */
+    if (delta != 0.0) { ft->tree[0] = 0.0; }
     ft->values[index] = new_val;
     ft->total_sum += delta;
     for (size_t i = index + 1U; i <= ft->count; i += (i & (~i + 1U))) {
@@ -439,8 +453,14 @@ double gpui_fenwick_prefix_sum(const gpui_fenwick_t *ft, size_t count_before) {
         count_before = ft->count;
     }
     double sum = 0.0;
-    for (size_t i = count_before; i > 0U; i -= (i & (~i + 1U))) {
-        sum += ft->tree[i];
+    /* Match the addition order of offset lookup. Otherwise a prefix
+       returned for fractional rows can land one ULP before that row. */
+    size_t index = 0;
+    while (count_before != 0U) {
+        size_t bit = fenwick_top_bit(count_before);
+        index += bit;
+        sum += ft->tree[index];
+        count_before -= bit;
     }
     return sum;
 }
@@ -456,7 +476,7 @@ size_t gpui_fenwick_find_offset(const gpui_fenwick_t *ft, double target_offset) 
     if (target_offset >= ft->total_sum) {
         return ft->count - 1U;
     }
-    return fenwick_descend(ft, target_offset, 0U, 0.0, fenwick_top_bit(ft->count));
+    return fenwick_descend(ft, target_offset, 0U, 0.0, fenwick_top_bit(ft->count), nullptr);
 }
 
 /* =========================================================================

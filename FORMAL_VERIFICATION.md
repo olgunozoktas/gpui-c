@@ -4,7 +4,7 @@
 
 ## 1. TLA+ / TLC Model Checking (`specs/tla/`)
 
-Executed with **TLC v1.8.0** (`OpenJDK 21`) with the configurations in `specs/tla/`. All 9 specifications pass with **0 invariant/temporal errors and 0 deadlocks**.
+Executed with **TLC v1.8.0** (`OpenJDK 21`) with the configurations in `specs/tla/`. All 10 specifications pass with **0 invariant/temporal errors and 0 deadlocks**.
 
 | Specification | Modeled Subsystem | Bounds (`CONSTANTS`) | States Generated | Distinct States | Verified Safety & Temporal Properties |
 |---|---|---|---:|---:|---|
@@ -17,6 +17,7 @@ Executed with **TLC v1.8.0** (`OpenJDK 21`) with the configurations in `specs/tl
 | `GsapBridgeLifecycle.tla` | Animation bridge | 2 slots, 3 generations, 3 tokens, capacity 2 | 3,376 | 1,116 | Frame advancement, generation checks, bounded queue, shutdown and idle behavior |
 | `NativePlatformLifecycle.tla` | Platform surfaces | Finite lifecycle model | 124 | 32 | Suspension, surface loss, destruction and resume |
 | `RoundedSpan.tla` | Rounded rectangle scanlines | Half-pixel coordinates from −8 to 8 and half-width from 0 to 8 | 11,370 | 5,685 | Endpoint eligibility implies eligibility at every interior sample |
+| `UniformRows.tla` | Uniform Fenwick prefix decomposition | 1–128 rows, heights 0–16 | 11,985 | 9,809 | Prefix preservation and positive progress |
 
 The scanline model checks the geometric condition for reusing a single color. The renderer regression test compares actual pixel values across transposed edges, including fractional boundaries and tile crossings.
 

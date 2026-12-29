@@ -57,6 +57,23 @@ static void test_sparse_set(void) {
     gpui_debug_allocator_destroy(dbg);
 }
 
+static void test_uniform_fenwick_build(void) {
+    const double heights[] = {0.0, 0.0625, 24.5, 65536.0, 0.1, 65537.0};
+    for (size_t h = 0; h < sizeof heights / sizeof heights[0]; ++h) {
+        gpui_fenwick_t ft;
+        TEST_ASSERT(gpui_fenwick_init(&ft, 513, heights[h], gpui_allocator_system()) == GPUI_OK);
+        double reference[514] = {0};
+        for (size_t i = 1; i <= 513; ++i) { reference[i] = heights[h]; }
+        for (size_t i = 1; i <= 513; ++i) {
+            size_t parent = i + (i & (~i + 1U));
+            if (parent <= 513) { reference[parent] += reference[i]; }
+            TEST_ASSERT(ft.tree[i] == reference[i]);
+            TEST_ASSERT(gpui_fenwick_get(&ft, i - 1) == heights[h]);
+        }
+        gpui_fenwick_destroy(&ft);
+    }
+}
+
 static void test_fenwick_1m_variable_heights(void) {
     gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0U);
     gpui_fenwick_t ft;
@@ -112,6 +129,7 @@ int main(void) {
     printf("=== test_collections ===\n");
     RUN_TEST(test_swiss_hashmap_stress);
     RUN_TEST(test_sparse_set);
+    RUN_TEST(test_uniform_fenwick_build);
     RUN_TEST(test_fenwick_1m_variable_heights);
     RUN_TEST(test_spsc_mpsc_tla_conformance);
     TEST_SUMMARY();
