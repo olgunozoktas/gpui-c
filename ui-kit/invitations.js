@@ -63,7 +63,9 @@ export function mountInvitations(host) {
 
   function appendRow() {
     const key = id + "-row-" + ++sequence;
-    const row = part(list, "div", "row");
+    // Publish a complete row so the observer visits its subtree only once.
+    const row = document.createElement("div");
+    row.dataset.gpuiPart = "row";
     row.dataset.gpuiId = key;
     row.setAttribute("role", "group");
     const address = part(row, "div", "address");
@@ -92,19 +94,21 @@ export function mountInvitations(host) {
     row.setAttribute("aria-label", "Recipient " + rows.size);
     remove.setAttribute("aria-label", "Remove recipient " + rows.size);
     remove.disabled = rows.size === 1;
+    list.append(row);
     if (rows.size === 2) rows.get(list.firstElementChild).remove.disabled = false;
     return email;
   }
 
-  function renumberAfterRemoval() {
-    let index = 0;
-    for (const [row, {remove}] of rows) {
-      const label = "Recipient " + ++index;
-      if (row.getAttribute("aria-label") !== label) {
-        row.setAttribute("aria-label", label);
-        remove.setAttribute("aria-label", "Remove recipient " + index);
-      }
-      if (remove.disabled !== (rows.size === 1)) remove.disabled = rows.size === 1;
+  function renumberAfterRemoval(first) {
+    // Count back from the new size. Earlier labels and stable IDs stay untouched.
+    let index = rows.size;
+    for (let row = list.lastElementChild; row; row = row.previousElementSibling) {
+      const record = rows.get(row);
+      if (!record) continue;
+      row.setAttribute("aria-label", "Recipient " + index);
+      record.remove.setAttribute("aria-label", "Remove recipient " + index);
+      if (row === first) break;
+      --index;
     }
   }
 
@@ -180,7 +184,8 @@ export function mountInvitations(host) {
   list.addEventListener("click", event => {
     const row = event.target.closest('[data-gpui-part="row"]');
     const record = rows.get(row);
-    if (!record || event.target !== record.remove || !live(record.remove) || rows.size === 1) return;
+    if (!record || event.target !== record.remove || !live(record.remove)
+        || rows.size === 1 || list.childElementCount !== rows.size) return;
     const next = row.nextElementSibling;
     const target = rows.get(next || row.previousElementSibling);
     if (!target || row.parentNode !== list || !live(target.email)) return;
@@ -188,7 +193,8 @@ export function mountInvitations(host) {
     for (const part of ["email", "role", "remove"]) recipients.delete(record.key + "-" + part);
     rows.delete(row);
     row.remove();
-    if (next || rows.size === 1) renumberAfterRemoval();
+    if (next) renumberAfterRemoval(next);
+    if (rows.size === 1) target.remove.disabled = true;
     changed();
     if (rows.size === 1) binding.refreshSubtree(target.remove);
     target.email.focus();

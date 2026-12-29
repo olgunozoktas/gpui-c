@@ -217,3 +217,19 @@ These models bound lifecycle transitions. Actual DOM ownership, snapshot
 keys, suppressed content reads and reentrant callbacks are covered in
 check_account_identity.py and check_account_inspect.py. The models
 establish no guarantee about the host authentication service.
+
+## Invitation numbering (#50)
+
+InvitationLabels models one editor between resets with up to eight
+issued IDs. Removal shifts survivors and leaves a contiguous range of
+old labels. Each backward step fixes one number. Numbering checks
+strict ID order and the exact label of each processed and pending
+entry. Finishes checks completion under weak fairness for Relabel.
+TLC generated 4,299 states, 2,294 distinct, depth 16. Both checks
+passed. A temporary mutation writing cursor + 1 violated Numbering.
+The standard runner includes the model.
+
+Also reran Invitations (10,200 distinct states), Settings (176) and
+AccountView (60). All four queues emptied without errors. These bounds
+exclude browser form association and DOM mutation. check_form_owner.py
+and check_invitation_rows.py exercise those behaviors in Chromium.

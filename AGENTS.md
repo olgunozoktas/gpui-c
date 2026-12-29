@@ -284,3 +284,12 @@ mode's public IDs as slots in its new view. Test mode changes from abort
 listeners and inspect during validation focus and callback entry. Only
 the reveal button may report pressed. Check exact response fields and
 block input value getters during inspection even for visible passwords.
+
+## Dynamic form rows (#50)
+
+Build each recipient off-tree and attach the complete row once. Preserve
+public IDs. Keep native owner checks in inspectFormControl, including a
+test for targets without a form property. Exercise first, middle,
+penultimate and last removals. Validate focus, numbering, stale IDs and
+duplicate promotion. Run InvitationLabels after editing the numbering
+pass. Benchmark editing separately from invalid-list revalidation.

@@ -19,6 +19,8 @@ from check_form_reset import check_form_reset
 from check_agent_refresh import check_agent_refresh
 from check_app_shell import check_app_shell
 from check_settings import check_settings
+from check_form_owner import check_form_owner
+from check_invitation_rows import check_invitation_rows
 from check_settings_inspect import check_settings_inspect
 from check_invitation_inspect import check_invitation_inspect
 from check_tasks import check_tasks
@@ -87,6 +89,8 @@ def check(tmp):
             check_project_reset(page)
             check_invitations(page)
             check_settings(page)
+            check_form_owner(page)
+            check_invitation_rows(page)
             check_settings_inspect(page)
             check_invitation_inspect(page)
             check_app_shell(page)

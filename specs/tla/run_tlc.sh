@@ -26,6 +26,7 @@ SPECS=(
     AppShell
     Settings
     Invitations
+    InvitationLabels
     Inbox
     InboxCursor
     InboxRequest

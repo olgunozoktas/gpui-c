@@ -949,3 +949,23 @@ dependencies or C kernels for AnTT. Next extend native form ownership
 checks to settings and invitations while preserving inspection of the
 settings status span. Measure the cost of creating and retiring row slots.
 Keep tracking standalone repository access under #10.
+
+## #50 · Form ownership and invitation rows from 2b7c805
+
+Centralized native form ownership in inspectFormControl for settings,
+invitations and accounts. Preserve ownerless status spans. Build a new
+recipient off-tree to avoid observing every child insertion. Start at
+the final row and renumber backward through the deleted row's successor.
+Leave earlier labels untouched. Keep duplicate validation in insertion
+order. Four independent passes covered form ownership, row sequences,
+bounded models and implementation review. Review found detached rows
+can skew numbering. Reject removal when the list count differs from
+the live map. Host reordering or equal-count substitution is unsupported.
+
+See BENCHMARKS.md for paired timings and FORMAL_VERIFICATION.md for the
+new InvitationLabels model and mutation check. Verify the kit lock,
+rebuild the site, then run test_ui_kit.py, test_kit_export.py and
+test_kit_docs.py. Reference open-design-rs at 8cfcf9e. No C kernel changes
+for AnTT. Next measure large invalid-list edits separately. Preserve
+case-insensitive duplicate promotion and native syntax validation when
+exploring incremental updates. Track standalone access in #10.

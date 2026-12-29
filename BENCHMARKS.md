@@ -1260,3 +1260,27 @@ larger than this difference. Prefer inspection for ownership checks and
 predictable output. No general selector speedup is established. These
 idle measurements exclude construction of the per-view map, submission,
 callback work, layout, rendering and all native targets.
+
+## Invitation row mutations (#50)
+
+Run `python3 scripts/bench_invitation_rows.py` with 2b7c805 available.
+[Raw samples and SHA-256 hashes](reports/benchmarks/invitation-rows.json)
+compare that commit with the complete-row insertion and backward numbering
+changes. Two fresh Chromium 156 launches use separate hidden shadow roots
+for the variants. Each block removes a row then appends one, 12 times,
+alternating version order across three warmups and 18 timed blocks.
+Times include synthetic clicks and a microtask checkpoint. Checks for
+retired IDs, new controls and labels run outside the timer.
+
+Median microseconds per operation at 500 rows, in launch order.
+
+| Removed | Remove before | Remove after | Add before | Add after |
+| --- | ---: | ---: | ---: | ---: |
+| First | 2163.3 / 1708.3 | 1774.2 / 1332.7 | 1173.8 / 1128.8 | 972.3 / 798.3 |
+| Penultimate | 665.2 / 837.1 | 422.9 / 566.0 | 649.6 / 735.6 | 634.8 / 707.9 |
+
+Removing the penultimate entry took 36% and 32% less time. A first
+removal still changes every remaining label. Removal at 10 rows varied
+in both directions. Compare within pairs. These measurements combine
+changes and exclude invalid-list validation, CSS, layout, paint and
+user input latency. See the performance page for all eight cases.

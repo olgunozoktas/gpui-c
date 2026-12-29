@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,24 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/invitation-rows.json"), encoding="utf-8") as src:
+        mutations = json.load(src)
+    kit_metrics += """<h2 id="invitation-rows">Adding and removing recipients</h2>
+<p>Each cycle removes the first or next-to-last recipient and appends a new row.
+The <a href="../ui/invitations.html">editor</a> now inserts a complete row and renumbers
+only the recipients after a deletion. Median microseconds per operation, lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Rows</th><th>Removed</th>
+<th>Remove before</th><th>Remove after</th><th>Add before</th><th>Add after</th></tr></thead><tbody>"""
+    for case in mutations["cases"]:
+        med = case["median"]
+        kit_metrics += (f'<tr><td>{case["session"]}</td><td>{case["size"]}</td><td>{html.escape(case["position"])}</td>'
+                        f'<td>{med["beforeRemove"]:.1f}</td><td>{med["afterRemove"]:.1f}</td>'
+                        f'<td>{med["beforeAdd"]:.1f}</td><td>{med["afterAdd"]:.1f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Two Chromium 156 launches against 2b7c805. Each of 18 paired blocks runs 12 cycles.
+Hidden forms isolate scripted clicks and observer work. Excludes layout, paint and invalid-list
+revalidation. Small lists showed mixed removal results.
+<a href="invitation-rows.json">Raw samples and source hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/form-inspect.json"), encoding="utf-8") as src:
         form_reads = json.load(src)
     with open(os.path.join(root, "reports/benchmarks/account-inspect.json"), encoding="utf-8") as src:
