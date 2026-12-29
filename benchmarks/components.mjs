@@ -56,6 +56,7 @@ for (const {id, scene_id} of scenes) {
             results[i].samples.push(times);
             results[i].hashes.push(hash);
         }
+        assert.equal(results[0].hashes[r], results[1].hashes[r], id);
         assert.equal(results[2].hashes[r], results[3].hashes[r], id);
     }
     for (const row of results) {

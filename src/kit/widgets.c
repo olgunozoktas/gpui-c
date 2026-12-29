@@ -248,6 +248,33 @@ bool gpui_kit_checkbox(
     return toggled;
 }
 
+/* A button fill has white text as its neighbor. A rail must also stand
+ * out against the panel and the unfilled segment. Match only the built-in
+ * color pairs so applications supplying their own colors retain them. */
+static bool dark_accent(const gpui_theme_t *th) {
+    return th->mode == GPUI_THEME_DARK &&
+           th->accent_primary == gpui_rgba8(98, 89, 217, 255) &&
+           th->accent_primary_fg == gpui_rgba8(255, 255, 255, 255);
+}
+
+typedef struct rail_colors {
+    uint32_t track, fill, thumb;
+} rail_colors_t;
+
+static rail_colors_t rail_colors(const gpui_theme_t *th) {
+    if (dark_accent(th) && th->border_subtle == gpui_rgba8(53, 55, 63, 255)) {
+        return (rail_colors_t){gpui_rgba8(112, 116, 135, 255), gpui_rgba8(217, 212, 255, 255),
+                               gpui_rgba8(16, 17, 20, 255)};
+    }
+    if (th->mode == GPUI_THEME_LIGHT && th->accent_primary == gpui_rgba8(87, 76, 201, 255) &&
+        th->accent_primary_fg == gpui_rgba8(255, 255, 255, 255) &&
+        th->border_subtle == gpui_rgba8(214, 216, 224, 255)) {
+        return (rail_colors_t){gpui_rgba8(130, 134, 156, 255), gpui_rgba8(57, 39, 140, 255),
+                               th->accent_primary_fg};
+    }
+    return (rail_colors_t){th->border_subtle, th->accent_primary, th->accent_primary_fg};
+}
+
 bool gpui_kit_switch(
     gpui_widget_ctx_t *ctx,
     uint64_t id,
@@ -269,10 +296,12 @@ bool gpui_kit_switch(
         gpui_window_set_focus(ctx->win, id);
     }
 
+    const bool dark = dark_accent(th) && th->text_muted == gpui_rgba8(147, 150, 164, 255);
+    const uint32_t active = dark ? gpui_rgba8(172, 165, 255, 255) : th->accent_primary;
     gpui_rect_f_t track = {bounds.x, bounds.y + (bounds.h - 22) * 0.5f, 40, 22};
     gpui_quad_t q = {
         .bounds = track,
-        .bg_rgba = accent_state(*on ? th->accent_primary : th->text_muted, hovered, ctx->pointer_down),
+        .bg_rgba = accent_state(*on ? active : th->text_muted, hovered, ctx->pointer_down),
         .corner_radius = 11,
     };
     (void)gpui_scene_push_quad(scene, &q);
@@ -281,7 +310,7 @@ bool gpui_kit_switch(
     float width = hovered && ctx->pointer_down ? 19.0f : 16.0f;
     gpui_quad_t thumb = {
         .bounds = {track.x + (*on ? track.w - width - 3 : 3), track.y + 3, width, 16},
-        .bg_rgba = th->accent_primary_fg,
+        .bg_rgba = dark ? gpui_rgba8(16, 17, 20, 255) : th->accent_primary_fg,
         .corner_radius = 8,
     };
     (void)gpui_scene_push_quad(scene, &thumb);
@@ -331,16 +360,17 @@ bool gpui_kit_slider(
     float cy = bounds.y + bounds.h * 0.5f;
     float radius = hovered ? 8.0f : 7.0f;
     float filled = bounds.w * norm;
+    const rail_colors_t colors = rail_colors(th);
     gpui_quad_t track = {
-        .bounds = {bounds.x, cy - 2, bounds.w, 4}, .bg_rgba = th->border_subtle, .corner_radius = 2
+        .bounds = {bounds.x, cy - 2, bounds.w, 4}, .bg_rgba = colors.track, .corner_radius = 2
     };
     gpui_quad_t fill = {
-        .bounds = {bounds.x, cy - 2, filled, 4}, .bg_rgba = th->accent_primary, .corner_radius = 2
+        .bounds = {bounds.x, cy - 2, filled, 4}, .bg_rgba = colors.fill, .corner_radius = 2
     };
     gpui_quad_t knob = {
         .bounds = {bounds.x + filled - radius, cy - radius, radius * 2, radius * 2},
-        .bg_rgba = th->accent_primary_fg,
-        .border_rgba = th->accent_primary,
+        .bg_rgba = colors.thumb,
+        .border_rgba = colors.fill,
         .corner_radius = radius,
         .border_width = hovered && ctx->pointer_down ? 4.0f : 2.0f,
     };
@@ -361,10 +391,11 @@ void gpui_kit_progress(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t bounds
     if (fraction > 1.0f) { fraction = 1.0f; }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    gpui_quad_t bg = {.bounds = bounds, .bg_rgba = th->border_subtle, .corner_radius = bounds.h * 0.5f};
+    const rail_colors_t colors = rail_colors(th);
+    gpui_quad_t bg = {.bounds = bounds, .bg_rgba = colors.track, .corner_radius = bounds.h * 0.5f};
     gpui_quad_t fg = {
         .bounds = {bounds.x, bounds.y, bounds.w * fraction, bounds.h},
-        .bg_rgba = th->accent_primary,
+        .bg_rgba = colors.fill,
         .corner_radius = bounds.h * 0.5f,
     };
     (void)gpui_scene_push_quad(scene, &bg);
