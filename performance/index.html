@@ -283,7 +283,17 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox">Notification inbox</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-source">Loading one notification page at a time</h2>
+<p>Compare the <a href="../ui/inbox.html">host page API</a> with a full local snapshot.
+The synthetic host produces ten items per request and reports the logical total.
+Each run opens two pages. Median milliseconds to ready include forced layout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Total</th>
+<th>Rows generated</th><th>Page mount</th><th>Local mount</th>
+<th>Next page</th><th>Local next</th></tr></thead><tbody><tr><td>1,000</td><td>20</td><td>3.137</td><td>3.742</td><td>3.037</td><td>2.928</td></tr><tr><td>100,000</td><td>20</td><td>2.228</td><td>29.650</td><td>1.980</td><td>1.615</td></tr><tr><td>1,000,000</td><td>20</td><td>1.818</td><td>—</td><td>1.717</td><td>—</td></tr></tbody></table></div>
+<p>Chromium 156, three warmups and 16 rounds. Host generation is timed. Local fixture preparation
+is excluded. The million-item case uses a simulated total and has no full local comparison.
+No remote database, network, heap measurement or screen presentation is included.
+<a href="inbox-source.json">Samples and module hashes</a></p><h2 id="inbox">Notification inbox</h2>
 <p>The <a href="../ui/inbox.html">inbox</a> now searches a compact array of unread flags until
 the page is full. It still stores the full snapshot. The previous release collected every
 matching key before showing the first page. Median milliseconds before → after, ten rows per page.</p>
@@ -425,7 +435,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 6f0040f1903d · Apache-2.0
+        GPUI-C v0.2.0 · 9cc0d9e3bfe3 · Apache-2.0
       </footer>
     </main>
   </div>
