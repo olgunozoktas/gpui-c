@@ -14,11 +14,15 @@
       "properties": [
         {
           "name": "git_revision",
-          "value": "f86ae2e51ebde184bb60e9f55ad9e9cee9c3201e"
+          "value": "195dc23124a1a6ce100c3824ab8fdf3915541b19"
         },
         {
           "name": "gsap_enabled",
           "value": "false"
+        },
+        {
+          "name": "gsap_profile",
+          "value": "disabled"
         },
         {
           "name": "node_free",

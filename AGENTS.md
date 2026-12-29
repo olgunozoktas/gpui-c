@@ -640,3 +640,15 @@ archive with matching headers. Use a fresh process per revision order and
 report full animated redraws separately from step costs. Select the scene
 explicitly, require rendered frames and verify changed output. Keep the
 historical data immutable and test incomplete or divergent input.
+
+### Private animation engine (#81)
+
+GPUI uses the pinned private GSAP profile by default. Keep all three unused
+plugin registries private. Revisit the profile before exposing custom curves,
+motion paths or morph registration. Preserve the stock fallback. Never patch
+the extracted tree. Regenerate the header digest only after reviewing the
+archive, registry bounds and symbol map. Apply the same preinclude to every
+engine unit and adapter. Check both static link orders and reject mixed
+package profiles. Keep the 256 MiB shipping cap distinct from experimental
+memory limits. Record live handles, allocation failures, retained memory and
+the actual number of simultaneous mounts.

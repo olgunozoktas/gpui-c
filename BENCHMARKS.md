@@ -2469,3 +2469,65 @@ and p99 (nearest rank on 72 means, p99 is the maximum), lifecycle, idle
 and sparse costs. A 240 Hz budget is 4,166.67 µs. Step times cannot predict
 device latency. Timing noise, timer resolution and shared host scheduling
 matter here. Report absolute costs alongside win counts.
+
+## Private GSAP memory (#81)
+
+Start with GPUI-C 195dc23 and the verified f234a8d dependency. Linux
+x86-64 AMD EPYC 9V74, GCC 14.2 C11/C23, Clang 19 WASM -O3, Chromium 156.
+Stock and compact builds use identical renderer sources. Choose new output
+directories and keep the experimental links out of the public site.
+
+```sh
+GPUI_OFFLINE=1 bash scripts/prepare_deps.sh
+for profile in stock compact; do
+    compact=OFF
+    if [ "$profile" = compact ]; then compact=ON; fi
+    for p in release-gsap web-scalar-gsap web-simd128-gsap; do
+        dir=/tmp/arena81-$profile/$p
+        cmake --preset "$p" -B "$dir" -DGPUI_GSAP_COMPACT="$compact"
+        cmake --build "$dir" -j4
+    done
+    /tmp/arena81-$profile/release-gsap/test_gsap_adapter
+done
+bash scripts/test_gsap_coexist.sh /tmp/arena81-compact/release-gsap
+bash scripts/prepare_arena_trial.sh /tmp/arena81-stock /tmp/arena81-compact /tmp/trial81
+python3 scripts/bench_gsap_arena.py --stock /tmp/trial81/production/stock --compact /tmp/trial81/production/compact > /tmp/arena.json
+python3 scripts/bench_gsap_arena.py --stock /tmp/trial81/large/stock --compact /tmp/trial81/large/compact --require-eight --rounds 1 > /tmp/arena-eight.json
+```
+
+Native engine struct size fell from 2,138,912 to 69,488 bytes. Default
+engine arena requests fell from 3,442,784 to 1,373,360 bytes. The full
+adapter including slots and event storage fell from 3,715,376 to 1,645,952
+bytes (55.7%). No live debug allocations remained after teardown. These
+are requested sizes, excluding allocator overhead and resident memory.
+The compact engine still permits the default 1,024 bindings and 2,048
+tweens. The capacity change only applies to three private plugin arrays.
+
+[Production](reports/benchmarks/arena.json) records six alternating pairs
+of fresh Chromium processes per WASM target, 760 × 320, initial memory
+16 MiB, maximum 256 MiB. Each visit has one cold operation, four warmups,
+twelve timed samples in ns/op. Creation includes the initial gallery.
+First redraw times the first dashboard step. Active work averages eight
+animated redraws. Idle averages 32,768 unchanged calls. Lifecycle includes
+creation, selection, first redraw and destruction. The public table uses
+the median of visit medians and nearest-rank p95 over 72 samples.
+These are CPU measurements subject to timer precision and shared-host
+noise. They exclude physical presentation. All builds matched the #80
+48-step output trace. Inspect cold timings separately in the raw files.
+
+[Experimental](reports/benchmarks/arena-eight.json) changes only the linker
+maximum to 1 GiB. Its single timing visit is excluded from timing claims.
+Read memory.buffer.byteLength after each successful creation and after
+teardown. The 256 MiB pair mounted two before rejection, the 1 GiB pair
+mounted eight and rejected the ninth. The engine saving does not imply
+that the full application uses 55.7% less memory. The production first
+mount fell from 114,294,784 to 112,328,704 bytes. Eight experimental
+mounts fell from 912,195,584 to 895,746,048 bytes. Memory pages stay
+allocated after destruction. Subsequent mounts can grow memory further.
+
+After integrating the renderer change 35598e5, first redraw medians
+increased 325 → 375 µs scalar and 300 → 375 µs SIMD128. Active redraw
+p95 changed 487.5 → 512.5 µs scalar and 487.5 → 425 µs SIMD128. Lifecycle
+medians fell 2.775 → 2.700 ms scalar and 2.650 → 2.400 ms SIMD128.
+The memory reduction is deterministic for these builds. The timings do
+not establish a general speedup. The pre-merge pilot is excluded.

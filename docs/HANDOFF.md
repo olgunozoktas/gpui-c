@@ -1705,3 +1705,40 @@ nor these proofs cover the inline cache itself.
 Next #81 profiles the 2,138,912-byte pinned engine structure and its fixed
 bulk storage. Measure before changing private capacity. Preserve public
 defaults, verify any patch and prove equivalent adapter behavior.
+
+## #81 · Private GSAP memory
+
+Production source 195dc23 includes 7bd6958 and concurrent renderer update
+35598e5. Rebuilt both profiles after merging and reran the comparison.
+Follow BENCHMARKS.md for reproduction. Stock f234a8d and its MIT license
+are unchanged. The original bulk hypothesis explained only 17,920 bytes.
+Custom easing, path and morph arrays together occupy 2,102,304 bytes on
+Linux x86-64. Reduce those three counts from 64 to one. No registration
+API for them is exposed by this adapter. Keep segment limits, built-in
+curves, scroll, bulk and user capacities intact.
+
+scripts/gsap_profile.py produces a forced include in the binary directory
+from the verified upstream headers. Upstream relative includes make a
+search path override insufficient. Prefix private functions to prevent an
+independent stock archive resolving a different layout at static link time.
+The compact header digest is pinned in deps/manifest.json and checked
+at configure and build. Metadata, SBOM and provenance identify the profile.
+Use -DGPUI_GSAP_COMPACT=OFF to rebuild all units with stock headers.
+Never mix the two profiles. The compact coexistence test links both ways.
+The stock fallback retains the original unprefixed static symbols.
+
+Four independent agents covered memory measurements, ABI, coexistence and
+formal review. Production and stock release suites plus disabled release
+passed. ASan/UBSan passed. Test every creation allocation failure, 1,024
+bindings, 10k recycle cycles, callbacks and 48 frames with agent snapshots.
+TLC distinct states were 1,116 bridge, 773,844 engine and 58 scroll. AnTT
+accepted 51 declarations using temporary library mount remapping. Polyglot
+proved 40 GPUI and 91 pinned GSAP obligations with 12 and 32 assumptions.
+These cover bounded lifecycle and annotated kernels. Direct tests cover
+ABI and layout. No proof establishes end-to-end registry correctness.
+
+Next #82 investigates the interner in src/core/intern.c. A 64 MiB native
+virtual reservation uses sys_alloc on WASM. Preserve string pointers and
+capacity. Keep the 256 MiB ceiling. Treat the eight-mount report as an
+experiment. The allocator keeps acquired pages after destruction and can
+grow again on remount.
