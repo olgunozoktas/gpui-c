@@ -16,7 +16,7 @@
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev 12efcbc056fa</span>
+      <span class="rev-pill" title="Source revision">rev 6eb02279ac97</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -180,6 +180,15 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
+<h2 id="account-visibility">Publishing password visibility</h2>
+<p>In the <a href="../ui-kit/#example-login">sign-in form</a>, the reveal button reports
+its pressed state before a click returns. Updating just this button took 124.0 µs per
+toggle at the median, compared with 167.25 µs for refreshing the full form.
+Both methods publish immediately. Submission masks the field and disables reveal
+while the request is pending.</p>
+<p>Linux Chromium 156, 20 blocks of 200 programmatic clicks per method.
+Includes checking agent state and a microtask yield. Excludes physical input,
+paint and network latency. <a href="account-visibility.json">Raw samples</a></p>
 <h2 id="account-scale">Large text and keyboard focus</h2>
 <p>Across 456 focus checks in <a href="../ui-kit/#example-login">sign-in</a> and
 <a href="../ui-kit/#example-forgot-password">recovery</a>, partially or fully obscured
@@ -296,7 +305,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (12efcbc056fa) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (6eb02279ac97) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>

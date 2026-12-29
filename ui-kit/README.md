@@ -158,7 +158,13 @@ For real authentication supply async onSignIn({email,password}) and
 onRecover({email}) in the second argument. Resolve only on success and
 reject on failure. The host owns the secure backend, sessions and cancellation.
 Switching views ignores late results. It does not cancel external requests.
-Inputs are cleared on success and teardown. Errors are generic. Agent state
+Submission masks a revealed password before validation. While a sign-in
+is pending, the reveal button is disabled. Rejection retains the value
+masked for retry. Success and teardown clear inputs. The reveal button's
+data-gpui-state reports pressed and disabled synchronously. Read these
+flags before activating it and rediscover controls after switching modes.
+Masking is a display feature. Scripts with DOM access can read the value.
+Errors are generic. Agent state
 includes invalid, filled and busy flags and never copies the input values.
 
 For a custom page, use mountSplitLayout(host,{title,description}) from shell.js.
