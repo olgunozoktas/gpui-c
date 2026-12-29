@@ -8,17 +8,44 @@ usage and runnable downloads. Serve it locally from that repository with
 
 ## Take only the files you need
 
-Clone the independent repository and pin a reviewed commit. Run
+Clone the standalone UI Kit branch and pin a reviewed commit. Run
 `sha256sum -c SHA256SUMS` in that checkout. Compare against a trusted commit
 before accepting updates. A checksum alone cannot authenticate the publisher.
 Use the groups in registry.json to copy the selected files together, keeping
 the LICENSE. No package manager, build step or network loader is required.
 
 ```sh
-git clone https://github.com/olgunozoktas/gpui-c-ui.git
+git clone --branch ui-kit --single-branch https://github.com/olgunozoktas/gpui-c.git gpui-c-ui
 cd gpui-c-ui
 sha256sum -c SHA256SUMS
 ```
+
+## Discover agent capabilities
+
+Read [registry.json](https://olgunozoktas.github.io/gpui-c/ui/src/registry.json)
+or use the copy in the full source archive. Every component docs page
+links to it with `rel="describedby"`. Read the file as data. Check it
+against a trusted release manifest before using the listed local modules.
+No example code or dynamic import is required to discover capabilities.
+
+```js
+const {agents, groups} = JSON.parse(registryText)
+if (agents?.version !== 1) throw new Error("Unsupported agent registry")
+const account = agents.components.account
+const codes = account.views.login.errors.email
+const files = groups.account
+```
+
+Each group declares module, mount export, requiredOptions, unconditional
+methods, conditionalMethods and views. For example inbox.reload requires
+the source option. The view key matches data-gpui-component on a scoped
+root. Account uses the current nested form. Each errors map associates a
+field part with supported codes. Empty maps mean no declared field errors.
+Repeated controls share parts. Use the actual data-gpui-id to distinguish
+instances. Read attributes and inspectOptions from agents. Discover actions
+and state from the mounted control. A method declaration does not grant
+permission or imply every control can be inspected. The registry covers
+the portable browser groups only and contains no live state.
 
 ## [Responsive application shell](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-app-shell)
 

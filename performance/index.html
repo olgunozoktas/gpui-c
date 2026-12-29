@@ -283,7 +283,12 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="form-errors">Finding invalid fields</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="kit-registry">Agent registry size</h2>
+<p>The first version of <a href="../ui/src/registry.json">agent discovery</a> covers
+9 portable groups and 10 views. With the same file hashes,
+the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
+added 581 bytes. Individual example downloads exclude the registry.
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
 The second calls inspect() for every known field ID. Median microseconds per list,
 lower is faster. The last fields are blank.</p>
@@ -556,7 +561,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 2069a43a9530 · Apache-2.0
+        GPUI-C vafter · f177b104d587 · Apache-2.0
       </footer>
     </main>
   </div>

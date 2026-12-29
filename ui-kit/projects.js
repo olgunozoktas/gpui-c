@@ -37,6 +37,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
   const root = node("section");
   root.className = "gk-projects";
   root.dataset.gpuiScope = id;
+  root.dataset.gpuiComponent = "projects";
   root.setAttribute("aria-label", "Project browser");
   const controller = new AbortController();
   const listen = (el, type, fn) => el.addEventListener(type, fn, {signal:controller.signal});
@@ -275,6 +276,7 @@ export function mountProjects(host, {id = "projects", projects = [], pageSize, o
     summary(total, pages ? " · Page " + position + " of " + pages : "");
   }
   function summary(visible, suffix = "") {
+    root.dataset.gpuiState = JSON.stringify({total:rows.length, matches:visible});
     const message = visible ? visible + (visible === 1 ? " project" : " projects") + suffix :
       rows.length ? "No matching projects" : "No projects yet";
     if (count.textContent !== message) count.textContent = message;

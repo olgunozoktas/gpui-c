@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="describedby" type="application/json" href="src/registry.json">
 <title>Date range picker · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><link rel="stylesheet" href="src/kit.css" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/period.css" integrity="sha384-yM/HN328RpW78ASoqjhcrdRQ31iKI0T5q5/Vz1gD91gqqpFGMJKsFtKOQIXZzZC/"><script type="module" src="docs.js" integrity="sha384-mphi8D044y8+SO9OUUuc9DQFw3qyNejIimLo5uNnpEx5lCS8M1pByNTPAEbCuqVc"></script><script type="module" src="date-range-picker.js" integrity="sha384-s0P/8uYfZPtY5VouGsrK0vffnyp6O3gtUcvQLAahcmEMAeXFVfdPdNledKEDu671"></script></head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -33,7 +34,10 @@ into <code>src/</code>. Load the stylesheets in order and run the example as a m
 <span class="size">23,448 bytes of component source</span></div>
 <h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
 <h2>API reference</h2><dl><dt>month</dt><dd>Open a month in YYYY-MM format. Supported years run from 1000 through 9999.</dd><dt>value</dt><dd>Provide an ordered pair of YYYY-MM-DD strings. Read picker.value for the current dates. Unselected endpoints are null.</dd><dt>onChange({ start, end })</dt><dd>Receive the updated dates after each selection or clear.</dd><dt>picker.reset()</dt><dd>Clear both dates. Call picker.destroy() to unmount.</dd></dl>
-<h2>Agent controls</h2><p>Find a day by data-date. Check aria-pressed and the root phase after selection. Arrow keys move by day or week and Page Up or Page Down changes months.</p>
+<h2 id="agents">Agent controls</h2><p>Find a day by data-date. Check aria-pressed and the root phase after selection. Arrow keys move by day or week and Page Up or Page Down changes months.</p>
+<dl><dt>Module</dt><dd><code>period.js</code></dd><dt>Mount</dt><dd><code>mountDateRangePicker</code></dd><dt>Methods</dt><dd><code>reset, destroy</code></dd><dt>View</dt><dd><code>date-range-picker</code></dd></dl>
+<p class="verification"><a data-gpui-key="registry" href="src/registry.json">Component registry</a> ·
+<code>agents.components["date-range-picker"]</code></p>
 <p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
 <code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p><footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>
 <dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"

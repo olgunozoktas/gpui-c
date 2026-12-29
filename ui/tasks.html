@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="describedby" type="application/json" href="src/registry.json">
 <title>Task board · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><link rel="stylesheet" href="src/kit.css" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/tasks.css" integrity="sha384-THYD/Urtzo5+I8mXOSmB8QDP09Vb6Y+IO8B/aMBHpDovuq4hs2mBpasBRjcQNO49"><script type="module" src="docs.js" integrity="sha384-mphi8D044y8+SO9OUUuc9DQFw3qyNejIimLo5uNnpEx5lCS8M1pByNTPAEbCuqVc"></script><script type="module" src="tasks.js" integrity="sha384-f2skaYuNYwdpWJlIXsffSmcMsUYSbC+D6jIHRmi/Bb4eFwTyV+Pnu05CLW9ABqMO"></script></head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -37,10 +38,13 @@ const board = mountTasks(document.querySelector(&#x27;#preview&#x27;), {
 into <code>src/</code>. Load the stylesheets in order and run the example as a module.</p>
 <div class="files"><a data-gpui-key="source-kit-css" class="file" data-gpui-action="download" download href="src/kit.css">kit.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-agent-js" class="file" data-gpui-action="download" download href="src/agent.js">agent.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-tasks-css" class="file" data-gpui-action="download" download href="src/tasks.css">tasks.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-tasks-js" class="file" data-gpui-action="download" download href="src/tasks.js">tasks.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></div>
 <div class="download"><a data-gpui-key="example-tasks" class="solid" data-gpui-action="download" download href="tasks.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download example</a>
-<span class="size">38,302 bytes of component source</span></div>
+<span class="size">38,415 bytes of component source</span></div>
 <h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
 <h2>API reference</h2><dl><dt>id</dt><dd>Give each board a unique public slug.</dd><dt>tasks</dt><dd>Pass unique keys, single-line titles up to 120 characters and a status of todo, doing or done.</dd><dt>pageSize</dt><dd>Limit the visible cards in each column. Omit to show all tasks.</dd><dt>board.inspect(id, options)</dt><dd>Use sprint:move:t1 to read the current lane index. Request bounds or colors with true. Hidden or off-page controls return null. Draft text is excluded.</dd><dt>board.destroy()</dt><dd>Remove the board and discard its local changes.</dd></dl>
-<h2>Agent controls</h2><p>Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Look up controls again after paging or undo. New local-N keys skip occupied ranges and never reuse deleted IDs within the mount.</p>
+<h2 id="agents">Agent controls</h2><p>Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Look up controls again after paging or undo. New local-N keys skip occupied ranges and never reuse deleted IDs within the mount.</p>
+<dl><dt>Module</dt><dd><code>tasks.js</code></dd><dt>Mount</dt><dd><code>mountTasks</code></dd><dt>Methods</dt><dd><code>inspect, destroy</code></dd><dt>View</dt><dd><code>tasks</code></dd></dl>
+<p class="verification"><a data-gpui-key="registry" href="src/registry.json">Component registry</a> ·
+<code>agents.components["tasks"]</code></p>
 <p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
 <code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p><footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>
 <dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"

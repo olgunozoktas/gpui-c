@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="describedby" type="application/json" href="src/registry.json">
 <title>Overview · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><script type="module" src="docs.js" integrity="sha384-mphi8D044y8+SO9OUUuc9DQFw3qyNejIimLo5uNnpEx5lCS8M1pByNTPAEbCuqVc"></script></head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
@@ -27,6 +28,12 @@ a host page and the files that component uses.</li>
 <pre><code>python3 -m http.server 8000 --bind 127.0.0.1</code></pre>
 <p>Open <code>http://127.0.0.1:8000/</code> in a browser. Edit <code>example.js</code> to
 adapt the component. No package installation or WASM runtime is required.</p>
+<h2 id="agents">Agent discovery</h2>
+<p class="verification">Read the <a data-gpui-key="agent-registry" href="src/registry.json">JSON registry</a> to discover
+modules, required options, methods and validation codes without running examples.
+Check <code>agents.version</code> for version 1. Match a view to its scoped
+<code>data-gpui-component</code> and a field to <code>data-gpui-part</code>.
+Use the live control ID for inspection.</p>
 <h2>Verify the source</h2>
 <p class="verification">The <a data-gpui-key="archive" href="source.zip" data-gpui-action="download" download>source archive</a> includes a
 <a data-gpui-key="registry" href="src/registry.json">file registry</a> and checksums. Compare with a trusted
