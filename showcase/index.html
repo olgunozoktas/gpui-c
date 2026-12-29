@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>6 Interactive Scenes — GPUI-C Documentation</title>
+  <meta name="description" content="Six live C-rendered GPUI-C WebAssembly application scenes">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/showcase/">
+  <link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:0,&quot;width&quot;:800,&quot;height&quot;:500}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
+      <span class="rev-pill" title="Source revision">rev 18e338fb056b</span>
+    </div>
+    <div class="topbar-right">
+      <label class="search-wrap" for="site-search">
+        <span class="sr-only">Search documentation</span>
+        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
+        <div id="search-results" class="search-results" role="listbox" hidden></div>
+      </label>
+      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link" href="../index.html">Home &amp; Quickstart</a>
+<a class="nav-link active" href="../showcase/">6 Interactive Scenes</a>
+<a class="nav-link" href="../animation-lab/">GSAP-C Animation Lab</a>
+<a class="nav-link" href="../performance/">Performance Lab</a>
+<a class="nav-link" href="../api/">API, ABI &amp; Security</a>
+</nav>
+<nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
+<a class="nav-link" href="../components/button/">Button</a>
+<a class="nav-link" href="../components/checkbox/">Checkbox</a>
+<a class="nav-link" href="../components/switch/">Switch</a>
+<a class="nav-link" href="../components/slider/">Slider</a>
+<a class="nav-link" href="../components/progress/">Progress</a>
+<a class="nav-link" href="../components/badge/">Badge</a>
+<a class="nav-link" href="../components/tabs/">Tabs</a>
+<a class="nav-link" href="../components/accordion/">Accordion</a>
+<a class="nav-link" href="../components/dialog/">Dialog</a>
+<a class="nav-link" href="../components/toast/">Toast</a>
+</nav>
+<nav class="nav-group" aria-label="Data &amp; Workspace"><div class="nav-title">Data &amp; Workspace</div>
+<a class="nav-link" href="../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" href="../components/data-table/">DataTable</a>
+<a class="nav-link" href="../components/code-editor/">CodeEditor</a>
+<a class="nav-link" href="../components/dock/">Dock &amp; Split Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Fundamentals &amp; Rendering"><div class="nav-title">Fundamentals &amp; Rendering</div>
+<a class="nav-link" href="../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" href="../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" href="../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" href="../components/theme/">Theme Tokens</a>
+<a class="nav-link" href="../components/accessibility/">Accessibility Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Animation"><div class="nav-title">Animation</div>
+<a class="nav-link" href="../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</nav>
+<nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
+<a class="nav-link" href="../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
+<a class="nav-link" href="../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      
+<h1>6 Interactive GPUI-C Application Scenes</h1>
+<p class="lead">Every scene below is rendered directly by the ISO C23 engine inside WebAssembly with zero HTML widget replicas and event-driven idle-frame sleep.</p>
+<div class="scene-tabs" role="tablist">
+  <button type="button" class="scene-tab active" data-scene-tab="0">1. Component Gallery</button>
+  <button type="button" class="scene-tab" data-scene-tab="1">2. Animated Dashboard</button>
+  <button type="button" class="scene-tab" data-scene-tab="2">3. CodeEditor</button>
+  <button type="button" class="scene-tab" data-scene-tab="3">4. 1M VirtualList &amp; Table</button>
+  <button type="button" class="scene-tab" data-scene-tab="4">5. Dock Splits</button>
+  <button type="button" class="scene-tab" data-scene-tab="5">6. Renderer Diagnostics</button>
+</div>
+<section class="demo-card">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Loading WASM...</strong>
+    <div class="ctrl-actions">
+      <button type="button" class="btn-primary" data-action-id="2">Toggle Sidebar</button>
+      <button type="button" class="btn-ghost" data-action-id="3">Reverse</button>
+      <button type="button" class="btn-ghost" data-action-id="4">Animate Bars</button>
+      <button type="button" class="btn-ghost" data-action-id="5">Toggle Dialog</button>
+      <button type="button" class="btn-ghost" data-action-id="6">Scroll &amp; Recycle Rows</button>
+    </div>
+  </div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="500" tabindex="0" aria-label="GPUI-C 6-scene interactive canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
+  </div>
+  <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+  <div class="a11y-mirror">
+    <strong>Live Semantic A11y DOM Mirror</strong>
+    <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
+  </div>
+</section>
+
+<h2>Deterministic Native vs. WebAssembly Trace Parity</h2>
+<p>Runs the exact same 40-frame Animated Dashboard script (<code>examples/animated_dashboard_scene.c</code>) inside browser WASM. Final geometry (<code>sidebar_w</code>, <code>bar0</code>) and idle-skip invariants match native builds within tolerance, while <code>fb_hash</code> is verified bit-exact between Scalar and SIMD128 WASM (native uses FreeType/HarfBuzz whereas freestanding WASM uses the embedded 5&times;7 glyph atlas).</p>
+<p><button type="button" class="btn-primary" id="btn-run-parity">Run 40-Frame Parity Trace</button></p>
+<pre id="parity-output">Click "Run 40-Frame Parity Trace" to execute inside WASM.</pre>
+
+      <footer class="site-footer">
+        <div>GPUI-C v0.2.0 (18e338fb056b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../assets/docs-app.js"></script>
+</body>
+</html>

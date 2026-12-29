@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>CodeEditor — GPUI-C Documentation</title>
+  <meta name="description" content="Piece-table backed code editor supporting O(1)-amortized edits, backspace, line counting, and live keyboard input.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/code-editor/">
+  <link rel="stylesheet" href="../../assets/styles.css">
+</head>
+<body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:112,&quot;component_id&quot;:&quot;code-editor&quot;,&quot;width&quot;:760,&quot;height&quot;:320}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
+      <span class="rev-pill" title="Source revision">rev 18e338fb056b</span>
+    </div>
+    <div class="topbar-right">
+      <label class="search-wrap" for="site-search">
+        <span class="sr-only">Search documentation</span>
+        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
+        <div id="search-results" class="search-results" role="listbox" hidden></div>
+      </label>
+      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link" href="../../index.html">Home &amp; Quickstart</a>
+<a class="nav-link" href="../../showcase/">6 Interactive Scenes</a>
+<a class="nav-link" href="../../animation-lab/">GSAP-C Animation Lab</a>
+<a class="nav-link" href="../../performance/">Performance Lab</a>
+<a class="nav-link" href="../../api/">API, ABI &amp; Security</a>
+</nav>
+<nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
+<a class="nav-link" href="../../components/button/">Button</a>
+<a class="nav-link" href="../../components/checkbox/">Checkbox</a>
+<a class="nav-link" href="../../components/switch/">Switch</a>
+<a class="nav-link" href="../../components/slider/">Slider</a>
+<a class="nav-link" href="../../components/progress/">Progress</a>
+<a class="nav-link" href="../../components/badge/">Badge</a>
+<a class="nav-link" href="../../components/tabs/">Tabs</a>
+<a class="nav-link" href="../../components/accordion/">Accordion</a>
+<a class="nav-link" href="../../components/dialog/">Dialog</a>
+<a class="nav-link" href="../../components/toast/">Toast</a>
+</nav>
+<nav class="nav-group" aria-label="Data &amp; Workspace"><div class="nav-title">Data &amp; Workspace</div>
+<a class="nav-link" href="../../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" href="../../components/data-table/">DataTable</a>
+<a class="nav-link active" href="../../components/code-editor/">CodeEditor</a>
+<a class="nav-link" href="../../components/dock/">Dock &amp; Split Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Fundamentals &amp; Rendering"><div class="nav-title">Fundamentals &amp; Rendering</div>
+<a class="nav-link" href="../../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" href="../../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" href="../../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" href="../../components/theme/">Theme Tokens</a>
+<a class="nav-link" href="../../components/accessibility/">Accessibility Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Animation"><div class="nav-title">Animation</div>
+<a class="nav-link" href="../../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</nav>
+<nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
+<a class="nav-link" href="../../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
+<a class="nav-link" href="../../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      
+<h1>CodeEditor</h1>
+<p class="lead">Piece-table backed code editor supporting O(1)-amortized edits, backspace, line counting, and live keyboard input.</p>
+<div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
+
+<section class="demo-card" aria-label="Live WebAssembly Demo">
+  <div class="demo-toolbar">
+    <strong id="demo-status">Initializing GPUI-C WebAssembly...</strong>
+    <span class="pill info">Rendered in ISO C23 WASM</span>
+  </div>
+  <div class="demo-grid">
+    <div>
+      <div class="canvas-frame">
+        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="CodeEditor live canvas"></canvas>
+        <div id="demo-error" class="canvas-error" hidden></div>
+      </div>
+      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
+      <div class="a11y-mirror">
+        <strong>Live Semantic A11y DOM Mirror</strong> (synced from <code>gpui_a11y_tree_t</code>)
+        <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="controls-panel" aria-label="Typed Property Controls">
+      <div class="ctrl-row check"><label for="ctrl-dark">Dark Theme</label><input id="ctrl-dark" type="checkbox" data-prop-id="1" data-prop-kind="i32" data-prop-key="dark" data-default-val="1" checked></div>
+<div class="ctrl-actions"><button type="button" class="btn-primary" data-action-id="13">Insert /* C23 */</button><button type="button" class="btn-primary" data-action-id="12">Backspace</button></div>
+<div class="ctrl-actions"><button type="button" class="btn-ghost" id="btn-reset-demo">Reset</button><button type="button" class="btn-ghost" id="btn-share-demo">Share Config</button></div>
+    </div>
+  </div>
+</section>
+
+<h2>C23 Usage Example</h2>
+<div class="code-head">
+  <span>Header: <code>include/gpui/kit.h</code> · Source: <code>wasm/gpui_wasm_exports.c</code></span>
+  <button type="button" class="btn-ghost" data-copy-target="code-snippet">Copy C</button>
+</div>
+<pre id="code-snippet"><code>gpui_editor_init(&amp;ed, src, len, alloc);
+gpui_editor_insert_text(&amp;ed, &quot;/* C23 */ &quot;, 10U);
+gpui_editor_paint(&amp;ctx, &amp;ed, bounds);</code></pre>
+
+<h2>API Surface &amp; Contract</h2>
+<table class="data-tbl">
+  <tbody>
+    <tr><th>Public Symbols</th><td><code>gpui_editor_init</code> <code>gpui_editor_insert_text</code> <code>gpui_editor_backspace</code> <code>gpui_editor_paint</code></td></tr>
+    <tr><th>Required Flags</th><td><code>None (default build)</code></td></tr>
+    <tr><th>Accessibility</th><td>Click canvas to focus and type directly; user-typed text is strictly excluded from share URLs and logs.</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warn">
+  <strong>Common Mistake &amp; Fix:</strong> Never include user-entered editor contents in URL hashes or diagnostic logs.
+</div>
+
+<div class="pager"><a href="../../components/data-table/">&larr; DataTable</a><a href="../../components/dock/">Dock &amp; Split Tree &rarr;</a></div>
+
+      <footer class="site-footer">
+        <div>GPUI-C v0.2.0 (18e338fb056b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../../assets/docs-app.js"></script>
+</body>
+</html>

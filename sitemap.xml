@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://olgunozoktas.github.io/gpui-c/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/showcase/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/animation-lab/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/performance/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/api/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/button/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/checkbox/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/switch/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/slider/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/progress/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/badge/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/tabs/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/accordion/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/dialog/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/toast/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/virtual-list/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/data-table/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/code-editor/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/dock/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/layout/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/text-engine/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/reactive/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/theme/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/accessibility/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/gsap-adapter/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/x11-platform/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/components/vulkan-renderer/</loc></url>
+</urlset>

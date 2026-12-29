@@ -1,0 +1,320 @@
+/**
+ * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
+ */
+import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
+
+const rootPrefix = document.body.dataset.root || "./";
+const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");
+
+let activeRuntime = null;
+let activeInstance = null;
+let forceScalar = new URLSearchParams(window.location.search).get("variant") === "scalar";
+
+function setTheme(mode) {
+  document.documentElement.setAttribute("data-theme", mode);
+  const btn = document.getElementById("theme-toggle");
+  if (btn) btn.textContent = mode === "dark" ? "Light" : "Dark";
+  if (activeInstance) {
+    activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
+  }
+}
+
+async function initSearch() {
+  const input = document.getElementById("site-search");
+  const box = document.getElementById("search-results");
+  if (!input || !box) return;
+  let index = [];
+  try {
+    const resp = await fetch(`${rootPrefix}assets/search-index.json`, { credentials: "same-origin" });
+    if (resp.ok) index = await resp.json();
+  } catch {
+    return;
+  }
+
+  function renderMatches(q) {
+    const term = q.trim().toLowerCase();
+    if (!term) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    const hits = index
+      .filter((item) => item.search.includes(term))
+      .slice(0, 10);
+    const frag = document.createDocumentFragment();
+    if (hits.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "search-item";
+      empty.textContent = "No matching components or symbols";
+      frag.appendChild(empty);
+    } else {
+      for (const h of hits) {
+        const a = document.createElement("a");
+        a.className = "search-item";
+        a.href = `${rootPrefix}${h.route}`;
+        a.textContent = h.name;
+        const sm = document.createElement("small");
+        sm.textContent = `${h.category} · ${h.symbols.join(", ")}`;
+        a.appendChild(sm);
+        frag.appendChild(a);
+      }
+    }
+    box.replaceChildren(frag);
+    box.hidden = false;
+  }
+
+  input.addEventListener("input", () => renderMatches(input.value));
+  document.addEventListener("click", (ev) => {
+    if (!box.contains(ev.target) && ev.target !== input) box.hidden = true;
+  });
+}
+
+function wireCopyButtons() {
+  for (const btn of document.querySelectorAll("[data-copy-target]")) {
+    btn.addEventListener("click", async () => {
+      const target = document.getElementById(btn.dataset.copyTarget);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent || "");
+        const prev = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = prev; }, 1200);
+      } catch {
+        btn.textContent = "Copy blocked";
+      }
+    });
+  }
+}
+
+function parseHashConfig() {
+  const h = window.location.hash || "";
+  if (!h.startsWith("#cfg=")) return {};
+  try {
+    const params = new URLSearchParams(h.slice(5));
+    const out = {};
+    for (const [k, v] of params.entries()) {
+      const num = Number(v);
+      if (Number.isFinite(num)) out[k] = num;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function writeHashConfig(values) {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) {
+    params.set(k, String(v));
+  }
+  const hash = "#cfg=" + params.toString();
+  history.replaceState(null, "", hash);
+}
+
+async function mountInteractiveDemo() {
+  const canvas = document.getElementById("gpui-demo-canvas");
+  if (!canvas) return;
+  const statusEl = document.getElementById("demo-status");
+  const telEl = document.getElementById("demo-telemetry");
+  const errEl = document.getElementById("demo-error");
+  const a11yNodesEl = document.getElementById("a11y-mirror-nodes");
+
+  if (activeInstance) {
+    activeInstance.destroy();
+    activeInstance = null;
+  }
+
+  if (statusEl) statusEl.textContent = `Loading verified WASM (${forceScalar ? "Scalar" : "Auto SIMD128"})...`;
+  if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+
+  try {
+    activeRuntime = await loadGpuiWasmModule({
+      baseDir: `${rootPrefix}wasm`,
+      forceScalar
+    });
+  } catch (err) {
+    if (errEl) {
+      errEl.hidden = false;
+      errEl.textContent = String(err);
+    }
+    if (statusEl) statusEl.textContent = "WASM verification or load failed";
+    return;
+  }
+
+  const varBtn = document.getElementById("variant-toggle");
+  if (varBtn) varBtn.textContent = activeRuntime.meta.hasSimd128 ? "SIMD128" : "Scalar";
+
+  const selfRc = activeRuntime.exports.gpui_wasm_self_test();
+  const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
+
+  activeInstance = activeRuntime.mountCanvas(canvas, {
+    width: pageConfig.width || 760,
+    height: pageConfig.height || 360,
+    sceneId: initialScene,
+    a11yRoot: a11yNodesEl,
+    onFrame(t) {
+      if (telEl) {
+        const gsapInfo = activeRuntime.meta.hasGsap
+          ? ` | GSAP-C: ON (bindings=${activeRuntime.exports.gpui_web_gsap_live_bindings(t.handle)}, active=${activeRuntime.exports.gpui_web_gsap_active_tweens(t.handle)})`
+          : " | GSAP-C: OFF (built-in spring)";
+        telEl.textContent =
+          `Variant: ${activeRuntime.meta.variant.toUpperCase()} (${(activeRuntime.meta.wasmBytes / 1024).toFixed(1)} KB)` +
+          ` | Frame: ${t.frameMs.toFixed(2)} ms | Heap Allocs: ${t.allocs}` +
+          ` | Idle Skips: ${t.idleSkips} | A11y Nodes: ${t.a11yCount}` +
+          ` | Self-Test: ${selfRc === 0 ? "PASS" : "FAIL"}` +
+          ` | FB Hash: 0x${t.fbHash.toString(16).padStart(8, "0")}${gsapInfo}`;
+      }
+    }
+  });
+
+  if (statusEl) {
+    statusEl.textContent = `Live C23 WASM ready · ${activeRuntime.meta.variant.toUpperCase()} · GSAP-C ${activeRuntime.meta.hasGsap ? "ENABLED" : "DISABLED"}`;
+  }
+
+  /* Apply URL hash config for non-sensitive typed controls */
+  const hashCfg = parseHashConfig();
+  const currentValues = {};
+  const ctrlInputs = document.querySelectorAll("[data-prop-id]");
+
+  for (const el of ctrlInputs) {
+    const propId = Number(el.dataset.propId);
+    const kind = el.dataset.propKind;
+    const key = el.dataset.propKey;
+    const valEl = document.getElementById(`val-${key}`);
+
+    if (key in hashCfg) {
+      if (el.type === "checkbox") el.checked = hashCfg[key] !== 0;
+      else el.value = String(hashCfg[key]);
+    }
+
+    const applyValue = () => {
+      const num = el.type === "checkbox" ? (el.checked ? 1 : 0) : Number(el.value);
+      currentValues[key] = num;
+      if (valEl) valEl.textContent = String(num);
+      if (kind === "f32") activeInstance.setPropF32(propId, num);
+      else activeInstance.setPropI32(propId, num);
+    };
+    applyValue();
+    el.addEventListener("input", applyValue);
+    el.addEventListener("change", applyValue);
+  }
+
+  for (const btn of document.querySelectorAll("[data-action-id]")) {
+    btn.addEventListener("click", () => {
+      activeInstance.triggerAction(Number(btn.dataset.actionId));
+    });
+  }
+
+  const resetBtn = document.getElementById("btn-reset-demo");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      activeInstance.triggerAction(1);
+      for (const el of ctrlInputs) {
+        const defVal = el.dataset.defaultVal;
+        if (el.type === "checkbox") el.checked = defVal === "1";
+        else el.value = defVal;
+        el.dispatchEvent(new Event("input"));
+      }
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    });
+  }
+
+  const shareBtn = document.getElementById("btn-share-demo");
+  if (shareBtn) {
+    shareBtn.addEventListener("click", () => {
+      writeHashConfig(currentValues);
+      shareBtn.textContent = "URL Updated!";
+      setTimeout(() => { shareBtn.textContent = "Share Config"; }, 1200);
+    });
+  }
+
+  /* 6-scene switcher on Showcase page */
+  const sceneTabs = document.querySelectorAll("[data-scene-tab]");
+  for (const tab of sceneTabs) {
+    tab.addEventListener("click", () => {
+      for (const t of sceneTabs) t.classList.remove("active");
+      tab.classList.add("active");
+      activeInstance.selectScene(Number(tab.dataset.sceneTab));
+    });
+  }
+
+  /* Parity trace button */
+  const parityBtn = document.getElementById("btn-run-parity");
+  const parityOut = document.getElementById("parity-output");
+  if (parityBtn && parityOut) {
+    parityBtn.addEventListener("click", () => {
+      const rc = activeRuntime.exports.gpui_web_run_parity_trace(activeInstance.handle);
+      const len = activeRuntime.exports.gpui_web_parity_trace_len(activeInstance.handle);
+      const lastW = len > 0 ? activeRuntime.exports.gpui_web_parity_sidebar_w(activeInstance.handle, len - 1) : 0;
+      const lastB0 = len > 0 ? activeRuntime.exports.gpui_web_parity_bar0(activeInstance.handle, len - 1) : 0;
+      const hash = (activeRuntime.exports.gpui_web_parity_fb_hash_lo(activeInstance.handle) >>> 0).toString(16).padStart(8, "0");
+      parityOut.textContent =
+        `Parity 40-frame trace rc=${rc} | samples=${len} | final sidebar_w=${lastW.toFixed(4)} | final bar0=${lastB0.toFixed(4)} | fb_hash=0x${hash}`;
+      activeInstance.stepNow(performance.now());
+    });
+  }
+
+  /* Performance Lab live benchmarks */
+  const benchBtn = document.getElementById("btn-run-benchmarks");
+  const benchOut = document.getElementById("bench-output");
+  if (benchBtn && benchOut) {
+    benchBtn.addEventListener("click", () => {
+      const ex = activeRuntime.exports;
+      const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
+      const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
+      const speedup = simdBlend > 0 ? (scBlend / simdBlend) : 1.0;
+      const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
+      const vlUs = ex.gpui_wasm_bench_vlist_us(200000);
+      benchOut.textContent =
+        `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):
+` +
+        `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us
+` +
+        `  Alpha Blend 518,400 px Active : ${simdBlend.toFixed(1)} us (${speedup.toFixed(2)}x)
+` +
+        `  SoA Layout 1,051 nodes        : ${layUs.toFixed(1)} us
+` +
+        `  Fenwick VirtualList 200K seek : ${vlUs.toFixed(2)} us`;
+    });
+  }
+
+  /* Expose clean test hook for automated Node-free browser verification */
+  window.__gpuiDocs = {
+    runtime: activeRuntime,
+    instance: activeInstance,
+    pageConfig
+  };
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const menuBtn = document.getElementById("menu-toggle");
+  const sidebar = document.getElementById("sidebar");
+  if (menuBtn && sidebar) {
+    menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+  }
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      setTheme(cur === "dark" ? "light" : "dark");
+    });
+  }
+  const varBtn = document.getElementById("variant-toggle");
+  if (varBtn) {
+    varBtn.addEventListener("click", () => {
+      forceScalar = !forceScalar;
+      mountInteractiveDemo();
+    });
+  }
+
+  initSearch();
+  wireCopyButtons();
+  mountInteractiveDemo();
+});
+
+window.addEventListener("pagehide", () => {
+  if (activeInstance) {
+    activeInstance.destroy();
+    activeInstance = null;
+  }
+});

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>API, ABI &amp; Security — GPUI-C Documentation</title>
+  <meta name="description" content="GPUI-C Web ABI v2, CSP headers, and supply-chain runbook">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/api/">
+  <link rel="stylesheet" href="../assets/styles.css">
+</head>
+<body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
+      <span class="rev-pill" title="Source revision">rev 18e338fb056b</span>
+    </div>
+    <div class="topbar-right">
+      <label class="search-wrap" for="site-search">
+        <span class="sr-only">Search documentation</span>
+        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
+        <div id="search-results" class="search-results" role="listbox" hidden></div>
+      </label>
+      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link" href="../index.html">Home &amp; Quickstart</a>
+<a class="nav-link" href="../showcase/">6 Interactive Scenes</a>
+<a class="nav-link" href="../animation-lab/">GSAP-C Animation Lab</a>
+<a class="nav-link" href="../performance/">Performance Lab</a>
+<a class="nav-link active" href="../api/">API, ABI &amp; Security</a>
+</nav>
+<nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
+<a class="nav-link" href="../components/button/">Button</a>
+<a class="nav-link" href="../components/checkbox/">Checkbox</a>
+<a class="nav-link" href="../components/switch/">Switch</a>
+<a class="nav-link" href="../components/slider/">Slider</a>
+<a class="nav-link" href="../components/progress/">Progress</a>
+<a class="nav-link" href="../components/badge/">Badge</a>
+<a class="nav-link" href="../components/tabs/">Tabs</a>
+<a class="nav-link" href="../components/accordion/">Accordion</a>
+<a class="nav-link" href="../components/dialog/">Dialog</a>
+<a class="nav-link" href="../components/toast/">Toast</a>
+</nav>
+<nav class="nav-group" aria-label="Data &amp; Workspace"><div class="nav-title">Data &amp; Workspace</div>
+<a class="nav-link" href="../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" href="../components/data-table/">DataTable</a>
+<a class="nav-link" href="../components/code-editor/">CodeEditor</a>
+<a class="nav-link" href="../components/dock/">Dock &amp; Split Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Fundamentals &amp; Rendering"><div class="nav-title">Fundamentals &amp; Rendering</div>
+<a class="nav-link" href="../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" href="../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" href="../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" href="../components/theme/">Theme Tokens</a>
+<a class="nav-link" href="../components/accessibility/">Accessibility Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Animation"><div class="nav-title">Animation</div>
+<a class="nav-link" href="../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</nav>
+<nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
+<a class="nav-link" href="../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
+<a class="nav-link" href="../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      
+<h1>API Reference, Web ABI v2 &amp; Supply-Chain Runbook</h1>
+<p class="lead">Complete reference for the freestanding WebAssembly ABI v2, strict CSP headers, offline dependency verification, and Node-free GitHub Pages publishing.</p>
+
+<h2>WebAssembly ABI v2 Contract</h2>
+<table class="data-tbl">
+  <thead><tr><th>Export</th><th>Signature</th><th>Ownership / Guarantee</th></tr></thead>
+  <tbody>
+    <tr><td><code>gpui_web_abi_version</code></td><td><code>() -&gt; u32</code></td><td>Returns <code>2</code>; host aborts on mismatch.</td></tr>
+    <tr><td><code>gpui_web_create</code></td><td><code>(w, h, dpr) -&gt; u32 handle</code></td><td>Generation-tagged multi-instance handle (up to 8 concurrent canvases).</td></tr>
+    <tr><td><code>gpui_web_step</code></td><td><code>(handle, now_ms) -&gt; i32</code></td><td>Bit 0 = rendered, Bit 1 = needs_next_frame. Returns 0 when idle (no rAF loop).</td></tr>
+    <tr><td><code>gpui_web_fb_ptr</code></td><td><code>(handle) -&gt; u32 offset</code></td><td>Borrowed RGBA8 linear-memory span; recreate TypedArray view after memory.grow.</td></tr>
+    <tr><td><code>gpui_web_destroy</code></td><td><code>(handle) -&gt; void</code></td><td>Deterministically frees window, app, GSAP-C arena, and invalidates handle.</td></tr>
+  </tbody>
+</table>
+
+<h2>Strict Self-Hosting HTTP Headers</h2>
+<pre><code>Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: no-referrer
+Cache-Control: public, max-age=31536000, immutable  # for content-hashed assets</code></pre>
+<p>Note: GitHub Pages does not allow arbitrary HTTP response headers; this site enforces supported directives via an early <code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code> tag and requires zero COOP/COEP or SharedArrayBuffer headers.</p>
+
+<h2>Offline Verification, Docker Dev Kit &amp; Local Hardware Commands (No Node.js)</h2>
+<pre><code># 1. Inspect host build vs. execution capabilities
+./tools/doctor.sh                      # Linux / macOS
+pwsh -File ./tools/doctor.ps1          # Windows x64 / ARM64
+
+# 2. Native &amp; Docker verification (produces redacted artifacts/&lt;rev&gt;/&lt;target&gt;/&lt;arch&gt;/&lt;run-id&gt;/result.json)
+./tools/verify.sh linux
+./tools/verify.sh docker
+docker compose build native-test desktop-test arm64-test web-test preview
+docker compose run --rm native-test
+docker compose run --rm desktop-test   # Isolated Xvfb X11 + Headless Weston Wayland
+docker compose run --rm arm64-test     # Linux ARM64 + NEON (labeled QEMU user-mode)
+docker compose run --rm web-test       # Node-free Scalar+SIMD128 WASM + Pages
+
+# 3. Preview locally under the real GitHub Pages prefix (/gpui-c/)
+docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></pre>
+
+<h2>Native Desktop, Mobile, ARM64 &amp; Browser Verification Matrix</h2>
+<p class="callout">Tracks exact observed stage status (<code>passed</code> vs. <code>blocked</code> awaiting native hardware). Docker validates Linux/ARM64/X11/Wayland/WASM/Android-NDK builds; Windows Win32 execution requires native Windows, and Apple targets require macOS + Xcode.</p>
+<table class="data-tbl">
+  <thead><tr><th>Target</th><th>Arch</th><th>Compile &amp; Link</th><th>Execute / GUI</th><th>Next Local Command</th></tr></thead>
+  <tbody>
+    <tr><td>Linux Native (X11 + Wayland)</td><td><code>x86_64</code></td><td>passed (GSAP ON/OFF)</td><td>passed (13/13 CTest, Xvfb X11, Headless Weston Wayland, Docker)</td><td><code>./tools/verify.sh linux</code></td></tr>
+    <tr><td>Linux ARM64 + NEON</td><td><code>aarch64</code></td><td>passed (NEON verified via objdump)</td><td>passed (labeled QEMU user-mode + Docker <code>arm64-test</code>; physical hardware profiling pending)</td><td><code>docker compose run --rm arm64-test</code></td></tr>
+    <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
+    <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
+    <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>blocked (requires local licensed <code>ANDROID_SDK_ROOT</code>)</td><td>blocked (no <code>/dev/kvm</code> or licensed SDK in sandbox)</td><td><code>./tools/verify.sh android-emulator</code></td></tr>
+    <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires macOS + <code>xcrun simctl</code>)</td><td><code>./tools/verify.sh ios-simulator</code></td></tr>
+    <tr><td>Browser WebAssembly</td><td><code>wasm32</code> Scalar + SIMD128</td><td>passed (Node-free, 2-dir reproducible)</td><td>passed (Chromium SIMD128 3.13&times; blend, bit-exact parity; Firefox/Safari skipped)</td><td><code>docker compose run --rm web-test</code></td></tr>
+  </tbody>
+</table>
+
+      <footer class="site-footer">
+        <div>GPUI-C v0.2.0 (18e338fb056b) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../assets/docs-app.js"></script>
+</body>
+</html>

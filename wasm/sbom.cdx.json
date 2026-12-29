@@ -1,0 +1,65 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/olgunozoktas/gsap-c/archive/f234a8d2daaf633b45c752640926923e0777d1fb.tar.gz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a8f60d548448a58142807f49699b5aa694fd9dc9f6ff0de8034fe545d31f810e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "gsap-c",
+      "properties": [
+        {
+          "name": "git_revision",
+          "value": "f234a8d2daaf633b45c752640926923e0777d1fb"
+        }
+      ],
+      "type": "library",
+      "version": "2.0.0-pinned"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "name": "gpui-c",
+      "properties": [
+        {
+          "name": "git_revision",
+          "value": "18e338fb056be7255e0aea216460d35744c81fed"
+        },
+        {
+          "name": "gsap_enabled",
+          "value": "true"
+        },
+        {
+          "name": "node_free",
+          "value": "true"
+        }
+      ],
+      "type": "framework",
+      "version": "0.2.0"
+    }
+  },
+  "specVersion": "1.5",
+  "version": 1
+}
