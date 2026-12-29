@@ -1453,3 +1453,28 @@ Continue with #71 for dialog scheduling. #10 tracks standalone publishing.
 The separate #68 trace (--samples 4) recorded zero idle and follow-up
 paints. Each build also logged one outside-window paint at 1360 px.
 Keep these counts separate from the measured batches.
+
+## #71 · Dialog reads and host autofocus
+
+Starting from 622d604, read scroll offsets and bounds in the same phase
+before DOM writes. Use the property snapshot for both the canvas and the
+open/close decision. A one-shot focus handler directing Cancel to Archive
+reproduced an unwanted return to Cancel on the old adapter. Honor the
+active live action after native show, update C focus for the next paint
+and retain the epoch check for teardown. Do not pool retired nodes.
+
+Four independent reviews covered redundant reads, redirected focus,
+trace interpretation and TLC/AnTT checks. Design reference open-design-rs
+6c9c531. See BENCHMARKS.md for the two experiments. Keep the controls
+and traced measurements separate. The adapter grew from 47,602 to
+48,205 bytes. Scalar and SIMD128 remain byte-identical at 267,822
+and 275,603 bytes. Continue with ordinary Accordion commands in #72.
+
+## #73 · Portable release parity
+
+The ui-kit branch at 3e9086f lacked current WASM discovery including
+undo_expanded and activateMany. scripts/check_kit_release.py detected six
+stale paths, all registry copies, manifests or the full source ZIP.
+The current export has 119 files including 76 Pages UI files. Verify
+both the Git tree and the generated site whenever platform metadata
+changes. Keep #10 open for the independent repository.

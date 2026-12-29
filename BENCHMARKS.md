@@ -1958,3 +1958,40 @@ A separate instrumented pass here measured 3,130 vs 492.5 µs of focus
 calls and 55 vs 10 µs checking membership. Nested intervals overlap.
 The batch requests final focus only. No consistent frame latency gain.
 The adapter grew 3,089 bytes, TS declarations 310 and each WASM 399.
+
+### Dialog scroll reads and thread time (#71)
+
+Archive Pages 7105b23 under DIR/base and the generated release under
+DIR/candidate. Run `python3 scripts/bench_dialog_cpu.py DIR` for the
+[initial experiment](reports/benchmarks/dialog-cpu.json) and repeat with
+`--repeat-plain` for a separate untraced experiment. Test reduction with
+`python3 scripts/test_dialog_cpu.py`. Each sample sums eight synchronous
+activate and stepNow pairs, excluding state checks, idle verification and
+frame waits. Each experiment uses eight Chromium launches with reduced
+motion, two widths and 96 measured samples per width and build. Resample
+paired sessions 2,000 times for percentile intervals on the difference of
+pooled medians and nearest-rank p95s. The small number of sessions and
+shared CPU limit generalization.
+
+Initial order is randomized and reversed in the next session. Each page
+has two warmups. Traced pages are separate from plain ones. DevTools
+timeline timestamps bracket the mirror in memory. Only renderer-thread
+events fully enclosed in these brackets count. The median style update
+count fell from 35 to 31 and layout from 15 to 11 at both widths. The
+slowest old 390 px mirror sample took 164.55 ms elapsed and 134.80 ms of
+renderer main thread CPU. This includes synchronous style and layout.
+No fully enclosed MajorGC or MinorGC events appeared. It cannot rule
+out other GC work or establish the cause of a prior outlier.
+
+At 390 px the initial plain median moved from 25.33 to 25.15 ms and
+p95 from 47.45 to 59.48 ms. Both intervals span zero. At 1360 px the
+median rose by 5.44 ms [2.09, 11.42] and p95 by 19.38 ms [8.03, 35.22].
+These plain results override any inference of a speedup from event counts.
+The follow-up uses two independent pages per width, no traces, ABBA or
+BAAB twice with two warmups then three measured bursts per block.
+
+In the [untraced repeat](reports/benchmarks/dialog-repeat.json) the
+390 px median rose 0.78 ms and p95 fell 15.71 ms. At 1360 px the median
+fell 1.73 ms and p95 fell 3.05 ms. All four repeat intervals span zero.
+The earlier desktop slowdown did not reproduce. Retain the redirect
+fix and four fewer layout events without claiming a latency improvement.

@@ -156,6 +156,27 @@ def check(browser, url, width, scalar):
         page.keyboard.press("Escape")
         verify(0, "1030")
 
+    # The host can redirect native autofocus while showModal is still running.
+    page.evaluate("""() => {
+        before.focus();
+        let redirected = false;
+        function redirect({target}) {
+            if (target.dataset.gpuiId !== "1032") return;
+            mirror.removeEventListener("focus", redirect, true);
+            const archive = mirror.querySelector('[data-gpui-id="1033"]');
+            archive.focus();
+            redirected = document.activeElement === archive;
+        }
+        mirror.addEventListener("focus", redirect, true);
+        if (!apps[0].activate("1030")) throw Error("Cannot open dialog");
+        apps[0].stepNow(performance.now());
+        if (!redirected || document.activeElement.dataset.gpuiId !== "1033")
+            throw Error("Lost host focus redirect during dialog open");
+    }""")
+    verify(0, "1033")
+    page.keyboard.press("Escape")
+    verify(0, "1030")
+
     # Native showModal and close can synchronously transfer focus, as can
     # the explicit restoration of the newly rendered opener.
     for target in ("1032", "before", "1030"):

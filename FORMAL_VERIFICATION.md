@@ -489,3 +489,13 @@ Availability is fixed during validation. The model excludes callback timing,
 browser visibility and nested actions. Use scripts/test_accordion_batch.py
 for integration coverage. The AnTT Polyglot kernel check covers
 src/core/gpui_verified.c only, outside the adapter and WASM command.
+
+### Dialog CPU timing and autofocus (#71)
+
+Reran DialogKeys with TLC (8,805 generated states, 1,040 distinct, depth
+11). Containment, Lifecycle and CorrectDispatch hold within the two-mount,
+two-opening and one-pending-activation bounds. This model excludes host
+callbacks, focus event synthesis, layout and scheduling. The one-shot
+redirect in scripts/test_dialog_keys.py covers a host callback in Chromium.
+AnTT Polyglot 2.1.1 reported no findings on the verified C kernel subset
+(minimum 12 contracts). This check does not cover the JavaScript changes.

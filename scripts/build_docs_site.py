@@ -11,6 +11,7 @@ import html
 import json
 import os
 import shutil
+from statistics import median
 import subprocess
 import sys
 
@@ -1406,7 +1407,8 @@ A late overlay cannot reverse a callback.</p>
 <h3 id="dialog-actions">Confirm an action by ID</h3>
 <p>Scene 108 starts closed. Activate Archive project (1030), then wait for the rendered frame.
 The dialog (1031) describes the action. Its children are Cancel (1032) and Archive (1033).
-Cancel takes focus first. Escape and either choice return focus to the opener.
+Cancel receives native autofocus. If your host immediately moves focus to Archive,
+the next paint reflects that choice. Escape and either choice return focus to the opener.
 This preview does not change any project data.</p>
 <pre><code>if (api.activate("1030")) {{
   api.stepNow(performance.now());
@@ -1415,7 +1417,7 @@ This preview does not change any project data.</p>
 }}</code></pre>
 <p>Use the current instance and query again after every transition. A new dialog can reuse
 the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
-<a href="../performance/#dialog-matrix">See timings</a></p>
+<a href="../performance/#dialog-cpu">See timings</a></p>
 <p>For a canvas overlay, pass <code>dialogOverlay: true</code> with a separate
 <code>a11yRoot</code> aligned to the unscaled canvas. Give buttons absolute positioning.
 The top-layer dialog needs absolute positioning with auto insets, no border, padding or
@@ -1789,7 +1791,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1865,6 +1867,53 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/dialog-cpu.json"), encoding="utf-8") as src:
+        cpu = json.load(src)
+    with open(os.path.join(root, "reports/benchmarks/dialog-repeat.json"), encoding="utf-8") as src:
+        repeat = json.load(src)
+    kit_metrics += """<h2 id="dialog-cpu">Dialog layout and CPU time</h2>
+<p>The overlay now reads the scroll position alongside the canvas bounds
+before changing the document. Four open and cancel pairs run synchronously
+in each sample. Each experiment uses eight Chromium sessions and
+96 uninstrumented SIMD128 samples per build and width.</p>
+<p>The initial experiment measured each build in a separate block.
+The repeat alternated short blocks with tracing disabled throughout.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Width</th>
+<th>Experiment</th><th>Statistic</th><th>622d604</th><th>Early scroll read</th><th>Change · 95% interval</th>
+</tr></thead><tbody>"""
+    for experiment,data in (("Initial",cpu),("Repeat",repeat)):
+        for row in data["plain"]:
+            kit_metrics += f"""<tr><td>{row['width']} px</td><td>{experiment}</td><td>{row['metric']}</td>
+<td>{row['base']/1000:.2f} ms</td><td>{row['candidate']/1000:.2f} ms</td>
+<td>{row['delta']/1000:+.2f} ms [{row['low']/1000:+.2f}, {row['high']/1000:+.2f}]</td></tr>"""
+    kit_metrics += """</tbody></table></div>
+<p>Negative changes favor the update. An interval spanning zero leaves the
+direction uncertain. Intervals resample matched browser sessions.
+The initial desktop slowdown did not repeat. All four repeat intervals
+span zero. The evidence supports fewer layouts, with no consistent change
+in overall latency.</p>
+<h3>Inside the accessibility mirror</h3>
+<p>Separate traces count layout events during eight mirror updates. The last
+two columns show the same slowest mirror sample per row. Renderer main
+thread CPU time excludes time waiting or running work on other threads.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Width</th><th>Version</th><th>Median layouts</th><th>Median CPU</th>
+<th>Max elapsed</th><th>CPU at max</th></tr></thead><tbody>"""
+    for width in (390,1360):
+        for site,label in (("base","622d604"),("candidate","Early read")):
+            spans = [m for trial in cpu["trials"] if trial["trace"] and trial["site"]==site
+                     and trial["width"]==width for m in trial["mirror"]]
+            slow = max(spans,key=lambda m:m[0])
+            kit_metrics += f"""<tr><td>{width} px</td><td>{label}</td>
+<td>{median(m[3] for m in spans):g}</td><td>{median(m[1] for m in spans)/1000:.2f} ms</td>
+<td>{slow[0]/1000:.2f} ms</td><td>{slow[1]/1000:.2f} ms</td></tr>"""
+    kit_metrics += """</tbody></table></div>
+<p>Tracing adds overhead. The elapsed and CPU gap alone cannot identify
+the source of a stall. The JS adapter grew by 603 bytes. Both WASM files
+are byte-identical to the previous build.
+<a href="dialog-cpu.json">Timing samples and event counts</a> ·
+<a href="dialog-repeat.json">Repeat samples</a> ·
+<a href="../agent-id/#dialog-actions">Focus behavior</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/accordion-batch.json"), encoding="utf-8") as src:
         batches = json.load(src)
     kit_metrics += """<h2 id="accordion-batch">Eight Accordion toggles</h2>

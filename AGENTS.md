@@ -511,3 +511,25 @@ every target including pairs whose effects cancel before committing. Cover
 remounts, redirected focus, blocked controls, invalid tails and idle paints.
 Compare ordinary calls against the previous build separately from opt-in
 batches and report dispatch, synchronous paint and next-frame timings.
+
+### Dialog timing and redirects (#71)
+
+Read the canvas rectangle and document scroll offsets together before
+writing any overlay DOM. Preserve a host redirect to another live action
+during native autofocus and check C state after paint. Test both the
+ordinary DOM and overlay paths. Keep tracing off during plain runs.
+Collect traces only from trusted local fixtures in fresh browser contexts.
+Discard raw events and publish numeric summaries only. Pair marks on one
+renderer thread, reject incomplete input, and avoid attributing elapsed
+time minus thread time to any particular cause. Run
+scripts/test_dialog_cpu.py before updating the trace report.
+
+### Standalone registry parity (#73)
+
+When platform discovery changes, include the generated ui-kit branch in
+release verification even if no portable module changed. Build a clean
+export with scripts/export_kit.py. Compare its staged tree using
+`python3 scripts/check_kit_release.py --revision TREE --pages _site/ui`.
+Fetch ui-kit after publication and repeat without arguments. Review the
+list of changed paths first. Preserve unrelated commits, use a fast-forward
+and verify the public registry and source archive against the same export.
