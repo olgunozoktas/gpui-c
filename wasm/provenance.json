@@ -1,17 +1,17 @@
 {
   "artifacts": {
-    "gpui-c-scalar.wasm": "4c51e8eb34d416fb63a4d53d24e0f639011d19f1f932778cbd95ddc3c10637da",
-    "gpui-c-simd128.wasm": "8ef3a8ee6c81253698b62bc842b1d5ed4b993902b067a9504ee8a091bf277f35",
+    "gpui-c-scalar.wasm": "a27ae24b393b02bc5f92bf2e77303bbe9925b832f7aee0cebb892a791bef16e0",
+    "gpui-c-simd128.wasm": "3cb8a5878092e328729aaf12f6403b3e6914a7d418c9e628ded353ec9b1c0797",
     "gpui-c.d.ts": "5f2ef17fa440374e255e6ec28b6d3966b4b97d8d4302643b9a576b9ef7476f0a",
     "gpui-c.js": "25a8a25d51527794fbd0b6fca117ad332ab04165608bd4a254395fdd478f8a77",
-    "inspect-scalar.json": "b6838658c8d1856cab0f7412dc4673079233e34250ebb479c63622f68752f22f",
-    "inspect-simd128.json": "f49ee32271faf73ea5a6562d14ec9c80ed68b46a456ce4de3cc3aa7a44def647"
+    "inspect-scalar.json": "49683e30ef16e5ba9e82f46661fddb5ba4f9693419e29eca4058ba5dde7eab3e",
+    "inspect-simd128.json": "184a0d37001089c2fd6ecb0d86b80218ce30f2ec1e24ce1152790e642c391775"
   },
   "gsap_enabled": true,
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 18.1.3",
-    "git_revision": "f83af1de6adff0a384241f3c59b68198b47fc444",
+    "git_revision": "ed3addedbd9cdf1a805992f025cfa66c7446a021",
     "gsap_enabled": true,
     "simd128": false,
     "variant": "gpui-c-scalar"
@@ -20,13 +20,13 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 18.1.3",
-    "git_revision": "f83af1de6adff0a384241f3c59b68198b47fc444",
+    "git_revision": "ed3addedbd9cdf1a805992f025cfa66c7446a021",
     "gsap_enabled": true,
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "800b169bda6803d3c95635e2f342d1a1466b661b-dirty",
+  "source_revision": "ed3addedbd9cdf1a805992f025cfa66c7446a021-dirty",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,
