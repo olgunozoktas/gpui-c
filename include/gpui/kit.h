@@ -212,6 +212,14 @@ GPUI_API gpui_status_t gpui_vlist_init(
     float viewport_height,
     uint32_t overscan,
     gpui_allocator_t backing);
+/* O(1) initialization for positive integer pixel heights and totals below
+ * 2^53. Use the accessors, since heights.tree and heights.values start NULL.
+ * The first differing edit builds the O(n) arrays using backing and may fail
+ * with GPUI_ERR_OUT_OF_MEMORY, leaving the list unchanged. Use gpui_vlist_init
+ * when edit latency or fractional initial heights require eager storage. */
+GPUI_API gpui_status_t gpui_vlist_init_uniform(
+    gpui_virtual_list_t *vl, size_t item_count, double height, float viewport_height,
+    uint32_t overscan, gpui_allocator_t backing);
 GPUI_API void gpui_vlist_destroy(gpui_virtual_list_t *vl);
 GPUI_API gpui_status_t gpui_vlist_set_item_height(gpui_virtual_list_t *vl, size_t index, double height);
 GPUI_API void gpui_vlist_scroll_by(gpui_virtual_list_t *vl, double delta_y);

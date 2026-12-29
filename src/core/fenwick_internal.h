@@ -4,6 +4,19 @@
 #include "gpui/collections.h"
 #include <math.h>
 
+/* For a nonempty implicit list the height and total are exact integers.
+ * Eager lists retain their original uniform-height cache in tree[0]. */
+GPUI_INLINE double fenwick_uniform_height(const gpui_fenwick_t *ft) {
+    return ft->tree ? ft->tree[0] : ft->total_sum / (double)ft->count;
+}
+
+/* Only called for finite offsets inside the list and exact integer prefixes. */
+GPUI_INLINE size_t uniform_index(double top, double height) {
+    size_t index = (size_t)(top / height);
+    /* Division can round up just below a boundary. */
+    return (double)index * height > top ? index - 1U : index;
+}
+
 /* Both endpoints follow the same binary lifting path until a cumulative
  * height falls between them. Keep the original addition order on each path. */
 GPUI_INLINE size_t fenwick_top_bit(size_t count) {
@@ -44,7 +57,7 @@ GPUI_INLINE size_t fenwick_descend(const gpui_fenwick_t *ft, double target,
 
 GPUI_INLINE void fenwick_find_range(const gpui_fenwick_t *ft, double top, double bottom,
                                      size_t *first, size_t *last) {
-    if (top <= 0.0 || bottom >= ft->total_sum || !GPUI_ISFINITE(bottom)) {
+    if (!ft->tree || top <= 0.0 || bottom >= ft->total_sum || !GPUI_ISFINITE(bottom)) {
         *first = gpui_fenwick_find_offset(ft, top);
         *last = gpui_fenwick_find_offset(ft, bottom);
         return;

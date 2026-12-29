@@ -15,7 +15,7 @@ def wasm_mount_report(root):
     ]
     if after["regressions"] or len(first["snapshot"]) != 48 or first["snapshot"] != repeat["snapshot"]:
         raise ValueError("Unexpected remount or rendering result")
-    out = ['''<h2 id="remount">Capacity after reopening dashboards</h2>
+    out = ['''<h2 id="remount">Capacity after reopening dashboards · allocator trial</h2>
 <p>We opened as many 760 × 320 dashboards as would fit in one 256 MiB WebAssembly
 module. We then closed and reopened them ten times. Both scalar and SIMD128
 kept their original capacity with the new allocator.</p>

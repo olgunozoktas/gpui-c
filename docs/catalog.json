@@ -233,21 +233,21 @@
       "aliases": ["gpui_vlist_init", "fenwick", "scroll"],
       "route": "components/virtual-list/",
       "header": "include/gpui/kit.h",
-      "symbols": ["gpui_vlist_init", "gpui_vlist_visible_range", "gpui_vlist_scroll_to", "gpui_vlist_set_item_height"],
+      "symbols": ["gpui_vlist_init", "gpui_vlist_init_uniform", "gpui_vlist_visible_range", "gpui_vlist_scroll_to", "gpui_vlist_set_item_height"],
       "example_file": "wasm/gpui_wasm_exports.c",
       "platforms": { "native": "complete", "web_scalar": "complete", "web_simd128": "complete" },
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 110,
-      "summary": "Scroll through a million activity records while rendering just the visible rows.",
+      "summary": "Scroll through a million activity records. Uniform rows need no per-row storage until the first height change.",
       "props": [
         { "id": 14, "key": "scroll", "type": "range", "kind": "f32", "label": "Scroll Offset (px)", "min": 0, "max": 23999784, "step": 1, "default": 0 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
       "nodeActions": {"list": ["focus", "scrollBy", "scrollToRow"], "listitem": []},
       "a11y": "The list exposes visible rows with stable IDs and one-based ARIA positions. Use Arrow keys, Page Up, Page Down, Home or End. Agent scrollToRow uses zero-based indices. Inspect firstRow and endRow for the visible half-open range.",
-      "mistake": "Iterating 0..item_count instead of vr.start_index..vr.end_index defeats O(log N) virtualization.",
-      "snippet": "gpui_vlist_init(&vl, 1000000U, 24.0, 260.0f, 3U, alloc);\ngpui_visible_range_t vr = gpui_vlist_visible_range(&vl);"
+      "mistake": "The first differing height needs two arrays and can fail. Check the edit result or use gpui_vlist_init to allocate up front.",
+      "snippet": "gpui_vlist_init_uniform(&vl, 1000000U, 24.0, 260.0f, 3U, alloc);\ngpui_visible_range_t vr = gpui_vlist_visible_range(&vl);"
     },
     {
       "id": "data-table",

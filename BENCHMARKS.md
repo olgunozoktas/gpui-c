@@ -2654,3 +2654,46 @@ overlapped parts of these measurements. Results do not establish causation.
 | SIMD128 lifecycle | 2075 → 2225 | 2350 → 2500 |
 
 [Before](reports/benchmarks/mount-before.json) · [After](reports/benchmarks/mount-after.json) · [Initial timing](reports/benchmarks/mount-timing.json) · [Repeat](reports/benchmarks/mount-repeat.json) · [Timing follow-up](https://github.com/olgunozoktas/gpui-c/issues/87)
+
+## Dashboard controls (#87)
+
+Compare 8cab264 and efb580d with Chromium 156 on Linux AMD EPYC 9V74,
+Clang 19 optimized WASM. Use the GSAP distributions built at those revisions.
+Run each comparison with NEW against itself first. Retain both runs.
+
+```sh
+taskset -c 2,3 python3 scripts/bench_gsap_arena.py --rounds 10 --stock OLD --compact NEW
+taskset -c 2,3 python3 scripts/bench_dashboard_pairs.py OLD NEW
+python3 scripts/profile_dashboard.py NEW
+python3 scripts/probe_heap.py build/web-simd128-gsap
+```
+
+[Data and order effects](https://olgunozoktas.github.io/gpui-c/performance/#dashboard-control)
+are in reports/benchmarks/dashboard-*.json. The #85 SIMD128 slowdown did not reproduce
+consistently. Identical binaries differed by +225 µs on lifecycle in the process control,
+versus −175 µs across revisions. Within-page comparisons gave 0 and −15.625 µs.
+The original regression remains unexplained. A separate instrumented allocator build
+counted zero heap activity in eight active frames. Synthetic alternating frees still
+visited 523,776 nodes for 2,048 blocks. Reuse can have quadratic aggregate cost.
+At 100 µs sampling, gpui_renderer_render accounted for 5,286/5,930 redraw leaf samples
+and gpui_fenwick_init for 3,161/6,597 lifecycle samples. These are sampled stacks.
+
+## Uniform lists (#88)
+
+[Results and raw data](https://olgunozoktas.github.io/gpui-c/performance/#uniform)
+compare c06f3f6 (efb580d builds) to the uniform WASM scene. Repeat the first and third
+commands above with these distributions. Run scripts/test_plain_mounts.py OLD_PLAIN NEW_PLAIN
+and scripts/test_mount_cycles.py NEW_PLAIN NEW_GSAP. The latter checks an initial fill
+and ten refills under full teardown, partial turnover and one extra create at capacity.
+Both variants reached the eight-slot ceiling with and without GSAP. One GSAP module
+grew to 28.375 MiB from an initial 16 MiB, compared with 43.125 MiB previously.
+GSAP SIMD128 creation fell from 2.225 to 1.025 ms and lifecycle from 2.500 to 1.325 ms.
+Active redraw moved from 300 to 312.5 µs. Keep small changes provisional given #87.
+The new lifecycle profile still includes 396/3,051 Fenwick initialization samples.
+
+Build the Release bench_uniform target and run pinned to CPU 2. Four warmup pairs precede
+40 alternating pairs under the debug allocator. Each list has 1,000,000 rows of height 24.
+Median init fell from 13.145 ms to 160 ns while 4,096 checked jumps rose from 90.579 to
+101.410 µs and the first edit from 1.252 µs to 12.783 ms. Live height payload moves
+from zero to 16,000,008 bytes at that edit. An application expecting early edits can use
+gpui_vlist_init to avoid the deferred allocation. No comparison to Zed or device GPU here.

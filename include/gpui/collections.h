@@ -58,6 +58,8 @@ GPUI_API void gpui_sparse_set_clear(gpui_sparse_set_t *s);
  *    Supports 1,000,000+ variable-height rows with O(log N) height updates,
  *    O(log N) prefix-sum offset queries, and O(log N) binary-lifting scroll lookup.
  * ========================================================================= */
+/* Use accessors for a list initialized by gpui_vlist_init_uniform.
+ * Its nonempty implicit representation has no arrays until a differing set. */
 typedef struct gpui_fenwick {
     double *tree;
     double *values;

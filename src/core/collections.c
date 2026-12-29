@@ -427,13 +427,26 @@ gpui_status_t gpui_fenwick_set(gpui_fenwick_t *ft, size_t index, double new_val)
     if (ft == nullptr || index >= ft->count || !GPUI_ISFINITE(new_val) || new_val < 0.0) {
         return GPUI_ERR_INVALID_ARG;
     }
-    double delta = new_val - ft->values[index];
+    if (!ft->tree) {
+        const double uniform = fenwick_uniform_height(ft);
+        if (new_val == uniform) return GPUI_OK;
+        /* Keep the implicit list readable and retryable if either allocation
+         * fails. The eager initializer cleans up its own partial storage. */
+        gpui_fenwick_t expanded;
+        gpui_status_t status = gpui_fenwick_init(&expanded, ft->count, uniform, ft->backing);
+        if (status != GPUI_OK) return status;
+        *ft = expanded;
+    }
+    const double old = ft->values[index];
+    double delta = new_val - old;
     /* Slot zero of this 1-based tree caches the uniform list height. */
     if (delta != 0.0) { ft->tree[0] = 0.0; }
     ft->values[index] = new_val;
-    ft->total_sum += delta;
+    /* For a singleton aggregate, a very large decrease can round the delta
+     * to -old. Assign the replacement directly instead of losing it. */
+    ft->total_sum = ft->total_sum == old ? new_val : ft->total_sum + delta;
     for (size_t i = index + 1U; i <= ft->count; i += (i & (~i + 1U))) {
-        ft->tree[i] += delta;
+        ft->tree[i] = ft->tree[i] == old ? new_val : ft->tree[i] + delta;
     }
     return GPUI_OK;
 }
@@ -442,7 +455,7 @@ double gpui_fenwick_get(const gpui_fenwick_t *ft, size_t index) {
     if (ft == nullptr || index >= ft->count) {
         return 0.0;
     }
-    return ft->values[index];
+    return ft->values ? ft->values[index] : fenwick_uniform_height(ft);
 }
 
 double gpui_fenwick_prefix_sum(const gpui_fenwick_t *ft, size_t count_before) {
@@ -452,6 +465,7 @@ double gpui_fenwick_prefix_sum(const gpui_fenwick_t *ft, size_t count_before) {
     if (count_before > ft->count) {
         count_before = ft->count;
     }
+    if (!ft->tree) return (double)count_before * fenwick_uniform_height(ft);
     double sum = 0.0;
     /* Match the addition order of offset lookup. Otherwise a prefix
        returned for fractional rows can land one ULP before that row. */
@@ -476,6 +490,7 @@ size_t gpui_fenwick_find_offset(const gpui_fenwick_t *ft, double target_offset) 
     if (target_offset >= ft->total_sum) {
         return ft->count - 1U;
     }
+    if (!ft->tree) return uniform_index(target_offset, fenwick_uniform_height(ft));
     return fenwick_descend(ft, target_offset, 0U, 0.0, fenwick_top_bit(ft->count), nullptr);
 }
 

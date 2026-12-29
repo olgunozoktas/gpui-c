@@ -1186,7 +1186,7 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
     st->theme_dark = gpui_kit_theme_dark();
     st->theme_light = gpui_kit_theme_light();
     if (gpui_a11y_init(&st->a11y, 128U, alloc) != GPUI_OK ||
-        gpui_vlist_init(&st->vlist_1m, 1000000U, VLIST_ROW_HEIGHT, 260.0f, 3U, alloc) != GPUI_OK ||
+        gpui_vlist_init_uniform(&st->vlist_1m, 1000000U, VLIST_ROW_HEIGHT, 260.0f, 3U, alloc) != GPUI_OK ||
         gpui_dash_init(&st->dash, alloc) != GPUI_OK) {
         destroy_inst_fields(st);
         return 0U;

@@ -1857,3 +1857,21 @@ Next #87 compares same-binary and alternating controls on a quiet host.
 Both timing runs showed slower active SIMD128 and lifecycle medians.
 Do not infer a cause from code layout or allocation without a profile.
 Continue native work separately in #83 and #86.
+
+## Dashboard trials and virtual list storage (#87, #88)
+
+- See [controls](../BENCHMARKS.md#dashboard-controls-87) and [uniform lists](../BENCHMARKS.md#uniform-lists-88).
+  The order-controlled rerun did not establish allocator causation. Profiling pointed to eager
+  creation of the 1M heights. Only the WASM scene switched to gpui_vlist_init_uniform.
+  Restore gpui_vlist_init there to roll back. The native eager benchmark is unchanged.
+- Null arrays with positive count represent uniform integer rows. Total and height must be
+  below 2^53. Both arrays commit together on a differing edit. Check the result and retry
+  after OOM. Independent review prompted tests for rounding past the final row, offsets
+  rounding into the next row and a large decrease to fractional height. Public layouts,
+  list node 11001 and scroll actions remain stable.
+- TLC UniformMaterialize explored 852 distinct states for five rows, heights 1–3 and
+  allocation failures. Floating-point edges are covered by C tests. AnTT Polyglot covers
+  the existing verified kernels only. Alibaba delegate preparation produces review inputs.
+- Next profile the renderer on identical sustained redraws before changing SIMD fills.
+  Keep #83 and #86 open for platform input and native device evidence. A narrow Chromium
+  viewport cannot establish mobile OS or native adapter parity.

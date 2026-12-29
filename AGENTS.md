@@ -678,3 +678,10 @@ both GSAP profiles and both WASM targets at the shipping ceiling. Keep
 --observe for historical baselines only. Check partial teardown, failed
 creation, stale handles and post-growth pixels. Report capacity, retained
 pages and frame cost separately. Update WasmHeap for policy changes.
+
+### Uniform lists (#88)
+Preserve both eager and implicit storage. Use the Fenwick accessors even for nonempty lists.
+Keep exact prefix boundaries, agent row IDs and scroll offsets stable. Test same-height no-ops,
+both allocation failures and retry on the first different height. Benchmark the first edit and
+jump batch alongside construction. Include a same-binary timing control before attributing small
+dashboard changes to an optimization. Preserve historical trial files and add new series separately.

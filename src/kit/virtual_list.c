@@ -4,11 +4,28 @@
 #include <math.h>
 #include <string.h>
 
+/* Keep positive half-open boundaries exclusive even when floating-point
+ * addition or subtraction rounds a position to the next row. */
+static double before_edge(double edge) {
+#ifdef __wasm__
+    /* WebAssembly f64 uses IEEE binary64. The freestanding libc lacks nextafter. */
+    uint64_t bits;
+    memcpy(&bits, &edge, sizeof(bits));
+    --bits;
+    memcpy(&edge, &bits, sizeof(bits));
+    return edge;
+#else
+    return nextafter(edge, 0.0);
+#endif
+}
+
 static void clamp_scroll(gpui_virtual_list_t *vl) {
     if (!GPUI_ISFINITE(vl->scroll_offset)) {
         vl->scroll_offset = 0.0;
     }
-    double max_scroll = gpui_fenwick_total(&vl->heights) - (double)vl->viewport_height;
+    double total = gpui_fenwick_total(&vl->heights);
+    double max_scroll = total - (double)vl->viewport_height;
+    if (max_scroll >= total && total > 0.0 && GPUI_ISFINITE(total)) max_scroll = before_edge(total);
     if (max_scroll < 0.0) {
         max_scroll = 0.0;
     }
@@ -17,6 +34,24 @@ static void clamp_scroll(gpui_virtual_list_t *vl) {
     } else if (vl->scroll_offset > max_scroll) {
         vl->scroll_offset = max_scroll;
     }
+}
+
+gpui_status_t gpui_vlist_init_uniform(
+    gpui_virtual_list_t *vl, size_t item_count, double height, float viewport_height,
+    uint32_t overscan, gpui_allocator_t backing) {
+    if (!vl || !backing.alloc || !backing.free || !GPUI_ISFINITE(height) ||
+        height <= 0.0 || height >= 0x1p53 || height != (double)(uint64_t)height ||
+        !GPUI_ISFINITE(viewport_height) || viewport_height <= 0.0f)
+        return GPUI_ERR_INVALID_ARG;
+    /* Every prefix must be exactly representable. Keep enough address space
+     * for the eventual 1-based array, including its unused first element. */
+    double total = (double)item_count * height;
+    if (total >= 0x1p53 || item_count >= SIZE_MAX / sizeof(double)) return GPUI_ERR_OVERFLOW;
+    *vl = (gpui_virtual_list_t){
+        .heights = {.count = item_count, .total_sum = total, .backing = backing},
+        .viewport_height = viewport_height, .overscan = overscan
+    };
+    return GPUI_OK;
 }
 
 gpui_status_t gpui_vlist_init(
@@ -88,21 +123,15 @@ gpui_status_t gpui_vlist_scroll_to_item(
         offset_in_item < 0.0) {
         return GPUI_ERR_INVALID_ARG;
     }
-    const double uniform = vl->heights.tree[0];
+    const double uniform = fenwick_uniform_height(&vl->heights);
     const double height = uniform > 0.0 ? uniform : gpui_fenwick_get(&vl->heights, index);
     if (offset_in_item >= height) { return GPUI_ERR_INVALID_ARG; }
     double start = uniform > 0.0 ? (double)index * uniform : gpui_fenwick_prefix_sum(&vl->heights, index);
     double target = start + offset_in_item;
     if (!GPUI_ISFINITE(target)) { return GPUI_ERR_OVERFLOW; }
+    if (uniform > 0.0 && target >= start + height) target = before_edge(start + height);
     gpui_vlist_scroll_to(vl, target);
     return GPUI_OK;
-}
-
-/* Only called for finite offsets inside the list and exact integer prefixes. */
-static size_t uniform_index(double top, double height) {
-    size_t index = (size_t)(top / height);
-    /* Division can round up just below a boundary. */
-    return (double)index * height > top ? index - 1U : index;
 }
 
 gpui_status_t gpui_vlist_logical_scroll_top(
@@ -113,13 +142,13 @@ gpui_status_t gpui_vlist_logical_scroll_top(
     const gpui_fenwick_t *ft = &vl->heights;
     if (ft->count == 0U) { return GPUI_ERR_NOT_FOUND; }
     const double top = vl->scroll_offset;
-    if (ft->tree == nullptr || !GPUI_ISFINITE(top) || top < 0.0 || top >= ft->total_sum) {
+    if (!GPUI_ISFINITE(top) || top < 0.0 || top >= ft->total_sum) {
         return GPUI_ERR_INVALID_STATE;
     }
 
     size_t index;
     double prefix;
-    const double uniform = ft->tree[0];
+    const double uniform = fenwick_uniform_height(ft);
     if (uniform > 0.0) {
         index = uniform_index(top, uniform);
         prefix = (double)index * uniform;
@@ -139,7 +168,7 @@ gpui_visible_range_t gpui_vlist_visible_range(const gpui_virtual_list_t *vl) {
     size_t first, last;
     const double top = vl->scroll_offset;
     const double bottom = top + (double)vl->viewport_height;
-    const double uniform = vl->heights.tree[0];
+    const double uniform = fenwick_uniform_height(&vl->heights);
     if (uniform > 0.0 && top >= 0.0 && top < vl->heights.total_sum && bottom >= top) {
         first = uniform_index(top, uniform);
         last = bottom >= vl->heights.total_sum ? vl->heights.count - 1U : uniform_index(bottom, uniform);

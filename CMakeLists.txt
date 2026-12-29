@@ -803,6 +803,7 @@ if(NOT GPUI_WEB)
     endif()
 
     if(GPUI_BUILD_BENCHMARKS)
+        gpui_add_executable(bench_uniform benchmarks/bench_uniform.c)
         gpui_add_executable(bench_account benchmarks/bench_account.c examples/account.c)
         if(GPUI_ENABLE_X11 AND X11_FOUND AND GPUI_BUILD_STATIC AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
             include(CheckLinkerFlag)

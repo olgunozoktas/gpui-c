@@ -59,6 +59,7 @@ SPECS=(
     GsapBridgeLifecycle
     RoundedSpan
     UniformRows
+    UniformMaterialize
     NativePlatformLifecycle
 )
 
