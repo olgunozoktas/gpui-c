@@ -10,6 +10,8 @@ Checks:
 6. Emits machine-readable reports/docs_coverage.json.
 """
 import argparse
+import base64
+from pathlib import Path
 import hashlib
 import json
 import os
@@ -146,6 +148,15 @@ def main():
             if re.search(r'(?:src|href)="https?://(?!olgunozoktas\.github\.io)', text, re.I):
                 errors.append(f"External third-party URL detected in {rel_html}")
 
+            for ref, attrs in re.findall(r'<(?:script type="module" src|link rel="stylesheet" href)="([^"]+)"([^>]*)>', text):
+                asset = (Path(dirpath) / ref).resolve()
+                if not asset.is_relative_to(Path(site_dir).resolve()) or not asset.is_file():
+                    errors.append(f"Unexpected asset in {rel_html}: {ref}")
+                    continue
+                digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
+                if f'integrity="sha384-{digest}"' not in attrs:
+                    errors.append(f"Incorrect integrity attribute in {rel_html}: {ref}")
+
             # Verify local href/src targets resolve inside _site/
             for m in re.finditer(r'(?:href|src)="([^"]+)"', text):
                 ref = m.group(1)
@@ -167,7 +178,18 @@ def main():
 
     # 5. Verify zero unsafe DOM/code sinks in docs-app.js and gpui-c.js
     unsafe_sinks = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function")
-    for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js", "ui-kit/kit.js"):
+    from verify_kit import PUBLIC, verify
+    reviewed = verify()
+    kit = Path(site_dir) / "ui-kit"
+    hashes = json.loads((kit / "sha256.json").read_text())
+    if set(hashes) != set(PUBLIC) | {"demo.js"}:
+        errors.append("Unexpected published UI kit inventory")
+    for name in (*PUBLIC, "demo.js"):
+        actual = sha256_file(kit / name)
+        if hashes.get(name) != actual or (name in PUBLIC and reviewed[name] != actual):
+            errors.append(f"Published UI kit digest mismatch: {name}")
+    for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
+                   *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):
             jt = open(jp, "r", encoding="utf-8").read()
