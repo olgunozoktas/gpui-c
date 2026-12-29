@@ -174,3 +174,16 @@ caught reuse after deletion at depth three. The unchanged TaskBoard and
 TaskPages models passed as well. TLC does not cover JavaScript parsing,
 BigInt, DOM slots or runtime costs. The browser suite exercises noncanonical
 slugs, the longest public numeric suffix and lost Undo history.
+
+### Indexed key allocation (#47)
+
+TaskKeys now permits index installation at any allocation boundary with
+a range ending at 1 through 5. Install migrates covered retired IDs into
+the same abstract set as covered live IDs. Coherent checks exact coverage
+ahead of the monotonic cursor. Fresh still requires the first unused key.
+TLC explored 526,773 generated states, 176,288 distinct, depth 15. A
+temporary mutation omitting retired IDs during migration violated Coherent
+at depth three. The model abstracts away scan timing and bits behind the
+cursor. It does not prove JS word arithmetic, parsing or memory release.
+Browser tests compare against a full history, including 31/32/33 and
+63/64/65 boundaries and transitions into the map fallback.

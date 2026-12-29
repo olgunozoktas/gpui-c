@@ -259,3 +259,10 @@ even after Undo changes. Check exact public slugs, leading zeros, supplied
 keys on other pages and maximal decimal suffixes. Run TaskKeys and
 check_task_keys.py after changing the allocator. For setup costs compare
 a same-code control and report forced layout and post-GC heap separately.
+
+When skipping occupied task IDs, preserve the first free canonical suffix.
+Measure mount, first save, subsequent saves and creation after Undo with
+dense, sparse, leading-zero and ordinary imports. An index may be discarded
+only after its entire range is behind the cursor. Verify word boundaries,
+partial final words, retired IDs on both sides of the limit, and dynamically
+installed indexes against an independent full history.

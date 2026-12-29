@@ -1177,3 +1177,42 @@ GC fell from 8,013,864 to 6,703,256 bytes and from 8,040,016 to 6,727,088
 bytes. Four alternating measurements per version per session subtract
 the prebuilt fixture heap. Native DOM memory, process peaks and first-add
 latency on dense local-N keys were not measured.
+
+## First task after import (#47)
+
+Run `python3 scripts/bench_task_add.py` with 7e5f9ad in Git history.
+[Raw samples, hashes and post-GC memory](reports/benchmarks/task-add.json).
+Linux Chromium 156, 1360 × 900 viewport, 760 px host, ten cards per lane.
+Each session rotates baseline, an identical module and the candidate for
+three warmups and 12 measured rounds. Session two reverses this order.
+Each trial mounts prebuilt inputs into To do, adds twice to In progress,
+deletes and restores the first new card, then adds again. All IDs and
+focus targets are checked. Deleted cases also delete the first two
+imported IDs before adding. Times in ms include simulated Add, title entry,
+Save and forced layout. Combined is the median of each trial's mount plus
+first addition, excluding any intervening deletions. No paint, typing delay,
+transport, fixture generation or teardown.
+
+| Imported IDs | Run | First before | First control | First after | Combined before | Combined after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100k consecutive | 1 | 48.91 | 63.43 | 16.21 | 94.20 | 54.31 |
+| 100k consecutive | 2 | 63.95 | 64.10 | 19.35 | 92.10 | 51.95 |
+| 100k with deletions | 1 | 82.65 | 73.69 | 20.49 | 128.37 | 67.08 |
+| 100k with deletions | 2 | 63.66 | 53.25 | 13.97 | 93.31 | 46.06 |
+| 10k consecutive | 1 | 13.27 | 15.79 | 13.92 | 20.58 | 25.98 |
+| 10k consecutive | 2 | 17.86 | 16.93 | 14.46 | 30.05 | 25.15 |
+
+At 100k consecutive keys, mount medians rose from 36.63 to 40.68 ms
+and 27.44 to 35.23 ms. First addition fell 67–70%. Second and post-undo
+results varied. Sparse (even), leading-zero, ordinary and 10k cases did
+not show consistent benefits. See all runs on the public performance page.
+The final design builds the index only after 32 collisions. An eager
+prototype added setup work even for sparse inputs.
+
+Four alternating measurements per session at 100k dense inputs measured
+incremental post-GC V8 usedSize of 4,727,332 → 4,704,220 and
+4,715,484 → 4,715,248 bytes. These small differences do not establish a
+heap improvement. Measurements are at mount, before index creation.
+The bitset itself needs 12,500 bytes for 100k entries, released when the
+cursor passes its range. Peak process memory and active-index heap were
+not measured.

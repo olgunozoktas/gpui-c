@@ -20,6 +20,7 @@ from check_settings import check_settings
 from check_tasks import check_tasks
 from check_task_inspect import check_task_inspect
 from check_task_keys import check_task_keys
+from check_task_dense import check_task_dense
 from check_project_inspect import check_project_inspect
 from check_inbox import check_inbox
 from check_inbox_inspect import check_inbox_inspect
@@ -72,6 +73,7 @@ def check(tmp):
             check_inbox_source(page)
             check_task_inspect(page)
             check_task_keys(page)
+            check_task_dense(page)
             check_project_inspect(page)
             check_tasks(page)
             check_task_pages(page)

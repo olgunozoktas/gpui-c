@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,29 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/task-add.json"), encoding="utf-8") as src:
+        additions = json.load(src)
+    kit_metrics += """<h2 id="task-add">Adding tasks after an import</h2>
+<p>The <a href="../ui/tasks.html">task board</a> skips occupied IDs in groups of 32.
+Dense imports supply local-1 through local-N. Deleted imports remove the first two
+before adding. Sparse keys use even suffixes. Zeros adds a leading zero to each suffix.
+Ordinary keys begin with k.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Tasks</th><th>IDs</th>
+<th>Mount before</th><th>Mount after</th><th>First before</th><th>First control</th><th>First after</th>
+<th>Second after</th><th>After undo</th></tr></thead><tbody>"""
+    for case in additions["cases"]:
+        values = case["median_ms"]
+        kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["count"]:,}</td><td>{html.escape(case["kind"])}</td>'
+        for key, versions in (("mount", ("base","after")), ("first", ("base","control","after")),
+                              ("second", ("after",)), ("afterUndo", ("after",))):
+            for version in versions:
+                kit_metrics += f'<td>{values[version][key]:.3f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Median milliseconds in Chromium 156, ten cards per column. Three warmups and 12 rotating rounds.
+Control repeats 7e5f9ad. At 100,000 dense IDs first addition improved in both sessions, while mount times increased. The 10,000 dense results were mixed. Each addition opens the editor, sets a title and saves through forced
+layout. Mount is separate. No network, human typing time or paint.
+<a href="task-add.json">Samples, module hashes and memory measurements</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/task-setup.json"), encoding="utf-8") as src:
         setup = json.load(src)
     kit_metrics += """<h2 id="task-setup">Task board startup and memory</h2>

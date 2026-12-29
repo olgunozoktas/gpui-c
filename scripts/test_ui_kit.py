@@ -20,6 +20,7 @@ from check_settings import check_settings
 from check_tasks import check_tasks
 from check_task_inspect import check_task_inspect
 from check_task_keys import check_task_keys
+from check_task_dense import check_task_dense
 from check_project_inspect import check_project_inspect
 from check_inbox import check_inbox
 from check_inbox_inspect import check_inbox_inspect
@@ -85,7 +86,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_agent_refresh, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset, check_task_inspect, check_task_keys, check_project_inspect, check_tasks, check_task_pages, check_inbox, check_inbox_inspect, check_inbox_long, check_inbox_cursor, check_inbox_source):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_agent_refresh, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset, check_task_inspect, check_task_keys, check_task_dense, check_project_inspect, check_tasks, check_task_pages, check_inbox, check_inbox_inspect, check_inbox_long, check_inbox_cursor, check_inbox_source):
         check_module(page)
     shell = page.locator("#example-app-shell")
     menu = shell.locator('[data-gpui-part="toggle"]')

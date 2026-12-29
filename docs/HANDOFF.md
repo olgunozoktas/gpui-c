@@ -885,3 +885,23 @@ including 42-digit suffixes. Browser-only changes had no AnTT C kernel
 to verify. Updated the open-design-rs reference checkout to 9e4e612.
 Next measure first insertion on dense local-N data and separate rendering
 and binding costs on wider pages. Keep the keyboard and stale ID tests.
+
+## Issue 47 • dense task creation from 7e5f9ad
+
+First Save used to generate and probe every local-N string up to the
+first free suffix. An eager bitmap reduced dense creation latency but
+charged sparse imports too. The shipped version waits for 32 consecutive
+collisions within one allocation. It then indexes the low range of live
+and retired canonical numeric keys. An imported key stays occupied even
+if deleted. Generated keys are behind the cursor. After the final word,
+resume exact BigInt and map checks for higher suffixes. The 2 MiB cap is
+on the optional bitmap only. Short sparse runs stay on the direct path.
+
+See scripts/bench_task_add.py and BENCHMARKS.md for results and limitations.
+check_task_dense.py compares to a lifetime history with shuffled and gapped
+data, including deleted keys on both sides of the bitmap boundary before
+and after installation. Rebuild the site before the browser suites and
+run TaskKeys after edits. No C kernels changed for AnTT. The reference
+checkout for open-design-rs was updated to 7fe99d2. Next investigate
+the cost of triggering a full scan after a short dense prefix followed by
+a very large sparse tail. Keep noncanonical slugs out of the bitset.

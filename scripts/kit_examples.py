@@ -75,7 +75,7 @@ const board = mountTasks(document.querySelector('#preview'), {
             ("board.inspect(id, options)", "Use sprint:move:t1 to read the current lane index. Request bounds or colors with true. Hidden or off-page controls return null. Draft text is excluded."),
             ("board.destroy()", "Remove the board and discard its local changes."),
         ],
-        "agents": "Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Look up controls again after paging or undo. New local-N keys never reuse deleted IDs within the mount.",
+        "agents": "Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Look up controls again after paging or undo. New local-N keys skip occupied ranges and never reuse deleted IDs within the mount.",
     },
     "projects": {
         "title": "Project browser",
