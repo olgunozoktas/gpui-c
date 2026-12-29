@@ -1,0 +1,458 @@
+{
+  "before_revision": "8431de7",
+  "after_revision": "ea00771",
+  "modules": [
+    {
+      "bytes": 263894,
+      "sha256": "3331340ed29726af24bd942c3c88d739cfb54c65c2811865f0105f3c3c477d49"
+    },
+    {
+      "bytes": 271651,
+      "sha256": "807367ec47d448df131f499862f64d6f8c6db8659ac3713f3256ce2f0ea0f367"
+    },
+    {
+      "bytes": 264347,
+      "sha256": "0933f4e4d2a1ef00a8a52892f2a09a857c67df16ae352fe60093a55e5cc61812"
+    },
+    {
+      "bytes": 272102,
+      "sha256": "bfac583362a723858ce3003fcc2a6f8e453459eb781cd2f1754b0431ca8190ed"
+    }
+  ],
+  "before": [
+    {
+      "widget": "slider",
+      "mode": "dark",
+      "requested": "scalar",
+      "contrast": 2.2322405562756242,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        98,
+        89,
+        217
+      ],
+      "track": [
+        53,
+        55,
+        63
+      ]
+    },
+    {
+      "widget": "slider",
+      "mode": "light",
+      "requested": "scalar",
+      "contrast": 4.496036348915565,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        87,
+        76,
+        201
+      ],
+      "track": [
+        214,
+        216,
+        224
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "dark",
+      "requested": "scalar",
+      "contrast": 2.2322405562756242,
+      "id": "1006",
+      "variant": "scalar",
+      "foreground": [
+        98,
+        89,
+        217
+      ],
+      "track": [
+        53,
+        55,
+        63
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "light",
+      "requested": "scalar",
+      "contrast": 4.496036348915565,
+      "id": "1006",
+      "variant": "scalar",
+      "foreground": [
+        87,
+        76,
+        201
+      ],
+      "track": [
+        214,
+        216,
+        224
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "dark",
+      "requested": "scalar",
+      "contrast": 2.941500054510266,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "track": [
+        147,
+        150,
+        164
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "light",
+      "requested": "scalar",
+      "contrast": 5.468248306137089,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "track": [
+        101,
+        105,
+        119
+      ]
+    },
+    {
+      "widget": "slider",
+      "mode": "dark",
+      "requested": "auto",
+      "contrast": 2.2322405562756242,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        98,
+        89,
+        217
+      ],
+      "track": [
+        53,
+        55,
+        63
+      ]
+    },
+    {
+      "widget": "slider",
+      "mode": "light",
+      "requested": "auto",
+      "contrast": 4.496036348915565,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        87,
+        76,
+        201
+      ],
+      "track": [
+        214,
+        216,
+        224
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "dark",
+      "requested": "auto",
+      "contrast": 2.2322405562756242,
+      "id": "1006",
+      "variant": "simd128",
+      "foreground": [
+        98,
+        89,
+        217
+      ],
+      "track": [
+        53,
+        55,
+        63
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "light",
+      "requested": "auto",
+      "contrast": 4.496036348915565,
+      "id": "1006",
+      "variant": "simd128",
+      "foreground": [
+        87,
+        76,
+        201
+      ],
+      "track": [
+        214,
+        216,
+        224
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "dark",
+      "requested": "auto",
+      "contrast": 2.941500054510266,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "track": [
+        147,
+        150,
+        164
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "light",
+      "requested": "auto",
+      "contrast": 5.468248306137089,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "track": [
+        101,
+        105,
+        119
+      ]
+    }
+  ],
+  "after": [
+    {
+      "widget": "slider",
+      "mode": "dark",
+      "requested": "scalar",
+      "contrast": 3.2646834829295295,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        217,
+        212,
+        255
+      ],
+      "track": [
+        112,
+        116,
+        135
+      ]
+    },
+    {
+      "widget": "slider",
+      "mode": "light",
+      "requested": "scalar",
+      "contrast": 3.168572630697578,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        57,
+        39,
+        140
+      ],
+      "track": [
+        130,
+        134,
+        156
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "dark",
+      "requested": "scalar",
+      "contrast": 3.2646834829295295,
+      "id": "1006",
+      "variant": "scalar",
+      "foreground": [
+        217,
+        212,
+        255
+      ],
+      "track": [
+        112,
+        116,
+        135
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "light",
+      "requested": "scalar",
+      "contrast": 3.168572630697578,
+      "id": "1006",
+      "variant": "scalar",
+      "foreground": [
+        57,
+        39,
+        140
+      ],
+      "track": [
+        130,
+        134,
+        156
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "dark",
+      "requested": "scalar",
+      "contrast": 6.418352082153305,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        16,
+        17,
+        20
+      ],
+      "track": [
+        147,
+        150,
+        164
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "light",
+      "requested": "scalar",
+      "contrast": 5.468248306137089,
+      "id": "1004",
+      "variant": "scalar",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "track": [
+        101,
+        105,
+        119
+      ]
+    },
+    {
+      "widget": "slider",
+      "mode": "dark",
+      "requested": "auto",
+      "contrast": 3.2646834829295295,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        217,
+        212,
+        255
+      ],
+      "track": [
+        112,
+        116,
+        135
+      ]
+    },
+    {
+      "widget": "slider",
+      "mode": "light",
+      "requested": "auto",
+      "contrast": 3.168572630697578,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        57,
+        39,
+        140
+      ],
+      "track": [
+        130,
+        134,
+        156
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "dark",
+      "requested": "auto",
+      "contrast": 3.2646834829295295,
+      "id": "1006",
+      "variant": "simd128",
+      "foreground": [
+        217,
+        212,
+        255
+      ],
+      "track": [
+        112,
+        116,
+        135
+      ]
+    },
+    {
+      "widget": "progress",
+      "mode": "light",
+      "requested": "auto",
+      "contrast": 3.168572630697578,
+      "id": "1006",
+      "variant": "simd128",
+      "foreground": [
+        57,
+        39,
+        140
+      ],
+      "track": [
+        130,
+        134,
+        156
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "dark",
+      "requested": "auto",
+      "contrast": 6.418352082153305,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        16,
+        17,
+        20
+      ],
+      "track": [
+        147,
+        150,
+        164
+      ]
+    },
+    {
+      "widget": "switch",
+      "mode": "light",
+      "requested": "auto",
+      "contrast": 5.468248306137089,
+      "id": "1004",
+      "variant": "simd128",
+      "foreground": [
+        255,
+        255,
+        255
+      ],
+      "track": [
+        101,
+        105,
+        119
+      ]
+    }
+  ]
+}
