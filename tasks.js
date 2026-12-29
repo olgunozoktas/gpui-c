@@ -23,8 +23,11 @@ function icon(path) {
 }
 
 /** Local board. Keys are public slugs, committed titles are visible plain text. */
-export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
+export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   if (!validKey(id) || !Array.isArray(tasks)) throw new TypeError("Invalid board");
+  const paged = pageSize !== undefined;
+  if (paged && (!Number.isSafeInteger(pageSize) || pageSize < 1))
+    throw new RangeError("Expected a positive page size");
   const records = new Map();
   for (const {key, title, status} of tasks) {
     if (!validKey(key) || records.has(key) || !validTitle(title) ||
@@ -96,6 +99,7 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
   board.append(bar, message, lanes);
   root.append(editor, board);
   const columns = new Map();
+  let binding;
   for (const [status, name] of Object.entries(stages)) {
     const section = node("section");
     section.dataset.column = status;
@@ -109,7 +113,32 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
     add.append(icon("M12 5v14M5 12h14"), "Add task");
     section.append(heading, list, add);
     lanes.append(section);
-    columns.set(status, {list, count, add});
+    const lane = {list, count, section, rows:[], page:0};
+    columns.set(status, lane);
+    if (paged) {
+      const nav = lane.nav = node("nav");
+      nav.setAttribute("aria-label", name + " pages");
+      const position = lane.position = node("span");
+      position.dir = "ltr";
+      position.setAttribute("aria-live", "polite");
+      function step(action, delta) {
+        const button = control("button", action, status);
+        button.setAttribute("aria-label", (delta < 0 ? "Previous" : "Next") + " page · " + name);
+        button.append(icon(delta < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"));
+        listen(button, "click", () => {
+          const target = lane.page + delta;
+          if (draft || !usable(button) || !nav.contains(button) || !section.contains(nav) ||
+              target < 0 || target * pageSize >= lane.rows.length) return;
+          renderPage(lane, target);
+          lane.rows[lane.page * pageSize].edit.focus();
+        });
+        return button;
+      }
+      lane.previous = step("previous", -1);
+      lane.next = step("next", 1);
+      nav.append(lane.previous, position, lane.next);
+      section.insertBefore(nav, add);
+    }
     listen(add, "click", () => begin(add, status));
   }
 
@@ -140,15 +169,56 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
     owners.set(item, record);
     return item;
   }
-  function refresh(text) {
-    for (const {list, count} of columns.values()) {
-      const n = String(list.childElementCount);
-      if (count.textContent !== n) {
-        count.textContent = n;
-        list.classList.toggle("gk-task-long", list.childElementCount > 96);
+  // Page indexes are zero-based internally. Empty lanes publish 0 of 0.
+  function renderPage(lane, index) {
+    const {rows, list, section, previous, next, nav, position} = lane;
+    const pages = Math.ceil(rows.length / pageSize);
+    lane.page = Math.max(0, Math.min(index, pages - 1));
+    const start = lane.page * pageSize;
+    const shown = rows.slice(start, start + pageSize);
+    const keep = new Set(shown);
+    for (const item of Array.from(list.children)) {
+      const record = owners.get(item);
+      if (keep.has(record)) continue;
+      owners.delete(item);
+      item.remove();
+      if (record) record.item = record.edit = record.move = record.del = null;
+    }
+    let cursor = list.firstChild;
+    for (const record of shown) {
+      const item = record.item ?? card(record);
+      if (item === cursor) cursor = cursor.nextSibling;
+      else {
+        list.insertBefore(item, cursor);
+        binding?.refreshSubtree(item);
       }
     }
-    const done = columns.get("done").list.childElementCount;
+    list.classList.toggle("gk-task-long", shown.length > 96);
+    const number = pages ? lane.page + 1 : 0;
+    nav.hidden = pages < 2;
+    position.textContent = number + " / " + pages;
+    previous.disabled = number <= 1;
+    next.disabled = number >= pages;
+    for (const el of [section, previous, next]) {
+      el.dataset.page = number;
+      el.dataset.pages = pages;
+      if (el !== section) binding?.refreshSubtree(el);
+    }
+  }
+  function insert(record, after) {
+    const lane = columns.get(record.status);
+    const index = after ? lane.rows.indexOf(after) : lane.rows.length;
+    lane.rows.splice(index, 0, record);
+    if (paged) renderPage(lane, Math.floor(index / pageSize));
+    else lane.list.insertBefore(record.item ?? card(record), after?.item ?? null);
+  }
+  function refresh(text) {
+    for (const {list, count, rows} of columns.values()) {
+      const n = String(rows.length);
+      if (count.textContent !== n) count.textContent = n;
+      if (!paged) list.classList.toggle("gk-task-long", list.childElementCount > 96);
+    }
+    const done = columns.get("done").rows.length;
     progress.max = records.size || 1;
     progress.value = done;
     total.textContent = done + " of " + records.size + " complete";
@@ -202,7 +272,7 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
       do { key = "local-" + ++sequence; } while (initialKeys.has(key));
       const created = {key, title, status};
       records.set(key, created);
-      columns.get(status).list.append(card(created));
+      insert(created);
       finish(created.edit, "Task added");
     }
   }
@@ -233,8 +303,12 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
       return;
     }
     if (record.status === status) return;
+    const source = columns.get(record.status);
+    source.rows.splice(source.rows.indexOf(record), 1);
     record.status = status;
-    columns.get(status).list.append(record.item);
+    // Move the live select before reconciling the source so focus and IDs survive.
+    insert(record);
+    if (paged) renderPage(source, source.page);
     refresh("Moved to " + stages[status]);
     move.focus();
   });
@@ -245,10 +319,14 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
     if (button === record.edit) begin(button, record.status, record);
     if (button !== record.del) return;
     const {key, title, status, item} = record;
-    removed = {key, title, status, next:item.nextElementSibling?.dataset.task};
+    const lane = columns.get(status);
+    const index = lane.rows.indexOf(record);
+    lane.rows.splice(index, 1);
+    removed = {key, title, status, next:lane.rows[index]?.key};
     owners.delete(item);
     records.delete(key);
     item.remove();
+    if (paged) renderPage(lane, lane.page);
     undo.hidden = undo.disabled = false;
     refresh("Task deleted");
     binding.refreshSubtree(undo);
@@ -260,7 +338,7 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
     removed = null;
     const restored = {key, title, status};
     const after = records.get(next);
-    columns.get(status).list.insertBefore(card(restored), after?.status === status ? after.item : null);
+    insert(restored, after?.status === status ? after : null);
     records.set(key, restored);
     undo.hidden = undo.disabled = true;
     refresh("Task restored");
@@ -268,11 +346,15 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
     binding.refreshSubtree(undo);
     restored.edit.focus();
   });
-  for (const record of records.values()) columns.get(record.status).list.append(card(record));
+  for (const record of records.values()) columns.get(record.status).rows.push(record);
+  for (const lane of columns.values()) {
+    if (paged) renderPage(lane, 0);
+    else for (const record of lane.rows) lane.list.append(card(record));
+  }
   refresh("");
   mounts.get(host)?.destroy();
   host.replaceChildren(root);
-  const binding = connectControls(root);
+  binding = connectControls(root);
   const api = {root, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();
@@ -280,6 +362,7 @@ export function mountTasks(host, {id = "tasks", tasks = []} = {}) {
     input.value = "";
     removed = draft = null;
     records.clear();
+    columns.clear();
     root.remove();
     mounts.delete(host);
   }};

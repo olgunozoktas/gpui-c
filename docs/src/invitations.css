@@ -1,0 +1,46 @@
+.gk-invitations {
+  container:invitations / inline-size;
+  color:var(--gk-fg); overflow-wrap:anywhere;
+}
+.gk-invitations [data-gpui-part=intro] {
+  display:grid; gap:3px; padding-block-end:18px;
+}
+.gk-invitations strong { font-size:16px; letter-spacing:-.02em; }
+.gk-invitations :is([data-gpui-part=hint],[role=status]) {
+  color:var(--gk-text-secondary); font-size:13px;
+}
+.gk-invitations [data-gpui-part=list] {
+  border:1px solid var(--gk-line); border-radius:var(--gk-radius); background:var(--gk-bg);
+}
+.gk-invitations [data-gpui-part=row] {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,25%) 44px;
+  align-items:start; gap:12px; padding:16px;
+}
+.gk-invitations [data-gpui-part=row] + [data-gpui-part=row] { border-block-start:1px solid var(--gk-line); }
+.gk-invitations label { display:block; font-size:13px; line-height:20px; font-weight:600; margin-block-end:6px; }
+.gk-invitations :is(input,select) {
+  display:block; width:100%; min-height:44px; padding:10px 12px; font:inherit;
+  color:inherit; background:var(--gk-bg); border:1px solid var(--gk-text-muted);
+  border-radius:var(--gk-radius-md);
+}
+.gk-invitations input[type=email] { cursor:text; direction:ltr; }
+.gk-invitations input::placeholder { color:var(--gk-text-muted); }
+.gk-invitations select { cursor:pointer; }
+.gk-invitations [data-gpui-part=remove] { font-size:21px; line-height:1; padding:0; width:44px; margin-block-start:26px; }
+.gk-invitations [data-gpui-part=remove]:enabled:hover { color:var(--gk-accent-danger); }
+.gk-invitations [data-gpui-part=error]:not([hidden]) { display:block; margin-block-start:8px; font-size:13px; font-weight:550; color:var(--gk-fg); }
+.gk-invitations input[aria-invalid=true] { border:2px solid var(--gk-accent-danger); padding:9px 11px; }
+.gk-invitations [data-gpui-part=bar] { padding-block:6px 12px; }
+.gk-invitations [data-gpui-part=add] { padding-inline:4px; }
+.gk-invitations [data-gpui-part=footer] {
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  border-block-start:1px solid var(--gk-line); padding-block-start:16px;
+}
+.gk-invitations [role=status] { margin-inline-end:auto; }
+@container invitations (width < 480px) {
+  .gk-invitations [data-gpui-part=row] { grid-template-columns:minmax(0,1fr) 44px; padding:12px; }
+  .gk-invitations [data-gpui-part=address] { grid-column:1/-1; }
+  .gk-invitations [role=status] { flex-basis:100%; }
+  .gk-invitations [role=status]:empty { position:absolute; }
+  .gk-invitations [data-gpui-part=footer] button { flex:auto; }
+}

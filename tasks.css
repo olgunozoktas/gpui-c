@@ -82,3 +82,13 @@
   content-visibility:auto;
   contain-intrinsic-block-size:auto 6.5em;
 }
+.gk-task-lanes nav {
+  display:flex; align-items:center; justify-content:space-between; gap:.35em;
+  margin-block-start:.6em; color:var(--gk-text-secondary);
+}
+.gk-task-lanes nav span { font-size:.88em; font-weight:600; font-variant-numeric:tabular-nums; text-align:center; }
+.gk-task-lanes nav button {
+  flex:none; width:44px; padding:0; border-color:var(--gk-line); background:var(--gk-bg);
+}
+.gk-task-lanes nav button:disabled { opacity:.45; cursor:default; }
+.gk-task-lanes nav:dir(rtl) svg { transform:scaleX(-1); }

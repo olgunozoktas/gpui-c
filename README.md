@@ -1,17 +1,21 @@
 # GPUI-C UI Kit · Alpha
 
-[Interactive gallery](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-login) · [Source updates](https://github.com/olgunozoktas/gpui-c/tree/main/ui-kit)
+[Component documentation](https://olgunozoktas.github.io/gpui-c/ui/) · [Interactive gallery](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-login) · [Source updates](https://github.com/olgunozoktas/gpui-c/tree/main/ui-kit)
+
+The standalone repository also includes a portable docs/ site with previews,
+usage and runnable downloads. Serve it locally from that repository with
+`python3 -m http.server 8000 --bind 127.0.0.1 --directory docs`.
 
 ## Take only the files you need
 
-Clone the independent source branch and pin a reviewed commit. Run
+Clone the independent repository and pin a reviewed commit. Run
 `sha256sum -c SHA256SUMS` in that checkout. Compare against a trusted commit
 before accepting updates. A checksum alone cannot authenticate the publisher.
 Use the groups in registry.json to copy the selected files together, keeping
 the LICENSE. No package manager, build step or network loader is required.
 
 ```sh
-git clone --single-branch --branch ui-kit https://github.com/olgunozoktas/gpui-c.git gpui-c-ui
+git clone https://github.com/olgunozoktas/gpui-c-ui.git
 cd gpui-c-ui
 sha256sum -c SHA256SUMS
 ```
@@ -418,3 +422,22 @@ Resolve a restored card again by ID. Draft text stays out of metadata.
 
 All cards remain mounted. Columns above 96 tasks use content-visibility
 where supported. Prefer small boards, especially when editing frequently.
+
+### Column paging
+
+Add `pageSize:6` to the mountTasks options to display at most six cards
+per column. Omit it to render all cards. Supply a positive safe integer.
+The gallery uses two cards per column. Add a third to try navigation.
+
+Columns maintain independent positions. Totals and progress include every
+record. Next and Previous focus the first title on the new page. Saving a
+new task or moving a task reveals it at the end of its destination. The
+source page stays put unless it no longer exists. Undo reveals the restored
+task even after navigation. Editing locks all pagers until save or cancel.
+
+Read data-page and data-pages on each data-column section or its buttons.
+Positions start at one. Empty columns report zero for both. For the sprint
+example, use sprint:previous:todo and sprint:next:todo with the previous
+and next actions. Check visibility and disabled flags before activation.
+Only current cards have controls. Resolve by ID again after paging or undo.
+Records remain local in memory. Paging bounds DOM size, not input size.

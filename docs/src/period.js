@@ -1,0 +1,165 @@
+import { connectControls } from "./agent.js";
+
+let serial = 0;
+const dayMs = 86400000;
+const iso = date => date.toISOString().slice(0, 10);
+const utc = date => new Date(date + "T00:00:00Z");
+const shift = (date, n) => iso(new Date(+utc(date) + n * dayMs));
+const length = month => {
+  const date = utc(month + "-01");
+  date.setUTCMonth(date.getUTCMonth() + 1, 0);
+  return date.getUTCDate();
+};
+const months = new Intl.DateTimeFormat("en", {month:"long", year:"numeric", timeZone:"UTC"});
+const dates = new Intl.DateTimeFormat("en-GB", {day:"numeric", month:"short", year:"numeric", timeZone:"UTC"});
+
+export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), value, onChange} = {}) {
+  if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
+    throw new RangeError("Expected YYYY-MM in years 1000–9999");
+  const valid = d => typeof d === "string" && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(d) &&
+    Number.isFinite(+utc(d)) && iso(utc(d)) === d;
+  if (value != null && (!valid(value.start) || !valid(value.end) || value.start > value.end))
+    throw new RangeError("Expected ordered ISO dates");
+  const id = "period-" + ++serial;
+  const events = new AbortController();
+  const listen = (el, type, fn) => el.addEventListener(type, fn, {signal:events.signal});
+  const node = (parent, tag, part, text = "") => {
+    const el = document.createElement(tag);
+    el.dataset.gpuiPart = part;
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  };
+  const button = (parent, part, text, key = part) => {
+    const el = node(parent, "button", part, text);
+    el.type = "button";
+    el.dataset.gpuiId = id + "-" + key;
+    el.dataset.gpuiAction = part === "day" ? "select" : part;
+    return el;
+  };
+  const root = node(host, "section", "root");
+  root.className = "gk-period gk-panel gk-rounded";
+  root.dataset.gpuiId = id;
+  root.dataset.gpuiComponent = root.dataset.gpuiScope = "date-range-picker";
+  root.setAttribute("aria-label", "Date range");
+  const summary = node(root, "div", "summary");
+  node(summary, "strong", "title", "Date range").className = "gk-title";
+  const output = node(summary, "output", "selection");
+  output.setAttribute("aria-atomic", "true");
+  const shortcuts = node(summary, "div", "shortcuts");
+  const week = button(shortcuts, "week", "First 7 days");
+  const full = button(shortcuts, "month", "Full month");
+  const clear = button(shortcuts, "reset", "Clear");
+  const calendar = node(root, "div", "calendar");
+  const head = node(calendar, "div", "header");
+  const prev = button(head, "previous", "‹");
+  prev.setAttribute("aria-label", "Previous month");
+  const title = node(head, "strong", "month-title");
+  title.setAttribute("aria-live", "polite");
+  const next = button(head, "next", "›");
+  next.setAttribute("aria-label", "Next month");
+  const grid = node(calendar, "div", "days");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Choose start and end dates. Use arrow keys to move.");
+  const controls = connectControls(root);
+  let start = value?.start ?? null, end = value?.end ?? null, cursor = month + "-01", rendered;
+  let days = [];
+  function draw() {
+    if (rendered === month) return;
+    rendered = month;
+    const first = utc(month + "-01");
+    title.textContent = months.format(first);
+    prev.disabled = month === "1000-01";
+    next.disabled = month === "9999-12";
+    const fragment = document.createDocumentFragment();
+    for (const label of ["Mo","Tu","We","Th","Fr","Sa","Su"])
+      node(fragment, "span", "weekday", label).setAttribute("aria-hidden","true");
+    for (let i = (first.getUTCDay()+6)%7; i > 0; --i) node(fragment, "span", "pad");
+    days = Array.from({length:length(month)}, (_, i) => {
+      const date = month + "-" + String(i+1).padStart(2,"0");
+      const el = button(fragment, "day", i+1, date);
+      el.dataset.date = date;
+      el.setAttribute("aria-label", dates.format(utc(date)));
+      return el;
+    });
+    grid.replaceChildren(fragment);
+  }
+  function paint() {
+    draw();
+    for (const el of days) {
+      const d = el.dataset.date;
+      const edge = d === start || d === end;
+      const pressed = String(edge || !!(end && start < d && d < end));
+      if (el.getAttribute("aria-pressed") !== pressed) el.setAttribute("aria-pressed", pressed);
+      el.toggleAttribute("data-edge", edge);
+      el.tabIndex = d === cursor ? 0 : -1;
+    }
+    clear.disabled = !start;
+    root.dataset.gpuiState = JSON.stringify({phase:end ? "complete" : start ? "end" : "start"});
+    controls.refresh();
+  }
+  function update(a, b) {
+    if (events.signal.aborted || (a === start && b === end)) return;
+    start = a;
+    end = b;
+    describe();
+    paint();
+    onChange?.({start,end});
+  }
+  function describe() {
+    output.replaceChildren();
+    node(output, "span", "from", start ? dates.format(utc(start)) : "Choose a start date");
+    node(output, "span", "to", end ? dates.format(utc(end)) : start ? "Choose an end date" : "Then choose an end date");
+    if (end) node(output, "strong", "duration", ((utc(end)-utc(start))/dayMs+1) + (start === end ? " day" : " days"));
+  }
+  function move(date, focus) {
+    if (date.length !== 10 || date < "1000-01-01" || date > "9999-12-31") return;
+    cursor = date;
+    if (month !== date.slice(0,7)) {
+      month = date.slice(0,7);
+      paint();
+    } else {
+      for (const el of days) el.tabIndex = el.dataset.date === cursor ? 0 : -1;
+    }
+    if (focus) days[Number(date.slice(-2))-1].focus();
+  }
+  function page(delta, focus) {
+    if ((delta < 0 ? prev : next).disabled) return;
+    const date = utc(month + "-01");
+    date.setUTCMonth(date.getUTCMonth()+delta);
+    const target = iso(date).slice(0,7);
+    move(target + "-" + String(Math.min(length(target), Number(cursor.slice(-2)))).padStart(2,"0"), focus);
+  }
+  listen(prev, "click", () => page(-1,false));
+  listen(next, "click", () => page(1,false));
+  listen(grid, "keydown", e => {
+    if (!e.target.dataset.date || e.altKey || e.ctrlKey || e.metaKey) return;
+    const date = e.target.dataset.date;
+    const weekday = (utc(date).getUTCDay()+6)%7;
+    const delta = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7, Home:-weekday, End:6-weekday}[e.key];
+    if (typeof delta === "number") move(shift(date,delta),true);
+    else if (e.key === "PageUp" || e.key === "PageDown") page(e.key === "PageUp" ? -1 : 1,true);
+    else return;
+    e.preventDefault();
+  });
+  listen(grid, "click", e => {
+    const date = e.target.dataset.date;
+    if (!date) return;
+    cursor = date;
+    if (!start || end) update(date,null);
+    else if (date < start) update(date,start);
+    else update(start,date);
+  });
+  const reset = () => update(null,null);
+  listen(clear, "click", () => {
+    const focused = document.activeElement === clear;
+    reset();
+    if (focused && !events.signal.aborted) move(cursor, true);
+  });
+  listen(week, "click", () => update(month+"-01",month+"-07"));
+  listen(full, "click", () => update(month+"-01",month+"-"+length(month)));
+  describe();
+  paint();
+  return {root, get value() { return {start,end}; }, reset,
+    destroy() { events.abort(); controls.destroy(); root.remove(); }};
+}

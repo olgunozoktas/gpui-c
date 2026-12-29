@@ -1,0 +1,238 @@
+import {connectControls} from "./agent.js";
+import {mountSplitLayout, createButton} from "./shell.js";
+
+let sequence = 0;
+
+function checkMode(mode) {
+  if (mode !== "login" && mode !== "forgot-password") throw new RangeError("Unknown account mode");
+}
+
+function append(parent, tag, part, text = "") {
+  const element = document.createElement(tag);
+  element.dataset.gpuiPart = part;
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+// Only explicit application callbacks receive values. The default is a local preview.
+export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
+  checkMode(mode);
+  const instance = ++sequence;
+  const layout = mountSplitLayout(host, {
+    title:"Your workspace",
+    description:"One place for your projects, files and team."
+  });
+  const {root, main} = layout;
+  let view;
+
+  function render(mode) {
+    const login = mode === "login";
+    const callback = login ? onSignIn : onRecover;
+    const id = mode + "-" + instance;
+    const events = new AbortController();
+    const options = {signal:events.signal};
+    const form = append(main, "form", "root");
+    form.className = "gk-account";
+    form.dataset.gpuiScope = form.dataset.gpuiComponent = mode;
+    form.dataset.gpuiId = id;
+    form.noValidate = true;
+    if (callback) form.tabIndex = -1;
+    form.autocomplete = callback ? "on" : "off";
+    // Keep this guard even if an old form is reinserted after teardown.
+    form.addEventListener("submit", event => event.preventDefault());
+
+    const header = append(form, "header", "header");
+    const title = append(header, "h2", "title", login ? "Sign in" : "Forgot your password?");
+    title.id = id + "-title";
+    form.setAttribute("aria-labelledby", title.id);
+    append(header, "p", "description", callback
+      ? (login ? "Enter your account details." : "Enter your email to request a reset link.")
+      : "Offline demo. Use sample details only.");
+
+    function identify(element, part) {
+      element.dataset.gpuiPart = part;
+      element.dataset.gpuiId = id + "-" + part;
+      element.dataset.gpuiComponent = mode;
+      element.id = "gk-" + element.dataset.gpuiId;
+    }
+    function button(parent, part, label, action) {
+      const submit = part === "submit";
+      const element = createButton({label, variant:submit ? "primary" : "quiet",
+        type:submit ? "submit" : "button", action:part});
+      identify(element, part);
+      if (action) element.addEventListener("click", action, options);
+      parent.append(element);
+      return element;
+    }
+
+    let phase;
+    const fields = [];
+    function field(type, text, autocomplete) {
+      const group = append(form, "div", "field");
+      const label = append(group, "label", "label", text);
+      const row = append(group, "div", "entry");
+      const input = append(row, "input", type);
+      identify(input, type);
+      input.dataset.gpuiAction = "set";
+      input.type = type;
+      input.required = true;
+      input.autocomplete = callback ? autocomplete : "off";
+      input.spellcheck = false;
+      label.htmlFor = input.id;
+      const error = append(group, "div", "error");
+      error.id = input.id + "-error";
+      error.setAttribute("role", "alert");
+      input.setAttribute("aria-describedby", error.id);
+      function validate() {
+        const message = input.validity.valueMissing ? "Enter your " + text.toLowerCase() + "."
+          : input.validity.typeMismatch ? "Enter a valid email address." : "";
+        if (error.textContent !== message) error.textContent = message;
+        if (input.ariaInvalid !== String(!!message)) input.setAttribute("aria-invalid", String(!!message));
+        return !message;
+      }
+      fields.push({input, validate, error});
+      input.addEventListener("input", () => {
+        // Capture already published the filled flag. Recheck only active errors.
+        if (submit.disabled || phase === "idle") return;
+        const cleared = error.textContent && validate();
+        const next = fields.some(f => f.input.ariaInvalid === "true") ? "invalid" : "idle";
+        if (next !== phase) update(next);
+        else if (cleared) binding.refreshSubtree(input);
+      }, options);
+      return input;
+    }
+
+    const email = field("email", "Email address", login ? "username" : "email");
+    const password = login && field("password", "Password", "current-password");
+    let reveal, setVisible;
+    let submission = 0, visibilityRevision = 0;
+    if (login) {
+      reveal = button(password.parentElement, "reveal", "Show", () => {
+        if (reveal.disabled || !active()) return;
+        setVisible(password.type === "password");
+        // Capture listeners run before the toggle. Publish before click returns.
+        binding.refreshSubtree(reveal);
+      });
+      setVisible = show => {
+        ++visibilityRevision;
+        password.type = show ? "text" : "password";
+        reveal.textContent = show ? "Hide" : "Show";
+        reveal.setAttribute("aria-label", reveal.textContent + " password");
+        reveal.setAttribute("aria-pressed", String(show));
+      };
+      reveal.setAttribute("aria-controls", password.id);
+      setVisible(false);
+      form.addEventListener("submit", () => { if (password.type !== "password") setVisible(false); }, options);
+    }
+    const label = login ? "Sign in" : "Send reset link";
+    const feedback = append(form, "div", "feedback");
+    const submit = button(feedback, "submit", label);
+    const notice = append(feedback, "div", "status");
+    notice.setAttribute("role", "status");
+    const failure = append(feedback, "div", "error");
+    failure.setAttribute("role", "alert");
+    if (login) button(form, "recover", "Forgot password?", () => setMode("forgot-password"));
+    else button(form, "back", "Back to sign in", () => setMode("login"));
+
+    const binding = connectControls(form);
+    function update(status, message = "") {
+      phase = status;
+      const busy = status === "pending";
+      form.dataset.gpuiState = JSON.stringify({busy, status});
+      form.setAttribute("aria-busy", String(busy));
+      for (const {input} of fields) input.disabled = busy;
+      if (reveal) reveal.disabled = busy;
+      submit.disabled = busy;
+      submit.setAttribute("aria-busy", String(busy));
+      submit.textContent = busy ? (login ? "Signing in…" : "Sending…") : label;
+      failure.textContent = status === "error" ? message : "";
+      notice.textContent = status === "error" ? "" : message;
+      binding.refresh();
+    }
+    function active() {
+      return !events.signal.aborted && form.isConnected && host.contains(root) && root.contains(form);
+    }
+    form.addEventListener("reset", event => {
+      // Retain the submitted draft for retry while the host is working.
+      if (submit.disabled) {
+        event.preventDefault();
+        return;
+      }
+      const prior = submission, priorVisibility = visibilityRevision;
+      setTimeout(() => {
+        if (event.defaultPrevented || !active()) return;
+        if (login && priorVisibility === visibilityRevision && password.type === "text") {
+          setVisible(false);
+          binding.refreshSubtree(reveal);
+        }
+        if (prior !== submission) return;
+        for (const {input, error} of fields) {
+          error.textContent = "";
+          input.removeAttribute("aria-invalid");
+        }
+        update("idle");
+      }, 0);
+    }, options);
+    form.addEventListener("submit", async () => {
+      if (!active() || submit.disabled) return;
+      ++submission;
+      const invalid = fields.filter(field => !field.validate());
+      if (invalid.length) {
+        update("invalid");
+        if (document.activeElement !== invalid[0].input) invalid[0].input.focus();
+        return;
+      }
+      const tree = form.getRootNode();
+      const previous = tree.activeElement;
+      update("pending", login ? "Checking details…" : "Processing request…");
+      // Disabling the active field can leave focus on the document. Give
+      // Tab a stable starting point while a host callback is outstanding.
+      const lostFocus = () => !tree.activeElement || tree.activeElement === document.body;
+      const anchor = callback && previous?.disabled && form.contains(previous) &&
+        (tree.activeElement === previous || lostFocus());
+      if (anchor) form.focus({preventScroll:true});
+      const restore = () => {
+        if (form.contains(previous) && (anchor ? tree.activeElement === form : lostFocus())) previous.focus();
+      };
+      try {
+        if (callback) await callback(login ? {email:email.value, password:password.value} : {email:email.value});
+      } catch {
+        if (active()) {
+          update("error", login ? "Unable to sign in. Try again." : "Unable to request a link. Try again.");
+          restore();
+        }
+        return;
+      }
+      if (!active()) return;
+      for (const {input} of fields) input.value = "";
+      update("success", callback
+        ? (login ? "Signed in." : "If an account exists, check your email for a reset link.")
+        : (login ? "Demo complete. You haven’t signed in." : "Demo complete. No email was sent."));
+      restore();
+    }, options);
+    update("idle");
+    return {email, destroy() {
+      events.abort();
+      for (const {input} of fields) input.value = "";
+      binding.destroy();
+      form.remove();
+    }};
+  }
+
+  function setMode(next) {
+    checkMode(next);
+    if (!view || next === mode) return;
+    view.destroy();
+    mode = next;
+    view = render(mode);
+    view.email.focus();
+  }
+  view = render(mode);
+  return {root, setMode, destroy() {
+    if (!view) return;
+    view.destroy();
+    view = null;
+    layout.destroy();
+  }};
+}

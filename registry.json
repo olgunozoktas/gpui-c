@@ -1,7 +1,7 @@
 {
   "files": {
     "LICENSE": "1f216edb9d816f44cec6536ba3df164b4d801aef0752cb25d8cbfb6fb74d13c6",
-    "README.md": "c74d15c2cbcf61c5c358752b1513e11594592376256eb2f8b30cde85886f35fc",
+    "README.md": "0eb1f550029760734f2d77278e0a86a85836f439a3560f6c2644d8f9b4505df7",
     "account.css": "3fe0d5eef1e6f72748a1969b584a91eea35d6e24d77f88bcdde1fc3ebd1f3f1b",
     "account.js": "0cca834c588737ff4d1aa43ccbd3522fd60aa584b85be9b3cd1ab3ae1ff75727",
     "agent.js": "0dd98e5833849148cf99189b7776e73b99e0a6266e924acdcb0508b779ef3828",
@@ -34,8 +34,8 @@
     "shell.js": "5f56709c9059a8561c409c81b28ceaa5575e393c14ea0ddb4eb4befae481f048",
     "steps.css": "9b15c1f6c2851f44cbd9d8e3d281e0a93de62fd9a78a9f314e6de5203fc90771",
     "steps.js": "23765bb27be282796d9b7fa26085827e0e7e13739ed315991b4a6948fa4fd9a7",
-    "tasks.css": "a17b3029538b64d9b682ea4d21ad133e19cb5decde4f8a8967035c6e89ba897c",
-    "tasks.js": "b83818045272fd40528841c8991cda1cd2bcae48ae8bd73946325e4981a208a7",
+    "tasks.css": "269d6fbc33bc6a88ebeb06c0a9adee72e4b085cbcde2a7eb1f36440ac1b8abe4",
+    "tasks.js": "e2d50316b0c970245ae66cf190c9619c1473fa3f7a1f7e95facdbdd77879c911",
     "workspace.css": "44a10fbf8a081b811b407a96502392e3ebe0cd7869fa74b1935fe9989c37728f",
     "workspace.js": "72abaa2030006bb9633848611e1a3604bf6da8f16f7e7cb8c56cdb5ddf2ba057"
   },
