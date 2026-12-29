@@ -117,10 +117,13 @@ host.append(selection);""",
         "code": """import { mountInvitations } from './src/invitations.js';
 
 const host = document.querySelector('#preview');
-const editor = mountInvitations(host);""",
+const editor = mountInvitations(host);
+const field = editor.root.querySelector('[data-gpui-part="email"]');
+const state = editor.inspect(field.dataset.gpuiId);""",
         "api": [
             ("mountInvitations(host)", "Mount outside any other form. Preview validates addresses locally without sending invitations or granting access."),
             ("editor.root", "Access the form. Hide its host to retain a draft or use Reset to start with one empty row."),
+            ("editor.inspect(id, options)", "Read phase, invalid, disabled and focus by control ID. Selects include index and checkboxes include checked. Request bounds or colors with true. Stale IDs return null. Typed text is omitted."),
             ("editor.destroy()", "Clear the fields and remove the form."),
         ],
         "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. On error, read the focused field’s invalid state and follow aria-describedby. Dispatch input after changing an address in code. Changing a role keeps existing address errors. Never log email addresses.",
@@ -143,10 +146,13 @@ const pane = mountSettings(host, {
     const system = dark ? 'dark' : 'light';
     host.dataset.mode = appearance === 'system' ? system : appearance;
   }
-});""",
+});
+const field = pane.root.querySelector('[data-gpui-part="name"]');
+const state = pane.inspect(field.dataset.gpuiId);""",
         "api": [
             ("value", "Set a nonblank name up to 80 characters, system, light or dark appearance and a notifications boolean."),
             ("onSave(next, { signal })", "Return false or reject to keep the exact draft. Accept to save the trimmed name. The host applies preferences."),
+            ("pane.inspect(id, options)", "Read phase, invalid, disabled and focus by control ID. Selects include index and checkboxes include checked. Request bounds or colors with true. Stale IDs return null. Typed text is omitted."),
             ("pane.destroy()", "Abort the save signal and remove the form."),
         ],
         "agents": "Read phase and dirty from the form’s data-gpui-state. Wait for saving to finish before retrying and keep the workspace name private.",

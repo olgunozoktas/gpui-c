@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,23 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/form-inspect.json"), encoding="utf-8") as src:
+        form_reads = json.load(src)
+    kit_metrics += """<h2 id="form-inspect">Inspecting form controls by ID</h2>
+<p>Median microseconds per lookup in idle <a href="../ui/settings.html">settings</a>
+and <a href="../ui/invitations.html">team invitations</a>. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Form</th>
+<th>Recipients</th><th>inspect()</th><th>Exact selector</th><th>Full scan</th></tr></thead><tbody>"""
+    for case in form_reads["cases"]:
+        med = case["median"]
+        count = case["size"] if case["kind"] == "invitations" else "—"
+        kit_metrics += (f'<tr><td>{case["session"]}</td><td>{html.escape(case["kind"])}</td>'
+                        f'<td>{count}</td><td>{med["inspect"]:.2f}</td><td>{med["selector"]:.2f}</td>'
+                        f'<td>{med["scan"]:.2f}</td></tr>')
+    kit_metrics += """</tbody></table></div>
+<p>Two Chromium 156 launches at 1360 × 900. Each of 18 timed blocks queries 1,000 IDs with
+20% misses. Methods rotate and must agree on all results. DOM methods reuse the form phase.
+Excludes mounting, layout, colors and painting. <a href="form-inspect.json">Raw samples and hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/task-add.json"), encoding="utf-8") as src:
         additions = json.load(src)
     kit_metrics += """<h2 id="task-add">Adding tasks after an import</h2>

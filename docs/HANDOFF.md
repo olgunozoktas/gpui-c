@@ -905,3 +905,23 @@ run TaskKeys after edits. No C kernels changed for AnTT. The reference
 checkout for open-design-rs was updated to 7fe99d2. Next investigate
 the cost of triggering a full scan after a short dense prefix followed by
 a very large sparse tail. Keep noncanonical slugs out of the bitset.
+
+## #48 · Form inspection from 954389e
+
+Extended #45 to mountSettings and mountInvitations. Read the real
+data-gpui-id via inspect(id, options). Components retain owners and phase
+locally and pass a validated slot to inspectFormControl. Reset replaces
+invitation IDs. Renumbering preserves them. Discard keeps settings IDs.
+The invalid flag reports published aria-invalid, so it may be false before
+submit. Host code can read DOM values independently. Four independent
+passes covered each form, the lifecycle models and code review. An extra
+aria-pressed on a host field now cannot expand the form response schema.
+
+See BENCHMARKS.md and FORMAL_VERIFICATION.md for measurements and bounds.
+Verify the kit lock, rebuild the site and run test_ui_kit.py, test_kit_export.py
+and test_kit_docs.py. No new dependencies or C kernel changes for AnTT.
+Checked open-design-rs at f45a85e. Next examine account forms including
+password visibility and recovery. Ensure snapshots never reveal password
+length or callback messages. Measure the index overhead on invitation row
+creation and retirement separately from lookup. Track standalone access
+under #10.

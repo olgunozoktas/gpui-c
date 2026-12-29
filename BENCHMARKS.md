@@ -1216,3 +1216,26 @@ heap improvement. Measurements are at mount, before index creation.
 The bitset itself needs 12,500 bytes for 100k entries, released when the
 cursor passes its range. Peak process memory and active-index heap were
 not measured.
+
+## Inspecting settings and invitation controls (#48)
+
+Run `python3 scripts/bench_form_inspect.py` from the project root.
+[Samples and hashes](reports/benchmarks/form-inspect.json) cover Chromium
+156 on Linux at 1360 × 900, two fresh launches. Each method gets three
+warmup and 18 measured blocks of 1,000 queries. Rotate method order, cycle
+through live controls, miss every fifth ID and compare all results outside
+timing. The DOM alternatives use the same snapshot reader, trust the
+intact DOM for ownership and reuse the known phase. Times below are
+medians of block averages in microseconds per ID, in launch order.
+
+| Form | Indexed inspect | Exact CSS selector | Materialized scan |
+| --- | ---: | ---: | ---: |
+| Settings | 3.70 / 3.63 | 5.36 / 4.37 | 9.38 / 7.35 |
+| Invitations, 1 | 2.56 / 2.39 | 2.91 / 3.07 | 5.10 / 5.53 |
+| Invitations, 10 | 5.73 / 3.53 | 7.88 / 5.91 | 23.35 / 18.68 |
+| Invitations, 100 | 6.63 / 4.81 | 15.15 / 12.69 | 154.37 / 123.08 |
+
+The index holds three extra entries per live recipient. At 100 recipients
+the selector took 2.28–2.63 times as long. Small-form differences vary
+between launches. These idle reads exclude setup, mutation, memory cost,
+optional bounds and colors, painting, native rendering and network work.

@@ -187,3 +187,16 @@ at depth three. The model abstracts away scan timing and bits behind the
 cursor. It does not prove JS word arithmetic, parsing or memory release.
 Browser tests compare against a full history, including 31/32/33 and
 63/64/65 boundaries and transitions into the map fallback.
+
+## Form reads (#48)
+
+Rerun TLC with one worker on Settings and Invitations using the matching
+configs under specs/tla. Both queues emptied with no errors. Settings
+generated 591 states (176 distinct, depth 15) for one pane, two mounts,
+two valid snapshots, one invalid draft and at-most-once callback settlement.
+Invitations generated 211,241 (10,200 distinct, depth 12) with up to three
+live rows, four lifetime IDs, five address classes and two roles. These
+existing models bound the underlying transitions. They do not model DOM
+identity, content omission or eventual completion. The browser checks
+check_settings_inspect.py and check_invitation_inspect.py exercise actual
+reads across transitions and compare exact object fields.

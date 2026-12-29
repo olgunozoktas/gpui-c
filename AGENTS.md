@@ -266,3 +266,12 @@ dense, sparse, leading-zero and ordinary imports. An index may be discarded
 only after its entire range is behind the cursor. Verify word boundaries,
 partial final words, retired IDs on both sides of the limit, and dynamically
 installed indexes against an independent full history.
+
+## Form inspection (#48)
+
+Bind public control IDs to the original element, mount and owning row.
+Retire them synchronously on removal, reset or destroy when the associated
+element is discarded. Allowlist state per control and test exact keys.
+Keep draft text, addresses, validation messages and callback data out of
+snapshots, traces and test failures. Exercise duplicate validation, deferred
+saves, reattached rows and optional layout reads in both browser suites.
