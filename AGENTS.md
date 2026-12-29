@@ -231,3 +231,10 @@ generated ID ordering and the browser's effective disabled state. Test
 fieldset toggles with controls inside and outside its first legend. Rebuild
 the site before browser suites. Compare both metadata refresh and the
 complete interaction against the same baseline in alternating order.
+
+For deferred layout, keep DOM controls and metadata available. Expose the
+requested layout on the component and preserve exact layout by default.
+Check actual computed CSS at the threshold, on print and while focused.
+Test keyboard visibility in a scrolling RTL host with wrapped messages.
+Report visible and full geometry times alongside identical-code controls.
+Treat a programmatic unfocused click separately from keyboard navigation.

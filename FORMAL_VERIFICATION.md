@@ -133,3 +133,11 @@ TLC generated 1,529 states, 340 distinct, depth seven. Omitting descendant
 queuing from GroupToggle violated Covered. This models a common change
 to two affected controls and abstracts DOM inheritance. Chromium checks
 fieldset toggles, the first legend exception, role metadata, focus and IDs.
+
+### Long-page layout (#43)
+
+Rechecked the unchanged Inbox (2,957 generated, 502 distinct, depth 5)
+and InboxRequest (10,370 generated, 2,305 distinct, depth 13) models.
+The optional CSS affects neither paging nor ownership. TLC does not model
+visibility or scrolling. Chromium tests check computed visibility,
+keyboard focus and live identities on the 10, 11 and 50 row boundaries.

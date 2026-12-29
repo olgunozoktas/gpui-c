@@ -790,3 +790,23 @@ row shapes had inconsistent paired Next results and was discarded. The
 50-row Next regression remains open for profiling. Separate DOM creation,
 style and layout before attempting another optimization. No C or WASM
 kernel changed for AnTT. See BENCHMARKS.md and FORMAL_VERIFICATION.md.
+
+## Issue 43 • long notification pages from 6bced84
+
+Use scripts/bench_inbox_layout.py with the base commit available. It
+instruments only a temporary copy, traces the main thread separately and
+compares two fresh Chromium sessions with alternating programmatic Next
+trials. See BENCHMARKS.md for the results and limits. A trial with all
+rows eligible for deferral forced repeated layouts while querying visible
+geometry. Keeping the first ten eager avoids this in the measured viewport.
+Full geometry scans still cost more, so the feature is opt-in.
+
+The long RTL keyboard test caught an offscreen focused button after
+estimated heights changed. inbox.css restores ordinary flow whenever the
+inbox has focus and for print. scripts/check_inbox_long.py exercises the
+10/11 boundary, opt-in validation, print, two themes, long labels, stale
+actions and keyboard navigation in both the site and standalone suites.
+Existing source tests cover delayed updates. No C kernels changed for
+AnTT. The open-design-rs reference was refreshed to d49f6a2. Next test
+real scroll anchoring, screen readers, tab and pointer frame latency on
+other engines and devices before considering broader use.

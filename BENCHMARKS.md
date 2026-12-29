@@ -1043,3 +1043,36 @@ a programmatic click through readiness and layout with an immediate
 Refresh medians fell 14–20%. Next improved at ten rows and regressed at
 fifty in both sessions. Small differences may include scheduling and GC.
 Measure again on target devices before generalizing to user-visible latency.
+
+## Long inbox layout (#43)
+
+Run `python3 scripts/bench_inbox_layout.py` with commit 6bced84 available.
+[Raw pairs, trace spans and hashes](reports/benchmarks/inbox-layout.json).
+The #42 binding experiment can be reproduced in its 6bced84 checkout.
+Chromium 156 on Linux used a 1360 × 900 viewport with a 760 px host,
+100,000 logical unread messages and an immediate two-page provider.
+Each series alternated versions for six warmup and 30 measured pairs in
+separate tabs. Two browser sessions reversed the comparison order.
+
+The separate instrumented baseline (24 trials after eight warmups) used
+50 rows. Median main-thread layout took 9.748 ms, UpdateLayoutTree
+0.039 ms, row creation and attachment 1.563 ms and agent refresh calls
+0.821 ms. Median total was 14.001 ms. Spans may overlap. No complete
+MinorGC or MajorGC event was recorded inside these intervals. This does
+not exclude GC elsewhere or allocation costs.
+
+| Rows | Session | Visible before → opt-in (ms) | All before → opt-in (ms) | Visible paired delta (ms) | Identical code paired delta (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 1 | 4.408 → 5.800 | 4.443 → 5.815 | +0.805 | +0.108 |
+| 10 | 2 | 3.055 → 3.652 | 3.145 → 3.672 | +0.065 | −0.625 |
+| 50 | 1 | 12.143 → 6.100 | 12.220 → 22.932 | −5.027 | −0.550 |
+| 50 | 2 | 12.235 → 8.525 | 12.408 → 28.155 | −3.215 | +2.300 |
+
+Times are medians from a programmatic Next at scroll origin through
+button bounds up to the first offscreen row. All includes reading every
+remaining button. Deltas are medians of paired differences. Normal layout
+applies to the first ten. The ten-row test was slower and control noise
+was substantial. Only the 50-row visible path improved in both sessions.
+Forced full geometry became more expensive. Keep deferOffscreen off for
+full scans or precise scroll heights. Focus restores normal layout.
+This measures neither focused paging nor scrolling, paint or network.

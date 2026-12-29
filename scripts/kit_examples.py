@@ -45,6 +45,7 @@ const inbox = mountInbox(document.querySelector('#preview'), {
             ("query.change", "Null for a read. For updates apply {key, read} first. A null key marks the entire collection read. Forward query.signal for cancellation."),
             ("inbox.reload()", "Refresh the current page in source mode. New reads supersede old ones. Writes lock navigation. Retry reloads without repeating a write."),
             ("pageSize", "Positive integer, default 5. Only the current page is mounted. Mark all read applies to every page."),
+            ("deferOffscreen", "Optional boolean, default false. On screens with supported CSS, rows after the first ten may defer layout until the inbox receives focus. Height estimates can change on scroll. Keep off for full geometry scans."),
             ("inbox.destroy()", "Remove the view and release its event handlers.")
         ],
         "agents": "Read filter, unread, total, page and pages from the root. A pressed toggle means read. Locate a notification by data-item and reacquire its control after paging. In source mode wait for phase ready before checking totals. Page zero then means no matches. Use retry after an error."

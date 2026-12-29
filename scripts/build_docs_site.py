@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,26 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/inbox-layout.json"), encoding="utf-8") as src:
+        layout_results = json.load(src)
+    kit_metrics += """<h2 id="inbox-layout">Visible rows and full geometry scans</h2>
+<p>The <a href="../ui/inbox.html">inbox</a> keeps exact layout by default.
+Opt in with <code>deferOffscreen:true</code> to let the browser defer work after row ten while the inbox has no focus.
+At 50 rows this reduced time to visible button bounds in both sessions, but measuring every
+button became slower. Estimated heights can change during scrolling.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Session</th><th>Rows</th>
+<th>Comparison</th><th>Visible base</th><th>Visible test</th><th>All base</th><th>All test</th></tr></thead><tbody>"""
+    for case in layout_results["cases"]:
+        label = "Same code" if case["comparison"] == "control" else "Opt-in"
+        kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["size"]}</td><td>{label}</td>'
+        kit_metrics += "".join(f"<td>{value:.3f}</td>" for value in case["medians_ms"]) + "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Median milliseconds from programmatic Next at the top of a 760 px host.
+Each comparison uses 30 alternating pairs after six warmups in Chromium 156.
+Visible includes bounds through the first offscreen button. All continues through every button.
+Same-code differences show run variability. Ten rows use normal layout in both versions.
+No network, scroll or paint timing.
+<a href="inbox-layout.json">Trace summary, paired samples and hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/inbox-binding.json"), encoding="utf-8") as src:
         binding = json.load(src)
     kit_metrics += """<h2 id="inbox-binding">Agent metadata and page changes</h2>
