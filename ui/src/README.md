@@ -460,6 +460,15 @@ const inbox = mountInbox(document.querySelector(".gk"), {
 });
 ```
 
+For long pages, pass `deferOffscreen:true` to let supported browsers skip
+offscreen row layout after the first ten rows on screen. Focusing any inbox control
+restores full layout so estimated heights cannot obscure keyboard focus.
+The root exposes `data-gpui-layout="deferred"` when requested. All rows
+remain addressable. A 6em height estimate can shift the scrollbar as
+wrapped messages enter view. Measuring every row can force extra layout.
+Leave the option off (default) for exact initial scroll geometry. Printing
+and browsers without the required CSS use normal layout.
+
 The component takes a local snapshot. It never fetches or persists messages.
 Optional fields are detail, time, read and kind (comment, review, update).
 Titles and details display as plain text. Keep sensitive data out of public

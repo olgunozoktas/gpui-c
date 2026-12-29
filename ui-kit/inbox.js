@@ -71,7 +71,8 @@ function validatePage(result, filter, requested, pageSize) {
 }
 
 /** Choose a local snapshot or a host that supplies one page per request. */
-export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, source} = {}) {
+export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, source, deferOffscreen = false} = {}) {
+  if (typeof deferOffscreen !== "boolean") throw new TypeError("Expected a boolean deferOffscreen");
   if (!slug(id) || (items !== undefined && !Array.isArray(items)) ||
       (source !== undefined && (typeof source !== "function" || items !== undefined)))
     throw new TypeError("Expected local items or a page source");
@@ -88,6 +89,7 @@ export function mountInbox(host, {id = defaultId(host), items, pageSize = 5, sou
   root.className = "gk-inbox";
   root.dataset.gpuiScope = root.dataset.gpuiId = id;
   root.dataset.gpuiComponent = "inbox";
+  if (deferOffscreen) root.dataset.gpuiLayout = "deferred";
   root.setAttribute("aria-label", "Notifications");
   function button(parent, action, text, key) {
     const el = node(parent, "button", text);

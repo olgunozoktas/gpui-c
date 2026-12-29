@@ -283,7 +283,19 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-binding">Agent metadata and page changes</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="inbox-layout">Visible rows and full geometry scans</h2>
+<p>The <a href="../ui/inbox.html">inbox</a> keeps exact layout by default.
+Opt in with <code>deferOffscreen:true</code> to let the browser defer work after row ten while the inbox has no focus.
+At 50 rows this reduced time to visible button bounds in both sessions, but measuring every
+button became slower. Estimated heights can change during scrolling.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Session</th><th>Rows</th>
+<th>Comparison</th><th>Visible base</th><th>Visible test</th><th>All base</th><th>All test</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>Same code</td><td>3.205</td><td>3.072</td><td>3.220</td><td>3.093</td></tr><tr><td>1</td><td>10</td><td>Opt-in</td><td>4.408</td><td>5.800</td><td>4.443</td><td>5.815</td></tr><tr><td>1</td><td>50</td><td>Same code</td><td>10.865</td><td>8.420</td><td>10.953</td><td>8.598</td></tr><tr><td>1</td><td>50</td><td>Opt-in</td><td>12.143</td><td>6.100</td><td>12.220</td><td>22.932</td></tr><tr><td>2</td><td>10</td><td>Opt-in</td><td>3.055</td><td>3.652</td><td>3.145</td><td>3.672</td></tr><tr><td>2</td><td>10</td><td>Same code</td><td>4.255</td><td>3.225</td><td>4.270</td><td>3.240</td></tr><tr><td>2</td><td>50</td><td>Opt-in</td><td>12.235</td><td>8.525</td><td>12.408</td><td>28.155</td></tr><tr><td>2</td><td>50</td><td>Same code</td><td>10.190</td><td>12.833</td><td>10.328</td><td>12.938</td></tr></tbody></table></div>
+<p>Median milliseconds from programmatic Next at the top of a 760 px host.
+Each comparison uses 30 alternating pairs after six warmups in Chromium 156.
+Visible includes bounds through the first offscreen button. All continues through every button.
+Same-code differences show run variability. Ten rows use normal layout in both versions.
+No network, scroll or paint timing.
+<a href="inbox-layout.json">Trace summary, paired samples and hashes</a></p><h2 id="inbox-binding">Agent metadata and page changes</h2>
 <p>Two Chromium 156 sessions compare the agent module from 9cc0d9e with the updated module.
 Each row shows medians in milliseconds over 40 alternating pairs after eight warmups.
 Refresh measures an unchanged inbox. Next includes an immediate host response and forced layout.</p>
@@ -443,7 +455,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · 6bced84d3c28 · Apache-2.0
+        GPUI-C vafter · 90fb2d291085 · Apache-2.0
       </footer>
     </main>
   </div>
