@@ -1174,8 +1174,16 @@
               "key": "expanded",
               "type": "bool",
               "kind": "i32",
-              "label": "Expanded",
+              "label": "Invite people",
               "default": 1
+            },
+            {
+              "id": 22,
+              "key": "undo_expanded",
+              "type": "bool",
+              "kind": "i32",
+              "label": "Undo an edit",
+              "default": 0
             },
             {
               "id": 1,
@@ -1187,7 +1195,10 @@
             }
           ],
           "actions": [],
-          "nodeActions": {}
+          "nodeActions": {},
+          "batchActions": [
+            "activateMany"
+          ]
         },
         "dialog": {
           "sceneId": 108,
@@ -1201,7 +1212,7 @@
               "type": "bool",
               "kind": "i32",
               "label": "Dialog Open",
-              "default": 1
+              "default": 0
             },
             {
               "id": 1,
