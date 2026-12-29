@@ -72,6 +72,13 @@ int main(void) {
     cfg.max_events = 256U;
     cfg.trace_capacity = 2048U;
 
+    /* Fail each allocation in turn, including optional trace storage. */
+    for (uint64_t allowed = 0; allowed < 7; ++allowed) {
+        gpui_debug_allocator_set_fail_after(dbg, allowed);
+        CHECK(gpui_gsap_create(&cfg, alloc) == nullptr);
+        CHECK(gpui_debug_allocator_stats(dbg).live_bytes == 0);
+        gpui_debug_allocator_clear_fail(dbg);
+    }
     gpui_gsap_t *g = gpui_gsap_create(&cfg, alloc);
     CHECK(g != nullptr);
 
@@ -260,6 +267,26 @@ int main(void) {
     CHECK(!gpui_gsap_binding_valid(g, nested_b));
     CHECK(gpui_gsap_trace_count(g) > 0U);
 
+    gpui_gsap_destroy(g);
+    /* Compact builds retain all user-facing slots and fit the smaller budget. */
+    cfg = gpui_gsap_config_default();
+    g = gpui_gsap_create(&cfg, alloc);
+    CHECK(g != nullptr);
+    size_t arena_bytes = gpui_gsap_stats(g).engine_bytes;
+#if defined(GPUI_TEST_COMPACT_GSAP)
+    CHECK(arena_bytes < 1400000U);
+#else
+    CHECK(arena_bytes > 3000000U);
+#endif
+    gpui_gsap_binding_t bound;
+    CHECK(cfg.max_bindings == 1024U && cfg.max_tweens == 2048U);
+    for (uint32_t i = 0; i < cfg.max_bindings; ++i) {
+        CHECK(gpui_gsap_bind(g, i + 1U, &bound) == GPUI_OK);
+        CHECK(gpui_gsap_set(g, bound, GPUI_GSAP_PROP_X, (double)i) == GPUI_OK);
+    }
+    CHECK(gpui_gsap_bind(g, 2049U, &bound) == GPUI_ERR_CAPACITY_EXCEEDED);
+    printf("Default engine %zu bytes, adapter %llu bytes\n", arena_bytes,
+           (unsigned long long)gpui_debug_allocator_stats(dbg).live_bytes);
     gpui_gsap_destroy(g);
     gpui_alloc_stats_t astats = gpui_debug_allocator_stats(dbg);
     CHECK(astats.live_bytes == 0U);

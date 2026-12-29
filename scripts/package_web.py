@@ -121,6 +121,7 @@ def cmd_package(args):
         sys.exit(4)
 
     gsap_enabled = bool(scalar_meta.get("gsap_enabled"))
+    verify_profile(root, gsap_enabled, scalar_meta, simd_meta)
     rev_str = git_rev_with_dirty(root)
     from component_contract import generated
     loader = (Path(root) / "wasm/gpui-c.js").read_text()
@@ -173,6 +174,7 @@ def build_package(root, out_dir, scalar_src, simd_src, scalar_meta, simd_meta, r
         "version": "0.2.0",
         "git_revision": rev_str,
         "gsap_enabled": gsap_enabled,
+        "gsap_profile": scalar_meta["gsap_profile"],
         "source_date_epoch": int(os.environ.get("SOURCE_DATE_EPOCH", "1735400000")),
         "node_free": True,
         "wasm_abi_version": 2,
@@ -230,6 +232,7 @@ def build_package(root, out_dir, scalar_src, simd_src, scalar_meta, simd_meta, r
                 "properties": [
                     {"name": "git_revision", "value": rev_str},
                     {"name": "gsap_enabled", "value": str(gsap_enabled).lower()},
+                    {"name": "gsap_profile", "value": scalar_meta["gsap_profile"]},
                     {"name": "node_free", "value": "true"},
                 ],
             }
@@ -241,6 +244,7 @@ def build_package(root, out_dir, scalar_src, simd_src, scalar_meta, simd_meta, r
         "source_revision": rev_str,
         "source_date_epoch": pkg_manifest["source_date_epoch"],
         "gsap_enabled": gsap_enabled,
+        "gsap_profile": scalar_meta["gsap_profile"],
         "node_free": True,
         "toolchain": deps_manifest.get("toolchain", {}),
         "scalar_meta": scalar_meta,
@@ -274,6 +278,15 @@ def write_reports(root, gsap_enabled, sbom, prov, canonical_reports):
             json.dump(prov, f, indent=2, sort_keys=True)
 
 
+def verify_profile(root, enabled, *entries):
+    deps = json.loads((Path(root) / "deps/manifest.json").read_text())
+    pinned = next(d for d in deps["dependencies"] if d["name"] == "gsap-c")
+    allowed = {"stock", pinned["compact_header_sha256"]} if enabled else {"disabled"}
+    profiles = {entry.get("gsap_profile") for entry in entries}
+    if len(profiles) != 1 or not profiles <= allowed:
+        sys.exit("Unknown or inconsistent GSAP build profile")
+
+
 def cmd_verify(args):
     root = os.path.abspath(args.root)
     out_dir = os.path.abspath(args.out_dir)
@@ -289,6 +302,14 @@ def cmd_verify(args):
     if args.expect_gsap == "no" and m.get("gsap_enabled"):
         sys.stderr.write("VERIFY_FAIL: expected GSAP-disabled package, got gsap_enabled=true\n")
         sys.exit(5)
+
+    prov = json.loads((Path(out_dir) / "provenance.json").read_text())
+    sbom = json.loads((Path(out_dir) / "sbom.cdx.json").read_text())
+    properties = {p["name"]: p["value"] for p in sbom["metadata"]["component"]["properties"]}
+    verify_profile(root, m["gsap_enabled"], m, prov, properties, prov["scalar_meta"], prov["simd128_meta"])
+    for variant in ("scalar", "simd128"):
+        if prov[variant + "_meta"]["sha256"] != m[variant]["sha256"]:
+            sys.exit("VERIFY_FAIL: module provenance digest mismatch")
 
     required = {"gpui-c-scalar.wasm", "gpui-c-simd128.wasm", "gpui-c.js",
                 "gpui-c.d.ts", "ui_font.OFL.txt"}

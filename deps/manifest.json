@@ -23,6 +23,7 @@
   "dependencies": [
     {
       "name": "gsap-c",
+      "compact_header_sha256": "d6a210bd825a0d011e8dcbd9b76561537b6ec5ec6bc222e033ff351af896b14a",
       "optional_flag": "GPUI_ENABLE_GSAP",
       "version": "2.0.0-pinned",
       "revision": "f234a8d2daaf633b45c752640926923e0777d1fb",

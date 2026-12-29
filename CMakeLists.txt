@@ -19,6 +19,7 @@ include(CTest)
 # Core Options
 option(GPUI_WEB "Build freestanding WebAssembly target (wasm32-unknown-unknown, zero Node.js)" OFF)
 option(GPUI_ENABLE_SIMD128 "Enable WebAssembly SIMD128 kernels (web target only)" OFF)
+option(GPUI_GSAP_COMPACT "Shrink unused private GSAP plugin registries and isolate static symbols" ON)
 option(GPUI_ENABLE_GSAP "Integrate optional GSAP-C C23 animation engine adapter (requires verified deps/src/gsap-c)" OFF)
 option(GPUI_OFFLINE "Require offline verified dependencies; forbid network downloads during build" ON)
 option(GPUI_BUILD_SHARED "Build shared library" ON)
@@ -217,6 +218,19 @@ if(GPUI_ENABLE_GSAP)
             "Run ./scripts/prepare_deps.sh (offline) and ./scripts/verify_deps.sh first.")
     endif()
 
+    set(GPUI_GSAP_PROFILE "stock")
+    if(GPUI_GSAP_COMPACT)
+        file(READ "${CMAKE_CURRENT_SOURCE_DIR}/deps/manifest.json" _gsap_manifest)
+        string(JSON GPUI_GSAP_PROFILE GET "${_gsap_manifest}" dependencies 0 compact_header_sha256)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/deps/manifest.json")
+        set(_profile_header "${CMAKE_CURRENT_BINARY_DIR}/gpui_gsap_profile.h")
+        set(_profile_tool "${CMAKE_CURRENT_SOURCE_DIR}/scripts/gsap_profile.py")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_profile_tool}")
+        execute_process(COMMAND "${Python3_EXECUTABLE}" -I "${_profile_tool}" generate
+            "${_profile_header}" "${GPUI_GSAP_PROFILE}" COMMAND_ERROR_IS_FATAL ANY)
+    endif()
+
     set(GPUI_GSAP_SOURCES
         "${GPUI_GSAP_DIR}/src/gsap_verified.c"
         "${GPUI_GSAP_DIR}/src/gsap_math.c"
@@ -235,6 +249,14 @@ if(GPUI_ENABLE_GSAP)
         VERBATIM)
     add_library(gpui_gsap_private OBJECT ${GPUI_GSAP_SOURCES})
     add_dependencies(gpui_gsap_private gpui_verify_gsap_tree)
+    if(GPUI_GSAP_COMPACT)
+        add_custom_command(TARGET gpui_verify_gsap_tree POST_BUILD
+            COMMAND "${Python3_EXECUTABLE}" -I "${_profile_tool}" verify
+                "${_profile_header}" "${GPUI_GSAP_PROFILE}" VERBATIM)
+        target_compile_options(gpui_gsap_private PRIVATE "-include" "${_profile_header}")
+        set_property(SOURCE src/app/gsap_adapter.c APPEND PROPERTY COMPILE_OPTIONS
+            "-include" "${_profile_header}")
+    endif()
     set_target_properties(gpui_gsap_private PROPERTIES
         C_STANDARD 11
         C_STANDARD_REQUIRED ON
@@ -566,6 +588,7 @@ if(GPUI_WEB)
         set(_gsap_json "true")
     else()
         set(_gsap_json "false")
+        set(GPUI_GSAP_PROFILE "disabled")
     endif()
     if(GPUI_ENABLE_SIMD128)
         set(_simd_json "true")
@@ -573,7 +596,7 @@ if(GPUI_WEB)
         set(_simd_json "false")
     endif()
     file(GENERATE OUTPUT "${GPUI_WASM_META_FILE}.in" CONTENT
-"{\n  \"variant\": \"${GPUI_WASM_OUT_NAME}\",\n  \"git_revision\": \"${GPUI_GIT_REVISION}\",\n  \"gsap_enabled\": ${_gsap_json},\n  \"simd128\": ${_simd_json},\n  \"compiler\": \"${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}\"\n}\n")
+"{\n  \"variant\": \"${GPUI_WASM_OUT_NAME}\",\n  \"git_revision\": \"${GPUI_GIT_REVISION}\",\n  \"gsap_enabled\": ${_gsap_json},\n  \"gsap_profile\": \"${GPUI_GSAP_PROFILE}\",\n  \"simd128\": ${_simd_json},\n  \"compiler\": \"${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}\"\n}\n")
 
     # A configure-only run must never relabel an older binary.
     set_property(TARGET gpui_web_module APPEND PROPERTY LINK_DEPENDS
@@ -732,6 +755,9 @@ if(NOT GPUI_WEB)
                 add_test(NAME ${t} COMMAND ${t})
             endif()
         endforeach()
+        if(TARGET test_gsap_adapter AND GPUI_GSAP_COMPACT)
+            target_compile_definitions(test_gsap_adapter PRIVATE GPUI_TEST_COMPACT_GSAP=1)
+        endif()
         if(GPUI_ENABLE_X11 AND X11_FOUND AND NOT CMAKE_CROSSCOMPILING)
             find_program(GPUI_XVFB_RUN xvfb-run)
             find_program(GPUI_XVFB Xvfb)
