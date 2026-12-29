@@ -96,7 +96,10 @@ const portfolio = [
   {key:"p3", name:"Orbit · Desktop", status:"paused", brief:"Resume research after the next round of interviews."},
   {key:"p4", name:"Tide · Android", status:"active", brief:"Test the new forecast view on a compact display."},
   {key:"p5", name:"Bloom · Identity", status:"complete", brief:"Brand guidelines and color samples delivered."},
-  {key:"p6", name:"Fern · Systems", status:"complete", brief:"Published the spring set of interface tokens."}
+  {key:"p6", name:"Fern · Systems", status:"complete", brief:"Published the spring set of interface tokens."},
+  {key:"p7", name:"Dawn · Print", status:"complete", brief:"Archived the studio print collection."},
+  {key:"p8", name:"Halo · Motion", status:"paused", brief:"Collect feedback on reduced motion."},
+  {key:"p9", name:"Slate · Icons", status:"complete", brief:"Delivered the toolbar icon set."}
 ];
 studio.main.append(summary, preferences, invitations, projects);
 const details = document.createElement("dialog");
@@ -112,7 +115,7 @@ close.dataset.gpuiId = "projects:close";
 close.dataset.gpuiAction = "close";
 close.addEventListener("click", () => details.close());
 details.append(title, brief, close);
-mountProjects(projects, {projects:portfolio, onOpen(key) {
+mountProjects(projects, {projects:portfolio, pageSize:6, onOpen(key) {
   const project = portfolio.find(p => p.key === key);
   title.textContent = project.name;
   brief.textContent = project.brief;

@@ -353,7 +353,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 /* A wrapped toolbar can consume most of a short viewport. */
-@media (max-height:480px) {
+@media (max-height:480px), (max-width:360px) {
   body:has(#kit-gallery) .topbar { position:relative; }
 }
 .kit-demo { margin:20px 0; }
@@ -1570,7 +1570,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1599,9 +1599,32 @@ synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
 <a href="account-edit.json">Samples and module hashes</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/project-pages.json"), encoding="utf-8") as src:
+        paging = json.load(src)
+    perf_body += """<h2 id="project-pages">Project browser · optional paging</h2>
+<p>With 1,000 projects, enabling 12 cards per page brings the initial DOM
+from 8,025 to 128 elements. The full data stays local. Rendering later cards
+is deferred until you navigate. <a href="../ui-kit/#example-projects">Try six per page</a>.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Projects</th>
+<th>Cards per page</th><th>Mount</th><th>Search</th><th>Clear</th><th>Pin</th>
+<th>Next</th><th>Previous</th></tr></thead><tbody>"""
+    for sample in paging["results"]:
+        limit = sample["pageSize"] or "All"
+        perf_body += f'<tr><td>{sample["rows"]}</td><td>{limit}</td>'
+        for op in ("mount", "search", "clear", "pin", "next", "previous"):
+            ms = sample["summary_ms"].get(op)
+            perf_body += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>' if ms else '<td>—</td>'
+        perf_body += '</tr>'
+    perf_body += """</tbody></table></div>
+<p>Median / p95 milliseconds. Same build, alternating modes, 20 runs after two warmups
+per size in Linux Chromium 156 at 1360 × 900. Search finds the last record.
+Both modes pin the twelfth visible project. Timings include forced layout,
+exclude deferred observers and paint. Clearing search on 12 cards took longer
+with paging. Prefer the default for small lists.
+<a href="project-pages.json">Paired samples and counts</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/projects.json"), encoding="utf-8") as src:
         projects = json.load(src)
-    perf_body += """<h2 id="projects">Browsing projects</h2>
+    perf_body += """<h2 id="projects">Original full grid · before paging</h2>
 <p>Open the <a href="../ui-kit/#example-projects">project browser</a>, search for
 one match, clear the search, then pin the final card. Median / p95 in milliseconds.</p>
 <div style="overflow:auto"><table><thead><tr><th>Cards</th><th>Mount</th>
@@ -1615,7 +1638,7 @@ one match, clear the search, then pin the final card. Median / p95 in millisecon
     perf_body += """</tbody></table></div>
 <p>Linux Chromium, 1360 × 900. Two warmups and 20 samples per size with
 synchronous layout. Excludes paint, module loading and deferred observers.
-Filtering retains all cards. Use small portfolios until paging is available.
+Filtering retains all cards. See the paired test above for optional paging.
 <a href="projects.json">Samples and module sizes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/form-reset.json"), encoding="utf-8") as src:
         reset = json.load(src)

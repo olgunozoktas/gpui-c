@@ -19,9 +19,12 @@ function icon(path) {
 }
 
 // The caller supplies public opaque keys and records in most-recent-first order.
-export function mountProjects(host, {id = "projects", projects = [], onOpen} = {}) {
+export function mountProjects(host, {id = "projects", projects = [], pageSize, onOpen} = {}) {
   if (!valid(id) || !Array.isArray(projects) || typeof onOpen !== "function")
     throw new TypeError("Expected a public scope, projects and onOpen handler");
+  const paged = pageSize !== undefined;
+  if (paged && (!Number.isSafeInteger(pageSize) || pageSize < 1))
+    throw new RangeError("Expected a positive page size");
   const keys = new Set();
   const rows = [];
   for (const {key, name, status, pinned = false} of projects) {
@@ -83,27 +86,40 @@ export function mountProjects(host, {id = "projects", projects = [], onOpen} = {
   function compare(a, b) {
     return b.pinned - a.pinned || (sort.value === "name" && collator.compare(a.name, b.name)) || a.index - b.index;
   }
-  function arrange(changed) {
-    rows.sort(compare);
-    if (changed) {
-      const next = rows[rows.indexOf(changed) + 1]?.item ?? null;
-      if (changed.item.nextSibling !== next) items.insertBefore(changed.item, next);
-      changed.pin.focus();
-      return;
-    }
-    let cursor = items.firstChild;
-    for (const {item} of rows) {
-      if (item !== cursor) items.insertBefore(item, cursor);
-      else cursor = cursor.nextSibling;
-    }
+  let binding;
+  let matches = rows;
+  let page = 0;
+  let mounted = [];
+  const owners = new WeakMap();
+  let pager, previous, next;
+  if (paged) {
+    pager = node("nav");
+    pager.setAttribute("aria-label", "Project pages");
+    previous = control("button", "previous", "Previous page", "previous");
+    next = control("button", "next", "Next page", "next");
+    previous.append(icon("M15 5l-7 7 7 7"));
+    next.append(icon("M9 5l7 7-7 7"));
+    count.replaceWith(pager);
+    pager.append(count, previous, next);
+    listen(previous, "click", () => navigate(-1));
+    listen(next, "click", () => navigate(1));
   }
-  for (const row of rows) {
+  function navigate(delta) {
+    const target = page + delta;
+    const button = delta < 0 ? previous : next;
+    if (!button.isConnected || !root.contains(pager) || !pager.contains(button) ||
+        button.closest("[hidden],[inert],:disabled") ||
+        target < 0 || target * pageSize >= matches.length) return;
+    renderPage(target);
+    mounted[0].open.focus();
+  }
+  function createCard(row) {
     const {key, name, status, index} = row;
     const item = row.item = node("li");
     item.dataset.project = key;
     item.dataset.status = status;
     item.dataset.art = String(index % 6);
-    const open = control("button", "open:" + key, name, "open");
+    const open = row.open = control("button", "open:" + key, name, "open");
     open.setAttribute("aria-description", statuses[status]);
     const pin = row.pin = control("button", "pin:" + key, "Pin " + name, "pin");
     pin.append(icon("M9 3h11l-2 3v5l3 4H8l3-4V6zM14.5 15v6"));
@@ -112,33 +128,97 @@ export function mountProjects(host, {id = "projects", projects = [], onOpen} = {
     cover.setAttribute("aria-hidden", "true");
     open.append(cover, node("strong", name), node("small", statuses[status]));
     item.append(open, pin);
-    const available = () => item.isConnected && items.contains(item) && !item.closest("[hidden],[inert]");
-    listen(open, "click", () => { if (available()) onOpen(key); });
-    listen(pin, "click", () => {
-      if (!available()) return;
-      row.pinned = !row.pinned;
-      pin.setAttribute("aria-pressed", String(row.pinned));
-      binding.refreshSubtree(pin);
-      arrange(row);
-    });
+    owners.set(item, row);
   }
-  function update() {
-    const query = search.value.trim().toLowerCase();
-    const status = filter.value;
-    let visible = 0;
-    for (const row of rows) {
-      const hide = (status !== "all" && status !== row.status) || !row.search.includes(query);
-      if (row.item.hidden !== hide) row.item.hidden = hide;
-      if (!hide) visible++;
+  // Delegate to the live list so visiting every page never registers a
+  // growing set of listeners on the mount's AbortSignal.
+  listen(items, "click", event => {
+    const button = event.target.closest("button");
+    const row = owners.get(button?.parentElement);
+    if (!row || !button.isConnected || !root.contains(items) || button.closest("[hidden],[inert],:disabled")) return;
+    if (button === row.open) onOpen(row.key);
+    else if (button === row.pin) {
+      row.pinned = !row.pinned;
+      button.setAttribute("aria-pressed", String(row.pinned));
+      binding.refreshSubtree(button);
+      rows.sort(compare);
+      if (paged) {
+        if (matches !== rows) matches.sort(compare);
+        renderPage(Math.floor(matches.indexOf(row) / pageSize));
+      } else {
+        const after = rows[rows.indexOf(row) + 1]?.item ?? null;
+        if (row.item.nextSibling !== after) items.insertBefore(row.item, after);
+      }
+      button.focus();
     }
-    const message = visible ? visible + (visible === 1 ? " project" : " projects") :
+  });
+  function reconcile(cards) {
+    let cursor = items.firstChild;
+    for (const row of cards) {
+      if (!row.item) createCard(row);
+      if (row.item !== cursor) {
+        items.insertBefore(row.item, cursor);
+        binding?.refreshSubtree(row.item);
+      } else cursor = cursor.nextSibling;
+    }
+  }
+  function renderPage(index) {
+    const total = matches.length;
+    const pages = Math.ceil(total / pageSize);
+    page = Math.max(0, Math.min(index, pages - 1));
+    const start = page * pageSize;
+    const cards = matches.slice(start, start + pageSize);
+    const keep = new Set(cards);
+    for (const row of mounted) {
+      if (keep.has(row)) continue;
+      owners.delete(row.item);
+      row.item.remove();
+      row.item = row.open = row.pin = null;
+    }
+    mounted = cards;
+    reconcile(cards);
+    const position = pages ? page + 1 : 0;
+    root.dataset.page = position;
+    root.dataset.pages = pages;
+    previous.disabled = page === 0;
+    next.disabled = position >= pages;
+    for (const button of [previous, next]) {
+      button.dataset.page = position;
+      button.dataset.pages = pages;
+      binding?.refreshSubtree(button);
+    }
+    summary(total, pages ? " · Page " + position + " of " + pages : "");
+  }
+  function summary(visible, suffix = "") {
+    const message = visible ? visible + (visible === 1 ? " project" : " projects") + suffix :
       rows.length ? "No matching projects" : "No projects yet";
     if (count.textContent !== message) count.textContent = message;
     reset.hidden = !!visible || !rows.length;
   }
+  function update() {
+    const query = search.value.trim().toLowerCase();
+    const status = filter.value;
+    const match = row => (status === "all" || status === row.status) && row.search.includes(query);
+    if (paged) {
+      matches = query || status !== "all" ? rows.filter(match) : rows;
+      renderPage(0);
+      return;
+    }
+    let visible = 0;
+    for (const row of rows) {
+      const hide = !match(row);
+      if (row.item.hidden !== hide) row.item.hidden = hide;
+      if (!hide) visible++;
+    }
+    summary(visible);
+  }
   listen(search, "input", update);
   listen(filter, "change", update);
-  listen(sort, "change", () => arrange());
+  listen(sort, "change", () => {
+    rows.sort(compare);
+    if (paged) update();
+    else reconcile(rows);
+  });
   listen(reset, "click", () => {
     search.value = "";
     filter.value = "all";
@@ -147,11 +227,12 @@ export function mountProjects(host, {id = "projects", projects = [], onOpen} = {
     binding.refreshSubtree(filter);
     search.focus();
   });
-  arrange();
+  rows.sort(compare);
+  if (!paged) reconcile(rows);
   update();
   mounts.get(host)?.destroy();
   host.replaceChildren(root);
-  const binding = connectControls(root);
+  binding = connectControls(root);
   const api = {root, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();

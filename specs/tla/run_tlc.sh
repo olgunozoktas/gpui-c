@@ -14,6 +14,7 @@ SPECS=(
     AccountVisibility
     AccountEdit
     ProjectBrowser
+    ProjectPages
     FormReset
     AppShell
     Settings

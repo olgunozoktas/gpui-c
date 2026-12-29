@@ -152,3 +152,8 @@ For keyed collections keep the same control nodes, IDs and keyboard focus
 when pinning or sorting. Test both directions, large text, hidden and inert
 ancestors, stale nodes, empty results and multiple instances. Measure full
 mount and filter costs with forced layout. Document retained hidden rows.
+
+For paged collections, test focus on boundary transitions, page counts,
+stale actions and identity after return. Keep only the current page mounted
+and avoid per-page listeners on long-lived controllers. Compare the same
+visible action in both modes. Report deferred work and the cost of paging.

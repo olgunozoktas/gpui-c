@@ -16,6 +16,7 @@ from check_form_reset import check_form_reset
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_projects import check_projects
+from check_project_pages import check_project_pages
 from check_invitations import check_invitations
 from check_period import check_period
 from check_steps import check_steps
@@ -70,7 +71,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_app_shell, check_settings, check_invitations, check_projects):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_edit, check_form_reset, check_app_shell, check_settings, check_invitations, check_projects, check_project_pages):
         check_module(page)
     shell = page.locator("#example-app-shell")
     menu = shell.locator('[data-gpui-part="toggle"]')
@@ -80,6 +81,9 @@ def check(browser, url, width, variant):
     expect(shell.get_by_text("Atlas · Web")).to_be_visible()
     assert shell.evaluate("el => el.scrollWidth <= el.clientWidth")
     project = shell.locator("#example-projects")
+    project.get_by_role("button", name="Next page").press("Enter")
+    expect(project.locator('[data-project=p7] [data-gpui-action=open]')).to_be_focused()
+    project.get_by_role("button", name="Previous page").press("Enter")
     project.get_by_role("button", name="Atlas · Web", exact=True).press("Enter")
     expect(shell.get_by_role("dialog")).to_contain_text("checkout flow")
     page.keyboard.press("Escape")

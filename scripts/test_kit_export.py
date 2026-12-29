@@ -17,6 +17,7 @@ from check_form_reset import check_form_reset
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_projects import check_projects
+from check_project_pages import check_project_pages
 from check_invitations import check_invitations
 from check_period import check_period
 
@@ -52,6 +53,7 @@ def check(tmp):
             page.set_default_timeout(4000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_projects(page)
+            check_project_pages(page)
             check_invitations(page)
             check_settings(page)
             check_app_shell(page)

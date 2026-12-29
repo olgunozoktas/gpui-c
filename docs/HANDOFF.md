@@ -537,3 +537,31 @@ instead of key failed a separate negative check. The model excludes DOM,
 actual strings and platform behavior. AnTT Polyglot verified existing C
 kernels only. See BENCHMARKS.md for the full DOM scaling limit. Next,
 bound mounted cards and compare the same workflows with explicit paging.
+
+## Issue 27 • optional project paging from df89493
+
+The full grid kept every filtered card. Add pageSize to mountProjects
+to limit attached cards. Preserve the existing default for small sets.
+See [desktop](site/projects/after27-1360.png), [mobile](site/projects/list27-320.png)
+and [integration notes](../ui-kit/README.md). Reviewed the dashboard at
+open-design-rs 95f3c27. Six cards per page in the demo, twelve in the
+paired measurement. Use BENCHMARKS.md and scripts/bench_project_pages.py.
+Search and sort still operate on local records. Card creation is deferred.
+The list delegates actions, drops departed references and reuses the actual
+pin button across pages. The same stable ID can later identify a fresh node.
+The app must resolve the current node before invoking it.
+
+Independent tests found that a detached navigation button still moved
+pages. Now recheck button ownership, connection and visibility. Visual
+review found the gallery toolbar covering Menu at 320px. Allow it to
+scroll at 360px and narrower. Rechecked the 320px capture. Use
+scripts/check_project_pages.py via both gallery and export suites.
+TLC ProjectPages explored 18,688 distinct states for five keys, page size
+two, arbitrary filters and two orders. A mutation keeping the old page
+after pinning failed. Browser tests cover stale references and real focus.
+AnTT Polyglot covers the existing verified C kernels, outside this HTML change.
+
+Remaining friction from visual review: a long mobile grid forces scrolling
+back up to navigate. At 84 pages sequential navigation also takes many
+actions. Next design a compact end-of-list navigation and direct page
+selection. Keep stable IDs distinct and check focus and traversal costs.

@@ -774,3 +774,33 @@ This does not measure retained JS heap. The complete standalone group costs
 22,727 raw bytes including shared styles and agent bindings. The previous
 static example had no equivalent interactions. Large portfolios need a
 bounded rendering strategy before use in latency-sensitive applications.
+
+## Optional project paging · #27
+
+Run `python3 scripts/bench_project_pages.py > reports/benchmarks/project-pages.json`.
+[Samples, p95 and counts](reports/benchmarks/project-pages.json). Linux x86-64,
+AMD EPYC 9V74, four CPU quota. Chromium 156 headless at 1360 × 900, grid.
+Two warmups then 20 trials per mode, alternating mode order. Same build,
+same synthetic projects. Search finds the last project, clearing restores
+the first page, pin moves the twelfth visible project to the front.
+The earlier #26 test pinned the last record and used a different build.
+These medians in milliseconds include forced layout and exclude module
+loading, data generation, deferred observers and presentation.
+
+| Records | Page size | Mount | Search | Clear | Pin | Next | Previous |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 12 | All | 6.35 | 0.95 | 2.40 | 1.75 | — | — |
+| 12 | 12 | 6.00 | 1.05 | 3.80 | 2.05 | — | — |
+| 120 | All | 42.80 | 6.20 | 31.80 | 3.45 | — | — |
+| 120 | 12 | 8.10 | 2.30 | 5.65 | 2.65 | 5.45 | 5.45 |
+| 1000 | All | 225.10 | 154.15 | 177.05 | 5.80 | — | — |
+| 1000 | 12 | 5.30 | 1.20 | 2.70 | 2.05 | 4.20 | 3.45 |
+
+At 1,000 records the DOM starts with 128 body descendants instead of
+8,025 and stays within 128 throughout a separate 84-page traversal.
+Both modes returned to one attached host on destroy. Heap was not measured.
+Paging defers off-page rendering and retains the dataset. Navigation p95
+reached 16.8 ms for Next. A 12-record list already fits one page, where
+recreating cards after a search increased median clear time. Keep the full
+grid for small sets. The module grew from 11,830 to 15,209 raw bytes
+excluding shared dependencies. Headless timing varies with host load.
