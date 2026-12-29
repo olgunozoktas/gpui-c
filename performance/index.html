@@ -313,7 +313,31 @@ are measured separately in headless Chromium with the inspector closed.</p>
 <p>Each configuration runs 16 warmups, 96 measured open and cancel pairs and 24 bursts
 of four pairs. Each transition checks browser and C focus. Times exclude display latency.
 Widths differ, so these results cannot isolate SIMD gains.
-<a href="dialog-keys.json">Raw samples</a> · <a href="../components/dialog/">Try the dialog</a></p><h2 id="accordion-visible">Accordion with visible controls</h2>
+<a href="dialog-keys.json">Raw samples</a> · <a href="../components/dialog/">Try the dialog</a></p><h2 id="accordion-events">When a heading moves under the pointer</h2>
+<p>Opening the first answer moves the second heading by 36 px. Even with the mouse
+still, Chromium can send a canvas pointerleave as the heading slides under it.
+The updated renderer checks whether either header actually changed hover state.</p>
+<p>Each cell counts extra paints during the next animation frame / observed windows.
+The mouse clicks alternate between visible headings. The pointer stays at the last
+click for synthetic clicks and ID actions. The control repeats alternating ID actions
+with the pointer parked away from the canvas. Warmups are included in paint counts.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Viewport · build</th><th>Mouse</th><th>Synthetic</th><th>ID action</th>
+<th>8 actions</th><th>8 forced</th><th>Parked</th></tr></thead><tbody><tr><td>1360 · c3fb490</td><td>0 / 128</td><td>32 / 128</td><td>32 / 128</td><td>0 / 48</td><td>0 / 48</td><td>0 / 256</td></tr><tr><td>1360 · Hover check</td><td>0 / 128</td><td>0 / 128</td><td>0 / 128</td><td>0 / 48</td><td>0 / 48</td><td>0 / 256</td></tr><tr><td>390 · c3fb490</td><td>0 / 128</td><td>32 / 128</td><td>32 / 128</td><td>0 / 48</td><td>0 / 48</td><td>0 / 256</td></tr><tr><td>390 · Hover check</td><td>0 / 128</td><td>0 / 128</td><td>0 / 128</td><td>0 / 48</td><td>0 / 48</td><td>0 / 256</td></tr></tbody></table></div>
+<p>Median / p95 in milliseconds on a shared host. Two fresh Chromium sessions reverse
+the order of the builds and the assignment of synthetic and ID actions to headings.
+Each build has four passes at each width. Single actions include a layout read.
+Burst timings end at the synchronous refresh. Event and hash probes add overhead.
+These results exclude hardware input and display latency.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Viewport · WASM · build</th><th>Mouse handler through layout</th><th>ID through layout</th>
+<th>8 actions</th><th>8 forced</th></tr></thead><tbody><tr><td>1360 · simd128 · c3fb490</td><td>1.292 / 3.060</td><td>1.672 / 6.285</td><td>2.060 / 3.320</td><td>9.543 / 17.935</td></tr><tr><td>1360 · simd128 · Hover check</td><td>1.230 / 3.220</td><td>1.650 / 4.030</td><td>2.315 / 6.250</td><td>9.732 / 25.780</td></tr><tr><td>390 · scalar · c3fb490</td><td>1.137 / 2.915</td><td>1.448 / 2.905</td><td>1.868 / 5.205</td><td>7.920 / 12.115</td></tr><tr><td>390 · scalar · Hover check</td><td>1.117 / 2.805</td><td>1.560 / 4.285</td><td>2.207 / 4.150</td><td>8.140 / 12.925</td></tr></tbody></table></div>
+<p>At each width, all 64 extra paints followed a canvas leave and produced the same
+32-bit framebuffer hash as the preceding frame. The updated build received the same
+64 leaves and drew no extra frames. Eight-action medians rose at both widths.
+At 390 px the median rose 18.2% and p95 fell 20.3%. Those timings end before the
+next animation frame. <a href="accordion-events.json">Event traces, hashes and timings</a> ·
+<a href="../components/accordion/">Try the headings</a></p><h2 id="accordion-visible">Accordion with visible controls</h2>
 <p>Both builds show the same two focusable headings. The candidate updates only changed
 property controls and moves the second heading when the first answer changes.</p>
 <p>Median / p95 in microseconds. Each column combines two passes in an A, B, B, A sequence.
@@ -682,11 +706,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · c3fb490c43bb · Apache-2.0
+        GPUI-C v0.2.0 · da6e8c3b05fe · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-MZx32r8/M3VDVbl0g4C9h3RxYZCyh8vKMOeCmeO6zJ89pGkEkjyltXzKLC2o801W"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-CodLDI2FcD7qwmaGtPifLG7rWiBC6OcOixYLThy6/ymy99+KSyfVrs8CzrT9x1/y"></script>
 </body>
 </html>

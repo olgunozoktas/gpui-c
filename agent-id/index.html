@@ -151,7 +151,7 @@ This preview does not change any project data.</p>
 }</code></pre>
 <p>Use the current instance and query again after every transition. A new dialog can reuse
 the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
-<a href="../performance/#dialog-keys">See timings</a></p>
+<a href="../performance/#dialog-stages">See timings</a></p>
 <h3 id="accordion-actions">Open an answer by ID</h3>
 <p>Use Tab to move between questions. Enter or Space toggles just the focused answer.
 The <code>expanded</code> and <code>undo_expanded</code> properties are independent.
@@ -164,7 +164,7 @@ if (instance.setExpanded("1021", true)) {
 }</code></pre>
 <p>Repeated writes of the same value preserve focus. Multiple changes can share a
 paint. Read the new bounds after presentation if the first answer changed.
-<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-keys">See timings</a></p>
+<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-events">See timings</a></p>
 <h3 id="tab-actions">Navigate a tab group</h3>
 <p>Tab enters the selected tab and leaves the group on the next press.
 Left and Right wrap. Home and End activate the endpoints. Each button
@@ -249,11 +249,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · c3fb490c43bb · Apache-2.0
+        GPUI-C v0.2.0 · da6e8c3b05fe · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-MZx32r8/M3VDVbl0g4C9h3RxYZCyh8vKMOeCmeO6zJ89pGkEkjyltXzKLC2o801W"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-CodLDI2FcD7qwmaGtPifLG7rWiBC6OcOixYLThy6/ymy99+KSyfVrs8CzrT9x1/y"></script>
 </body>
 </html>
