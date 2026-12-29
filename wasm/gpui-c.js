@@ -19,7 +19,7 @@ const COMPONENTS = {
   105: {"id":"badge","name":"Badge","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   106: {"id":"tabs","name":"Tabs","props":[{"id":9,"key":"tab","type":"select","kind":"i32","label":"Active Tab","default":0,"options":[{"v":0,"t":"Work"},{"v":1,"t":"Files"},{"v":2,"t":"Team"},{"v":3,"t":"Log"}]},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   107: {"id":"accordion","name":"Accordion","props":[{"id":10,"key":"expanded","type":"bool","kind":"i32","label":"Invite people","default":1},{"id":22,"key":"undo_expanded","type":"bool","kind":"i32","label":"Undo an edit","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
-  108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":1},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   109: {"id":"toast","name":"Toast","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[],"nodeActions":{"list":["focus","scrollBy","scrollToRow"],"listitem":[]}},
   111: {"id":"data-table","name":"DataTable","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
@@ -177,6 +177,7 @@ export class GpuiWasmRuntime {
 }
 
 let groupSerial = 0;
+const documentDialogs = new WeakMap();
 
 export class GpuiCanvasInstance {
   constructor(runtime, handle, canvas, opts = {}, ctx = canvas.getContext("2d", { alpha: false })) {
@@ -234,9 +235,10 @@ export class GpuiCanvasInstance {
     });
     this._addListener(this.canvas, "pointerdown", (ev) => {
       const [x, y] = this._canvasCoords(ev);
-      if (this._tabs || this._accordion) {
+      if (this._tabs || this._accordion || this._dialog) {
         // Resolve pointer hits against the last presented geometry.
         for (const [id, node] of this._nodes) {
+          if (this._dialog && node.tagName !== "BUTTON") continue;
           const bound = axis => this.ex.gpui_web_a11y_bound(this.handle, node._gpuiIndex, axis);
           const left = bound(0), top = bound(1);
           if (x >= left && y >= top && x < left + bound(2) && y < top + bound(3)) {
@@ -278,12 +280,13 @@ export class GpuiCanvasInstance {
     }, { passive: false });
     this._addListener(this.a11yRoot, "keydown", ev => this._tabKey(ev));
     const groupFocus = ev => {
-      if (!this._isGroupControl(ev.target)) return;
+      if (this._dialog?.syncing || !this._isGroupControl(ev.target)) return;
       const entering = ev.type === "focusin";
       if (!entering && this._isGroupControl(ev.relatedTarget)) return;
       const id = entering ? BigInt(ev.target.dataset.gpuiId) : 0n;
       if (this.ex.gpui_web_focus(this.handle, this.sceneId, id) === 0) this.requestFrame();
     };
+    this._groupFocus = groupFocus;
     this._addListener(this.a11yRoot, "focusin", groupFocus);
     this._addListener(this.a11yRoot, "focusout", groupFocus);
     const listFocus = ev => {
@@ -311,7 +314,70 @@ export class GpuiCanvasInstance {
     });
   }
 
+  _dialogBlocked() {
+    const owner = documentDialogs.get(this.canvas.ownerDocument);
+    return owner && owner !== this;
+  }
+
+  _releaseDialog() {
+    const doc = this.canvas.ownerDocument;
+    if (documentDialogs.get(doc) === this) documentDialogs.delete(doc);
+    const modal = this._dialog.modal;
+    this._dialog.modal = null;
+    modal?.close();
+  }
+
+  _syncDialogNode(el, label) {
+    if (el.tagName === "DIALOG") {
+      if (this._dialog.modal === el) return;
+      this._dialog.modal = el;
+      const heading = document.createElement("h2");
+      const description = document.createElement("p");
+      heading.textContent = label;
+      description.id = "gpui-dialog-description-" + ++groupSerial;
+      description.textContent = this.rt.readCString(this.ex.gpui_web_dialog_description_ptr());
+      el.setAttribute("aria-describedby", description.id);
+      el.setAttribute("aria-modal", "true");
+      el.append(heading, description);
+      el.onkeydown = ev => {
+        if (this._dialog?.modal !== el || ev.defaultPrevented || ev.altKey || ev.ctrlKey ||
+            ev.metaKey || ev.key !== "Tab") return;
+        ev.preventDefault();
+        // Two actions, so forward and reverse traversal both switch buttons.
+        this.focus(ev.target === this._nodes.get("1032") ? "1033" : "1032");
+      };
+      el.oncancel = ev => {
+        if (this._dialog?.modal !== el || ev.defaultPrevented) return;
+        ev.preventDefault();
+        this.activate("1032");
+      };
+      el.onclose = () => {
+        if (this._dialog?.modal === el) this.setPropI32(11, 0);
+      };
+      el.onpointerdown = ev => {
+        if (!this._isGroupControl(ev.target)) ev.preventDefault();
+      };
+      // Fallback canvas children can take keyboard focus, but their native
+      // dialog box has no layout. Mount only the modal beside the canvas.
+      if (this.a11yRoot === this.canvas) {
+        el.addEventListener("focusin", this._groupFocus);
+        this.canvas.after(el);
+      } else this.a11yRoot.append(el);
+      return;
+    }
+    const modal = this._dialog.modal;
+    if (modal) {
+      attr(el, "data-gpui-parent-id", modal.dataset.gpuiId);
+      if (el.dataset.gpuiId === "1032") el.autofocus = true;
+    } else attr(el, "aria-haspopup", "dialog");
+    const parent = modal || this.a11yRoot;
+    if (el.parentNode !== parent) parent.append(el);
+  }
+
   _isGroupControl(node) {
+    if (this._dialog) return node?.tagName === "BUTTON" &&
+      node.parentNode === (this._dialog.modal || this.a11yRoot) &&
+      this._nodes.get(node.dataset.gpuiId) === node;
     if (!this._accordion) return this._isTab(node);
     if (!node || this._nodes.get(node.dataset?.gpuiId) !== node) return false;
     const item = this._accordion.items[node._gpuiIndex];
@@ -442,6 +508,10 @@ export class GpuiCanvasInstance {
 
   setPropI32(propId, val) {
     if (this._destroyed) return;
+    if (this._dialog && propId === 11 && val) {
+      if (this._dialogBlocked() || !this.a11yRoot.isConnected) return;
+      documentDialogs.set(this.canvas.ownerDocument, this);
+    }
     this.ex.gpui_web_set_prop_i32(this.handle, propId, val | 0);
     this.requestFrame();
   }
@@ -616,16 +686,16 @@ export class GpuiCanvasInstance {
     if (base && x >= 0 && x < width && y >= 0 && y < height && offset + 4 <= buffer.byteLength) {
       color = {x, y, rgba:Array.from(new Uint8Array(buffer, offset, 4))};
     }
-    const parentId = role === "listitem" ? String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i))) : undefined;
+    const parentId = role === "listitem" || (this._dialog?.modal && role === "button") ? String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i))) : undefined;
     return {id, parentId, sceneId:this.sceneId, role, label, state, bounds, color, actions:this._actions(role, state)};
   }
 
   _act(id, action, value) {
     const node = this._nodes.get(id);
-    if (this._destroyed || !node) return false;
+    if (this._destroyed || !node || this._dialogBlocked()) return false;
     // C resolves each operation against current state, independent of the
     // previous frame's geometry. Multiple commands can share one paint.
-    if (this._tabs || this._accordion) {
+    if (this._tabs || this._accordion || this._dialog) {
       if (!this._isGroupControl(node) || !node.isConnected || node.matches(":disabled") ||
           node.closest("[hidden],[inert]")) return false;
       if (this._accordion && action === "setExpanded") {
@@ -637,7 +707,8 @@ export class GpuiCanvasInstance {
         if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
       }
       if (this._tabs && action !== "focus") this._tabStop(node);
-      node.focus({preventScroll:true});
+      if (!this._dialog || action === "focus") node.focus({preventScroll:true});
+      else if (id === "1030") documentDialogs.set(this.canvas.ownerDocument, this);
       this.requestFrame();
       return true;
     }
@@ -694,6 +765,11 @@ export class GpuiCanvasInstance {
     } else root.removeAttribute("data-gpui-state");
     if (!this.a11yRoot) return;
     const count = this.ex.gpui_web_a11y_count(this.handle) >>> 0;
+    let dialogFocus = null;
+    if (this._dialog) {
+      this._dialog.syncing = true;
+      if (!this.getPropI32(11)) this._releaseDialog();
+    }
     const epoch = ++this._epoch;
     this._list = null;
     let previous = null, previousRow = null;
@@ -706,7 +782,7 @@ export class GpuiCanvasInstance {
       let el = this._nodes.get(id);
       if (!el || el.getAttribute("role") !== role) {
         el?.remove();
-        el = document.createElement(clickable ? "button" : "div");
+        el = document.createElement(this._dialog && role === "dialog" ? "dialog" : clickable ? "button" : "div");
         if (clickable) {
           el.type = "button";
           el.dataset.gpuiAction = "activate";
@@ -722,8 +798,11 @@ export class GpuiCanvasInstance {
       }
       el._gpuiEpoch = epoch;
       el._gpuiIndex = i;
+      if (this._dialog && (flags & 1)) dialogFocus = el;
       const isRow = role === "listitem" && this._list;
-      if (this._accordion) {
+      if (this._dialog) {
+        this._syncDialogNode(el, label);
+      } else if (this._accordion) {
         this._syncAccordion(el, i, !!(flags & 8));
       } else {
         const parent = isRow ? this._list : this._tabs?.list || this.a11yRoot;
@@ -737,7 +816,7 @@ export class GpuiCanvasInstance {
       if (role === "list" && spec?.id === "virtual-list") {
         this._list = el;
         if (el.tabIndex !== 0) el.tabIndex = 0;
-      } else if (el.textContent !== label) el.textContent = label;
+      } else if (el !== this._dialog?.modal && el.textContent !== label) el.textContent = label;
       if (clickable && el.disabled !== !!(flags & 2)) el.disabled = !!(flags & 2);
       if (clickable || (flags & 2)) attr(el, "aria-disabled", String(!!(flags & 2)));
       else el.removeAttribute("aria-disabled");
@@ -768,13 +847,23 @@ export class GpuiCanvasInstance {
     for (const [key, el] of this._nodes) {
       if (el._gpuiEpoch !== epoch) { el.remove(); this._nodes.delete(key); }
     }
+    if (this._dialog) {
+      const modal = this._dialog.modal;
+      if (modal?.isConnected && !modal.open) modal.showModal();
+      if (dialogFocus && dialogFocus.ownerDocument.activeElement !== dialogFocus)
+        dialogFocus.focus({preventScroll:true});
+      this._dialog.syncing = false;
+    }
   }
 
   _clearContract() {
-    if (this._tabs || this._accordion) {
+    if (this._tabs || this._accordion || this._dialog) {
       const tabs = this._tabs, accordion = this._accordion;
       this._tabs = this._accordion = null;
-      if (tabs) {
+      if (this._dialog) {
+        this._releaseDialog();
+        this._dialog = null;
+      } else if (tabs) {
         tabs.list.remove();
         for (const panel of tabs.panels) panel.remove();
       } else {
@@ -797,10 +886,11 @@ export class GpuiCanvasInstance {
     this._clearContract();
     this.sceneId = sceneId;
     const spec = COMPONENTS[sceneId];
-    if (spec?.id === "tabs" || spec?.id === "accordion") {
+    if (["tabs", "accordion", "dialog"].includes(spec?.id)) {
       this._canvasTabIndex = this.canvas.getAttribute("tabindex");
       this.canvas.tabIndex = -1;
       if (spec.id === "tabs") this._mountTabs();
+      else if (spec.id === "dialog") this._dialog = {modal:null, syncing:false};
       else this._accordion = {prefix:"gpui-accordion-" + ++groupSerial, items:[]};
     }
     if (spec) {

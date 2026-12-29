@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-mlR76rZx9lRSr12Pjcnn6L3JbEzbCBl7NEfuUKpTZ58NfcGXuT0m0Ag31OfHpVKP">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-9f1ZKaapq018DIJWbmMgj7uDFVXCNXqb02fepnrRT6LFylbonzz2nZgc7KEiNw2U">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -288,7 +288,17 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 9 portable groups and 10 views. With the same file hashes,
 the registry grew from 4,511 to 8,559 bytes. Local gzip level 9
 added 581 bytes. Individual example downloads exclude the registry.
-This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="accordion-keys">Accordion input and layout</h2>
+This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p><h2 id="dialog-keys">Dialog focus and rendering</h2>
+<p>How long does it take to open the confirmation and focus Cancel?
+Each cell shows median and p95 in milliseconds. Dispatch and synchronous refresh
+are measured separately in headless Chromium with the inspector closed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Viewport / WASM</th>
+<th>Open dispatch</th><th>Open refresh</th><th>Cancel dispatch</th><th>Cancel refresh</th>
+<th>4 cycles</th><th>Idle paints / probes</th></tr></thead><tbody><tr><td>1360 px / simd128</td><td>0.065 / 0.225</td><td>4.932 / 8.195</td><td>0.057 / 0.190</td><td>3.565 / 13.090</td><td>29.725 / 119.355</td><td>0 / 248</td></tr><tr><td>390 px / scalar</td><td>0.070 / 0.225</td><td>4.558 / 19.305</td><td>0.065 / 0.305</td><td>3.538 / 10.780</td><td>25.295 / 41.365</td><td>0 / 248</td></tr></tbody></table></div>
+<p>Each configuration runs 16 warmups, 96 measured open and cancel pairs and 24 bursts
+of four pairs. Each transition checks browser and C focus. Times exclude display latency.
+Widths differ, so these results cannot isolate SIMD gains.
+<a href="dialog-keys.json">Raw samples</a> · <a href="../components/dialog/">Try the dialog</a></p><h2 id="accordion-keys">Accordion input and layout</h2>
 <p>Eight commands now share one paint. Across 24 bursts each configuration
 used 24 synchronous paints and no follow-up paints. The previous build
 used 192 and 24 respectively. Single clicks and forced refreshes were slower.
@@ -645,11 +655,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 93e14197cefa · Apache-2.0
+        GPUI-C v0.2.0 · e06e64a8d344 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-yn1CHOTBqbxsAB7QBxkXfaq/l6wCqAcrZHhu8r9V9HMpe2BtxrbQP4t3G9WP1O84"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-y99DFg28kMyvaKJxPte5vMNr5GhH39Qe9MjqRQTFNR6TG6I3ERNJSSvr9ekxNQRT"></script>
 </body>
 </html>

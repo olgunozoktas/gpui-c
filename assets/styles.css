@@ -248,13 +248,19 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .studio .telemetry-bar { overflow-wrap:anywhere; }
 .studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
 .studio .a11y-mirror:empty { display:none; }
-.studio :is(.tab-layer,.accordion-layer) { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
-:is(.tab-layer [role=tab],.accordion-layer button) {
+.studio :is(.tab-layer,.accordion-layer,.dialog-layer) { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
+:is(.tab-layer [role=tab],.accordion-layer button,.dialog-layer button) {
   position:absolute; border:0; padding:0; background:transparent; color:transparent;
   border-radius:7px; cursor:pointer; pointer-events:auto; touch-action:pan-y;
 }
-:is(.tab-layer [role=tab],.accordion-layer button):hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
-:is(.tab-layer [role=tab],.accordion-layer button):focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+:is(.tab-layer [role=tab],.accordion-layer button,.dialog-layer button):hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
+:is(.tab-layer [role=tab],.accordion-layer button,.dialog-layer button):focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.dialog-layer dialog {
+  position:absolute; inset:auto; margin:0; padding:0; border:0; background:transparent;
+  color:transparent; max-width:none; max-height:none; pointer-events:auto; overflow:hidden;
+}
+.dialog-layer dialog::backdrop { background:transparent; }
+.dialog-layer :is(h2,p) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .accordion-layer h3 { position:absolute; margin:0; }
 .accordion-layer button:focus-visible { outline-offset:1px; border-radius:9px; }
 .accordion-layer button { inset:0; width:100%; height:100%; }

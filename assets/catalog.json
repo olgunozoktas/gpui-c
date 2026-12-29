@@ -197,10 +197,10 @@
       "scene_id": 108,
       "summary": "Ask for confirmation before archiving a project. This example changes only the preview.",
       "props": [
-        { "id": 11, "key": "open", "type": "bool", "kind": "i32", "label": "Dialog Open", "default": 1 },
+        { "id": 11, "key": "open", "type": "bool", "kind": "i32", "label": "Dialog Open", "default": 0 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
-      "a11y": "Pushes GPUI_A11Y_DIALOG node; callers save gpui_window_focused_id() on open and restore it on dismiss.",
+      "a11y": "Cancel receives focus first. Tab and Shift+Tab move between choices. Escape dismisses and returns focus to Archive project.",
       "mistake": "Forgetting to save and restore gpui_window_focused_id() drops keyboard focus when closing the modal.",
       "snippet": "gpui_kit_dialog_overlay(&ctx, 1031ULL, viewport, modal_rect,\n                        \"Confirm Build\", \"Offline verified WASM build ready.\");"
     },

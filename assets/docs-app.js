@@ -147,7 +147,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "82caf5a6a760ec1d07f6bf3464e0b4eff630268a7d54f869132a68bd73669167", "simd128": "af2c74b76e38ed115f206a47f3e918048fba84deb8f42edd6a66eedb4e5b554d"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "1a7779530f9e6886fce9ff77256fa75bb4cb378ca0c0f5fea72ac984a64324e7", "simd128": "dba7087819fead837bd2c045d484c449c5ac8b6a3e1f81fbee223c8fdd4c8566"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
@@ -208,6 +208,21 @@ async function mountInteractiveDemo() {
             Object.assign(heading.style, {left:bound(0), top:bound(1), width:bound(2), height:bound(3)});
           });
         }
+      }
+      if (t.rendered && initialScene === 108 && a11yNodesEl) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = rect.width / canvas.width, sy = rect.height / canvas.height;
+        const bound = (i, axis) => activeRuntime.exports.gpui_web_a11y_bound(t.handle, i, axis);
+        // Top-layer absolute dialogs use the initial containing block.
+        a11yNodesEl.querySelectorAll("[data-gpui-mirror]").forEach((el, i) => {
+          const modal = el.tagName === "DIALOG";
+          const x = modal ? rect.left + scrollX : i ? -bound(0, 0)*sx : 0;
+          const y = modal ? rect.top + scrollY : i ? -bound(0, 1)*sy : 0;
+          Object.assign(el.style, {
+            left:x+bound(i,0)*sx+"px", top:y+bound(i,1)*sy+"px",
+            width:bound(i,2)*sx+"px", height:bound(i,3)*sy+"px"
+          });
+        });
       }
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
       if (list && t.rendered) {

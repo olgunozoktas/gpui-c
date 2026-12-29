@@ -1209,7 +1209,7 @@
               "type": "bool",
               "kind": "i32",
               "label": "Dialog Open",
-              "default": 1
+              "default": 0
             },
             {
               "id": 1,
