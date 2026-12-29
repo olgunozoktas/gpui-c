@@ -17,6 +17,10 @@ GPUI_API const char *gpui_vk_surface_device(const gpui_vk_surface_t *surface);
  * owned by the surface and are valid until the next draw or destruction. */
 GPUI_API const uint32_t *gpui_vk_surface_draw(gpui_vk_surface_t *surface, const gpui_scene_t *scene);
 
+/* Execute a separate render pass without image readback. Return false when
+ * the queue has no timestamps, the input is unsupported or submission fails. */
+GPUI_API bool gpui_vk_surface_profile(gpui_vk_surface_t *surface, const gpui_scene_t *scene, uint64_t *ns);
+
 GPUI_EXTERN_C_END
 
 #endif

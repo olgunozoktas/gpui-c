@@ -36,6 +36,12 @@ int main(void) {
         CHECK(memcmp(gpu, gpui_renderer_framebuffer(sw, nullptr, nullptr), 127 * 85 * 4) == 0);
     }
     gpui_scene_t bad = scene;
+    uint64_t ns;
+    CHECK(!gpui_vk_surface_profile(s, &scene, nullptr));
+    if (gpui_vk_surface_profile(s, &scene, &ns)) {
+        CHECK(gpui_vk_surface_profile(s, &scene, &ns));
+        CHECK(gpui_vk_surface_draw(s, &scene));
+    }
     bad.cmd_count = bad.cmd_cap + 1;
     CHECK(!gpui_vk_surface_draw(s, &bad));
     bad = scene;

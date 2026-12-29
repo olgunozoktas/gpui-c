@@ -10,6 +10,9 @@ struct gpui_vk_surface {
     VkDevice device;
     VkQueue queue;
     VkCommandPool pool;
+    VkQueryPool queries;
+    uint32_t timestamp_bits;
+    float timestamp_period;
     VkCommandBuffer cmd;
     VkImage image;
     VkImageView view;
@@ -26,6 +29,7 @@ void gpui_vk_surface_destroy(gpui_vk_surface_t *s) {
     if (!s) return;
     if (s->device) {
         (void)vkDeviceWaitIdle(s->device);
+        vkDestroyQueryPool(s->device, s->queries, nullptr);
         vkDestroyCommandPool(s->device, s->pool, nullptr);
         if (s->pixels) vkUnmapMemory(s->device, s->buffer_memory);
         vkDestroyBuffer(s->device, s->buffer, nullptr);
@@ -79,6 +83,10 @@ static bool select_device(gpui_vk_surface_t *s, VkPhysicalDevice gpu, uint32_t *
     vkGetPhysicalDeviceQueueFamilyProperties(gpu, &count, queues);
     uint32_t i = 0;
     while (i < count && !(queues[i].queueFlags & VK_QUEUE_GRAPHICS_BIT)) ++i;
+    if (i < count) {
+        s->timestamp_bits = queues[i].timestampValidBits;
+        s->timestamp_period = props.limits.timestampPeriod;
+    }
     free(queues);
     if (i == count) return false;
 
@@ -250,7 +258,7 @@ static void clear_quad(gpui_vk_surface_t *s, const gpui_quad_t *q) {
     vkCmdClearAttachments(s->cmd, 1, &clear, 1, &rect);
 }
 
-static bool draw(gpui_vk_surface_t *s, const gpui_scene_t *scene) {
+static bool draw(gpui_vk_surface_t *s, const gpui_scene_t *scene, bool profile) {
     VkCommandBuffer cmd = s->cmd;
     VkCommandBufferBeginInfo begin = {
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
@@ -279,29 +287,37 @@ static bool draw(gpui_vk_surface_t *s, const gpui_scene_t *scene) {
         .sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea.extent = s->extent,
         .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &color
     };
+    if (profile) {
+        vkCmdResetQueryPool(cmd, s->queries, 0, 2);
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, s->queries, 0);
+    }
     vkCmdBeginRendering(cmd, &render);
     for (uint32_t i = 0; i < scene->cmd_count; ++i) {
         clear_quad(s, &scene->quads[scene->commands[i].index]);
     }
     vkCmdEndRendering(cmd);
 
-    barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-    barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-    barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-    barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                         0, 0, nullptr, 0, nullptr, 1, &barrier);
-    VkBufferImageCopy copy = {
-        .imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .layerCount = 1},
-        .imageExtent = {s->extent.width, s->extent.height, 1}
-    };
-    vkCmdCopyImageToBuffer(cmd, s->image, barrier.newLayout, s->buffer, 1, &copy);
-    VkMemoryBarrier host = {
-        .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
-        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .dstAccessMask = VK_ACCESS_HOST_READ_BIT
-    };
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
-                         0, 1, &host, 0, nullptr, 0, nullptr);
+    if (profile) {
+        vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s->queries, 1);
+    } else {
+        barrier.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+        barrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             0, 0, nullptr, 0, nullptr, 1, &barrier);
+        VkBufferImageCopy copy = {
+            .imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .layerCount = 1},
+            .imageExtent = {s->extent.width, s->extent.height, 1}
+        };
+        vkCmdCopyImageToBuffer(cmd, s->image, barrier.newLayout, s->buffer, 1, &copy);
+        VkMemoryBarrier host = {
+            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+            .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .dstAccessMask = VK_ACCESS_HOST_READ_BIT
+        };
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
+                             0, 1, &host, 0, nullptr, 0, nullptr);
+    }
     VkSubmitInfo submit = {
         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &cmd
     };
@@ -312,6 +328,28 @@ static bool draw(gpui_vk_surface_t *s, const gpui_scene_t *scene) {
 
 const uint32_t *gpui_vk_surface_draw(gpui_vk_surface_t *s, const gpui_scene_t *scene) {
     if (!s || s->failed || !supported(scene)) return nullptr;
-    s->failed = !draw(s, scene);
+    s->failed = !draw(s, scene, false);
     return s->failed ? nullptr : s->pixels;
+}
+
+bool gpui_vk_surface_profile(gpui_vk_surface_t *s, const gpui_scene_t *scene, uint64_t *ns) {
+    if (!s || !ns || s->failed || !s->timestamp_bits || !supported(scene)) return false;
+    if (!s->queries) {
+        VkQueryPoolCreateInfo info = {
+            .sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
+            .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 2
+        };
+        VkQueryPool queries;
+        if (vkCreateQueryPool(s->device, &info, nullptr, &queries) != VK_SUCCESS) return false;
+        s->queries = queries;
+    }
+    s->failed = !draw(s, scene, true);
+    uint64_t ticks[2];
+    if (s->failed || vkGetQueryPoolResults(s->device, s->queries, 0, 2, sizeof(ticks),
+            ticks, sizeof(*ticks), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT) != VK_SUCCESS) return false;
+    uint64_t mask = UINT64_MAX >> (64U - s->timestamp_bits);
+    double elapsed = (double)((ticks[1] - ticks[0]) & mask) * (double)s->timestamp_period;
+    if (!(elapsed >= 0 && elapsed < 0x1p64)) return false;
+    *ns = (uint64_t)elapsed;
+    return true;
 }
