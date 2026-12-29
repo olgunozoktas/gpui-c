@@ -17,6 +17,7 @@ from check_form_reset import check_form_reset
 from check_app_shell import check_app_shell
 from check_settings import check_settings
 from check_tasks import check_tasks
+from check_task_pages import check_task_pages
 from check_projects import check_projects
 from check_project_pages import check_project_pages
 from check_project_jump import check_project_jump
@@ -29,8 +30,8 @@ def check(tmp):
     source = tmp / "source"
     export(source)
     export(tmp / "repeat")
-    assert {f.name:f.read_bytes() for f in source.iterdir()} == {
-        f.name:f.read_bytes() for f in (tmp / "repeat").iterdir()}
+    assert {f.relative_to(source):f.read_bytes() for f in source.rglob("*") if f.is_file()} == {
+        f.relative_to(tmp / "repeat"):f.read_bytes() for f in (tmp / "repeat").rglob("*") if f.is_file()}
     registry = json.loads((source / "registry.json").read_text())
     for name, digest in registry["files"].items():
         assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
@@ -56,6 +57,7 @@ def check(tmp):
             page.set_default_timeout(4000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             check_tasks(page)
+            check_task_pages(page)
             check_projects(page)
             check_project_pages(page)
             check_project_jump(page)

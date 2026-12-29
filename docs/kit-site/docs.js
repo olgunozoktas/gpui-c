@@ -1,0 +1,105 @@
+import {connectControls} from "./src/agent.js";
+
+const byId = id => document.getElementById(id);
+const menu = byId("menu");
+const sidebar = byId("sidebar");
+const finder = byId("finder");
+const query = finder.querySelector("input");
+const results = Array.from(finder.querySelectorAll("a"));
+const preview = byId("preview");
+const theme = byId("theme");
+
+function appearance(value) {
+  document.documentElement.dataset.theme = value;
+  theme.setAttribute("aria-pressed", String(value === "dark"));
+  if (preview) preview.dataset.mode = value;
+}
+try { appearance(localStorage.getItem("gk-docs-theme") === "dark" ? "dark" : "light"); }
+catch { appearance("light"); }
+theme.addEventListener("click", () => {
+  const value = theme.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+  appearance(value);
+  try { localStorage.setItem("gk-docs-theme", value); } catch {}
+});
+function navigation(open) {
+  menu.setAttribute("aria-expanded", String(open));
+  sidebar.classList.toggle("expanded", open);
+}
+menu.addEventListener("click", () => navigation(!sidebar.classList.contains("expanded")));
+sidebar.addEventListener("click", () => navigation(false));
+document.addEventListener("click", event => {
+  if (!sidebar.contains(event.target) && !menu.contains(event.target)) navigation(false);
+});
+
+function filter() {
+  const text = query.value.trim().toLowerCase();
+  for (const link of results) link.hidden = !link.textContent.toLowerCase().includes(text);
+  finder.querySelector("p").hidden = results.some(link => !link.hidden);
+}
+function openSearch() {
+  navigation(false);
+  query.value = "";
+  filter();
+  finder.showModal();
+  query.focus();
+}
+byId("search").addEventListener("click", openSearch);
+byId("close").addEventListener("click", () => finder.close());
+finder.addEventListener("close", () => { query.value = ""; filter(); });
+query.addEventListener("input", filter);
+query.addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  // Search fields otherwise consume Escape to clear their value first.
+  if (event.key === "Escape") {
+    event.preventDefault();
+    finder.close();
+    return;
+  }
+  const first = results.find(link => !link.hidden);
+  if (event.key === "Enter") first?.click();
+  if (event.key === "ArrowDown") { event.preventDefault(); first?.focus(); }
+});
+document.addEventListener("keydown", event => {
+  if (finder.open || event.defaultPrevented) return;
+  if (event.key === "Escape" && sidebar.classList.contains("expanded")) {
+    navigation(false);
+    menu.focus();
+  }
+  if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey ||
+      event.target.closest("input,select,textarea,[contenteditable]")) return;
+  event.preventDefault();
+  openSearch();
+});
+if (preview) {
+  const code = byId("source-code");
+  const copy = byId("copy-code");
+  const show = active => {
+    preview.hidden = !active;
+    code.hidden = active;
+    byId("show-preview").setAttribute("aria-pressed", String(active));
+    byId("show-code").setAttribute("aria-pressed", String(!active));
+  };
+  byId("show-preview").addEventListener("click", () => show(true));
+  byId("show-code").addEventListener("click", () => show(false));
+  let timer;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copy.lastChild.textContent = "Copied";
+    } catch {
+      show(false);
+      const selection = getSelection();
+      selection.selectAllChildren(code);
+      copy.lastChild.textContent = "Copy selection";
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => { copy.lastChild.textContent = "Copy JS"; }, 2000);
+  });
+}
+// Bind only documentation controls. Examples own their agent bindings.
+for (const area of document.querySelectorAll(".mast,#sidebar,#finder,.switcher,.cards,.actions,.files,.download,.verification,footer")) {
+  area.dataset.gpuiScope = "docs-" + (area.id || area.className || area.localName);
+  for (const el of area.querySelectorAll("a,button,input"))
+    el.dataset.gpuiKey = el.id || el.getAttribute("href") || "query";
+  connectControls(area);
+}

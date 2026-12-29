@@ -127,7 +127,7 @@ connectControls(details);
 import {mountTasks} from "./tasks.js";
 const tasks = document.createElement("div");
 studio.main.append(tasks);
-mountTasks(tasks, {tasks:[
+mountTasks(tasks, {pageSize:2, tasks:[
   {key:"t1", title:"Plan interviews", status:"todo"},
   {key:"t2", title:"Sketch the new onboarding flow", status:"todo"},
   {key:"t3", title:"Check focus order", status:"doing"},
@@ -186,10 +186,17 @@ function showField(field) {
   }
 }
 account.root.addEventListener("focusin", e => showField(e.target));
+const studioLinks = ["#example-settings", "#example-invitations", "#example-projects", "#example-tasks"];
 function routeExample() {
-  if (["#example-settings", "#example-invitations", "#example-projects", "#example-tasks"].includes(location.hash)) {
+  if (studioLinks.includes(location.hash)) {
     studio.select(location.hash.slice(9));
-    studio.root.scrollIntoView();
+    // The browser may align the nested fragment after this module runs.
+    // Give that target the same final scroll position as the entire shell.
+    const panel = document.getElementById(location.hash.slice(1));
+    const offset = panel.getBoundingClientRect().top - studio.root.getBoundingClientRect().top;
+    const margin = parseFloat(getComputedStyle(studio.root).scrollMarginTop) || 0;
+    panel.style.scrollMarginTop = (offset + margin) + "px";
+    studio.root.scrollIntoView({behavior:"instant"});
   } else if (location.hash === "#example-app-shell") {
     studio.select("overview");
     studio.root.scrollIntoView();
@@ -216,4 +223,4 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
 }
 document.querySelector("#kit-startup").hidden = true;
 routeExample();
-if (!["#example-settings", "#example-invitations", "#example-projects", "#example-tasks"].includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+if (!studioLinks.includes(location.hash) && location.hash.startsWith("#example-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();

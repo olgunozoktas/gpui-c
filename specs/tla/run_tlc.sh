@@ -17,6 +17,7 @@ SPECS=(
     ProjectPages
     ProjectJump
     TaskBoard
+    TaskPages
     FormReset
     AppShell
     Settings

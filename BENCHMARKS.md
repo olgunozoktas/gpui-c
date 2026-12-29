@@ -860,3 +860,28 @@ The full board lock and focus changes still cost time. All 8,142 body
 descendants at 900 remain attached until deletion or teardown. One host
 remains after destroy. No heap measurement. The module costs 15,720 raw
 bytes, or 26,617 with shared CSS and agent bindings.
+
+### Optional task board paging (#31)
+
+Run scripts/bench_task_pages.py. [Raw samples](reports/benchmarks/task-pages.json)
+include 12 paired runs after two warmups on Linux, headless Chromium 156,
+1360 × 900, EPYC 9V74, four CPU quota. Both modes use the same build.
+Medians in milliseconds on 900 tasks evenly distributed across three lanes:
+
+| Operation | All cards | Six per lane |
+|---|---:|---:|
+| Mount | 140.80 | 10.50 |
+| Edit | 148.70 | 17.55 |
+| Move | 10.05 | 3.05 |
+| Delete | 6.30 | 3.45 |
+| Undo | 4.90 | 2.35 |
+
+The sequence edits the first visible To do task and moves it to Doing
+before deletion and undo. Layout is forced. Browser presentation and heap
+usage are unmeasured. Mounted elements fell from 8,142 to 228 while all
+records remained in memory. Traversal checks covered 50 pages per balanced
+lane and 150 pages in one lane. The skewed 900-task mount took 139.2 vs
+5.1 ms. Small boards can regress. At nine tasks mount went from 7.4 to
+13.3 ms and at 90 tasks delete went from 2.45 to 6.65 ms. Outliers include
+a 360-task edit p95 around 779 ms. Keep paging opt-in and repeat on devices
+before choosing a default. No comparison with native GPUI is implied.

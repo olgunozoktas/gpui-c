@@ -2,7 +2,7 @@
 
 ![Release stage — Alpha](docs/charts/alpha.svg)
 
-[Login and recovery demo](https://olgunozoktas.github.io/gpui-c/ui-kit/#example-login) · [Copyable UI Kit source](https://github.com/olgunozoktas/gpui-c/tree/ui-kit)
+[UI Kit docs and examples](https://olgunozoktas.github.io/gpui-c/ui/) · [Copyable UI Kit source](https://github.com/olgunozoktas/gpui-c-ui)
 
 GPUI-C is in **alpha**. APIs, component contracts and layouts may change between revisions. Pin a tested revision before integrating.
 

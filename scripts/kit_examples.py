@@ -1,0 +1,210 @@
+"""Runnable HTML module examples for the copy groups in export_kit.py."""
+
+EXAMPLES = {
+    "tasks": {
+        "title": "Task board",
+        "category": "Workspace",
+        "description": "Add, edit and move tasks across three columns. Undo the last deletion.",
+        "code": """import { mountTasks } from './src/tasks.js';
+
+const board = mountTasks(document.querySelector('#preview'), {
+  id: 'sprint',
+  pageSize: 2,
+  tasks: [
+    { key: 't1', title: 'Test the mobile menu', status: 'todo' },
+    { key: 't2', title: 'Write release notes', status: 'todo' },
+    { key: 't3', title: 'Publish the guide', status: 'todo' },
+    { key: 't4', title: 'Check keyboard order', status: 'doing' },
+    { key: 't5', title: 'Review color contrast', status: 'done' }
+  ]
+});""",
+        "api": [
+            ("id", "Give each board a unique public slug."),
+            ("tasks", "Pass unique keys, single-line titles up to 120 characters and a status of todo, doing or done."),
+            ("pageSize", "Limit the visible cards in each column. Omit to show all tasks."),
+            ("board.destroy()", "Remove the board and discard its local changes."),
+        ],
+        "agents": "Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Look up controls again after paging or undo.",
+    },
+    "projects": {
+        "title": "Project browser",
+        "category": "Workspace",
+        "description": "Search projects, filter by status and pin favorites in a grid or list.",
+        "code": """import { mountProjects } from './src/projects.js';
+
+const host = document.querySelector('#preview');
+const selection = document.createElement('output');
+const projects = [
+  { key: 'p1', name: 'Atlas', status: 'active', pinned: true },
+  { key: 'p2', name: 'Beacon', status: 'paused' },
+  { key: 'p3', name: 'Cascade', status: 'complete' },
+  { key: 'p4', name: 'Delta', status: 'active' }
+];
+const browser = mountProjects(host, {
+  id: 'studio',
+  projects,
+  pageSize: 3,
+  onOpen(key) {
+    const project = projects.find(item => item.key === key);
+    selection.textContent = project.name + ' · ' + project.status;
+  }
+});
+host.append(selection);""",
+        "api": [
+            ("projects", "Supply unique public keys, names and active, paused or complete status. Set pinned to place a project first."),
+            ("pageSize", "Limit visible cards. Search and sort apply to the full collection."),
+            ("onOpen(key)", "Handle the selected project key. This callback is required."),
+            ("browser.destroy()", "Remove the browser. The host owns the separate output element."),
+        ],
+        "agents": "Use scoped IDs such as studio:pin:p1. Read data-page and data-pages after navigation. Pages start at one, with zero for empty results. Keep searches private.",
+    },
+    "invitations": {
+        "title": "Team invitations",
+        "category": "Forms",
+        "description": "Add recipients, choose roles and check for duplicate addresses before previewing the count.",
+        "code": """import { mountInvitations } from './src/invitations.js';
+
+const host = document.querySelector('#preview');
+const editor = mountInvitations(host);""",
+        "api": [
+            ("mountInvitations(host)", "Mount outside any other form. Preview validates addresses locally without sending invitations or granting access."),
+            ("editor.root", "Access the form. Hide its host to retain a draft or use Reset to start with one empty row."),
+            ("editor.destroy()", "Clear the fields and remove the form."),
+        ],
+        "agents": "Read phase and count from the form’s data-gpui-state. Identify rows by ID and rediscover them after reset. Never log email addresses.",
+    },
+    "settings": {
+        "title": "Workspace settings",
+        "category": "Forms",
+        "description": "Edit a workspace name, appearance and notifications. Save locally or discard the draft.",
+        "code": """import { mountSettings } from './src/settings.js';
+
+const host = document.querySelector('#preview');
+const pane = mountSettings(host, {
+  value: {
+    name: 'Orbit Studio',
+    appearance: 'system',
+    notifications: true
+  },
+  onSave({ appearance }) {
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const system = dark ? 'dark' : 'light';
+    host.dataset.mode = appearance === 'system' ? system : appearance;
+  }
+});""",
+        "api": [
+            ("value", "Set a nonblank name up to 80 characters, system, light or dark appearance and a notifications boolean."),
+            ("onSave(next, { signal })", "Return false or reject to keep the exact draft. Accept to save the trimmed name. The host applies preferences."),
+            ("pane.destroy()", "Abort the save signal and remove the form."),
+        ],
+        "agents": "Read phase and dirty from the form’s data-gpui-state. Wait for saving to finish before retrying and keep the workspace name private.",
+    },
+    "app-shell": {
+        "title": "Application shell",
+        "category": "Layout",
+        "description": "Switch workspace views from a sidebar that folds into a menu below 600 pixels.",
+        "code": """import { mountAppShell } from './src/app-shell.js';
+
+const views = {
+  overview: ['3 active projects', '2 reviews scheduled'],
+  projects: ['Atlas', 'Beacon', 'Cascade'],
+  team: ['Design · 4 members', 'Engineering · 6 members']
+};
+const shell = mountAppShell(document.querySelector('#preview'), {
+  title: 'Orbit Studio',
+  items: [
+    { key: 'overview', label: 'Overview', icon: 'grid' },
+    { key: 'projects', label: 'Projects', icon: 'layers' },
+    { key: 'team', label: 'Team', icon: 'people' }
+  ],
+  onChange: render
+});
+function render(key) {
+  shell.main.replaceChildren(...views[key].map(text => {
+    const row = document.createElement('div');
+    row.className = 'gk-panel gk-rounded gk-p-3';
+    row.textContent = text;
+    return row;
+  }));
+}
+shell.main.classList.add('gk-stack', 'gk-gap-2');
+render('overview');""",
+        "api": [
+            ("items", "Give each destination a unique public key and label. Set active to an enabled key or start at the first enabled item."),
+            ("onChange(key)", "Update shell.main when the selection changes. Render the initial view separately."),
+            ("shell.select(key)", "Select a destination. Missing or disabled keys return false."),
+            ("shell.destroy()", "Destroy child components first, then remove the shell."),
+        ],
+        "agents": "Check active, compact and expanded on the root’s data-gpui-state. Open the menu before targeting hidden destinations. Bind controls in shell.main separately.",
+    },
+    "account": {
+        "title": "Sign-in and recovery",
+        "category": "Forms",
+        "description": "Try sign-in validation, password visibility and recovery offline with sample details.",
+        "code": """import { mountAccount } from './src/account.js';
+
+const account = mountAccount(document.querySelector('#preview'), {
+  mode: 'login'
+});""",
+        "api": [
+            ("mode", "Start in login or forgot-password mode. Without callbacks, both forms only validate locally."),
+            ("onSignIn / onRecover", "Supply async handlers for authentication or recovery. Reject on failure. The host manages sessions and cancellation."),
+            ("account.setMode(mode)", "Switch forms and ignore late results from the prior view."),
+            ("account.destroy()", "Clear input values and remove the layout."),
+        ],
+        "agents": "Use sample data only. Check busy and status on the current form and invalid on each field. Rediscover controls after switching modes. Never record credentials.",
+    },
+    "split-layout": {
+        "title": "Split layout",
+        "category": "Layout",
+        "description": "Pair an illustrated introduction with a content panel that stacks on small screens.",
+        "code": """import { mountSplitLayout, createButton } from './src/shell.js';
+
+const layout = mountSplitLayout(document.querySelector('#preview'), {
+  title: 'Design review',
+  description: 'A short checklist for your next release.'
+});
+const steps = [
+  'Check text contrast in both themes.',
+  'Navigate the page with the keyboard.',
+  'Try the layout on a narrow screen.'
+];
+const panel = document.createElement('div');
+panel.className = 'gk-stack gk-gap-4';
+const tip = document.createElement('output');
+const next = createButton({ label: 'Next tip' });
+let index = 0;
+tip.textContent = steps[index];
+next.addEventListener('click', () => {
+  index = (index + 1) % steps.length;
+  tip.textContent = steps[index];
+});
+panel.append(tip, next);
+layout.main.append(panel);""",
+        "api": [
+            ("title / description", "Set the heading and supporting text. Pass an empty description to omit it."),
+            ("layout.main", "Append content to the panel opposite layout.aside."),
+            ("createButton(options)", "Set a label and choose a primary, secondary, quiet or danger variant."),
+            ("layout.destroy()", "Remove the layout after tearing down any nested components."),
+        ],
+        "agents": "Scope queries to the layout root. Activate the visible, enabled button by its data-gpui-id and read the updated output.",
+    },
+    "date-range-picker": {
+        "title": "Date range picker",
+        "category": "Forms",
+        "description": "Select an inclusive range by keyboard or pointer, or choose a full month in one step.",
+        "code": """import { mountDateRangePicker } from './src/period.js';
+
+const picker = mountDateRangePicker(document.querySelector('#preview'), {
+  month: '2026-06',
+  value: { start: '2026-06-08', end: '2026-06-12' }
+});""",
+        "api": [
+            ("month", "Open a month in YYYY-MM format. Supported years run from 1000 through 9999."),
+            ("value", "Provide an ordered pair of YYYY-MM-DD strings. Read picker.value for the current dates. Unselected endpoints are null."),
+            ("onChange({ start, end })", "Receive the updated dates after each selection or clear."),
+            ("picker.reset()", "Clear both dates. Call picker.destroy() to unmount."),
+        ],
+        "agents": "Find a day by data-date. Check aria-pressed and the root phase after selection. Arrow keys move by day or week and Page Up or Page Down changes months.",
+    },
+}

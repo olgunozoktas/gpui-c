@@ -4,6 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
+from build_kit_docs import build as build_docs
 from verify_kit import KIT, PUBLIC, verify
 
 BASE = ["kit.css", "agent.js"]
@@ -28,6 +29,8 @@ def export(destination):
     registry = {"files": {name: hashes[name] for name in files}, "groups": GROUPS}
     (destination / "registry.json").write_text(json.dumps(registry, indent=2) + "\n")
     (destination / "SHA256SUMS").write_text("".join(f"{hashes[name]}  {name}\n" for name in files))
+    build_docs(destination, GROUPS)
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "docs/kit-site/AGENTS.md", destination / "AGENTS.md")
 
 
 if __name__ == "__main__":

@@ -170,3 +170,18 @@ state during editing and recovery of the last deletion. Never reuse a
 deleted key for a new record in the same mount. Undo must preserve IDs
 while rejecting stale DOM references. Test offscreen focus and large
 text in both directions when deferring layout.
+
+When paging independent lanes, keep totals global and only update the
+affected lanes. Test a move to a full destination, deletion from a partial
+page, and undo after the saved successor changes lanes. For nested gallery
+links check the entire shell and toolbar after native fragment alignment
+with scripts/check_studio_links.py, including a repeated same-hash visit.
+
+Keep the GPUI-C guide and search focused on C23, WASM, platform support
+and rendering. Preserve existing gallery URLs and benchmark fragments.
+For every standalone group supply a live example, initialization code,
+required files, API and agent behavior in scripts/kit_examples.py.
+Build from verified inputs with scripts/export_kit.py. Test both the
+export and nested site with scripts/test_kit_export.py and
+scripts/test_kit_docs.py. Verify docs/SHA256SUMS from the exported docs
+directory. Keep all local URLs portable and never load remote assets.

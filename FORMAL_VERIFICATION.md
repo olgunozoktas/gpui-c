@@ -52,3 +52,13 @@ moves and one-level deletion recovery. TLC explored 20,339 distinct states
 negative check violated the transition property. This model excludes DOM
 ordering, text parsing, focus and layout. Exercise those separately with
 scripts/check_tasks.py through the gallery and standalone export suites.
+
+### Independent task pages (issue 31)
+
+TaskPages.tla with TaskPages.cfg checks two lanes of up to five records,
+two per page. TLC explored 1,831 distinct states (18,949 generated,
+depth 18). The model checks page bounds, isolation of navigation, source
+clamping, append visibility and undo at any allowed insertion rank. A
+temporary mutation forcing undo to reveal the last page failed at depth
+six. The model abstracts record identity, ordering, DOM and real focus.
+See TaskBoard for editing and scripts/check_task_pages.py for browser tests.

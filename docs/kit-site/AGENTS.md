@@ -1,0 +1,17 @@
+# GPUI-C UI Kit alpha
+
+This distribution is generated from https://github.com/olgunozoktas/gpui-c.
+Start a detailed issue there with reproduction, ownership, acceptance
+criteria and the verification plan. Read AGENTS.md and docs/HANDOFF.md
+in the source repository. Edit ui-kit/ and the documentation generator
+there so future exports preserve changes. Never hand-edit generated archives.
+
+Every control must expose stable, scoped agent identity, observable state
+and supported actions by default. Preserve keyboard behavior and accessible
+labels. Keep secrets out of agent metadata. Require a working example,
+narrow and wide browser tests, and benchmark evidence for performance claims.
+Review dependency and source changes before updating hashes. Run the export
+and documentation tests, then compare the exported tree with this checkout.
+Check SHA256SUMS here and inside docs/ against a trusted revision.
+Document measurements, limitations and next steps in the upstream handoff.
+Close the issue after publication and remote verification.

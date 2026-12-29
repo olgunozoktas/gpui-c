@@ -51,22 +51,22 @@ def write_file(path: str, content: str):
         f.write(content)
 
 
+GUIDES = [
+    ("index.html", "Get started", "install build cmake quickstart linux dashboard native example"),
+    ("api/", "C API & web ABI", "gpui_app_create gpui_window_create gpui_window_set_render_cb gpui_window_step_frame gpui_web security"),
+    ("showcase/", "Web examples", "wasm canvas scenes loadGpuiWasmModule"),
+    ("index.html#platforms", "Platform support", "component matrix scalar simd128 windows macos android ios"),
+    ("performance/", "Performance", "benchmarks rendering latency"),
+]
+
+
 def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
-    top_links = [
-        ("", "Home & Quickstart"),
-        ("showcase/", "6 Interactive Scenes"),
-        ("animation-lab/", "GSAP-C Animation Lab"),
-        ("ui-kit/", "UI Kit & Agents"),
-        ("agent-id/", "Native ID Index"),
-        ("performance/", "Performance Lab"),
-        ("api/", "API, ABI & Security"),
-    ]
     out = ['<nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>']
-    for route, label in top_links:
-        cls = "nav-link active" if route == active_route else "nav-link"
-        href = f"{rp}{route}" if route else f"{rp}index.html"
-        out.append(f'<a class="{cls}" href="{href}">{html.escape(label)}</a>')
-    out.append("</nav>")
+    for route, label, _ in GUIDES:
+        current = ' aria-current="page"' if route == (active_route or "index.html") else ""
+        cls = "nav-link active" if current else "nav-link"
+        out.append(f'<a class="{cls}" href="{rp}{route}"{current}>{html.escape(label)}</a>')
+    out.append(f'<a class="nav-link kit-link" href="{rp}ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>')
 
     cats = {}
     for c in catalog:
@@ -97,6 +97,8 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
+    variant_button = ('<button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>'
+                      if 'id="gpui-demo-canvas"' in body_html or active_route == "ui-kit/" else "")
     kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
@@ -115,17 +117,16 @@ def page_shell(
 <body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
       <a class="brand" href="{rp}index.html">GPUI-C <span class="brand-ver">v{html.escape(version)}</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
-      <span class="rev-pill" title="Source revision">rev {html.escape(rev)}</span>
     </div>
     <div class="topbar-right">
-      <label class="search-wrap" for="site-search">
-        <span class="sr-only">Search documentation</span>
-        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
-        <div id="search-results" class="search-results" role="listbox" hidden></div>
-      </label>
-      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      {variant_button}
       <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
     </div>
   </header>
@@ -137,8 +138,7 @@ def page_shell(
     <main class="main-content" id="main-content" tabindex="-1">
       {body_html}
       <footer class="site-footer">
-        <div>GPUI-C v{html.escape(version)} ({html.escape(rev)}) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
-        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+        GPUI-C v{html.escape(version)} · {html.escape(rev)} · Apache-2.0
       </footer>
     </main>
   </div>
@@ -201,7 +201,6 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 .brand { color: var(--text); font-weight: 700; font-size: 1.05rem; text-decoration: none; letter-spacing: -0.025em; }
 .release-stage { display:inline-block; vertical-align:middle; margin-left:3px; font:650 11px/1.5 var(--font-sans,system-ui); letter-spacing:.02em; padding:1px 7px; color:var(--accent); border:1px solid color-mix(in srgb,var(--accent) 40%,transparent); background:color-mix(in srgb,var(--accent) 9%,transparent); border-radius:6px; }
 .brand-ver { font-size: 0.78rem; color: var(--accent); font-weight: 600; }
-.rev-pill { font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 9px; border-radius: 999px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .search-wrap { position: relative; }
 #site-search {
@@ -236,6 +235,16 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
   background: var(--surface); border-right: 1px solid var(--border);
   padding: 18px 12px; overflow-y: auto;
 }
+.kit-link { margin-top:8px; border-top:1px solid var(--border); }
+.guide { max-width: 52rem; margin: 0 auto; }
+.guide h1 { font-size:clamp(2rem, 5vw, 3rem); line-height:1.2; }
+.kit-benchmarks h2, .guide h2, #native-api, #web-abi, #targets { scroll-margin-top: 8rem; }
+.guide p, .guide summary { overflow-wrap:anywhere; }
+.guide summary { cursor:pointer; font-weight:600; }
+.guide pre { margin-top:0; padding:1rem; }
+.guide pre code { font-size:inherit; line-height:1.65; }
+.guide .code-head { font-size:.85rem; color:var(--text-muted); }
+.main-content a:not([class]) { color:var(--accent); text-underline-offset:.18em; }
 .nav-group { margin-bottom: 20px; }
 .nav-title { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); padding: 4px 10px; }
 .nav-link {
@@ -334,11 +343,12 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
 @media (max-width: 900px) {
   .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
   .topbar-left, .topbar-right { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-  .rev-pill { display: none; }
-  #site-search { width: 140px; max-width: 48vw; }
+  .search-wrap { flex:1 1 98px; min-width:0; }
+  #site-search { width:100%; max-width:none; }
+  .guide pre { white-space:pre-wrap; overflow-wrap:anywhere; }
   .btn-icon { display: inline-flex; }
-  .sidebar { position: fixed; top: 92px; left: 0; bottom: 0; z-index: 25; transform: translateX(-100%); transition: transform 160ms ease; }
-  .sidebar.open { transform: translateX(0); }
+  .sidebar { position: fixed; top: 92px; left: 0; bottom: 0; z-index: 25; visibility:hidden; max-width:100%; }
+  .sidebar.open { visibility:visible; }
   .main-content { padding: 16px 12px; width: 100%; }
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
   table.data-tbl { display: block; overflow-x: auto; max-width: 100%; }
@@ -471,7 +481,8 @@ async function initSearch() {
   if (!input || !box) return;
   let index = [];
   try {
-    const resp = await fetch(`${rootPrefix}assets/search-index.json`, { credentials: "same-origin" });
+    const file = document.getElementById("kit-gallery") ? "gallery-search.json" : "search-index.json";
+    const resp = await fetch(`${rootPrefix}assets/${file}`, { credentials: "same-origin" });
     if (resp.ok) index = await resp.json();
   } catch {
     return;
@@ -491,7 +502,7 @@ async function initSearch() {
     if (hits.length === 0) {
       const empty = document.createElement("div");
       empty.className = "search-item";
-      empty.textContent = "No matching components or symbols";
+      empty.textContent = "No matches";
       frag.appendChild(empty);
     } else {
       for (const h of hits) {
@@ -500,7 +511,7 @@ async function initSearch() {
         a.href = `${rootPrefix}${h.route}`;
         a.textContent = h.name;
         const sm = document.createElement("small");
-        sm.textContent = `${h.category} · ${h.symbols.join(", ")}`;
+        sm.textContent = [h.category, h.symbols.join(", ")].filter(Boolean).join(" · ");
         a.appendChild(sm);
         frag.appendChild(a);
       }
@@ -509,7 +520,19 @@ async function initSearch() {
     box.hidden = false;
   }
 
+  if (input.value) renderMatches(input.value);
   input.addEventListener("input", () => renderMatches(input.value));
+  input.addEventListener("focus", () => renderMatches(input.value));
+  input.parentElement.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !box.hidden) {
+      input.focus();
+      box.hidden = true;
+    }
+  });
+  input.parentElement.addEventListener("focusout", event => {
+    if (!input.parentElement.contains(event.relatedTarget)) box.hidden = true;
+  });
+  box.addEventListener("click", () => { box.hidden = true; });
   document.addEventListener("click", (ev) => {
     if (!box.contains(ev.target) && ev.target !== input) box.hidden = true;
   });
@@ -633,7 +656,7 @@ async function mountInteractiveDemo() {
   });
 
   if (statusEl) {
-    statusEl.textContent = `Live C23 WASM ready · ${activeRuntime.meta.variant.toUpperCase()} · GSAP-C ${activeRuntime.meta.hasGsap ? "ENABLED" : "DISABLED"}`;
+    statusEl.textContent = `WebAssembly ready · ${activeRuntime.meta.variant.toUpperCase()}`;
   }
 
   if (inspector) inspector.ontoggle = () => {
@@ -804,10 +827,37 @@ async function mountInteractiveDemo() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  function revealBenchmark() {
+    const target = document.getElementById(location.hash.slice(1));
+    const group = target?.closest("details.kit-benchmarks");
+    if (group) {
+      group.open = true;
+      target.scrollIntoView();
+    }
+  }
+  revealBenchmark();
+  window.addEventListener("hashchange", revealBenchmark);
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
-    menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+    function setMenu(open) {
+      sidebar.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      if (open) sidebar.querySelector("a")?.focus();
+    }
+    menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+    sidebar.addEventListener("click", event => {
+      if (event.target.closest("a")) setMenu(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && sidebar.classList.contains("open")) {
+        setMenu(false);
+        menuBtn.focus();
+      }
+    });
+    document.addEventListener("focusin", event => {
+      if (event.target !== menuBtn && !sidebar.contains(event.target)) setMenu(false);
+    });
   }
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {
@@ -1024,7 +1074,11 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
     shutil.copyfile(catalog_path, os.path.join(out_dir, "assets", "catalog.json"))
     write_file(os.path.join(out_dir, ".nojekyll"), "\n")
 
-    search_index = []
+    search_index = [
+        {"id": route, "name": name, "category": "Guide", "route": route, "symbols": [],
+         "search": f"{name} {keywords}".lower()}
+        for route, name, keywords in GUIDES
+    ]
     for c in components:
         blob = " ".join([c["name"], c["id"], c["category"], c["summary"]] + c["aliases"] + c["symbols"]).lower()
         search_index.append({
@@ -1047,12 +1101,14 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         layout_example = fragment.read()
     with open(os.path.join(root, "docs/component-map.json"), encoding="utf-8") as f:
         coverage = json.load(f)
+    write_file(os.path.join(out_dir, "assets", "search-index.json"), json.dumps(search_index, indent=2))
+    gallery_index = []
     for slug, module in coverage["browser_examples"].items():
         name = slug.replace("-", " ").capitalize()
-        search_index.append({"id": "kit-" + slug, "name": name, "category": "UI Kit",
+        gallery_index.append({"id": "kit-" + slug, "name": name, "category": "UI Kit",
                              "symbols": [module], "route": "ui-kit/#example-" + slug,
                              "search": f"{name.lower()} {slug} {module} ui kit"})
-    write_file(os.path.join(out_dir, "assets", "search-index.json"), json.dumps(search_index, indent=2))
+    write_file(os.path.join(out_dir, "assets", "gallery-search.json"), json.dumps(gallery_index + search_index, indent=2))
     write_file(os.path.join(out_dir, "ui-kit", "component-map.json"), json.dumps(coverage, indent=2))
     routes = {c["route"] for c in components if c["browser_capable"]}
     topic_links = []
@@ -1084,7 +1140,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <p>The default C theme supplies 21 colors and dimensions in each mode. Switch themes above to compare form surfaces, button fills and focus rings. The browser uses system fonts. Native controls and mobile keyboards can differ.</p>
 <p>Use <code>--gk-accent-primary</code> with <code>--gk-accent-primary-fg</code> for solid buttons. See the integration guide above for overrides.</p>
 <h2>Application shell</h2>
-<p>Explore a sample design studio. Below 600 px of available space, open Menu to switch views. Settings are local to this preview and reset on reload.</p>
+<p>Explore a sample design studio. Below 600 px of available space, open Menu to switch views. In My tasks, add a third task to any column to try its page controls. Changes are local to this preview and reset on reload.</p>
 <div id="app-shell"></div>
 <h2>Account screens</h2>
 <p>Try validation with sample data only. No account is accessed and no email is sent.</p>
@@ -1314,57 +1370,57 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {{
             f'<td>{html.escape(c["platforms"]["web_simd128"])}</td></tr>'
         )
     home_body = f"""
-<h1>GPUI-C — ISO C23 Native &amp; WebAssembly GUI Framework</h1>
-<p class="lead">One ISO C23 codebase compiling natively and to freestanding WebAssembly (Scalar + SIMD128) with zero Node.js, zero Emscripten, optional pinned GSAP-C motion, and formal verification (TLA+/TLC, CBMC, AnTT Polyglot).</p>
-<div class="badge-row">
-  <span class="pill ok">Zero Node.js / Zero npm</span>
-  <span class="pill ok">0 Steady-State Heap Allocs/Frame</span>
-  <span class="pill info">WASM Scalar + SIMD128</span>
-  <span class="pill info">Optional GSAP-C C23 Adapter</span>
-</div>
+<article class="guide">
+<h1>Get started with GPUI-C</h1>
+<p class="lead">Build native interfaces in C23 or render a scene in a browser with WebAssembly. Start with a headless dashboard or <a href="#web">try the web example</a>.</p>
 
-<section class="demo-card" aria-label="Live Interactive Quickstart Demo">
+<h2 id="install">Install on Linux</h2>
+<p>Use GCC 14 or newer, CMake 3.25+, Ninja and Python 3.10+. These commands build the library and install it under <code>build/local</code>.</p>
+<div class="code-head">
+  <span>Terminal</span>
+  <button type="button" class="btn-ghost" data-copy-target="qs-cmd">Copy commands</button>
+</div>
+<pre id="qs-cmd"><code>git clone https://github.com/olgunozoktas/gpui-c.git
+cd gpui-c
+cmake --preset release
+cmake --build --preset release --parallel
+cmake --install build/release --prefix "$PWD/build/local"</code></pre>
+
+<h2 id="native">Render a native dashboard</h2>
+<p>Run the example from the repository root. It draws a single frame to <code>dashboard.png</code> without opening a window.</p>
+<pre><code>./build/release/dashboard_app dashboard.png</code></pre>
+<p>See <code>examples/dashboard_app.c</code> for the full implementation or follow the <a href="./api/#native-api">C API example</a> to render your first control.</p>
+
+<h2 id="web">Run a WebAssembly scene</h2>
+<p>This canvas runs GPUI-C in your browser. <a href="./showcase/">Explore all six scenes</a> or <a href="./api/#web-abi">mount one in your own page</a>.</p>
+<section class="demo-card" aria-label="WebAssembly example">
   <div class="demo-toolbar">
-    <strong id="demo-status">Loading verified GPUI-C WebAssembly...</strong>
-    <div>
-      <a class="btn-primary" href="./showcase/">Open All 6 Scenes</a>
-      <a class="btn-ghost" href="./animation-lab/">GSAP-C Lab</a>
-    </div>
+    <span id="demo-status" class="demo-status" role="status">Loading WebAssembly…</span>
   </div>
-  <div class="demo-grid full">
-    <div>
-      <div class="canvas-frame">
-        <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="460" tabindex="0" aria-label="GPUI-C interactive showcase canvas"></canvas>
-        <div id="demo-error" class="canvas-error" hidden></div>
-      </div>
-      <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-    </div>
+  <div class="canvas-frame">
+    <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="460" tabindex="0" aria-label="GPUI-C interactive showcase canvas"></canvas>
+    <div id="demo-error" class="canvas-error" hidden></div>
   </div>
+  <details>
+    <summary>Frame statistics</summary>
+    <div id="demo-telemetry" class="telemetry-bar">Waiting for the first frame…</div>
+  </details>
 </section>
 
-<h2>Node-Free Offline Build Quickstart</h2>
-<div class="code-head">
-  <span>Builds all 6 configurations (Native GSAP OFF/ON, Web Scalar/SIMD128 GSAP OFF/ON)</span>
-  <button type="button" class="btn-ghost" data-copy-target="qs-cmd">Copy Commands</button>
-</div>
-<pre id="qs-cmd"><code># 1. Verify &amp; unpack pinned offline dependencies
-GPUI_OFFLINE=1 ./scripts/prepare_deps.sh &amp;&amp; ./scripts/verify_deps.sh
-
-# 2. Build Native + WebAssembly Scalar &amp; SIMD128 (Zero Node.js)
-cmake --preset release &amp;&amp; cmake --build --preset release --parallel
-cmake --preset web-scalar-gsap &amp;&amp; cmake --build --preset web-scalar-gsap --parallel
-cmake --preset web-simd128-gsap &amp;&amp; cmake --build --preset web-simd128-gsap --parallel
-cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
-
-<h2>Catalog Component Coverage Matrix ({len(components)} Entries)</h2>
-<table class="data-tbl">
-  <thead><tr><th>Component</th><th>Category</th><th>Native</th><th>Web Scalar</th><th>Web SIMD128</th></tr></thead>
-  <tbody>{"".join(matrix_rows)}</tbody>
-</table>
+<h2 id="platforms">Platform support</h2>
+<p>Check the <a href="./api/#targets">build and test status by operating system</a> before choosing a target. See <a href="./performance/">performance benchmarks</a> for rendering times, memory use and test conditions.</p>
+<details>
+  <summary>Compare {len(components)} components</summary>
+  <div class="scroll-table"><table class="data-tbl">
+    <thead><tr><th>Component</th><th>Category</th><th>Native</th><th>Web scalar</th><th>Web SIMD128</th></tr></thead>
+    <tbody>{"".join(matrix_rows)}</tbody>
+  </table></div>
+</details>
+</article>
 """
     write_file(
         os.path.join(out_dir, "index.html"),
-        page_shell("Home & Quickstart", "GPUI-C ISO C23 native and WebAssembly GUI framework documentation", "", base_path, components, rev, version, home_body, {"scene_id": 0, "width": 800, "height": 460}),
+        page_shell("Get started", "GPUI-C ISO C23 native and WebAssembly GUI framework documentation", "", base_path, components, rev, version, home_body, {"scene_id": 0, "width": 800, "height": 460}),
     )
 
     # 2. 6-Scene Showcase Page
@@ -1513,7 +1569,7 @@ cmake --build --preset web-scalar-gsap --target pages_package</code></pre>
     shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
     perf_body += patch_table + '<p><a href="../agent-id/#patch">Patch API and raw samples</a></p>'
     shutil.copyfile(os.path.join(root, "reports/benchmarks/forms.json"), os.path.join(out_dir, "performance/forms.json"))
-    perf_body += """<h2 id="forms">Forms and date ranges</h2>
+    kit_metrics = """<h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
 Resubmitting an empty login form took 1.441 ms. Selecting a full month and clearing it took 1.445 ms.
 Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a></p>"""
@@ -1570,14 +1626,14 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
     with open(os.path.join(root, "reports/benchmarks/account-edit.json"), encoding="utf-8") as src:
         edits = json.load(src)
-    perf_body += """<h2 id="account-edit">Editing an email without changing form status</h2>
+    kit_metrics += """<h2 id="account-edit">Editing an email without changing form status</h2>
 <p>Replace a nonempty email with another while the form stays idle or the same
 validation error remains visible. The previous implementation rewrote the form
 and submit button on every edit. The new handler keeps the existing controls
@@ -1587,21 +1643,46 @@ and updates individual errors when needed.</p>
 <th>After p50 / p95 µs</th><th>DOM mutations per edit</th></tr></thead><tbody>"""
     for case in edits["cases"]:
         label = "Sign in" if case["mode"] == "login" else "Recovery"
-        perf_body += f'<tr><td>{label}</td><td>{html.escape(case["status"])}</td>'
+        kit_metrics += f'<tr><td>{label}</td><td>{html.escape(case["status"])}</td>'
         for key in ("baseline", "candidate"):
             row = case[key]
-            perf_body += f'<td>{row["medianUs"]:.1f} / {row["p95Us"]:.1f}</td>'
-        perf_body += (f'<td>{case["baseline"]["mutations"]} → '
+            kit_metrics += f'<td>{row["medianUs"]:.1f} / {row["p95Us"]:.1f}</td>'
+        kit_metrics += (f'<td>{case["baseline"]["mutations"]} → '
                       f'{case["candidate"]["mutations"]}</td></tr>')
-    perf_body += """</tbody></table></div>
+    kit_metrics += """</tbody></table></div>
 <p>Three Chromium 156 runs on Linux. Each case includes 60 paired blocks of 100
 synthetic input events with immediate agent checks and a microtask yield.
 Times are per edit within a block. Hidden forms exclude rendering and physical
 keyboard latency. Mutations were counted separately.
 <a href="account-edit.json">Samples and module hashes</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/task-pages.json"), encoding="utf-8") as src:
+        lane_samples = json.load(src)
+    kit_metrics += """<h2 id="task-pages">Independent task columns</h2>
+<p>Compare a full board and six cards per column. Both start with the same
+visible task. Edit it, move it from To do to In progress, delete and undo.
+The last pair starts with all 900 tasks in To do.
+<a href="../ui-kit/#example-tasks">Try adding a third card in the two-card demo</a>.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Tasks</th>
+<th>Per column</th><th>Mount</th><th>Edit</th><th>Move</th><th>Delete</th>
+<th>Undo</th><th>Next</th><th>Elements</th></tr></thead><tbody>"""
+    for sample in lane_samples["results"]:
+        distribution = " · one column" if sample["distribution"] == "skewed" else ""
+        limit = sample["pageSize"] or "All"
+        kit_metrics += f'<tr><td>{sample["rows"]}{distribution}</td><td>{limit}</td>'
+        for operation in ("mount", "edit", "move", "delete", "undo", "next"):
+            ms = sample["summary_ms"].get(operation)
+            kit_metrics += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>' if ms else '<td>—</td>'
+        kit_metrics += f'<td>{sample["body_descendant_elements"]["mounted"]}</td></tr>'
+    kit_metrics += """</tbody></table></div>
+<p>Median / p95 milliseconds. Linux Chromium 156 at 1360 × 900, two warmups
+and 12 alternating pairs. Includes forced layout. Excludes paint, input
+generation and deferred observers. Next advances To do once after undo.
+Elements count attached body descendants on mount. Paging keeps all data
+and defers rendering unseen cards. Full traversal is checked separately.
+<a href="task-pages.json">Raw samples, traversal counts and sizes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/tasks.json"), encoding="utf-8") as src:
         task_samples = json.load(src)
-    perf_body += """<h2 id="tasks">Editing a task board</h2>
+    kit_metrics += """<h2 id="tasks">Editing a task board · initial layout experiment</h2>
 <p><a href="../ui-kit/#example-tasks">Try the board</a>. Each trial edits the last
 Done card, moves it to To do, deletes it and restores it. Median / p95 milliseconds.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Tasks</th>
@@ -1609,12 +1690,12 @@ Done card, moves it to To do, deletes it and restores it. Median / p95 milliseco
 <th>Undo</th><th>Elements</th></tr></thead><tbody>"""
     for sample in task_samples["results"]:
         mode = {"default":"Shipped", "visible":"Always render", "early":"Defer earlier"}[sample["mode"]]
-        perf_body += f'<tr><td>{sample["rows"]}</td><td>{mode}</td>'
+        kit_metrics += f'<tr><td>{sample["rows"]}</td><td>{mode}</td>'
         for operation in ("mount", "edit", "move", "delete", "undo"):
             ms = sample["summary_ms"][operation]
-            perf_body += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
-        perf_body += f'<td>{sample["body_descendant_elements"]["mounted"]}</td></tr>'
-    perf_body += """</tbody></table></div>
+            kit_metrics += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
+        kit_metrics += f'<td>{sample["body_descendant_elements"]["mounted"]}</td></tr>'
+    kit_metrics += """</tbody></table></div>
 <p>Columns with more than 96 cards defer offscreen content where supported.
 The 90-task comparison forces earlier deferral. At 360 and 900 tasks the
 alternative lays out all cards. The DOM still holds every task and editing
@@ -1625,7 +1706,7 @@ excludes paint, deferred observers and human input.
 <a href="tasks.json">Samples and sizes</a> · <a href="tasks-early.json">Earlier threshold experiment</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/project-jump.json"), encoding="utf-8") as src:
         journeys = json.load(src)
-    perf_body += """<h2 id="project-jump">Reaching page 84</h2>
+    kit_metrics += """<h2 id="project-jump">Reaching page 84</h2>
 <p>Find the last four of 1,000 projects at 12 cards per page. Compare 83 Next clicks
 with entering 84 and activating Go. Each route verifies the final project keys
 and keyboard focus. <a href="../ui-kit/#example-projects">Try the two-page demo</a>.</p>
@@ -1634,12 +1715,12 @@ and keyboard focus. <a href="../ui-kit/#example-projects">Try the two-page demo<
 <th>First to last</th></tr></thead><tbody>"""
     for sample in journeys["results"]:
         label = "Next" if sample["route"] == "next" else "Jump"
-        perf_body += f'<tr><td>{label}</td><td>{sample["journey_operations"]["total"]}</td>'
+        kit_metrics += f'<tr><td>{label}</td><td>{sample["journey_operations"]["total"]}</td>'
         for op in ("mount", "next", "previous", "journey"):
             ms = sample["summary_ms"][op]
-            perf_body += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
-        perf_body += '</tr>'
-    perf_body += """</tbody></table></div>
+            kit_metrics += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
+        kit_metrics += '</tr>'
+    kit_metrics += """</tbody></table></div>
 <p>Median / p95 milliseconds. Linux Chromium 156 at 1360 × 900. Same build,
 20 alternating pairs after two warmups. Each trial mounts and steps forward
 and back before the timed trip. One scripted edit replaces the entire field.
@@ -1647,7 +1728,7 @@ Includes forced layout after each operation, excludes asynchronous observers,
 display and human typing. <a href="project-jump.json">Raw samples and counts</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/project-pages.json"), encoding="utf-8") as src:
         paging = json.load(src)
-    perf_body += """<h2 id="project-pages">Project browser · original paging benchmark</h2>
+    kit_metrics += """<h2 id="project-pages">Project browser · original paging benchmark</h2>
 <p>With 1,000 projects, enabling 12 cards per page brings the initial DOM
 from 8,025 to 128 elements. The full data stays local. Rendering later cards
 is deferred until you navigate. <a href="../ui-kit/#example-projects">Try six per page</a>.</p>
@@ -1656,12 +1737,12 @@ is deferred until you navigate. <a href="../ui-kit/#example-projects">Try six pe
 <th>Next</th><th>Previous</th></tr></thead><tbody>"""
     for sample in paging["results"]:
         limit = sample["pageSize"] or "All"
-        perf_body += f'<tr><td>{sample["rows"]}</td><td>{limit}</td>'
+        kit_metrics += f'<tr><td>{sample["rows"]}</td><td>{limit}</td>'
         for op in ("mount", "search", "clear", "pin", "next", "previous"):
             ms = sample["summary_ms"].get(op)
-            perf_body += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>' if ms else '<td>—</td>'
-        perf_body += '</tr>'
-    perf_body += """</tbody></table></div>
+            kit_metrics += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>' if ms else '<td>—</td>'
+        kit_metrics += '</tr>'
+    kit_metrics += """</tbody></table></div>
 <p>Median / p95 milliseconds. Same build, alternating modes, 20 runs after two warmups
 per size in Linux Chromium 156 at 1360 × 900. Search finds the last record.
 Both modes pin the twelfth visible project. Timings include forced layout,
@@ -1670,25 +1751,25 @@ with paging. Prefer the default for small lists.
 <a href="project-pages.json">Paired samples and counts</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/projects.json"), encoding="utf-8") as src:
         projects = json.load(src)
-    perf_body += """<h2 id="projects">Original full grid · before paging</h2>
+    kit_metrics += """<h2 id="projects">Original full grid · before paging</h2>
 <p>Open the <a href="../ui-kit/#example-projects">project browser</a>, search for
 one match, clear the search, then pin the final card. Median / p95 in milliseconds.</p>
 <div style="overflow:auto"><table><thead><tr><th>Cards</th><th>Mount</th>
 <th>Search</th><th>Clear</th><th>Pin</th><th>Body elements</th></tr></thead><tbody>"""
     for sample in projects["results"]:
-        perf_body += f'<tr><td>{sample["rows"]}</td>'
+        kit_metrics += f'<tr><td>{sample["rows"]}</td>'
         for operation in ("mount", "search", "clear", "pin"):
             ms = sample["summary_ms"][operation]
-            perf_body += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
-        perf_body += f'<td>{sample["body_descendant_elements"]["mounted"]}</td></tr>'
-    perf_body += """</tbody></table></div>
+            kit_metrics += f'<td>{ms["median"]:.2f} / {ms["p95"]:.2f}</td>'
+        kit_metrics += f'<td>{sample["body_descendant_elements"]["mounted"]}</td></tr>'
+    kit_metrics += """</tbody></table></div>
 <p>Linux Chromium, 1360 × 900. Two warmups and 20 samples per size with
 synchronous layout. Excludes paint, module loading and deferred observers.
 Filtering retains all cards. See the paired test above for optional paging.
 <a href="projects.json">Samples and module sizes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/form-reset.json"), encoding="utf-8") as src:
         reset = json.load(src)
-    perf_body += """<h2 id="form-reset">Updating agents after a form reset</h2>
+    kit_metrics += """<h2 id="form-reset">Updating agents after a form reset</h2>
 <p>Reset 12 fields in a hidden form. Compare updating the affected controls with
 refreshing the whole host, including unrelated inputs. Both methods wait for
 browser defaults and verify that agent state matches the cleared fields.</p>
@@ -1696,12 +1777,12 @@ browser defaults and verify that agent state matches the cleared fields.</p>
 <th>Unrelated inputs</th><th>Affected controls p50 / p95 ms</th>
 <th>Whole host p50 / p95 ms</th></tr></thead><tbody>"""
     for case in reset["cases"]:
-        perf_body += f'<tr><td>{case["siblings"]:,}</td>'
+        kit_metrics += f'<tr><td>{case["siblings"]:,}</td>'
         for mode in ("targeted", "full"):
             row = case["summary"][mode]["throughTaskMs"]
-            perf_body += f'<td>{row["median"]:.2f} / {row["p95"]:.2f}</td>'
-        perf_body += '</tr>'
-    perf_body += """</tbody></table></div>
+            kit_metrics += f'<td>{row["median"]:.2f} / {row["p95"]:.2f}</td>'
+        kit_metrics += '</tr>'
+    kit_metrics += """</tbody></table></div>
 <p>30 pairs per size in Linux Chromium 156. Times include timer scheduling.
 With no other inputs, the targeted method had a slightly higher p95.
 These measurements exclude paint. <a href="form-reset.json">Raw reset trials</a></p>
@@ -1753,7 +1834,8 @@ replaced the content text and forced layout in desktop Chromium. The slowest blo
 This excludes deferred observers and screen presentation.</p>
 <p>After 100 remounts the document returned to its initial element count. Detached nodes and heap usage
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
-<h2 id="pointer">When moving the pointer needs a redraw</h2>
+"""
+    perf_body += """<h2 id="pointer">When moving the pointer needs a redraw</h2>
 <p>Three switches, 96 pointer moves. Sweeping across the rows changed hover state six times.
 Jumping to a different row on every move required all 96 paints. Both traces matched the previous
 release on framebuffer and accessibility data after every move.</p>
@@ -1846,6 +1928,8 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 """
+    perf_body += ('<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary>'
+                  '<p><a href="../ui/">Explore UI Kit components</a></p>' + kit_metrics + '</details>')
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
         page_shell("Performance Lab", "Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
@@ -1854,8 +1938,69 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 
     # 5. API, ABI, Security & Deployment Runbook
     api_body = """
-<h1>API Reference, Web ABI v2 &amp; Supply-Chain Runbook</h1>
-<p class="lead">Complete reference for the freestanding WebAssembly ABI v2, strict CSP headers, offline dependency verification, and Node-free GitHub Pages publishing.</p>
+<h1>C API &amp; web ABI</h1>
+<p class="lead">Start with a <a href="#native-api">native window</a> or a <a href="#web-abi">browser canvas</a>. Both examples render locally.</p>
+
+<h2 id="native-api">Render a control in C</h2>
+<p>After <a href="../index.html#install">installing GPUI-C</a>, save this as <code>main.c</code> in a separate directory. The render callback draws a button with stable ID 1. The theme must outlive the callback.</p>
+<div class="code-head"><span>main.c</span><button type="button" class="btn-ghost" data-copy-target="native-source">Copy C</button></div>
+<pre id="native-source"><code>#include &lt;gpui/gpui.h&gt;
+
+static void paint(gpui_window_t *win, void *theme) {
+    gpui_widget_ctx_t ctx = { .win = win, .theme = theme };
+    gpui_rect_f_t bounds = { 20, 20, 120, 36 };
+    (void)gpui_kit_button(&amp;ctx, 1, bounds, "Run", GPUI_BTN_PRIMARY, false);
+}
+
+int main(void) {
+    gpui_app_config_t config = gpui_app_config_default();
+    gpui_app_t *app = gpui_app_create(&amp;config);
+    if (!app) return 1;
+
+    gpui_window_desc_t desc = {
+        .title = "Example", .width = 160, .height = 76,
+        .scale_factor = 1, .target_hz = 60, .platform = GPUI_PLATFORM_HEADLESS
+    };
+    gpui_window_t *win = gpui_window_create(app, &amp;desc);
+    int result = 1;
+    if (win) {
+        gpui_theme_t theme = gpui_kit_theme_dark();
+        gpui_window_set_render_cb(win, paint, &amp;theme);
+        bool rendered = false;
+        if (gpui_window_step_frame(win, theme.bg_canvas, &amp;rendered) == GPUI_OK &amp;&amp; rendered)
+            result = gpui_renderer_save_png(gpui_window_renderer(win), "button.png") != GPUI_OK;
+        gpui_window_destroy(win);
+    }
+    gpui_app_destroy(app);
+    return result;
+}</code></pre>
+<p>Place this build file beside <code>main.c</code>. Point CMake at the absolute installation prefix from the previous step.</p>
+<div class="code-head"><span>CMakeLists.txt</span><button type="button" class="btn-ghost" data-copy-target="native-cmake">Copy CMake</button></div>
+<pre id="native-cmake"><code>cmake_minimum_required(VERSION 3.25)
+project(button C)
+find_package(gpui-c CONFIG REQUIRED)
+add_executable(button main.c)
+target_link_libraries(button PRIVATE gpui::gpui_c)</code></pre>
+<pre><code>cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/gpui-c/build/local
+cmake --build build
+./build/button</code></pre>
+<p>Open <code>button.png</code> to see the frame. For interactive state and lookup rules, see <a href="../agent-id/">native IDs</a>.</p>
+
+<h2 id="web-abi">Mount a scene in the browser</h2>
+<p>With Clang and wasm-ld installed, build both variants from the repository root. The loader selects SIMD128 when the browser supports it.</p>
+<pre><code>cmake --preset web-scalar
+cmake --build --preset web-scalar
+cmake --preset web-simd128
+cmake --build --preset web-simd128
+cmake --build --preset web-scalar --target web_package</code></pre>
+<p>Copy <code>dist/web</code> into your site's root as <code>web/</code>. Add <code>&lt;canvas id="demo"&gt;&lt;/canvas&gt;</code> to the root page and load this JavaScript as a module over HTTPS or localhost.</p>
+<div class="code-head"><span>demo.js</span><button type="button" class="btn-ghost" data-copy-target="web-source">Copy JavaScript</button></div>
+<pre id="web-source"><code>import { loadGpuiWasmModule } from "./web/gpui-c.js"
+const runtime = await loadGpuiWasmModule({ baseDir: "./web" })
+const scene = runtime.mountCanvas(document.querySelector("#demo"), {
+  sceneId: 0, width: 800, height: 460
+})
+// Call scene.destroy() before removing the canvas.</code></pre>
 
 <h2>WebAssembly ABI v2 Contract</h2>
 <table class="data-tbl">
@@ -1876,7 +2021,7 @@ Referrer-Policy: no-referrer
 Cache-Control: public, max-age=31536000, immutable  # for content-hashed assets</code></pre>
 <p>Note: GitHub Pages does not allow arbitrary HTTP response headers; this site enforces supported directives via an early <code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code> tag and requires zero COOP/COEP or SharedArrayBuffer headers.</p>
 
-<h2>Offline Verification, Docker Dev Kit &amp; Local Hardware Commands (No Node.js)</h2>
+<h2>Local and Docker checks</h2>
 <pre><code># 1. Inspect host build vs. execution capabilities
 ./tools/doctor.sh                      # Linux / macOS
 pwsh -File ./tools/doctor.ps1          # Windows x64 / ARM64
@@ -1893,7 +2038,7 @@ docker compose run --rm web-test       # Node-free Scalar+SIMD128 WASM + Pages
 # 3. Preview locally under the real GitHub Pages prefix (/gpui-c/)
 docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></pre>
 
-<h2>Native Desktop, Mobile, ARM64 &amp; Browser Verification Matrix</h2>
+<h2 id="targets">Platform verification</h2>
 <p class="callout">Tracks exact observed stage status (<code>passed</code> vs. <code>blocked</code> awaiting native hardware). Docker validates Linux/ARM64/X11/Wayland/WASM/Android-NDK builds; Windows Win32 execution requires native Windows, and Apple targets require macOS + Xcode.</p>
 <table class="data-tbl">
   <thead><tr><th>Target</th><th>Arch</th><th>Compile &amp; Link</th><th>Execute / GUI</th><th>Next Local Command</th></tr></thead>
@@ -1910,7 +2055,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
 """
     write_file(
         os.path.join(out_dir, "api", "index.html"),
-        page_shell("API, ABI & Security", "GPUI-C Web ABI v2, CSP headers, and supply-chain runbook", "api/", base_path, components, rev, version, api_body, {"scene_id": -1}),
+        page_shell("C API & web ABI", "Render a control with the GPUI-C C API or mount a WebAssembly scene in a browser", "api/", base_path, components, rev, version, api_body, {"scene_id": -1}),
     )
     all_urls.append(f"https://olgunozoktas.github.io{base_path}api/")
 
@@ -1948,6 +2093,9 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     )
 
     # 8. Sitemap XML
+    from export_kit import GROUPS, export
+    all_urls.extend(f"https://olgunozoktas.github.io{base_path}ui/{name}" for name in
+                    ["", *(key + ".html" for key in GROUPS)])
     sm_entries = "\n".join(f"  <url><loc>{html.escape(u)}</loc></url>" for u in all_urls)
     write_file(
         os.path.join(out_dir, "sitemap.xml"),
@@ -1973,6 +2121,12 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
             digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
             return match[1] + match[2] + '" integrity="sha384-' + digest + '"'
         page.write_text(re.sub(r'(<(?:script type="module" src|link rel="stylesheet" href)=")([^"]+)"', sri, page.read_text()))
+    # The kit has its own CSP and entry digests, identical to branch docs/.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / "kit"
+        export(source)
+        shutil.copytree(source / "docs", site / "ui", dirs_exist_ok=True)
     return len(all_urls)
 
 

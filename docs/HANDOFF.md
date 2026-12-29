@@ -636,3 +636,36 @@ applies above 96 per column. This is a heuristic, not a device-independent
 optimum. Keep all controls in the DOM for this version. See BENCHMARKS.md
 and scripts/bench_tasks.py. Next investigate bounded per-column paging,
 focus after crossing a page boundary and the cost of locking large boards.
+
+### Task paging and gallery links (#31, #32)
+
+The default board retains all controls. A positive integer pageSize keeps
+only a window per lane mounted. Global counts, keyed moves and undo survive
+page changes. Use scripts/check_task_pages.py via both kit test suites.
+TLC checked 1,831 distinct TaskPages states and caught an incorrect undo
+mutation at depth six. The model abstracts browser focus and timing.
+See BENCHMARKS.md for small-board regressions. Profile edit tail latency next.
+On narrow screens native fragment alignment placed the shell above the
+toolbar. ui-kit/demo.js now measures the nested offset. Recheck fresh and
+repeated links with scripts/check_studio_links.py at 320, 390 and 1360 px.
+[Desktop](site/tasks/after31-1360.png) · [Mobile](site/tasks/light31-390.png)
+
+### Separate documentation (#33, #34)
+
+The core guide starts with a native build, a dashboard and a WASM scene.
+Its search index omits unrelated gallery topics. The old /ui-kit/ gallery
+keeps its own index. Historical UI Kit metrics are grouped at the end of
+/performance/ and expand for existing fragment links. Native examples
+were built locally and produced dashboard.png and button.png.
+
+The [UI Kit site](https://olgunozoktas.github.io/gpui-c/ui/) follows the
+shadcn/ui pattern of showing working examples with copyable source.
+Edit docs/kit-site and scripts/kit_examples.py, regenerate both sites and
+verify the ui-kit branch docs/ tree matches _site/ui. Archive hashes
+provide reproducibility when compared against a trusted commit. The
+browser examples do not establish native device parity. Check #10 for
+repository status. GitHub denied createRepository on this installation.
+The owner subsequently provided an empty public olgunozoktas/gpui-c-ui.
+Publish the same verified export to its main branch and gpui-c:ui-kit.
+Check Pages configuration independently of Git push access. Retain the
+portable /gpui-c/ui/ route for existing links.
