@@ -1054,3 +1054,27 @@ Next move the field error contract into public component metadata so
 agents can discover supported error codes without executing examples.
 Keep the initial visible invitation preview regression from #53 open
 for profiling. Track standalone repository access under #10.
+
+## #55 · Portable registry from 2069a43
+
+Read ui/src/registry.json on Pages or registry.json in the ui-kit branch.
+Version 1 adds agents alongside files and groups. The nine exported groups
+cover ten scoped views. scripts/kit_registry.py supplies static declarations
+to both the generator and the component docs. The browser test allowlist
+is independent. An unknown shape fails export. Live tests catch a missing
+method, view or error code. Keep registry.json in SHA256SUMS and out of
+its own files map. Require a trusted release before relying on digests.
+
+Four independent passes covered real mounts, form errors, model checks and
+review. Project mounts require onOpen. Initial full tests caught missing
+link identities and absent state on newly identified task/project roots.
+Use verification scopes on discovery links. Task roots expose total and
+done. Project roots expose total and matches. Counts update on moves and
+filtering without exposing titles or queries. The README clone example
+uses the published ui-kit branch while separate access is tracked by #10.
+
+Verify the lock, regenerate the site, run test_ui_kit, test_kit_export
+and test_kit_docs. See BENCHMARKS.md for artifact sizes. Reference
+open-design-rs at 3a9f349. No changed C kernels for AnTT. Next extend
+discovery to the gallery-only components, keeping native and web
+availability distinct. Preserve the first-preview investigation in #53.

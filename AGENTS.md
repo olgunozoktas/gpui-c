@@ -332,3 +332,15 @@ through the same ownership and availability checks as inspect(). Clear
 the published code with its error on reset or replacement. Keep service
 failures in phase. Test silent edits, reset ordering, mode changes,
 blocked getters and callbacks in both browser suites. Run FormErrors.
+
+## Portable discovery (#55)
+
+Add every copyable group to scripts/kit_registry.py and independently
+exercise its real mount in check_registry_mounts.py. Declare required
+options, methods, conditional methods and scoped view names. For forms,
+cover every field and error code in check_registry_forms.py. Keep all
+examples and live data out of the JSON. Unknown contract fields must fail
+export. Preserve files and groups. Change agents.version for incompatible
+schema changes. Check the exported registry digest, offline archive,
+nested documentation paths and public Pages copy. Measure size with
+bench_kit_registry.py. Never import a module just because JSON names it.

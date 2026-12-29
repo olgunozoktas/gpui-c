@@ -13,7 +13,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
-from export_kit import GROUPS
+from export_kit import GROUPS, agent_registry
 from verify_kit import PUBLIC, verify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -217,16 +217,19 @@ def check(browser, base, site, width):
 def run(site):
     assert PREVIEWS.keys() == GROUPS.keys()
     for slug in ("index", *GROUPS):
-        assert (site / (slug + ".html")).is_file(), slug
+        markup = (site / (slug + ".html")).read_text()
+        assert '<link rel="describedby" type="application/json" href="src/registry.json">' in markup, slug
+        assert 'id="agents"' in markup, slug
     hashes = verify()
     source = site / "src"
     data = json.loads((source / "registry.json").read_text())
     assert data["groups"] == GROUPS
+    assert data["agents"] == agent_registry(GROUPS)
     assert set(data["files"]) == {*PUBLIC, "README.md", "package.json"}
     for name, digest in data["files"].items():
         actual = hashlib.sha256((source / name).read_bytes()).hexdigest()
         assert actual == digest == hashes[name], name
-    for slug, files in {**GROUPS, "source": data["files"]}.items():
+    for slug, files in {**GROUPS, "source": [*data["files"], "registry.json", "SHA256SUMS"]}.items():
         with ZipFile(site / (slug + ".zip")) as archive:
             names = {Path(entry).name: entry for entry in archive.namelist()}
             for name in {*files, "LICENSE"}:

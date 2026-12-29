@@ -52,6 +52,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   const root = node("section");
   root.className = "gk-tasks";
   root.dataset.gpuiScope = id;
+  root.dataset.gpuiComponent = "tasks";
   root.setAttribute("aria-label", "Task board");
   const controller = new AbortController();
   function listen(el, type, handler) {
@@ -292,6 +293,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
       if (!paged) list.classList.toggle("gk-task-long", list.childElementCount > 96);
     }
     const done = columns.get("done").rows.length;
+    root.dataset.gpuiState = JSON.stringify({total:records.size, done});
     progress.max = records.size || 1;
     progress.value = done;
     total.textContent = done + " of " + records.size + " complete";

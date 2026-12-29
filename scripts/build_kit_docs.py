@@ -7,6 +7,7 @@ import shutil
 import zipfile
 
 from kit_examples import EXAMPLES
+from kit_registry import COMPONENTS
 
 ASSETS = Path(__file__).resolve().parents[1] / "docs/kit-site"
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -41,6 +42,21 @@ def archive(path, files):
             info = zipfile.ZipInfo(name)
             info.external_attr = 0o100644 << 16
             output.writestr(info, body, compress_type=zipfile.ZIP_DEFLATED)
+
+
+def discovery(slug):
+    entry = COMPONENTS[slug]
+    rows = [("Module", entry["module"]), ("Mount", entry["mount"]),
+            ("Methods", ", ".join(entry["methods"]))]
+    if entry["requiredOptions"]:
+        rows.append(("Required options", ", ".join(entry["requiredOptions"])))
+    for method, option in entry["conditionalMethods"].items():
+        rows.append(("Optional method", f"{method} when mounted with {option}"))
+    for view, info in entry["views"].items():
+        rows.append(("View", view))
+        for field, codes in info["errors"].items():
+            rows.append((field + " errors", ", ".join(codes)))
+    return "".join(f"<dt>{esc(key)}</dt><dd><code>{esc(value)}</code></dd>" for key, value in rows)
 
 
 def page(out, slug, groups):
@@ -90,7 +106,10 @@ into <code>src/</code>. Load the stylesheets in order and run the example as a m
 <span class="size">{size:,} bytes of component source</span></div>
 <h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
 <h2>API reference</h2><dl>{rows}</dl>
-<h2>Agent controls</h2><p>{esc(example["agents"])}</p>
+<h2 id="agents">Agent controls</h2><p>{esc(example["agents"])}</p>
+<dl>{discovery(slug)}</dl>
+<p class="verification"><a data-gpui-key="registry" href="src/registry.json">Component registry</a> ·
+<code>agents.components["{slug}"]</code></p>
 <p>Inspect <code>data-gpui-id</code>, <code>data-gpui-actions</code> and
 <code>data-gpui-state</code> on each control. Respect disabled and hidden states.</p>"""
     else:
@@ -113,6 +132,12 @@ a host page and the files that component uses.</li>
 <pre><code>python3 -m http.server 8000 --bind 127.0.0.1</code></pre>
 <p>Open <code>http://127.0.0.1:8000/</code> in a browser. Edit <code>example.js</code> to
 adapt the component. No package installation or WASM runtime is required.</p>
+<h2 id="agents">Agent discovery</h2>
+<p class="verification">Read the <a data-gpui-key="agent-registry" href="src/registry.json">JSON registry</a> to discover
+modules, required options, methods and validation codes without running examples.
+Check <code>agents.version</code> for version 1. Match a view to its scoped
+<code>data-gpui-component</code> and a field to <code>data-gpui-part</code>.
+Use the live control ID for inspection.</p>
 <h2>Verify the source</h2>
 <p class="verification">The <a data-gpui-key="archive" href="source.zip" data-gpui-action="download" download>source archive</a> includes a
 <a data-gpui-key="registry" href="src/registry.json">file registry</a> and checksums. Compare with a trusted
@@ -121,6 +146,7 @@ revision before using it. Run <code>sha256sum -c SHA256SUMS</code> inside the ex
 <html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{POLICY}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="describedby" type="application/json" href="src/registry.json">
 <title>{esc(title)} · GPUI-C UI Kit</title>{assets}</head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">{icon("menu")}</button>

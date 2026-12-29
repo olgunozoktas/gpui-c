@@ -1,4 +1,5 @@
 """Exercise only the copyable source groups without WASM or the docs shell."""
+from copy import deepcopy
 import hashlib
 import json
 import shutil
@@ -9,8 +10,11 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from export_kit import export
+from export_kit import export, GROUPS
+from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
+from check_registry_forms import check_registry_forms
+from check_registry_mounts import check_registry_mounts
 from check_account import check_account
 from check_account_errors import check_account_errors
 from check_settings_errors import check_settings_errors
@@ -50,6 +54,32 @@ from check_invitations import check_invitations
 from check_period import check_period
 
 
+def check_registry(source, registry):
+    agents = registry["agents"]
+    assert set(agents) == {"version", "components", "attributes", "inspectOptions"}
+    assert agents["version"] == 1 and agents["inspectOptions"] == ["bounds", "colors"]
+    assert agents["attributes"] == {k:"data-gpui-" + k for k in
+                                    ("component", "scope", "id", "part", "actions", "state")}
+    expected = {**registry["files"], "registry.json":hashlib.sha256((source / "registry.json").read_bytes()).hexdigest()}
+    assert (source / "SHA256SUMS").read_text() == "".join(f"{digest}  {name}\n" for name,digest in expected.items())
+    for mutate in (
+        lambda c: c.pop("tasks"),
+        lambda c: c["projects"].update(module="../projects.js"),
+        lambda c: c["account"].update(extra="discard"),
+        lambda c: c["account"]["views"]["login"].update(extra="discard"),
+        lambda c: c["tasks"].update(methods=["destroy", "destroy"]),
+        lambda c: c["settings"]["views"]["settings"]["errors"].update(name=["other"]),
+        lambda c: c["account"]["views"].update(settings={"errors":{}}),
+    ):
+        changed = deepcopy(COMPONENTS)
+        mutate(changed)
+        try:
+            agent_registry(GROUPS, changed)
+        except ValueError:
+            continue
+        raise AssertionError("Invalid declaration accepted")
+
+
 def check(tmp):
     source = tmp / "source"
     export(source)
@@ -57,6 +87,7 @@ def check(tmp):
     assert {f.relative_to(source):f.read_bytes() for f in source.rglob("*") if f.is_file()} == {
         f.relative_to(tmp / "repeat"):f.read_bytes() for f in (tmp / "repeat").rglob("*") if f.is_file()}
     registry = json.loads((source / "registry.json").read_text())
+    check_registry(source, registry)
     for name, digest in registry["files"].items():
         assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
     site = tmp / "demo"
@@ -80,6 +111,8 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             page.goto(f"http://127.0.0.1:{server.server_port}/")
+            check_registry_forms(page, registry)
+            check_registry_mounts(page, registry)
             check_inbox(page)
             check_inbox_inspect(page)
             check_inbox_long(page)

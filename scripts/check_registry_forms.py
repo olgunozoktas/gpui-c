@@ -1,0 +1,99 @@
+"""Compare registry error declarations with invalid submissions on live controls."""
+
+
+def check_registry_forms(page, registry):
+    components = registry["agents"]["components"]
+    declared = {
+        view: components[slug]["views"][view]["errors"]
+        for slug, view in (
+            ("account", "login"),
+            ("account", "forgot-password"),
+            ("settings", "settings"),
+            ("invitations", "invitations"),
+        )
+    }
+    page.evaluate("""async declared => {
+        const {mountAccount} = await import("./account.js");
+        const {mountSettings} = await import("./settings.js");
+        const {mountInvitations} = await import("./invitations.js");
+        const host = document.body.appendChild(document.createElement("div"));
+        host.className = "gk";
+        const part = key => host.querySelector('[data-gpui-part="' + key + '"]');
+        function edit(field, value) {
+            field.value = value;
+            field.dispatchEvent(new Event("input", {bubbles:true}));
+        }
+
+        // Match each record to the specific control, including repeated email parts.
+        function exercise(view, instance, run) {
+            const seen = new Map();
+            function check(...expected) {
+                const records = instance.errors();
+                if (!Array.isArray(records) || records.length !== expected.length)
+                    throw Error(view + " error count mismatch");
+                expected.forEach(([field, code], i) => {
+                    const {gpuiId:id, gpuiPart:key} = field.dataset;
+                    const record = records[i];
+                    if (!id || !key || record.id !== id || record.code !== code ||
+                        Object.keys(record).length !== 2 || field.ariaInvalid !== "true")
+                        throw Error(view + " invalid error record at index " + i);
+                    if (!seen.has(key)) seen.set(key, new Set());
+                    seen.get(key).add(code);
+                });
+            }
+            check();
+            run(check);
+            const errors = declared[view];
+            if (Object.keys(errors).length !== seen.size)
+                throw Error(view + " registry field count mismatch");
+            for (const [key, codes] of seen) {
+                const listed = errors[key];
+                if (!Array.isArray(listed) || listed.length !== codes.size ||
+                    ![...codes].every(code => listed.includes(code)))
+                    throw Error(view + " registry code mismatch for " + key);
+            }
+        }
+
+        try {
+            const account = mountAccount(host, {mode:"login"});
+            try {
+                for (const view of ["login", "forgot-password"]) {
+                    if (view === "forgot-password") account.setMode(view);
+                    exercise(view, account, check => {
+                        const email = part("email");
+                        const password = view === "login" ? [[part("password"), "required"]] : [];
+                        host.querySelector("form").requestSubmit();
+                        check([email, "required"], ...password);
+                        edit(email, "invalid");
+                        check([email, "malformed"], ...password);
+                    });
+                }
+            } finally { account.destroy(); }
+
+            const settings = mountSettings(host);
+            try {
+                exercise("settings", settings, check => {
+                    const name = part("name");
+                    edit(name, "");
+                    settings.root.requestSubmit();
+                    check([name, "required"]);
+                    edit(name, "x".repeat(81));
+                    check([name, "too-long"]);
+                });
+            } finally { settings.destroy(); }
+
+            const invitations = mountInvitations(host);
+            try {
+                exercise("invitations", invitations, check => {
+                    for (let i = 0; i < 3; ++i) part("add").click();
+                    const [owner, blank, malformed, copy] =
+                        host.querySelectorAll('[data-gpui-part="email"]');
+                    edit(owner, "recipient@example.invalid");
+                    edit(malformed, "invalid");
+                    edit(copy, "RECIPIENT@example.invalid");
+                    invitations.root.requestSubmit();
+                    check([blank, "required"], [malformed, "malformed"], [copy, "duplicate"]);
+                });
+            } finally { invitations.destroy(); }
+        } finally { host.remove(); }
+    }""", declared)

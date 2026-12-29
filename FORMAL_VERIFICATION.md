@@ -293,3 +293,14 @@ Settings passed with 4,552, 35, 60, 63 and 176 distinct states respectively.
 The models omit actual DOM ownership and value getter access. Browser
 checks check_account_errors.py and check_settings_errors.py cover both,
 plus callback rejection, reset, focus, fresh snapshots and teardown.
+
+## Registry and runtime agreement (#55)
+
+Reran FormErrors (432 distinct states), Settings (176), AccountEdit (35)
+and InvitationPrefix (44,064). All four queues drained without errors.
+These existing models bound validation behavior. Registry serialization
+is verified separately. Export tests reject malformed declarations and
+check metadata against nine real Chromium mounts, including the optional
+inbox source method and both account views. Form checks exercise each
+declared error code and compare the returned ID with the actual field.
+The manifest and source archive are checked independently of the browser.

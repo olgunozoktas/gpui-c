@@ -1394,3 +1394,21 @@ Bulk enumeration still walks all invitation entries but skips availability
 checks for valid fields. The sparse invitation result is specific to that
 workload. Small and all-invalid forms showed no consistent speed benefit.
 Use inspect for a known field and errors for ordered reasons.
+
+## Portable agent registry (#55)
+
+Run `python3 scripts/bench_kit_registry.py` for the [size report](reports/benchmarks/kit-registry.json).
+The script exports a fresh source tree, removes only the agents section
+for comparison, and encodes both JSON documents with identical formatting
+and file hashes. Version 1 covers nine groups and ten views.
+
+| Format | UTF-8 bytes | gzip level 9 bytes |
+| --- | ---: | ---: |
+| Files and groups | 4511 | 2035 |
+| With agent declarations | 8559 | 2616 |
+| Additional bytes | 4048 | 581 |
+
+These are local serialized sizes. Gzip uses zero modification time.
+There is no network or execution speed claim. The full source archive
+includes the registry and checksum manifest. The nine individual examples
+exclude registry.json. Component code does not fetch it at runtime.

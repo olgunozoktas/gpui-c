@@ -1,10 +1,12 @@
 """Export a fresh, offline source tree from the reviewed kit."""
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
 
 from build_kit_docs import build as build_docs
+from kit_registry import agent_registry
 from verify_kit import KIT, PUBLIC, verify
 
 BASE = ["kit.css", "agent.js"]
@@ -23,13 +25,16 @@ GROUPS = {
 
 def export(destination):
     hashes = verify()
+    agents = agent_registry(GROUPS)
     files = sorted((*PUBLIC, "README.md", "package.json"))
     destination.mkdir(parents=True, exist_ok=False)
     for name in files:
         shutil.copyfile(KIT / name, destination / name)
-    registry = {"files": {name: hashes[name] for name in files}, "groups": GROUPS}
+    registry = {"files": {name: hashes[name] for name in files}, "groups": GROUPS, "agents": agents}
     (destination / "registry.json").write_text(json.dumps(registry, indent=2) + "\n")
-    (destination / "SHA256SUMS").write_text("".join(f"{hashes[name]}  {name}\n" for name in files))
+    digest = hashlib.sha256((destination / "registry.json").read_bytes()).hexdigest()
+    (destination / "SHA256SUMS").write_text("".join(f"{hashes[name]}  {name}\n" for name in files)
+                                           + f"{digest}  registry.json\n")
     build_docs(destination, GROUPS)
     shutil.copyfile(Path(__file__).resolve().parents[1] / "docs/kit-site/AGENTS.md", destination / "AGENTS.md")
 
