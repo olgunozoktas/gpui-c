@@ -84,3 +84,5 @@ Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
 - plot: ui-kit/#example-plot
 - web-view: ui-kit/#example-web-view
 - responsive-layout: ui-kit/#example-responsive-layout
+
+Native IDs and snapshot API: agent-id/ (header: agent-id/id_index.h)

@@ -1,12 +1,12 @@
 {
   "files": {
     "gpui-c-scalar.wasm": {
-      "bytes": 260992,
-      "sha256": "2a5b2d50b463a22b89548a7839514529c8df1938c15249ee918d70410a6c6362"
+      "bytes": 261145,
+      "sha256": "f2557c27b88afc93ef7ff89deea3d54fff8861b369a58d5cf2f45a0a6aa6f874"
     },
     "gpui-c-simd128.wasm": {
-      "bytes": 268871,
-      "sha256": "7f538039383159ebfeb99fb3d209d602a55fa568062c413bb0c7ccd14ef65ccd"
+      "bytes": 269011,
+      "sha256": "9b2d328b25e9ffff95716dfc1ed6ddfcb8a5fe96e04b2c092101d224607c05ab"
     },
     "gpui-c.d.ts": {
       "bytes": 2169,
@@ -18,18 +18,18 @@
     },
     "inspect-scalar.json": {
       "bytes": 10742,
-      "sha256": "3334fe9d2ef03d25bab6c79ad18c239343561da1ac1aed7257338aa1d5f2500e"
+      "sha256": "4480e61191cf7a85fb4c550af804c98fb030232e9ed42ac4a6dade2501ec517c"
     },
     "inspect-simd128.json": {
       "bytes": 10746,
-      "sha256": "1ba7235bbc7185312feba8756d5b6719e381f634aab2d6add78adfd29e2421f0"
+      "sha256": "21ca062e9e8e0d5517bd6e0cfae2fb1ab193e2a64937d478e45248cf0ca063ff"
     },
     "ui_font.OFL.txt": {
       "bytes": 4062,
       "sha256": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
     }
   },
-  "git_revision": "ee50f743a89c277b03ca2251de78da4c704814c4-dirty",
+  "git_revision": "1f6dd888a5af0ac94a0c95974feff021f5dccbbe-dirty",
   "gsap_enabled": true,
   "imports": [
     "env.now_ms"
@@ -37,19 +37,19 @@
   "node_free": true,
   "project": "gpui-c",
   "scalar": {
-    "bytes": 260992,
+    "bytes": 261145,
     "file": "gpui-c-scalar.wasm",
     "gsap_exports": 27,
-    "sha256": "2a5b2d50b463a22b89548a7839514529c8df1938c15249ee918d70410a6c6362",
+    "sha256": "f2557c27b88afc93ef7ff89deea3d54fff8861b369a58d5cf2f45a0a6aa6f874",
     "simd128_opcodes": 0
   },
   "schema_version": 1,
   "signing_status": "unsigned (local verification build; no release signing key configured)",
   "simd128": {
-    "bytes": 268871,
+    "bytes": 269011,
     "file": "gpui-c-simd128.wasm",
     "gsap_exports": 27,
-    "sha256": "7f538039383159ebfeb99fb3d209d602a55fa568062c413bb0c7ccd14ef65ccd",
+    "sha256": "9b2d328b25e9ffff95716dfc1ed6ddfcb8a5fe96e04b2c092101d224607c05ab",
     "simd128_opcodes": 2192
   },
   "source_date_epoch": 1735400000,

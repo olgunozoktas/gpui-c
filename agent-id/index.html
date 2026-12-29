@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>Native ID Index — GPUI-C Documentation</title>
+  <meta name="description" content="Reusable C and C++ ID lookup and native window metadata">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/agent-id/">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-+VIq7ovr8VAs8P4k3V4Qk400x4gr+VmMTzNBW/D1zLsQu6oixQxN7oVEuw2u9/MV">
+  
+</head>
+<body data-root="../" data-base-path="/gpui-c/" data-page-config="{}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
+      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
+      <span class="rev-pill" title="Source revision">rev 1f6dd888a5af</span>
+    </div>
+    <div class="topbar-right">
+      <label class="search-wrap" for="site-search">
+        <span class="sr-only">Search documentation</span>
+        <input id="site-search" type="search" placeholder="Search components, symbols..." autocomplete="off">
+        <div id="search-results" class="search-results" role="listbox" hidden></div>
+      </label>
+      <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link" href="../index.html">Home &amp; Quickstart</a>
+<a class="nav-link" href="../showcase/">6 Interactive Scenes</a>
+<a class="nav-link" href="../animation-lab/">GSAP-C Animation Lab</a>
+<a class="nav-link" href="../ui-kit/">UI Kit &amp; Agents</a>
+<a class="nav-link active" href="../agent-id/">Native ID Index</a>
+<a class="nav-link" href="../performance/">Performance Lab</a>
+<a class="nav-link" href="../api/">API, ABI &amp; Security</a>
+</nav>
+<nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
+<a class="nav-link" href="../components/button/">Button</a>
+<a class="nav-link" href="../components/checkbox/">Checkbox</a>
+<a class="nav-link" href="../components/switch/">Switch</a>
+<a class="nav-link" href="../components/slider/">Slider</a>
+<a class="nav-link" href="../components/progress/">Progress</a>
+<a class="nav-link" href="../components/badge/">Badge</a>
+<a class="nav-link" href="../components/tabs/">Tabs</a>
+<a class="nav-link" href="../components/accordion/">Accordion</a>
+<a class="nav-link" href="../components/dialog/">Dialog</a>
+<a class="nav-link" href="../components/toast/">Toast</a>
+</nav>
+<nav class="nav-group" aria-label="Data &amp; Workspace"><div class="nav-title">Data &amp; Workspace</div>
+<a class="nav-link" href="../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" href="../components/data-table/">DataTable</a>
+<a class="nav-link" href="../components/code-editor/">CodeEditor</a>
+<a class="nav-link" href="../components/dock/">Dock &amp; Split Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Fundamentals &amp; Rendering"><div class="nav-title">Fundamentals &amp; Rendering</div>
+<a class="nav-link" href="../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" href="../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" href="../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" href="../components/theme/">Theme Tokens</a>
+<a class="nav-link" href="../components/accessibility/">Accessibility Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Animation"><div class="nav-title">Animation</div>
+<a class="nav-link" href="../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</nav>
+<nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
+<a class="nav-link" href="../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
+<a class="nav-link" href="../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      
+<h1>Native ID Index</h1>
+<p>Find a control by its 64-bit ID. Use the standalone header in C99 or C++11, or query the last frame presented by a GPUI-C window.</p>
+<p><a class="btn-primary" href="id_index.h" download>Download id_index.h</a>
+<a class="btn-ghost" href="id_index.c" download>Example</a>
+<a class="btn-ghost" href="LICENSE" download>Apache 2.0</a></p>
+<h2>One header, no runtime dependencies</h2>
+<p>Assign a persistent 32-bit domain and local key. Keep the same pair across platforms. An ID is a lookup key, never authorization. Use decimal strings when passing 64-bit IDs through JSON.</p>
+<pre><code>/* A standalone C99 or C++11 example. Only id_index.h is needed. */
+#include &quot;id_index.h&quot;
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    gpui_id_index_t index;
+    const char *names[] = {&quot;Save&quot;, &quot;Cancel&quot;};
+    const uint64_t save = gpui_id_make(7, 42);
+    gpui_id_index_reset(&amp;index);
+    if (gpui_id_index_insert(&amp;index, save) != 0) return 1;
+    if (gpui_id_index_insert(&amp;index, gpui_id_make(7, 43)) != 1) return 2;
+    if (gpui_id_index_insert(&amp;index, save) != GPUI_ID_DUPLICATE) return 3;
+    if (gpui_id_index_find(&amp;index, gpui_id_make(8, 42)) != GPUI_ID_MISSING) return 4;
+    int pos = gpui_id_index_find(&amp;index, save);
+    if (pos != 0) return 5;
+    puts(names[pos]);
+    return 0;
+}
+</code></pre>
+<p>Save both files in a directory and compile with <code>cc -std=c99 -O2 id_index.c -o lookup</code>. The index returns insertion positions. Store your own records in that order. Duplicate and full errors are negative. Reset invalidates all positions.</p>
+<h2>Lookup and construction</h2>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Nodes</th><th>Scan ns</th><th>Window ns</th><th>Scan / window</th><th>Header ns</th><th>Rebuild ns</th></tr></thead>
+<tbody><tr><td>8</td><td>12.38</td><td>8.04</td><td>1.54×</td><td>3.29</td><td>32.1</td></tr><tr><td>64</td><td>27.53</td><td>6.38</td><td>4.31×</td><td>2.02</td><td>103.5</td></tr><tr><td>256</td><td>69.56</td><td>5.78</td><td>12.04×</td><td>2.79</td><td>386.2</td></tr><tr><td>512</td><td>174.08</td><td>8.35</td><td>20.84×</td><td>2.87</td><td>1553.3</td></tr></tbody></table></div>
+<p>Eight paired rounds on one AMD EPYC 9V74 CPU thread, GCC 14.2 release build. Each sample queries 65,536 shuffled IDs, including 8,192 misses. Odd IDs hit, adjacent even IDs miss. Scan and window order alternates. Median lookup excludes paint, indexing, IPC and OS accessibility delivery. The standalone header returns a position. The window API returns a node. Rebuild measures reset, insertion of all keys and one verification query, averaged over 1,024 builds per sample.</p>
+<p>Run <code>bench_agent</code> from the release build. <a href="agent-index.json" download>Download measurements</a>. A scan can cost less for a single query. Expected constant-time lookup depends on key distribution. Clustered keys can take linear time.</p>
+<h2>Follow a native window</h2>
+<pre><code>gpui_agent_snapshot_t view;
+if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
+    const gpui_a11y_node_t *node = gpui_window_agent_find(win, 104);
+    if (node) inspect(node-&gt;label, node-&gt;checked);
+}</code></pre>
+<p>Read on the UI thread. Skip a revision you already hold. If your previous revision matches <code>view.previous_revision</code>, remove <code>removed_ids</code>, apply <code>changed_indices</code> by position and resize to <code>count</code>. Otherwise copy the complete view. Borrowed pointers expire at the next render or teardown.</p>
+<p>Built-in controls publish automatically. Call <code>gpui_window_agent_emit</code> during paint for custom nodes. Use stable IDs and public labels. The top 512 IDs are reserved for anonymous parts whose positions may change. A modal hides earlier controls. Duplicate IDs or overflow make that frame unavailable.</p>
+<p>The standalone index occupies 6,152 bytes here. Each native window reserves 133,216 bytes on this Linux x86-64 build for two snapshots, indexes and deltas. Capacity is 512 emitted nodes. No per-frame allocation or remote service is needed.</p>
+<h2>Platform scope</h2>
+<p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
+
+      <footer class="site-footer">
+        <div>GPUI-C v0.2.0 (1f6dd888a5af) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-4M1/Zt2WzCGlX8PFW37/XLv5rQsAFhH3AveXTeYZFOJtKvZP54rGlxlroiqRm2SJ"></script>
+</body>
+</html>
