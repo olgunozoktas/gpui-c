@@ -147,9 +147,17 @@ Serve the following HTML and app.js alongside them over HTTP.
 ```js
 import { mountAccount } from "./account.js"
 const app = mountAccount(document.querySelector("main"))
+const submit = app.root.querySelector('[data-gpui-part="submit"]')
+const state = app.inspect(submit.dataset.gpuiId)
 // app.setMode("forgot-password")
 // app.destroy() before removing the host
 ```
+
+Inspect only controls in the active view. The phase is idle, invalid,
+pending, error or success. The reveal button reports pressed. No field
+value, length, filled flag or callback message is returned. IDs identify
+slots within the mount. Switching back to login reuses its IDs with fresh
+controls. Rediscover the current elements after every mode change.
 
 The account form follows the root font size with a 16px floor for
 input text and a 44px minimum input height. Let fields and messages
@@ -329,7 +337,7 @@ const pin = browser.inspect("team-a:pin:p1", {bounds:true});
 // Call browser.destroy() before removing the host.
 ```
 
-Settings, invitations, the project browser, task board and inbox share `inspect(fullId, options)`.
+Account, settings, invitations, the project browser, task board and inbox share `inspect(fullId, options)`.
 Use the actual data-gpui-id. Each call returns a fresh object with id,
 action, disabled and focused. Toggle buttons include pressed. Selects
 include their zero-based index. Pass `{bounds:true, colors:true}` for

@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js";
+import {connectControls, inspectFormControl} from "./agent.js";
 import {mountSplitLayout, createButton} from "./shell.js";
 
 let sequence = 0;
@@ -24,6 +24,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     description:"One place for your projects, files and team."
   });
   const {root, main} = layout;
+  const layoutId = root.dataset.gpuiId;
   // The split layout owns this binding across both modes. A second observer
   // on the form would replay every input and attribute change.
   const binding = connectControls(root);
@@ -53,7 +54,12 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       ? (login ? "Enter your account details." : "Enter your email to request a reset link.")
       : "Offline demo. Use sample details only.");
 
-    function identify(element, part) {
+    const slots = new Map();
+    function identify(element, part, parent) {
+      slots.set(id + "-" + part, {
+        el:element, parent, action:element.localName === "input" ? "set" : part,
+        group:parent === form ? null : parent.parentNode
+      });
       element.dataset.gpuiPart = part;
       element.dataset.gpuiId = id + "-" + part;
       element.dataset.gpuiComponent = mode;
@@ -63,7 +69,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       const submit = part === "submit";
       const element = createButton({label, variant:submit ? "primary" : "quiet",
         type:submit ? "submit" : "button", action:part});
-      identify(element, part);
+      identify(element, part, parent);
       if (action) element.addEventListener("click", action, options);
       parent.append(element);
       return element;
@@ -76,7 +82,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       const label = append(group, "label", "label", text);
       const row = append(group, "div", "entry");
       const input = append(row, "input", type);
-      identify(input, type);
+      identify(input, type, row);
       input.dataset.gpuiAction = "set";
       input.type = type;
       input.required = true;
@@ -225,7 +231,15 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       restore();
     }, options);
     update("idle");
-    return {email, destroy() {
+    function inspect(controlId, options) {
+      const slot = slots.get(controlId);
+      if (!slot || slot.el.form !== form || events.signal.aborted || root.parentNode !== host || root.dataset.gpuiId !== layoutId
+          || main.parentNode !== root || form.parentNode !== main || form.dataset.gpuiId !== id) return null;
+      const {parent, group} = slot;
+      if (group && (parent.parentNode !== group || (group !== form && group.parentNode !== form))) return null;
+      return inspectFormControl(form, slot, controlId, phase, options);
+    }
+    return {email, inspect, destroy() {
       events.abort();
       for (const {input} of fields) input.value = "";
       form.remove();
@@ -247,7 +261,10 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     if (view && view === replacement) view.email.focus();
   }
   view = render(mode);
-  return {root, setMode, destroy() {
+  function inspect(controlId, options) {
+    return view ? view.inspect(controlId, options) : null;
+  }
+  return {root, setMode, inspect, destroy() {
     if (destroyed) return;
     destroyed = true;
     const old = view;
