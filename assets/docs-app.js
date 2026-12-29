@@ -2,6 +2,7 @@
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
  */
 import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
+import { connectControls } from "../ui-kit/agent.js";
 
 const rootPrefix = document.body.dataset.root || "./";
 const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");
@@ -133,7 +134,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "2a5b2d50b463a22b89548a7839514529c8df1938c15249ee918d70410a6c6362", "simd128": "7f538039383159ebfeb99fb3d209d602a55fa568062c413bb0c7ccd14ef65ccd"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
@@ -153,7 +154,7 @@ async function mountInteractiveDemo() {
   const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
 
   canvasObserver?.disconnect();
-  const fluid = initialScene >= 100 && initialScene <= 119;
+  const fluid = initialScene >= 100;
   const fit = () => Math.max(280, Math.min(760, canvas.parentElement.clientWidth));
   const inspector = document.querySelector(".studio .inspector");
   canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
@@ -196,6 +197,8 @@ async function mountInteractiveDemo() {
   /* Apply URL hash config for non-sensitive typed controls */
   const hashCfg = parseHashConfig();
   const currentValues = {};
+  const studio = canvas.closest(".studio");
+  const binding = studio && connectControls(studio);
   const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
   // Set bounds before the value when restoring a shared slider.
   ctrlInputs.sort((a,b) => Number(a.dataset.propKey === "value") - Number(b.dataset.propKey === "value"));
@@ -238,6 +241,7 @@ async function mountInteractiveDemo() {
       else el.value = String(n);
       const label = document.getElementById("val-" + key);
       if (label) label.textContent = String(n);
+      binding?.refresh();
     }
   };
   for (const btn of document.querySelectorAll("[data-action-id]")) {
@@ -364,6 +368,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (varBtn) {
     varBtn.addEventListener("click", () => {
       forceScalar = !forceScalar;
+      if (document.getElementById("kit-demo")) {
+        const url = new URL(location.href);
+        url.searchParams.set("variant", forceScalar ? "scalar" : "auto");
+        location.assign(url);
+        return;
+      }
       mountInteractiveDemo();
     });
   }

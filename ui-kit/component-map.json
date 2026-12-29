@@ -1,0 +1,520 @@
+{
+  "reference": "https://github.com/longbridge/nsh/tree/b5b228d89fc417991b4fb45211ac70b1f24dae2d/website/elements",
+  "scope": "Documentation topics, excluding index.md. Related examples only. No assertion of API, behavioral, platform or performance parity.",
+  "topics": [
+    {
+      "topic": "accordion",
+      "id": "accordion",
+      "implementation": "C/WASM",
+      "route": "components/accordion/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "alert-dialog",
+      "id": "alert-dialog",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-alert-dialog",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "avatar",
+      "id": "avatar",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-avatar",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "button",
+      "id": "button",
+      "implementation": "C/WASM",
+      "route": "components/button/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "calendar",
+      "id": "calendar",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-calendar",
+      "scope": "Month grid, no calendar service."
+    },
+    {
+      "topic": "canvas",
+      "id": "canvas",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-canvas",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "carousel",
+      "id": "carousel",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-carousel",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "checkbox",
+      "id": "checkbox",
+      "implementation": "C/WASM",
+      "route": "components/checkbox/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "collapsible",
+      "id": "collapsible",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-collapsible",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "color-picker",
+      "id": "color-picker",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-color-picker",
+      "scope": "Browser color input, no custom eye dropper."
+    },
+    {
+      "topic": "combobox",
+      "id": "combobox",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-combobox",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "command",
+      "id": "command",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-command",
+      "scope": "Local command list."
+    },
+    {
+      "topic": "control-flow",
+      "id": "control-flow",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-control-flow",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "data-table",
+      "id": "data-table",
+      "implementation": "C/WASM",
+      "route": "components/data-table/",
+      "scope": "Virtualized sample rows."
+    },
+    {
+      "topic": "date-picker",
+      "id": "date-picker",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-date-picker",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "dialog",
+      "id": "dialog",
+      "implementation": "C/WASM",
+      "route": "components/dialog/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "diff-view",
+      "id": "diff-view",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-diff-view",
+      "scope": "Line comparison up to 200 lines per side."
+    },
+    {
+      "topic": "dock",
+      "id": "dock",
+      "implementation": "C/WASM",
+      "route": "components/dock/",
+      "scope": "Interactive ratio example. No general pane tree editor."
+    },
+    {
+      "topic": "drag-and-drop",
+      "id": "drag-and-drop",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-drag-and-drop",
+      "scope": "Local reorder only."
+    },
+    {
+      "topic": "editor",
+      "id": "code-editor",
+      "implementation": "C/WASM",
+      "route": "components/code-editor/",
+      "scope": "Small C editor scene with limited text input."
+    },
+    {
+      "topic": "emoji-picker",
+      "id": "emoji-picker",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-emoji-picker",
+      "scope": "Small built-in set."
+    },
+    {
+      "topic": "hover-card",
+      "id": "hover-card",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-hover-card",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "image",
+      "id": "image",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-image",
+      "scope": "Generated local artwork."
+    },
+    {
+      "topic": "input",
+      "id": "input",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-input",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "keyboard",
+      "id": "keyboard",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-keyboard",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "link",
+      "id": "link",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-link",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "list",
+      "id": "virtual-list",
+      "implementation": "C/WASM",
+      "route": "components/virtual-list/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "menu",
+      "id": "menu",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-menu",
+      "scope": "Context and nested menus. Native popover support required."
+    },
+    {
+      "topic": "nav-stack",
+      "id": "nav-stack",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-nav-stack",
+      "scope": "Local navigation without browser history."
+    },
+    {
+      "topic": "number-input",
+      "id": "number-input",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-number-input",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "otp-input",
+      "id": "otp-input",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-otp-input",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "overlay",
+      "id": "overlay",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-overlay",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "pagination",
+      "id": "pagination",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-pagination",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "plot",
+      "id": "plot",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-plot",
+      "scope": "Local line and bar series."
+    },
+    {
+      "topic": "popover",
+      "id": "popover",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-popover",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "progress",
+      "id": "progress",
+      "implementation": "C/WASM",
+      "route": "components/progress/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "radio",
+      "id": "radio",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-radio",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "resizable",
+      "id": "resizable",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-resizable",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "rich-editor",
+      "id": "rich-editor",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-rich-editor",
+      "scope": "Basic formatting and editable text."
+    },
+    {
+      "topic": "safe-area",
+      "id": "safe-area",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-safe-area",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "scroll",
+      "id": "scroll",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-scroll",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "scrollbar",
+      "id": "scrollbar",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-scrollbar",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "select",
+      "id": "select",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-select",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "shader",
+      "id": "shader",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-shader",
+      "scope": "One WebGL example. Requires WebGL."
+    },
+    {
+      "topic": "sheet",
+      "id": "sheet",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-sheet",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "shortcut-input",
+      "id": "shortcut-input",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-shortcut-input",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "slider",
+      "id": "slider",
+      "implementation": "C/WASM",
+      "route": "components/slider/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "split-view",
+      "id": "split-view",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-split-view",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "switch",
+      "id": "switch",
+      "implementation": "C/WASM",
+      "route": "components/switch/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "table",
+      "id": "table",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-table",
+      "scope": "Sortable sample table."
+    },
+    {
+      "topic": "tabs",
+      "id": "tabs",
+      "implementation": "C/WASM",
+      "route": "components/tabs/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "terminal",
+      "id": "terminal",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-terminal",
+      "scope": "In-memory help, echo and clear only. No PTY or VT emulator."
+    },
+    {
+      "topic": "text",
+      "id": "text",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-text",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "text-selection",
+      "id": "text-selection",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-text-selection",
+      "scope": "Selection within a local example."
+    },
+    {
+      "topic": "text-view",
+      "id": "text-view",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-text-view",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "time-field",
+      "id": "time-field",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-time-field",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "title-bar",
+      "id": "title-bar",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-title-bar",
+      "scope": "Window controls affect a preview only."
+    },
+    {
+      "topic": "toast",
+      "id": "toast",
+      "implementation": "C/WASM",
+      "route": "components/toast/",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "toggle",
+      "id": "toggle",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-toggle",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "toolbar",
+      "id": "toolbar",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-toolbar",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "tooltip",
+      "id": "tooltip",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-tooltip",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "tree",
+      "id": "tree",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-tree",
+      "scope": "Fixed sample hierarchy."
+    },
+    {
+      "topic": "video",
+      "id": "video",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-video",
+      "scope": "Local file playback with native browser controls."
+    },
+    {
+      "topic": "view",
+      "id": "view",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-view",
+      "scope": "Focused interactive example."
+    },
+    {
+      "topic": "web-view",
+      "id": "web-view",
+      "implementation": "Web UI Kit",
+      "route": "ui-kit/#example-web-view",
+      "scope": "Sandboxed local documents only."
+    }
+  ],
+  "browser_examples": {
+    "color-picker": "fields",
+    "number-input": "fields",
+    "date-picker": "fields",
+    "time-field": "fields",
+    "radio": "fields",
+    "select": "fields",
+    "combobox": "fields",
+    "otp-input": "fields",
+    "shortcut-input": "fields",
+    "toggle": "fields",
+    "emoji-picker": "fields",
+    "listbox": "fields",
+    "search": "fields",
+    "file-name": "fields",
+    "pagination": "navigation",
+    "toolbar": "navigation",
+    "menu-button": "navigation",
+    "collapsible": "navigation",
+    "popover": "navigation",
+    "tree": "navigation",
+    "carousel": "navigation",
+    "alert-dialog": "navigation",
+    "sheet": "navigation",
+    "resizable": "workspace",
+    "split-view": "workspace",
+    "drag-and-drop": "workspace",
+    "table": "workspace",
+    "title-bar": "workspace",
+    "safe-area": "workspace",
+    "scroll": "workspace",
+    "scrollbar": "workspace",
+    "view": "workspace",
+    "control-flow": "workspace",
+    "calendar": "documents",
+    "command": "documents",
+    "diff-view": "documents",
+    "rich-editor": "documents",
+    "text-selection": "documents",
+    "text-view": "documents",
+    "text": "documents",
+    "input": "documents",
+    "keyboard": "documents",
+    "terminal": "documents",
+    "avatar": "overlays",
+    "hover-card": "overlays",
+    "link": "overlays",
+    "menu": "overlays",
+    "nav-stack": "overlays",
+    "overlay": "overlays",
+    "tooltip": "overlays",
+    "image": "media",
+    "video": "media",
+    "shader": "media",
+    "canvas": "media",
+    "plot": "media",
+    "web-view": "media",
+    "responsive-layout": "layout"
+  }
+}

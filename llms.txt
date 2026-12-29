@@ -1,0 +1,86 @@
+# GPUI-C
+
+WASM controls and properties: components.json
+UI Kit and browser-only controls: ui-kit/
+Scope to data-gpui-scope. Inspect data-gpui-state before and after acting.
+
+- Button (button): components/button/
+- Checkbox (checkbox): components/checkbox/
+- Switch (switch): components/switch/
+- Slider (slider): components/slider/
+- Progress (progress): components/progress/
+- Badge (badge): components/badge/
+- Tabs (tabs): components/tabs/
+- Accordion (accordion): components/accordion/
+- Dialog (dialog): components/dialog/
+- Toast (toast): components/toast/
+- VirtualList (1M Rows) (virtual-list): components/virtual-list/
+- DataTable (data-table): components/data-table/
+- CodeEditor (code-editor): components/code-editor/
+- Dock & Split Tree (dock): components/dock/
+- Flexbox Layout Engine (layout): components/layout/
+- Text & Glyph Atlas (text-engine): components/text-engine/
+- Reactive Entity DAG (reactive): components/reactive/
+- Theme Tokens (theme): components/theme/
+- Accessibility Tree (accessibility): components/accessibility/
+- GSAP-C Animation Lab (gsap-adapter): components/gsap-adapter/
+
+## Browser examples
+
+- color-picker: ui-kit/#example-color-picker
+- number-input: ui-kit/#example-number-input
+- date-picker: ui-kit/#example-date-picker
+- time-field: ui-kit/#example-time-field
+- radio: ui-kit/#example-radio
+- select: ui-kit/#example-select
+- combobox: ui-kit/#example-combobox
+- otp-input: ui-kit/#example-otp-input
+- shortcut-input: ui-kit/#example-shortcut-input
+- toggle: ui-kit/#example-toggle
+- emoji-picker: ui-kit/#example-emoji-picker
+- listbox: ui-kit/#example-listbox
+- search: ui-kit/#example-search
+- file-name: ui-kit/#example-file-name
+- pagination: ui-kit/#example-pagination
+- toolbar: ui-kit/#example-toolbar
+- menu-button: ui-kit/#example-menu-button
+- collapsible: ui-kit/#example-collapsible
+- popover: ui-kit/#example-popover
+- tree: ui-kit/#example-tree
+- carousel: ui-kit/#example-carousel
+- alert-dialog: ui-kit/#example-alert-dialog
+- sheet: ui-kit/#example-sheet
+- resizable: ui-kit/#example-resizable
+- split-view: ui-kit/#example-split-view
+- drag-and-drop: ui-kit/#example-drag-and-drop
+- table: ui-kit/#example-table
+- title-bar: ui-kit/#example-title-bar
+- safe-area: ui-kit/#example-safe-area
+- scroll: ui-kit/#example-scroll
+- scrollbar: ui-kit/#example-scrollbar
+- view: ui-kit/#example-view
+- control-flow: ui-kit/#example-control-flow
+- calendar: ui-kit/#example-calendar
+- command: ui-kit/#example-command
+- diff-view: ui-kit/#example-diff-view
+- rich-editor: ui-kit/#example-rich-editor
+- text-selection: ui-kit/#example-text-selection
+- text-view: ui-kit/#example-text-view
+- text: ui-kit/#example-text
+- input: ui-kit/#example-input
+- keyboard: ui-kit/#example-keyboard
+- terminal: ui-kit/#example-terminal
+- avatar: ui-kit/#example-avatar
+- hover-card: ui-kit/#example-hover-card
+- link: ui-kit/#example-link
+- menu: ui-kit/#example-menu
+- nav-stack: ui-kit/#example-nav-stack
+- overlay: ui-kit/#example-overlay
+- tooltip: ui-kit/#example-tooltip
+- image: ui-kit/#example-image
+- video: ui-kit/#example-video
+- shader: ui-kit/#example-shader
+- canvas: ui-kit/#example-canvas
+- plot: ui-kit/#example-plot
+- web-view: ui-kit/#example-web-view
+- responsive-layout: ui-kit/#example-responsive-layout

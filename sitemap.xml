@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://olgunozoktas.github.io/gpui-c/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/ui-kit/</loc></url>
   <url><loc>https://olgunozoktas.github.io/gpui-c/showcase/</loc></url>
   <url><loc>https://olgunozoktas.github.io/gpui-c/animation-lab/</loc></url>
   <url><loc>https://olgunozoktas.github.io/gpui-c/performance/</loc></url>

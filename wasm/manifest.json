@@ -1,35 +1,35 @@
 {
   "files": {
     "gpui-c-scalar.wasm": {
-      "bytes": 259646,
-      "sha256": "a77afc78665478d0b78495b78c81ee4a03f14989eae50565b646c55a1ece7eab"
+      "bytes": 260992,
+      "sha256": "2a5b2d50b463a22b89548a7839514529c8df1938c15249ee918d70410a6c6362"
     },
     "gpui-c-simd128.wasm": {
-      "bytes": 267645,
-      "sha256": "5fe5b077a76ba82ead8a4ca80e20668eebc5a15fd1bda4c65ac3cd659ac94c1c"
+      "bytes": 268871,
+      "sha256": "7f538039383159ebfeb99fb3d209d602a55fa568062c413bb0c7ccd14ef65ccd"
     },
     "gpui-c.d.ts": {
-      "bytes": 1581,
-      "sha256": "b5ce93aa362153d5d2acb8cd41e64f311a328ab375b08bfd0cfca35a6415fd85"
+      "bytes": 2169,
+      "sha256": "7df26f08c4a685f7904cbb1061966ec30bc9e1b9023c593528081f44da83b56e"
     },
     "gpui-c.js": {
-      "bytes": 13046,
-      "sha256": "98997393b9a52417704ebe6917544fdcedbeb961b918c6fa4863699a71b053a0"
+      "bytes": 23535,
+      "sha256": "d329eaa4a40fee7af3fdaf56d3f0b3d5421e157ac74391f5cfda1d9488eb7254"
     },
     "inspect-scalar.json": {
-      "bytes": 10666,
-      "sha256": "9bb675f80b4f9fe8a62222932d7c2a7b61100b34b6a24def4fa2ece55bd0b9b0"
+      "bytes": 10742,
+      "sha256": "3334fe9d2ef03d25bab6c79ad18c239343561da1ac1aed7257338aa1d5f2500e"
     },
     "inspect-simd128.json": {
-      "bytes": 10670,
-      "sha256": "eba4a7bd6b0c8583b7e090807f8eaee181a77d82d044a91b22db3908b343eef4"
+      "bytes": 10746,
+      "sha256": "1ba7235bbc7185312feba8756d5b6719e381f634aab2d6add78adfd29e2421f0"
     },
     "ui_font.OFL.txt": {
       "bytes": 4062,
       "sha256": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
     }
   },
-  "git_revision": "f62c1469f00fd6dcebc50b917eeb219f5cbb7fed-dirty",
+  "git_revision": "ee50f743a89c277b03ca2251de78da4c704814c4-dirty",
   "gsap_enabled": true,
   "imports": [
     "env.now_ms"
@@ -37,20 +37,20 @@
   "node_free": true,
   "project": "gpui-c",
   "scalar": {
-    "bytes": 259646,
+    "bytes": 260992,
     "file": "gpui-c-scalar.wasm",
     "gsap_exports": 27,
-    "sha256": "a77afc78665478d0b78495b78c81ee4a03f14989eae50565b646c55a1ece7eab",
+    "sha256": "2a5b2d50b463a22b89548a7839514529c8df1938c15249ee918d70410a6c6362",
     "simd128_opcodes": 0
   },
   "schema_version": 1,
   "signing_status": "unsigned (local verification build; no release signing key configured)",
   "simd128": {
-    "bytes": 267645,
+    "bytes": 268871,
     "file": "gpui-c-simd128.wasm",
     "gsap_exports": 27,
-    "sha256": "5fe5b077a76ba82ead8a4ca80e20668eebc5a15fd1bda4c65ac3cd659ac94c1c",
-    "simd128_opcodes": 2178
+    "sha256": "7f538039383159ebfeb99fb3d209d602a55fa568062c413bb0c7ccd14ef65ccd",
+    "simd128_opcodes": 2192
   },
   "source_date_epoch": 1735400000,
   "version": "0.2.0",

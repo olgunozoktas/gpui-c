@@ -1,0 +1,599 @@
+{
+  "100": {
+    "id": "button",
+    "name": "Button",
+    "props": [
+      {
+        "id": 12,
+        "key": "variant",
+        "type": "select",
+        "kind": "i32",
+        "label": "Variant",
+        "default": 0,
+        "options": [
+          {
+            "v": 0,
+            "t": "Primary"
+          },
+          {
+            "v": 1,
+            "t": "Secondary"
+          },
+          {
+            "v": 2,
+            "t": "Ghost"
+          },
+          {
+            "v": 3,
+            "t": "Danger"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "key": "disabled",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Disabled",
+        "default": 0
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "101": {
+    "id": "checkbox",
+    "name": "Checkbox",
+    "props": [
+      {
+        "id": 3,
+        "key": "checked",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Checked",
+        "default": 1
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "102": {
+    "id": "switch",
+    "name": "Switch",
+    "props": [
+      {
+        "id": 4,
+        "key": "on",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Switch On",
+        "default": 1
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "103": {
+    "id": "slider",
+    "name": "Slider",
+    "props": [
+      {
+        "id": 5,
+        "key": "value",
+        "type": "range",
+        "kind": "f32",
+        "label": "Value",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "default": 64
+      },
+      {
+        "id": 6,
+        "key": "min",
+        "type": "range",
+        "kind": "f32",
+        "label": "Min Bound",
+        "min": 0,
+        "max": 45,
+        "step": 5,
+        "default": 0
+      },
+      {
+        "id": 7,
+        "key": "max",
+        "type": "range",
+        "kind": "f32",
+        "label": "Max Bound",
+        "min": 50,
+        "max": 200,
+        "step": 10,
+        "default": 100
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "104": {
+    "id": "progress",
+    "name": "Progress",
+    "props": [
+      {
+        "id": 8,
+        "key": "fraction",
+        "type": "range",
+        "kind": "f32",
+        "label": "Fraction (0..1)",
+        "min": 0,
+        "max": 1,
+        "step": 0.01,
+        "default": 0.64
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "105": {
+    "id": "badge",
+    "name": "Badge",
+    "props": [
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "106": {
+    "id": "tabs",
+    "name": "Tabs",
+    "props": [
+      {
+        "id": 9,
+        "key": "tab",
+        "type": "select",
+        "kind": "i32",
+        "label": "Active Tab",
+        "default": 0,
+        "options": [
+          {
+            "v": 0,
+            "t": "Work"
+          },
+          {
+            "v": 1,
+            "t": "Files"
+          },
+          {
+            "v": 2,
+            "t": "Team"
+          },
+          {
+            "v": 3,
+            "t": "Log"
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "107": {
+    "id": "accordion",
+    "name": "Accordion",
+    "props": [
+      {
+        "id": 10,
+        "key": "expanded",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Expanded",
+        "default": 1
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "108": {
+    "id": "dialog",
+    "name": "Dialog",
+    "props": [
+      {
+        "id": 11,
+        "key": "open",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dialog Open",
+        "default": 1
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "109": {
+    "id": "toast",
+    "name": "Toast",
+    "props": [
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "110": {
+    "id": "virtual-list",
+    "name": "VirtualList (1M Rows)",
+    "props": [
+      {
+        "id": 14,
+        "key": "scroll",
+        "type": "range",
+        "kind": "f32",
+        "label": "Scroll Offset (px)",
+        "min": 0,
+        "max": 23999784,
+        "step": 1,
+        "default": 0
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "111": {
+    "id": "data-table",
+    "name": "DataTable",
+    "props": [
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "112": {
+    "id": "code-editor",
+    "name": "CodeEditor",
+    "props": [
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": [
+      {
+        "id": 13,
+        "label": "Insert /* C23 */"
+      },
+      {
+        "id": 12,
+        "label": "Backspace"
+      }
+    ]
+  },
+  "113": {
+    "id": "dock",
+    "name": "Dock & Split Tree",
+    "props": [
+      {
+        "id": 13,
+        "key": "ratio",
+        "type": "range",
+        "kind": "f32",
+        "label": "Split Ratio",
+        "min": 0.15,
+        "max": 0.85,
+        "step": 0.05,
+        "default": 0.34
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "114": {
+    "id": "layout",
+    "name": "Flexbox Layout Engine",
+    "props": [
+      {
+        "id": 16,
+        "key": "gap",
+        "type": "range",
+        "kind": "f32",
+        "label": "Flex Gap (px)",
+        "min": 0,
+        "max": 40,
+        "step": 2,
+        "default": 12
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "115": {
+    "id": "text-engine",
+    "name": "Text & Glyph Atlas",
+    "props": [
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "116": {
+    "id": "reactive",
+    "name": "Reactive Entity DAG",
+    "props": [
+      {
+        "id": 21,
+        "key": "val",
+        "type": "range",
+        "kind": "i32",
+        "label": "Entity Value",
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "default": 42
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "117": {
+    "id": "theme",
+    "name": "Theme Tokens",
+    "props": [
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Mode",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "118": {
+    "id": "accessibility",
+    "name": "Accessibility Tree",
+    "props": [
+      {
+        "id": 3,
+        "key": "checked",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Checkbox Checked",
+        "default": 1
+      },
+      {
+        "id": 1,
+        "key": "dark",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Dark Theme",
+        "default": 1
+      }
+    ],
+    "actions": []
+  },
+  "119": {
+    "id": "gsap-adapter",
+    "name": "GSAP-C Animation Lab",
+    "props": [
+      {
+        "id": 17,
+        "key": "duration",
+        "type": "range",
+        "kind": "f32",
+        "label": "Duration (s)",
+        "min": 0.1,
+        "max": 2.5,
+        "step": 0.05,
+        "default": 0.65
+      },
+      {
+        "id": 18,
+        "key": "ease",
+        "type": "select",
+        "kind": "i32",
+        "label": "Easing",
+        "default": 8,
+        "options": [
+          {
+            "v": 0,
+            "t": "Linear"
+          },
+          {
+            "v": 5,
+            "t": "Power2.out"
+          },
+          {
+            "v": 8,
+            "t": "Power3.out"
+          },
+          {
+            "v": 17,
+            "t": "Expo.out"
+          },
+          {
+            "v": 23,
+            "t": "Back.out"
+          },
+          {
+            "v": 26,
+            "t": "Elastic.out"
+          },
+          {
+            "v": 29,
+            "t": "Bounce.out"
+          }
+        ]
+      },
+      {
+        "id": 19,
+        "key": "repeat",
+        "type": "select",
+        "kind": "i32",
+        "label": "Repeat",
+        "default": 0,
+        "options": [
+          {
+            "v": 0,
+            "t": "0 (once)"
+          },
+          {
+            "v": 1,
+            "t": "1"
+          },
+          {
+            "v": 2,
+            "t": "2"
+          }
+        ]
+      },
+      {
+        "id": 20,
+        "key": "yoyo",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Yoyo",
+        "default": 0
+      },
+      {
+        "id": 15,
+        "key": "reduced",
+        "type": "bool",
+        "kind": "i32",
+        "label": "Reduced Motion",
+        "default": 0
+      }
+    ],
+    "actions": [
+      {
+        "id": 7,
+        "label": "Play / Toggle"
+      },
+      {
+        "id": 8,
+        "label": "Pause"
+      },
+      {
+        "id": 9,
+        "label": "Reverse"
+      },
+      {
+        "id": 10,
+        "label": "Seek 50%"
+      },
+      {
+        "id": 11,
+        "label": "Interrupt Mid-Flight"
+      }
+    ]
+  }
+}

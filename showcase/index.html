@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
   <title>6 Interactive Scenes — GPUI-C Documentation</title>
   <meta name="description" content="Six live C-rendered GPUI-C WebAssembly application scenes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/showcase/">
-  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-+VIq7ovr8VAs8P4k3V4Qk400x4gr+VmMTzNBW/D1zLsQu6oixQxN7oVEuw2u9/MV">
+  
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:0,&quot;width&quot;:800,&quot;height&quot;:500}">
   <header class="topbar">
     <div class="topbar-left">
       <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation">Menu</button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span></a>
-      <span class="rev-pill" title="Source revision">rev f62c1469f00f</span>
+      <span class="rev-pill" title="Source revision">rev ee50f743a89c</span>
     </div>
     <div class="topbar-right">
       <label class="search-wrap" for="site-search">
@@ -34,6 +35,7 @@
 <a class="nav-link" href="../index.html">Home &amp; Quickstart</a>
 <a class="nav-link active" href="../showcase/">6 Interactive Scenes</a>
 <a class="nav-link" href="../animation-lab/">GSAP-C Animation Lab</a>
+<a class="nav-link" href="../ui-kit/">UI Kit &amp; Agents</a>
 <a class="nav-link" href="../performance/">Performance Lab</a>
 <a class="nav-link" href="../api/">API, ABI &amp; Security</a>
 </nav>
@@ -110,12 +112,12 @@
 <pre id="parity-output">Click "Run 40-Frame Parity Trace" to execute inside WASM.</pre>
 
       <footer class="site-footer">
-        <div>GPUI-C v0.2.0 (f62c1469f00f) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
+        <div>GPUI-C v0.2.0 (ee50f743a89c) · ISO C23 + Freestanding WebAssembly (Zero Node.js) + Optional GSAP-C</div>
         <div>Apache-2.0 License (optional GSAP-C: MIT) · Local assets only · Strict CSP · Offline-verifiable SHA-256 WASM package</div>
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-gfCI5sH7+PdGkRHgXmYaXrWguHYVfnjLx/DmwQTg3d4yEOp/2AxY5y3F+aORNquB"></script>
 </body>
 </html>
