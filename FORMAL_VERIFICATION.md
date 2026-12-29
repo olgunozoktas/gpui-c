@@ -403,3 +403,16 @@ calls are modeled as stuttering and checked separately in C. The model
 excludes window ownership, browser synchronization and pointer dispatch.
 AnTT Polyglot passed the existing verified kernel subset including the
 bounded focus-step arithmetic. It does not verify the widget implementation.
+
+## Horizontal tab navigation (#63)
+
+TabKeys covers two groups with four reused IDs each, focus independent
+of selection, one scene replacement per group, disposal and stale events.
+Roving checks exactly one sequential stop for each live group.
+CorrectDispatch checks boundaries, isolated selection and ignored keys.
+TLC explored 40,004 generated states, 8,529 distinct, depth 12. A temporary
+mutation removing scene identity validation violated the dispatch property.
+
+The model combines dispatch and presentation. Browser tests check actual
+event ordering, pending focus and redraws separately. AnTT Polyglot passed
+the existing C kernel suite, which excludes this DOM and WASM bridge.

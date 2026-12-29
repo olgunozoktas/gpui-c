@@ -400,6 +400,14 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .studio .telemetry-bar { overflow-wrap:anywhere; }
 .studio .canvas-error { position:absolute; inset:0; background:var(--surface); }
 .studio .a11y-mirror:empty { display:none; }
+.studio .tab-layer { position:absolute; inset:0; margin:auto; max-width:760px; pointer-events:none; }
+.tab-layer [role=tab] {
+  position:absolute; border:0; padding:0; background:transparent; color:transparent;
+  border-radius:7px; cursor:pointer; pointer-events:auto; touch-action:pan-y;
+}
+.tab-layer [role=tab]:hover { background:color-mix(in srgb, var(--accent) 9%, transparent); }
+.tab-layer [role=tab]:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.tab-layer [role=tabpanel] { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 .list-navigation { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:10px 18px; color:var(--text-muted); font-size:13px; border-top:1px solid var(--border); }
 .list-navigation kbd { background:var(--elevated); color:var(--text); padding:2px 5px; border:1px solid var(--border); border-radius:5px; }
 .list-navigation [role=list] { color:var(--text); font-variant-numeric:tabular-nums; border-radius:4px; }
@@ -632,6 +640,20 @@ async function mountInteractiveDemo() {
     a11yRoot: a11yNodesEl,
     onFrame(t) {
       syncProps?.();
+      // Match the actual C hitboxes, including fractional bounds on resize.
+      const tabs = initialScene === 106 ? a11yNodesEl?.firstElementChild : null;
+      if (t.rendered && tabs?.getAttribute("role") === "tablist" && tabs._canvasWidth !== canvas.width) {
+        tabs._canvasWidth = canvas.width;
+        const ex = activeRuntime.exports;
+        tabs.style.marginTop = ex.gpui_web_a11y_bound(t.handle, 0, 1) + "px";
+        tabs.style.height = ex.gpui_web_a11y_bound(t.handle, 0, 3) + "px";
+        for (let i = 0; i < tabs.children.length; ++i) {
+          const bound = axis => ex.gpui_web_a11y_bound(t.handle, i, axis) + "px";
+          Object.assign(tabs.children[i].style, {
+            left:bound(0), top:bound(1), width:bound(2), height:bound(3)
+          });
+        }
+      }
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
       if (list && t.rendered) {
         const {firstRow, endRow, rowCount} = JSON.parse(list.dataset.gpuiState);
@@ -955,18 +977,24 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     if c["browser_capable"]:
         ctrl_html, tools_html = render_prop_controls(c.get("props", []), c.get("actions", []))
         is_list = c["id"] == "virtual-list"
-        mirror = f"""<div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="{'tablist' if c['id']=='tabs' else 'group'}" aria-label="Canvas controls"></div>"""
+        is_tabs = c["id"] == "tabs"
+        tab_layer = '<div id="a11y-mirror-nodes" class="tab-layer" data-gpui-part="controls"></div>' if is_tabs else ""
+        mirror = f"""<div class="a11y-mirror-nodes" id="a11y-mirror-nodes" data-gpui-part="controls" role="group" aria-label="Canvas controls"></div>"""
         navigation = ("""
 
   <div class="list-navigation">
     <div id="a11y-mirror-nodes" data-gpui-part="controls"></div>
     <span><kbd>↑</kbd> <kbd>↓</kbd> Scroll &nbsp; <kbd>Home</kbd> <kbd>End</kbd> Jump</span>
   </div>""" if is_list else "")
+        if is_tabs:
+            navigation = """<div class="list-navigation"><span><kbd>←</kbd> <kbd>→</kbd> Switch tabs</span>
+    <span><kbd>Home</kbd> <kbd>End</kbd> First / last</span></div>"""
         preview = f"""
 <section class="studio" data-gpui-scope="{html.escape(c["id"])}" aria-label="Live WebAssembly Demo">
   <div class="studio-head"><strong>Preview</strong>{tools_html}</div>
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="320" tabindex="0" aria-label="{html.escape(c["name"])} live canvas"></canvas>
+    {tab_layer}
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
   {navigation}
@@ -976,7 +1004,7 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
     <div class="badge-row">{plat_badges}</div>
     <strong id="demo-status">Loading WebAssembly...</strong>
     <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-    {mirror if not is_list else ""}
+    {mirror if not is_list and not is_tabs else ""}
   </details>
 </section>
 
@@ -1338,6 +1366,18 @@ when the background becomes interactive again. A change cancels queued agent inp
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
 Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
 A late overlay cannot reverse a callback.</p>
+<h3 id="tab-actions">Navigate a tab group</h3>
+<p>Tab enters the selected tab and leaves the group on the next press.
+Left and Right wrap. Home and End activate the endpoints. Each button
+names its own panel through <code>aria-controls</code>. Read stable IDs
+from <code>data-gpui-id</code> within the mounted instance.</p>
+<pre><code>// Use a tab ID from the current instance
+instance.select(id);
+instance.stepNow(performance.now());
+const active = instance.inspect(id)?.state.selected;</code></pre>
+<p>Use <code>focus(id)</code> to move focus independently. Repeated selections
+can share one paint. Inspection reads the last presented state.
+<a href="../components/tabs/">Try the controls</a> · <a href="../performance/#tab-keys">View timings</a></p>
 <h3 id="keyboard-order">Keep keyboard focus when controls move</h3>
 <p>Use one focus ring per active group of up to 256 controls. Rebuild it in
 keyboard order with stable, unique IDs. Skip disabled and hidden controls.</p>
@@ -1661,7 +1701,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1737,6 +1777,29 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/tab-keys.json"), encoding="utf-8") as src:
+        tab_runs = json.load(src)["runs"]
+    kit_metrics += """<h2 id="tab-keys">Keyboard navigation in WebAssembly</h2>
+<p>Eight arrows in one synchronous burst produced one paint. Forcing a refresh
+after each key produced eight. The batched case shows only the final view.
+Across both configurations, 448 idle checks produced no extra paints.</p>
+<p>Median / p95 in microseconds. 96 arrows and 24 paired bursts per configuration.
+Each shortcut sample averages 128 ignored Ctrl + Right events.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Operation</th>"""
+    for run in tab_runs:
+        kit_metrics += f'<th>{run["width"]} px · {html.escape(run["variant"].upper())}</th>'
+    kit_metrics += "</tr></thead><tbody>"
+    for field, label in (("arrowDispatch", "Arrow dispatch"), ("stepNow", "Refresh after arrow"),
+                         ("ignoredDispatch", "Ignored shortcut"), ("burst", "Eight arrows · one refresh"),
+                         ("forced", "Eight arrows · forced refresh per key")):
+        kit_metrics += f'<tr><th scope="row">{label}</th>'
+        for run in tab_runs:
+            metric = run["metrics"][field]
+            kit_metrics += f'<td>{metric["median"]:.2f} / {metric["p95"]:.2f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div><p>Synthetic events in Chromium with the inspector closed.
+Viewport and binary vary together. Timings exclude hardware input and scanout.
+<a href="tab-keys.json">Raw samples</a> · <a href="../components/tabs/">Try the keyboard controls</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/focus-ring.json"), encoding="utf-8") as src:
         rings = json.load(src)
     kit_metrics += """<h2 id="focus-ring">Keyboard focus after reordering</h2>
@@ -1806,8 +1869,8 @@ fell while its p95 rose slightly.</p>
     for key, label in (("submitNs", "Checkbox submission"), ("observedNs", "Checkbox verified"),
                        ("denseNs", "Dense before repeat"), ("repeatNs", "Identical repeat")):
         kit_metrics += f'<tr><th scope="row">{label}</th>'
-        for version in ("baseline", "current"):
-            t = controls[version]["summary"][key]
+        for series in ("baseline", "current"):
+            t = controls[series]["summary"][key]
             kit_metrics += f'<td>{t["median"]/1000:.1f} / {t["p95"]/1000:.1f}</td>'
         kit_metrics += "</tr>"
     kit_metrics += '</tbody></table></div><p><a href="x11-motion-controls.json">Control samples</a></p>'
@@ -2005,8 +2068,8 @@ Ordinary keys begin with k.</p>
         kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["count"]:,}</td><td>{html.escape(case["kind"])}</td>'
         for key, versions in (("mount", ("base","after")), ("first", ("base","control","after")),
                               ("second", ("after",)), ("afterUndo", ("after",))):
-            for version in versions:
-                kit_metrics += f'<td>{values[version][key]:.3f}</td>'
+            for series in versions:
+                kit_metrics += f'<td>{values[series][key]:.3f}</td>'
         kit_metrics += "</tr>"
     kit_metrics += """</tbody></table></div>
 <p>Median milliseconds in Chromium 156, ten cards per column. Three warmups and 12 rotating rounds.
@@ -2025,8 +2088,8 @@ code in a separate module. The old build predates inspection.</p>
     for case in setup["cases"]:
         prefix = "local-" if case["local"] else "k"
         kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["count"]:,}</td><td>{case["size"] or "All"}</td><td>{prefix}</td>'
-        for version in ("old", "base", "control", "after"):
-            kit_metrics += f'<td>{case["median_ms"][version]:.3f}</td>'
+        for series in ("old", "base", "control", "after"):
+            kit_metrics += f'<td>{case["median_ms"][series]:.3f}</td>'
         kit_metrics += "</tr>"
     kit_metrics += """</tbody></table></div>
 <p>Two Linux Chromium 156 sessions, four warmups and 20 rotating rounds. At 100,000 tasks
@@ -2109,8 +2172,8 @@ Refresh measures an unchanged inbox. Next includes an immediate host response an
     for case in binding["cases"]:
         kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["size"]}</td>'
         for metric in ("refresh", "next"):
-            for version in ("before", "after"):
-                kit_metrics += f'<td>{case["median_ms"][metric][version]:.4f}</td>'
+            for series in ("before", "after"):
+                kit_metrics += f'<td>{case["median_ms"][metric][series]:.4f}</td>'
         kit_metrics += "</tr>"
     kit_metrics += """</tbody></table></div>
 <p>Refresh improved in both sessions. Next was faster at ten rows and slower at fifty.

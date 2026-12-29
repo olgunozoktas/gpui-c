@@ -1271,3 +1271,24 @@ the tree. Read BENCHMARKS.md for small-group overhead. Validate the public
 downloads at /performance/#focus-ring, /agent-id/#keyboard-order and
 /components/tabs/. Design reference open-design-rs d1fbe81. Continue with
 #63 for horizontal keyboard navigation and keep #10 separate.
+
+## #63 · Direct keyboard access to the WASM tab preview
+
+At 6e099b6 the tab buttons lived inside a closed inspector, lacked connected
+panels and all took sequential focus. Scene 106 now mounts a named tablist
+and four panels. gpui_web_tab_text_ptr returns the same public example text
+used by the renderer. The docs position transparent buttons over C hitboxes
+so users see a single set of controls. Keep the module and loader together.
+On deployment verify scene changes, resize, both color modes and keyboard
+access with the inspector closed. Local IDs are scoped by instance. Generated
+DOM IDs link tabs and panels and must never become persisted agent IDs.
+
+Tab activation resolves by ID in C and updates the keyboard stop immediately.
+Repeated actions share presentation. inspect() describes the last painted
+state. Check it after stepNow or the next frame. The generic click path
+remains for other scenes. Four independent agents covered the model, tests,
+timings and code review. Review reproduced stale focus after non-tab clicks
+and redundant scene selection. Both have regressions. The site generator
+also leaked a benchmark loop variable into release labels. Keep the catalog
+version check in verify_docs_site.py. Design reference open-design-rs d1fbe81.
+Continue with accordion #64. UI Kit publishing permissions remain in #10.

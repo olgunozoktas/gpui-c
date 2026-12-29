@@ -418,3 +418,16 @@ Keep FocusRing in sync with pending-ID storage. For tabs, test activation
 of the selected tab, selection without a second change, DOM focus, the
 painted C snapshot, overflow rejection and stale focus after scene changes.
 Test both WASM variants and package from a clean source revision.
+
+### WASM keyboard groups (#63)
+
+Expose keyboard controls directly in the preview with the inspector closed.
+Match actual C bounds on resize and use one C source for painted and
+accessible content. Give each instance its own DOM relationships while
+preserving local agent IDs. Keep the selected tab as the sole sequential
+stop, including between keydown and presentation. Respect modifiers,
+composition, canceled events, Tab and Shift+Tab. Test keyboard, canvas,
+agent actions, rapid repeats, blur, same-scene refresh, replacement and
+teardown in scripts/test_tab_keys.py. Separate key dispatch, explicit
+refresh and forced-frame comparisons in scripts/bench_tab_keys.py.
+Check the catalog version on every generated branded page.

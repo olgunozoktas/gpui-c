@@ -176,6 +176,8 @@ export class GpuiWasmRuntime {
   }
 }
 
+let tabGroupSerial = 0;
+
 export class GpuiCanvasInstance {
   constructor(runtime, handle, canvas, opts = {}, ctx = canvas.getContext("2d", { alpha: false })) {
     this.rt = runtime;
@@ -231,8 +233,19 @@ export class GpuiCanvasInstance {
       this.requestFrame();
     });
     this._addListener(this.canvas, "pointerdown", (ev) => {
-      this._down = true;
       const [x, y] = this._canvasCoords(ev);
+      if (this._tabs) {
+        // Keep DOM focus on the matching tab even for canvas pointer hits.
+        for (const [id, node] of this._nodes) {
+          const bound = axis => this.ex.gpui_web_a11y_bound(this.handle, node._gpuiIndex, axis);
+          const left = bound(0), top = bound(1);
+          if (x >= left && y >= top && x < left + bound(2) && y < top + bound(3) && this.select(id)) {
+            ev.preventDefault();
+            return;
+          }
+        }
+      }
+      this._down = true;
       this._lastX = x;
       this._lastY = y;
       this.ex.gpui_web_pointer(this.handle, x, y, 1, 1);
@@ -260,6 +273,16 @@ export class GpuiCanvasInstance {
         this.requestFrame();
       }
     }, { passive: false });
+    this._addListener(this.a11yRoot, "keydown", ev => this._tabKey(ev));
+    const tabFocus = ev => {
+      if (!this._isTab(ev.target)) return;
+      const entering = ev.type === "focusin";
+      if (!entering && this._isTab(ev.relatedTarget)) return;
+      const id = entering ? BigInt(ev.target.dataset.gpuiId) : 0n;
+      if (this.ex.gpui_web_focus(this.handle, this.sceneId, id) === 0) this.requestFrame();
+    };
+    this._addListener(this.a11yRoot, "focusin", tabFocus);
+    this._addListener(this.a11yRoot, "focusout", tabFocus);
     const listFocus = ev => {
       if (!this._list || (ev.target !== this.canvas && ev.target !== this._list)) return;
       const id = this.ex.gpui_web_a11y_id(this.handle, this._list._gpuiIndex);
@@ -285,6 +308,77 @@ export class GpuiCanvasInstance {
     });
   }
 
+  _isTab(node) {
+    return this._tabs && node?.parentNode === this._tabs.list && this._tabs.list.parentNode === this.a11yRoot &&
+      this._nodes.get(node.dataset?.gpuiId) === node;
+  }
+
+  _tabKey(ev) {
+    if (!this._isTab(ev.target) || ev.defaultPrevented || ev.isComposing ||
+        ev.ctrlKey || ev.altKey || ev.metaKey || ev.shiftKey) return;
+    const list = this._tabs.list;
+    let target;
+    switch (ev.key) {
+      case "ArrowLeft": target = ev.target.previousElementSibling || list.lastElementChild; break;
+      case "ArrowRight": target = ev.target.nextElementSibling || list.firstElementChild; break;
+      case "Home": target = list.firstElementChild; break;
+      case "End": target = list.lastElementChild; break;
+      default: return;
+    }
+    if (this._isTab(target) && this.select(target.dataset.gpuiId)) ev.preventDefault();
+  }
+
+  _mountTabs() {
+    const list = document.createElement("div");
+    list.setAttribute("role", "tablist");
+    list.setAttribute("aria-label", "Workspace views");
+    list.setAttribute("aria-orientation", "horizontal");
+    list.dataset.gpuiPart = "tablist";
+    list.dataset.gpuiComponent = "tablist";
+    list.dataset.gpuiId = "scene-" + this.sceneId + "-tablist";
+    const prefix = "gpui-tabs-" + ++tabGroupSerial;
+    this._tabs = {list, prefix, panels:[], tabindex:this.canvas.getAttribute("tabindex")};
+    this.canvas.tabIndex = -1;
+    this.a11yRoot.append(list);
+  }
+
+  _tabStop(el) {
+    // Move the sequential stop before focus listeners run. Tab may follow
+    // an arrow before the next animation frame publishes the new panel.
+    const previous = this._tabs.stop;
+    if (previous && previous !== el) previous.tabIndex = -1;
+    if (el.tabIndex !== 0) el.tabIndex = 0;
+    this._tabs.stop = el;
+  }
+
+  _syncTab(el, index, selected) {
+    const {panels, prefix} = this._tabs;
+    let panel = panels[index];
+    if (!panel) {
+      el.id = prefix + "-tab-" + index;
+      panel = document.createElement("div");
+      panel.id = prefix + "-panel-" + index;
+      panel.dataset.gpuiPart = "tabpanel";
+      panel.dataset.gpuiComponent = "tabpanel";
+      panel.dataset.gpuiId = el.dataset.gpuiId + "-panel";
+      panel.dataset.gpuiParentId = el.dataset.gpuiId;
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", el.id);
+      el.setAttribute("aria-controls", panel.id);
+      for (let line = 0; line < 3; line++) {
+        const text = document.createElement(line ? "div" : "strong");
+        text.textContent = this.rt.readCString(this.ex.gpui_web_tab_text_ptr(index, line));
+        panel.append(text);
+      }
+      panels[index] = panel;
+      this.a11yRoot.append(panel);
+    }
+    if (selected) this._tabStop(el);
+    else if (el.tabIndex !== -1) el.tabIndex = -1;
+    if (panel.hidden === selected) panel.hidden = !selected;
+    attr(panel, "data-gpui-state", selected ? '{"active":true}' : '{"active":false}');
+  }
+
   _listKey(ev) {
     if (!this._list || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey ||
         (ev.target !== this.canvas && ev.target !== this._list)) return false;
@@ -308,7 +402,7 @@ export class GpuiCanvasInstance {
   selectScene(sceneId) {
     if (this._destroyed) return;
     this.ex.gpui_web_select_scene(this.handle, sceneId);
-    this._setScene(sceneId);
+    if (sceneId !== this.sceneId) this._setScene(sceneId);
     this.requestFrame();
   }
 
@@ -495,6 +589,18 @@ export class GpuiCanvasInstance {
   _act(id, action, value) {
     const node = this._nodes.get(id);
     if (this._destroyed || !node) return false;
+    // A tab action is absolute. C validates its stable ID without geometry
+    // or pixel readback, so rapid key repeats can share one presentation.
+    if (this._tabs) {
+      if (!this._isTab(node) || node.disabled ||
+          (action !== "select" && action !== "activate" && action !== "focus")) return false;
+      const run = action === "focus" ? this.ex.gpui_web_focus : this.ex.gpui_web_activate;
+      if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
+      if (action !== "focus") this._tabStop(node);
+      node.focus({preventScroll:true});
+      this.requestFrame();
+      return true;
+    }
     // Resolve pending geometry, clicks and property changes before deciding whether to toggle.
     if (this._rafId && this.stepNow(performance.now()) < 0) return false;
     if (this._nodes.get(id) !== node || node.disabled) return false;
@@ -503,15 +609,13 @@ export class GpuiCanvasInstance {
     const state = info.state;
     if (action === "setChecked" && state.checked === value) return true;
     if (action === "setExpanded" && state.expanded === value) return true;
-    // Selecting the active tab moves keyboard focus without queuing another click.
-    if (action === "select" && state.selected) action = "focus";
     if (action === "setValue") {
       if (!Number.isFinite(value) || value < state.min || value > state.max || this._down) return false;
       if (this.ex.gpui_web_set_prop_f32(this.handle, 5, value) !== 0) return false;
     } else {
       const run = action === "focus" ? this.ex.gpui_web_focus : this.ex.gpui_web_activate;
       if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
-      if (action === "focus" || info.role === "tab") node.focus({preventScroll:true});
+      if (action === "focus") node.focus({preventScroll:true});
     }
     this.requestFrame();
     return true;
@@ -579,7 +683,7 @@ export class GpuiCanvasInstance {
       el._gpuiEpoch = epoch;
       el._gpuiIndex = i;
       const isRow = role === "listitem" && this._list;
-      const parent = isRow ? this._list : this.a11yRoot;
+      const parent = isRow ? this._list : this._tabs?.list || this.a11yRoot;
       const sibling = isRow ? previousRow : previous;
       const next = sibling ? sibling.nextSibling : parent.firstChild;
       if (next !== el) parent.insertBefore(el, next);
@@ -593,7 +697,10 @@ export class GpuiCanvasInstance {
       if (clickable && el.disabled !== !!(flags & 2)) el.disabled = !!(flags & 2);
       if (clickable || (flags & 2)) attr(el, "aria-disabled", String(!!(flags & 2)));
       else el.removeAttribute("aria-disabled");
-      if (role === "tab") attr(el, "aria-selected", String(!!(flags & 4)));
+      if (role === "tab") {
+        attr(el, "aria-selected", String(!!(flags & 4)));
+        if (this._tabs) this._syncTab(el, i, !!(flags & 4));
+      }
       if (["checkbox", "switch", "radio"].includes(role)) attr(el, "aria-checked", String(!!(flags & 4)));
       if (role === "button" && (spec?.id === "accordion" || flags & 8 || el.hasAttribute("aria-expanded")))
         attr(el, "aria-expanded", String(!!(flags & 8)));
@@ -620,6 +727,14 @@ export class GpuiCanvasInstance {
   }
 
   _clearContract() {
+    if (this._tabs) {
+      const {list, panels, tabindex} = this._tabs;
+      this._tabs = null;
+      list.remove();
+      for (const panel of panels) panel.remove();
+      if (tabindex === null) this.canvas.removeAttribute("tabindex");
+      else this.canvas.setAttribute("tabindex", tabindex);
+    }
     this._list = null;
     for (const el of this._nodes.values()) { el.onclick = null; el.remove(); }
     this._nodes.clear();
@@ -631,6 +746,7 @@ export class GpuiCanvasInstance {
     this._clearContract();
     this.sceneId = sceneId;
     const spec = COMPONENTS[sceneId];
+    if (spec?.id === "tabs") this._mountTabs();
     if (spec) {
       attr(this.canvas, "data-gpui-props", JSON.stringify(spec.props));
       attr(this.canvas, "data-gpui-actions", JSON.stringify(spec.actions));

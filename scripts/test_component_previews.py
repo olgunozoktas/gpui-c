@@ -137,6 +137,27 @@ def check(browser, url, width, variant):
             continue
         page.goto(url + c["route"] + "?variant=" + variant)
         canvas = page.locator("#gpui-demo-canvas")
+        if c["id"] == "tabs":
+            group = page.get_by_role("tablist", name="Workspace views")
+            expect(group).to_be_visible()
+            expect(page.locator(".inspector")).not_to_have_attribute("open", "")
+            expect(canvas).to_have_attribute("tabindex", "-1")
+            assert group.evaluate("""list => {
+                const api = window.__gpuiDocs.instance;
+                const box = api.canvas.getBoundingClientRect();
+                return [...list.children].every(node => {
+                    const {x,y,w,h} = api.inspect(node.dataset.gpuiId).bounds;
+                    const hit = node.getBoundingClientRect();
+                    return Math.abs(hit.x-box.x-x)<1 && Math.abs(hit.y-box.y-y)<1 &&
+                        Math.abs(hit.width-w)<1 && Math.abs(hit.height-h)<1;
+                });
+            }""")
+            group.get_by_role("tab", name="Work").focus()
+            page.keyboard.press("End")
+            expect(group.get_by_role("tab", name="Log")).to_be_focused()
+            expect(page.locator("#ctrl-tab")).to_have_value("3")
+            page.keyboard.press("Home")
+            expect(page.locator("#ctrl-tab")).to_have_value("0")
         page.locator(".inspector summary").click()
         expect(page.locator("#demo-telemetry")).to_contain_text("Self-Test: PASS")
         expect(canvas).to_have_attribute("data-gpui-component", c["id"])

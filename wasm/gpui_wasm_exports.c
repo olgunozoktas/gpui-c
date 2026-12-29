@@ -34,6 +34,14 @@
 #define COMP_SLIDER      103U
 #define COMP_PROGRESS    104U
 #define COMP_BADGE       105U
+/* Canvas and accessible panels share the same content. */
+static const char *const tab_text[4][3] = {
+    {"My tasks", "Review typography", "Update color tokens"},
+    {"Recent files", "Styles.json", "Cover.png"},
+    {"Members", "Alex Chen", "Sam Rivera"},
+    {"Activity", "Project created", "Invite accepted"},
+};
+
 #define COMP_TABS        106U
 #define COMP_ACCORDION   107U
 #define COMP_DIALOG      108U
@@ -432,19 +440,14 @@ static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, f
         }
         case COMP_TABS: {
             static const char *const labels[] = {"Work", "Files", "Team", "Log"};
-            static const char *const titles[] = {"My tasks", "Recent files", "Members", "Activity"};
-            static const char *const rows[][2] = {{"Review typography", "Update color tokens"},
-                                                  {"Styles.json", "Cover.png"},
-                                                  {"Alex Chen", "Sam Rivera"},
-                                                  {"Project created", "Invite accepted"}};
             (void)gpui_kit_tabs(ctx, 1010ULL, (gpui_rect_f_t){x, 58, length, 38}, labels, 4U, &st->active_tab);
             unsigned k = st->active_tab % 4U;
-            demo_text(ctx, x, 122, titles[k], 16, ink);
+            demo_text(ctx, x, 122, tab_text[k][0], 16, ink);
             for (unsigned i = 0; i < 2; ++i) {
                 float y = 169 + 44 * (float)i;
                 demo_rect(ctx, (gpui_rect_f_t){x, y, 26, 26}, 7, th->bg_elevated);
                 demo_text(ctx, x + 9, y + 4, i ? "2" : "1", 13, muted);
-                demo_text(ctx, x + 38, y + 4, rows[k][i], 14, ink);
+                demo_text(ctx, x + 38, y + 4, tab_text[k][i + 1U], 14, ink);
             }
             break;
         }
@@ -1052,6 +1055,7 @@ WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id)
 WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t id);
 WASM_EXPORT uint32_t gpui_web_a11y_count(uint32_t handle);
 WASM_EXPORT uint32_t gpui_web_a11y_role(uint32_t handle, uint32_t index);
+WASM_EXPORT uint32_t gpui_web_tab_text_ptr(uint32_t index, uint32_t line);
 WASM_EXPORT uint32_t gpui_web_a11y_label_ptr(uint32_t handle, uint32_t index);
 WASM_EXPORT uint32_t gpui_web_a11y_flags(uint32_t handle, uint32_t index);
 WASM_EXPORT int32_t gpui_web_run_parity_trace(uint32_t handle);
@@ -1578,6 +1582,10 @@ WASM_EXPORT uint32_t gpui_web_a11y_role(uint32_t handle, uint32_t index) {
     const gpui_a11y_tree_t *t = active_a11y(st);
     return index < t->count ? (uint32_t)t->nodes[index].role : 0U;
 }
+WASM_EXPORT uint32_t gpui_web_tab_text_ptr(uint32_t index, uint32_t line) {
+    return index < 4U && line < 3U ? (uint32_t)(uintptr_t)tab_text[index][line] : 0U;
+}
+
 WASM_EXPORT uint32_t gpui_web_a11y_label_ptr(uint32_t handle, uint32_t index) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return 0U; }
@@ -1678,7 +1686,13 @@ static bool clickable_role(gpui_a11y_role_t role) {
 
 WASM_EXPORT int32_t gpui_web_focus(uint32_t handle, uint32_t scene, uint64_t id) {
     web_instance_t *st = lookup_inst(handle);
-    if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE || st->ptr_clicked || st->ptr_down) return -1;
+    if (!st || scene != st->scene_id || scene < SCENE_COMP_BASE) return -1;
+    /* Clicking the panel can blur a tab while the pointer is still down. */
+    if (scene == COMP_TABS && !id) {
+        gpui_window_set_focus(st->win, GPUI_FOCUS_NONE);
+        return 0;
+    }
+    if (st->ptr_clicked || st->ptr_down) return -1;
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
     if (!clickable_role(node->role) && node->role != GPUI_A11Y_SLIDER && !painted_list(st, id)) return -3;
@@ -1694,6 +1708,13 @@ WASM_EXPORT int32_t gpui_web_activate(uint32_t handle, uint32_t scene, uint64_t 
     const gpui_a11y_node_t *node = gpui_a11y_find(active_a11y(st), id);
     if (!node || node->disabled) return -2;
     if (!clickable_role(node->role)) return -3;
+    /* Do not leave a synthetic click pending after keyboard focus leaves
+     * the group. The next paint publishes both changes together. */
+    if (scene == COMP_TABS && node->role == GPUI_A11Y_TAB) {
+        st->active_tab = (uint32_t)node->value_num;
+        gpui_window_set_focus(st->win, id);
+        return 0;
+    }
     gpui_rect_f_t b = node->bounds;
     return gpui_web_pointer(handle, b.x + b.w * 0.5f, b.y + b.h * 0.5f, 0, 1);
 }

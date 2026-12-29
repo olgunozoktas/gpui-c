@@ -141,6 +141,8 @@ def main():
             rel_html = os.path.relpath(full, site_dir)
             text = open(full, "r", encoding="utf-8").read()
 
+            if 'class="brand-ver"' in text and f'class="brand-ver">v{catalog_doc["version"]}</span>' not in text:
+                errors.append(f"Incorrect release label in {rel_html}")
             if 'http-equiv="Content-Security-Policy"' not in text:
                 errors.append(f"Missing CSP meta tag in {rel_html}")
             if "unsafe-inline" in text or re.search(r"<script(?![^>]*\bsrc=)", text, re.I):

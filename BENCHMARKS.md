@@ -1671,3 +1671,28 @@ The baseline retained zero targets. The new code retained all 3,440,640.
 Small groups paid a median 4.2 and 17.8 ns respectively. The 256-stop
 difference is small relative to variation. This measures CPU only and
 excludes events and rendering. Samples in reports/benchmarks/focus-ring.json.
+
+## WASM keyboard navigation (#63)
+
+Run python3 scripts/bench_tab_keys.py against the generated _site.
+Chromium 156.0.8078.79, cross-origin isolated loopback, reduced motion,
+inspector closed. Each column is a separate viewport and binary. Each
+includes 16 warmups and 96 synthetic arrow events, with one explicit
+stepNow per arrow. Ctrl+ArrowRight uses 128 prebuilt events per batch.
+Values in µs are median / nearest-rank p95 from reports/benchmarks/tab-keys.json.
+
+| Operation | 1360 SIMD128 | 390 scalar |
+|---|---:|---:|
+| Arrow dispatch | 472.5 / 3225 | 492.5 / 1395 |
+| Refresh after arrow | 777.5 / 5925 | 747.5 / 2635 |
+| Ignored shortcut, batch mean | 2.89 / 7.77 | 3.28 / 7.70 |
+| Eight arrows, one refresh | 2145 / 4635 | 2087.5 / 3260 |
+| Eight arrows, eight forced refreshes | 9437.5 / 17730 | 9247.5 / 16440 |
+
+For the last two rows, 24 paired bursts alternate order. Paints fell
+from 192 to 24 per configuration. The forced control displays every
+intermediate state. Batching presents only the last state in a synchronous
+burst. All 448 idle checks including warmups produced zero paints. These
+are main-thread tests. They do not measure physical input, screen reader
+behavior or scanout. Width and binary vary together so this cannot isolate
+the effect of SIMD.

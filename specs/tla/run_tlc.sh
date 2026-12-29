@@ -13,6 +13,7 @@ SPECS=(
     AgentControls
     ModalFocus
     FocusRing
+    TabKeys
     AgentRefresh
     AccountView
     AccountVisibility
