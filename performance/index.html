@@ -283,14 +283,23 @@ changes before scanning the controls. Cancellation support is enabled in both ve
 at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted 34 → 10
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
-<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-edits">Correcting an invalid invitation list</h2>
+<a href="agent-refresh.json">Hidden samples</a></p><h2 id="invitation-preview">Retrying an unchanged invitation list</h2>
+<p>The last field is blank. Other fields contain distinct addresses (unique) or copies of one
+address (dense). The <a href="../ui/invitations.html">editor</a> rereads every address before
+reusing duplicate groups. The first edit after each retry changes the first address.
+Median microseconds per operation, lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Rows</th><th>Group</th>
+<th>Retry before</th><th>Retry after</th><th>Edit before</th><th>Edit after</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>unique</td><td>502.4</td><td>472.6</td><td>39.5</td><td>38.3</td></tr><tr><td>1</td><td>500</td><td>unique</td><td>3326.7</td><td>1972.9</td><td>92.9</td><td>62.9</td></tr><tr><td>1</td><td>10</td><td>dense</td><td>532.7</td><td>474.9</td><td>84.3</td><td>89.4</td></tr><tr><td>1</td><td>500</td><td>dense</td><td>4953.7</td><td>2724.2</td><td>272.9</td><td>239.2</td></tr><tr><td>2</td><td>10</td><td>unique</td><td>425.6</td><td>463.3</td><td>38.9</td><td>39.8</td></tr><tr><td>2</td><td>500</td><td>unique</td><td>4112.5</td><td>2922.9</td><td>141.7</td><td>156.7</td></tr><tr><td>2</td><td>10</td><td>dense</td><td>420.7</td><td>395.1</td><td>63.7</td><td>63.8</td></tr><tr><td>2</td><td>500</td><td>dense</td><td>3482.5</td><td>2465.8</td><td>212.9</td><td>203.8</td></tr></tbody></table></div>
+<p>Two Chromium 156 launches against d05847c. Each of 18 paired blocks runs 24 cycles at 10 rows
+or six at 500. Hidden forms exclude layout and paint. Retry improved at 500 rows. Small forms
+and first edits gave mixed results. <a href="invitation-preview.json">Samples and source hashes</a></p><h2 id="invitation-edits">Correcting an invalid invitation list</h2>
 <p>The first address alternates between a unique value and a malformed or duplicate address.
 The last field stays empty. Each edit updates affected rows. Preview still checks the full
 <a href="../ui/invitations.html">list</a>. Median microseconds per operation, lower is faster.</p>
 <div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Rows</th><th>Edit</th>
 <th>Input before</th><th>Input after</th><th>Preview before</th><th>Preview after</th></tr></thead><tbody><tr><td>1</td><td>10</td><td>malformed</td><td>79.7</td><td>55.6</td><td>558.1</td><td>568.7</td></tr><tr><td>1</td><td>500</td><td>malformed</td><td>579.1</td><td>31.9</td><td>3140.6</td><td>3224.4</td></tr><tr><td>1</td><td>10</td><td>duplicate</td><td>46.7</td><td>34.0</td><td>296.2</td><td>368.7</td></tr><tr><td>1</td><td>500</td><td>duplicate</td><td>706.2</td><td>54.3</td><td>4498.8</td><td>4560.0</td></tr><tr><td>2</td><td>10</td><td>malformed</td><td>67.0</td><td>55.6</td><td>483.1</td><td>881.9</td></tr><tr><td>2</td><td>500</td><td>malformed</td><td>857.8</td><td>47.3</td><td>5054.4</td><td>4549.4</td></tr><tr><td>2</td><td>10</td><td>duplicate</td><td>50.5</td><td>53.7</td><td>503.8</td><td>723.7</td></tr><tr><td>2</td><td>500</td><td>duplicate</td><td>746.7</td><td>49.9</td><td>4091.9</td><td>4015.0</td></tr></tbody></table></div>
 <p>Two Chromium 156 launches against 087324e. Each of 18 paired blocks runs 24 input events
-and four repeated invalid previews. Hidden forms exclude layout and paint. Preview rebuilds
+and four repeated invalid previews. Hidden forms exclude layout and paint. In that revision preview rebuilt
 the duplicate index and took longer in several runs, especially at 10 rows.
 <a href="invitation-edits.json">Samples and source hashes</a></p><h2 id="invitation-rows">Adding and removing recipients</h2>
 <p>Each cycle removes the first or next-to-last recipient and appends a new row.
@@ -527,7 +536,7 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C vafter · d05847c1c58f · Apache-2.0
+        GPUI-C vafter · d00982a320a5 · Apache-2.0
       </footer>
     </main>
   </div>

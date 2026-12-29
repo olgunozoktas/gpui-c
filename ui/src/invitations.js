@@ -87,7 +87,7 @@ export function mountInvitations(host) {
     role.add(new Option("Editor", "editor"));
     const remove = button(row, "remove", "×", "secondary");
     remove.dataset.gpuiId = key + "-remove";
-    rows.set(row, {key, email, role, remove, error});
+    rows.set(row, {key, address, access, email, role, remove, error});
     for (const el of [email, role, remove]) {
       recipients.set(el.dataset.gpuiId, {el, parent:el.parentNode, row, key, action:el === remove ? "remove" : "set"});
     }
@@ -219,9 +219,14 @@ export function mountInvitations(host) {
     if (entry) recheck(entry);
     else validate(false);
   }
+  const blocked = "[hidden],[inert],[aria-disabled=true],[aria-hidden=true]";
+  function unavailable(el) {
+    return el.hasAttribute("hidden") || el.hasAttribute("inert") ||
+      el.getAttribute("aria-disabled") === "true" || el.getAttribute("aria-hidden") === "true";
+  }
   function live(control) {
     return root.isConnected && root.contains(control) && !control.matches(":disabled")
-      && !control.closest("[hidden],[inert],[aria-disabled=true],[aria-hidden=true]");
+      && !control.closest(blocked);
   }
   function clearRows() {
     validation = undefined;
@@ -274,10 +279,35 @@ export function mountInvitations(host) {
   }, {signal});
   root.addEventListener("submit", event => {
     event.preventDefault();
-    if (!live(preview)) return;
-    for (const [row, {email, role}] of rows) {
-      if (row.parentNode !== list || !live(email) || !live(role)
-          || !["viewer", "editor"].includes(role.value)) return;
+    if (!live(preview) || preview.form !== root || preview.parentNode !== footer
+        || footer.parentNode !== root || list.parentNode !== root
+        || list.childElementCount !== rows.size) return;
+    // The button and list share form ancestors. Verify the exact path
+    // below the form so unrelated hidden helpers cannot block preview.
+    if (unavailable(list)) return;
+    let expected = list.firstElementChild;
+    for (const [row, {address, access, email, role}] of rows) {
+      if (row !== expected || address.parentNode !== row || access.parentNode !== row
+          || email.parentNode !== address || role.parentNode !== access
+          || email.form !== root || role.form !== root || email.disabled || role.disabled
+          || unavailable(row) || unavailable(address) || unavailable(access)
+          || unavailable(email) || unavailable(role)) return;
+      const value = role.value;
+      if (value !== "viewer" && value !== "editor") return;
+      expected = row.nextElementSibling;
+    }
+    // Check all guards before touching any address. A silent host assignment
+    // may change duplicate ownership even if the field did not emit input.
+    if (validation) {
+      let first;
+      for (const entry of validation.entries.values()) {
+        const current = readAddress(entry.row.email);
+        if (current.address !== entry.address ||
+            (!current.address && current.message !== entry.message)) return validate(true);
+        if (entry.message) first ??= entry.row.email;
+      }
+      first.focus();
+      return;
     }
     validate(true);
   }, {signal});
