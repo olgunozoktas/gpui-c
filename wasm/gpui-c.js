@@ -368,7 +368,7 @@ export class GpuiCanvasInstance {
     const modal = this._dialog.modal;
     if (modal) {
       attr(el, "data-gpui-parent-id", modal.dataset.gpuiId);
-      if (el.dataset.gpuiId === "1032") el.autofocus = true;
+      if (!el.autofocus && el.dataset.gpuiId === "1032") el.autofocus = true;
     } else attr(el, "aria-haspopup", "dialog");
     const parent = modal || this.a11yRoot;
     if (el.parentNode !== parent) parent.append(el);
@@ -560,7 +560,10 @@ export class GpuiCanvasInstance {
 
     if (rendered) {
       this._present();
+      const dialog = this._dialog;
       this._syncA11y();
+      // Native focus callbacks can replace the scene or destroy the handle.
+      if (this._destroyed || this._dialog !== dialog) return rc;
     }
     if (this.onFrame) {
       this.onFrame({
@@ -768,11 +771,13 @@ export class GpuiCanvasInstance {
     if (!this.a11yRoot) return;
     const count = this.ex.gpui_web_a11y_count(this.handle) >>> 0;
     let dialogFocus = null;
-    if (this._dialog) {
-      this._dialog.syncing = true;
-      if (!this.getPropI32(11)) this._releaseDialog();
-    }
+    const dialog = this._dialog;
     const epoch = ++this._epoch;
+    if (dialog) {
+      dialog.syncing = true;
+      if (!this.getPropI32(11)) this._releaseDialog();
+      if (this._dialog !== dialog || this._epoch !== epoch) return;
+    }
     this._list = null;
     let previous = null, previousRow = null;
     for (let i = 0; i < count; i++) {
@@ -849,12 +854,13 @@ export class GpuiCanvasInstance {
     for (const [key, el] of this._nodes) {
       if (el._gpuiEpoch !== epoch) { el.remove(); this._nodes.delete(key); }
     }
-    if (this._dialog) {
-      const modal = this._dialog.modal;
+    if (dialog && this._dialog === dialog && this._epoch === epoch) {
+      const modal = dialog.modal;
       if (modal?.isConnected && !modal.open) modal.showModal();
+      if (this._dialog !== dialog || this._epoch !== epoch) return;
       if (dialogFocus && dialogFocus.ownerDocument.activeElement !== dialogFocus)
         dialogFocus.focus({preventScroll:true});
-      this._dialog.syncing = false;
+      dialog.syncing = false;
     }
   }
 

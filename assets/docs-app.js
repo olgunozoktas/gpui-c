@@ -147,7 +147,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "1a7779530f9e6886fce9ff77256fa75bb4cb378ca0c0f5fea72ac984a64324e7", "simd128": "dba7087819fead837bd2c045d484c449c5ac8b6a3e1f81fbee223c8fdd4c8566"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "8097d927efd8ceb003041cdbfc6bc30b08f94559be9bbe3c3dd50dd24d2d91a7", "simd128": "daa7119ac4919fd3b4e3188b0476e2b7d5cc79488ade1e9830d160c537290d82"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });
@@ -181,7 +181,6 @@ async function mountInteractiveDemo() {
     measureHash: !inspector || inspector.open,
     a11yRoot: a11yNodesEl,
     onFrame(t) {
-      syncProps?.();
       // Match the actual C hitboxes, including fractional bounds on resize.
       const tabs = initialScene === 106 ? a11yNodesEl?.firstElementChild : null;
       if (t.rendered && tabs?.getAttribute("role") === "tablist" && tabs._canvasWidth !== canvas.width) {
@@ -214,20 +213,25 @@ async function mountInteractiveDemo() {
         first._expanded = expanded;
       }
       if (t.rendered && initialScene === 108 && a11yNodesEl) {
-        const rect = canvas.getBoundingClientRect();
-        const sx = rect.width / canvas.width, sy = rect.height / canvas.height;
+        const first = a11yNodesEl.firstElementChild;
+        const modal = first?.tagName === "DIALOG";
+        // The opener shares the canvas coordinate system. Only a top-layer
+        // dialog needs fresh document offsets. Read them before input writes.
+        const rect = modal ? canvas.getBoundingClientRect() : null;
+        const sx = rect ? rect.width / canvas.width : 1;
+        const sy = rect ? rect.height / canvas.height : 1;
         const bound = (i, axis) => activeRuntime.exports.gpui_web_a11y_bound(t.handle, i, axis);
-        // Top-layer absolute dialogs use the initial containing block.
+        const left = bound(0, 0)*sx, top = bound(0, 1)*sy;
+        const dx = rect ? rect.left + scrollX : 0, dy = rect ? rect.top + scrollY : 0;
         a11yNodesEl.querySelectorAll("[data-gpui-mirror]").forEach((el, i) => {
-          const modal = el.tagName === "DIALOG";
-          const x = modal ? rect.left + scrollX : i ? -bound(0, 0)*sx : 0;
-          const y = modal ? rect.top + scrollY : i ? -bound(0, 1)*sy : 0;
           Object.assign(el.style, {
-            left:x+bound(i,0)*sx+"px", top:y+bound(i,1)*sy+"px",
+            left:(i ? bound(i,0)*sx-left : dx+left)+"px",
+            top:(i ? bound(i,1)*sy-top : dy+top)+"px",
             width:bound(i,2)*sx+"px", height:bound(i,3)*sy+"px"
           });
         });
       }
+      syncProps?.();
       const list = rangeFormat && a11yNodesEl?.firstElementChild;
       if (list && t.rendered) {
         const {firstRow, endRow, rowCount} = JSON.parse(list.dataset.gpuiState);
