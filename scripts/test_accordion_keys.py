@@ -285,6 +285,22 @@ def check(browser, url, width, scalar):
     layer = page.locator(".accordion-layer")
     expect(layer.get_by_role("button").nth(0)).to_have_attribute("aria-expanded", "true")
     check_hover(page, layer.get_by_role("button").first)
+    page.evaluate("""() => {
+        const menu = document.getElementById("menu-toggle");
+        const sidebar = document.getElementById("sidebar");
+        const observer = new MutationObserver(()=>{});
+        const [one,two] = document.querySelectorAll(".accordion-layer button");
+        menu.click();
+        if (!sidebar.classList.contains("open")) throw Error("Menu failed to open");
+        one.focus();
+        if (sidebar.classList.contains("open") || menu.getAttribute("aria-expanded") !== "false")
+            throw Error("Menu did not close on focus exit");
+        observer.observe(menu,{attributes:true,attributeFilter:["aria-expanded"]});
+        two.focus();
+        one.focus();
+        if (observer.takeRecords().length) throw Error("Redundant menu updates");
+        observer.disconnect();
+    }""")
     # Check both controls before an observer or another frame can catch up.
     page.evaluate("""pairs => {
         const api = window.__gpuiDocs.instance;

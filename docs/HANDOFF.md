@@ -1478,3 +1478,25 @@ stale paths, all registry copies, manifests or the full source ZIP.
 The current export has 119 files including 76 Pages UI files. Verify
 both the Git tree and the generated site whenever platform metadata
 changes. Keep #10 open for the independent repository.
+
+## #72 · Ordinary Accordion commands
+
+The baseline committed C focus before moving browser focus, then sent
+a second identical C notification for the ensuing focusin. Suppress
+that duplicate only during an explicit transfer. Native clicks, nested
+actions and redirects still dispatch. A separate failure reproduced
+when neither the old nor new DOM focus was in the group. An outside
+blur handler could divert focus before the new header received focusin,
+leaving inspect() inconsistent. Read the active root after the call,
+clear stale C focus and guard against teardown or mount replacement.
+Avoid rewriting aria-expanded when the docs sidebar is already closed.
+
+Independent agents reviewed callbacks, built crossed fixtures, added
+regression cases and checked the formal scope. The first swapped renderer
+correctly failed loader verification until the local host pins and SRI
+were regenerated. See BENCHMARKS.md for the paired analyses. For release
+checks run test_accordion_matrix, test_accordion_keys, test_accordion_batch
+and bench_accordion_visible with --trace alongside normal browser,
+parity and native gates. Design reference open-design-rs 6c9c531.
+Next product issue #74 covers a standalone searchable picker. The
+gallery currently offers a four-language datalist in fields.js.

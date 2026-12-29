@@ -499,3 +499,15 @@ callbacks, focus event synthesis, layout and scheduling. The one-shot
 redirect in scripts/test_dialog_keys.py covers a host callback in Chromium.
 AnTT Polyglot 2.1.1 reported no findings on the verified C kernel subset
 (minimum 12 contracts). This check does not cover the JavaScript changes.
+
+### Accordion focus transfer (#72)
+
+TLC passed AccordionKeys (185,726 generated, 22,837 distinct states)
+and AccordionBatch (17,664 generated, 11,584 distinct). Keys models two
+instances with pending presentation, stale dispatch and reset. Batch
+models atomic validation of up to four entries and an optional redirect
+on one mount. Neither models DOM event order or the absence of events
+when an outside blur handler intercepts focus. Test those in Chromium.
+AnTT Polyglot 2.1.1 proved 12 contracts and 28 guards in the GPUI kernel
+and 26 contracts and 50 guards in the GSAP kernel, assuming a total of
+38 preconditions. These results exclude JavaScript and browser behavior.

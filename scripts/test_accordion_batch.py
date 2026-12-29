@@ -16,6 +16,7 @@ def check(browser, url, width, scalar):
     page.goto(url + "wasm/manifest.json")
     page.set_content("""
         <button id="outside">Outside</button>
+        <button id="before">Before</button>
         <canvas id="first"></canvas><div id="mirror"></div>
         <canvas id="second"></canvas>
     """)
@@ -25,7 +26,6 @@ def check(browser, url, width, scalar):
         const mirror = document.getElementById("mirror");
         const opts = {sceneId:107, width:Math.min(innerWidth - 20, 640), height:290};
         const mount = () => runtime.mountCanvas(first, {...opts, a11yRoot:mirror});
-        const a = mount(), b = runtime.mountCanvas(second, opts);
         const x = "1020", y = "1021";
         const button = (root, id) => root.querySelector('[data-gpui-id="' + id + '"]');
         const values = api => [api.getProp("expanded"), api.getProp("undo_expanded")];
@@ -50,6 +50,77 @@ def check(browser, url, width, scalar):
         }
         const step = api => api.stepNow(performance.now());
         const initial = [true,false], flipped = [false,true];
+        // Ordinary commands commit before native callbacks. Each case starts
+        // on a new mount so no prior focus or pending paint can mask a failure.
+        {
+            const api = mount();
+            let result;
+            button(mirror,x).addEventListener("focusin", () => {
+                result = [values(api), api.activate(y)];
+            }, {once:true});
+            equal(api.activate(x), true, "outer activation");
+            equal(result, [[false,false],true], "nested focusin activation");
+            equal(document.activeElement === button(mirror,y), true, "nested focusin retained");
+            equal(step(api), 1, "nested paint");
+            verify(api, mirror, flipped, y);
+            equal(step(api), 0, "nested idle");
+            api.destroy();
+        }
+        {
+            const api = mount();
+            let fresh;
+            button(mirror,x).addEventListener("focus", () => {
+                api.destroy();
+                fresh = mount();
+                button(mirror,y).focus();
+            }, {once:true});
+            equal(api.activate(x), true, "activation before remount");
+            equal(api.activate(y), false, "retired mount");
+            equal(document.activeElement === button(mirror,y), true, "replacement focus");
+            step(fresh);
+            verify(fresh, mirror, initial, y);
+            equal(step(fresh), 0, "replacement idle");
+            fresh.destroy();
+        }
+        // A committed move needs no second focus call. Normal DOM focus
+        // and blur still reach C even after a programmatic transfer.
+        {
+            const api = mount();
+            const native = api.ex, calls = [];
+            api.ex = Object.create(native, {gpui_web_focus:{value:(...args) => {
+                calls.push(String(args[2]));
+                return native.gpui_web_focus(...args);
+            }}});
+            equal(api.activate(x) && api.activate(y), true, "two ordinary commands");
+            equal(calls, [], "no duplicate focus notifications");
+            button(mirror,x).focus();
+            outside.focus();
+            equal(calls, [x,"0"], "native events retained");
+            step(api);
+            verify(api, mirror, flipped);
+            api.destroy();
+        }
+        // A redirect from outside can prevent all mirror focus events.
+        for (const fromHeader of [true,false]) {
+            const api = mount();
+            const prior = fromHeader ? button(mirror,x) : document.getElementById("before");
+            prior.focus();
+            equal(document.activeElement === prior, true, "before blur");
+            let observed;
+            prior.addEventListener("blur", () => {
+                observed = values(api);
+                outside.focus();
+            }, {once:true});
+            equal(api.activate(y), true, "activation during redirect");
+            equal(observed, [true,true], "blur sees committed state");
+            equal(document.activeElement === outside, true, "blur redirect retained");
+            equal(step(api), 1, "redirect paint");
+            verify(api, mirror, [true,true]);
+            equal(step(api), 0, "redirect idle");
+            api.destroy();
+        }
+
+        const a = mount(), b = runtime.mountCanvas(second, opts);
         verify(a, mirror, initial);
         verify(b, second, initial);
         outside.focus();

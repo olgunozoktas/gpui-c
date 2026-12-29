@@ -1995,3 +1995,68 @@ In the [untraced repeat](reports/benchmarks/dialog-repeat.json) the
 fell 1.73 ms and p95 fell 3.05 ms. All four repeat intervals span zero.
 The earlier desktop slowdown did not reproduce. Retain the redirect
 fix and four fewer layout events without claiming a latency improvement.
+
+### Ordinary Accordion dispatch (#72)
+
+Generate four historical sites with
+`python3 scripts/prepare_accordion_matrix.py DIR` in a new path outside
+the repository. The host is Pages 7cc17cb. The adapter (j) and renderer
+(w) independently select release 96f5f06 (0) or 622d604 (1). The
+loader checks both a manifest and separate pins in docs-app.js.
+Update the pins to the verified renderer digests and recompute SRI
+on the local copies. Discard these sites after measurement.
+Extract Pages 83d9fc5 under DIR/base and the generated update under
+DIR/candidate. Both scalar and SIMD128 binaries match across this
+release pair. The JS adapter grows by 1,030 bytes and docs-app.js by 48.
+
+Run the following from the repository with Chromium and Playwright.
+
+```sh
+python3 scripts/test_accordion_matrix.py
+python3 scripts/bench_accordion_matrix.py DIR > raw.json
+python3 scripts/bench_accordion_visible.py DIR --trace --samples 4 > gate.json
+python3 scripts/analyze_accordion_matrix.py raw.json gate.json > result.json
+```
+
+[Raw samples and paired estimates](reports/benchmarks/accordion-matrix.json)
+cover the even sequence from #70. The first header starts focused.
+Eight alternating activate calls make seven immediate focus transfers.
+Each sample times dispatch alone and dispatch through synchronous paint.
+Each includes a single paint, no follow-up or idle paint, final DOM and
+C checks and a framebuffer hash comparison across builds. The checks,
+initial focus, frame waits and hash calculation are outside the intervals.
+Each page visits both pointer positions with two warmups and ten samples
+per position. Eight plain launches randomize site and width order, reversing
+it and the pointer order on alternate sessions. Resample whole sessions
+2,000 times for percentile intervals on differences of pooled medians
+and nearest-rank p95s. Small session counts, shared-host noise and multiple
+comparisons limit interpretation. There is no multiple-testing adjustment.
+
+Two further launches instrument the same bursts. Each cpu pair is
+elapsed and renderer main thread CPU time in microseconds. Each probes
+triple is the number of C focus notifications, time in membership checks
+in microseconds and menu attribute writes. Tracing and wrappers add cost.
+The separate redirect test moves focus again inside focusin and records
+whether the DOM and the next C snapshot agree with that choice.
+
+The historical full-pair change could not be isolated to one layer.
+For example, the newer renderer with the older adapter raised the
+390 px header median through paint by 560 µs and lowered the 1360 px
+parked median by 667.5 µs. Both historical adapters preserved the
+redirect in the DOM. Only the newer adapter reflected it in C.
+
+The current release pair reduced duplicate C notifications and closed
+menu writes from seven each to zero on every traced burst. Median
+membership time across instrumented cases moved from 62.5 to 52.5 µs.
+Parked 1360 px dispatch fell from 2,027.5 to 1,365 µs (paired change
+−662.5 µs, 95% interval −1,072.5 to −55 µs). Through paint, the parked
+medians fell 370 and 722.5 µs at 390 and 1360 px. Over the header the
+medians rose by 60 and 185 µs respectively. All release intervals for
+median and p95 through paint span zero. Claim the removed duplicate
+work and redirect fix only.
+
+The separate #68 gate recorded no idle or follow-up paints at either
+width. Each build and width had 160 idle checks and 96 additional
+parked-pointer windows with no extra paint. Outside the measured windows
+the baseline logged one paint at each width and the update logged two
+at 390 px and zero at 1360 px. The report preserves these counters.

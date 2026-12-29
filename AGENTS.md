@@ -533,3 +533,19 @@ export with scripts/export_kit.py. Compare its staged tree using
 Fetch ui-kit after publication and repeat without arguments. Review the
 list of changed paths first. Preserve unrelated commits, use a fast-forward
 and verify the public registry and source archive against the same export.
+
+### Ordinary Accordion focus (#72)
+
+Keep focus changes synchronous and validate final focus from the live
+root after native focus returns. A blur handler outside the group can
+prevent every group focus event. Never carry focus across remounts.
+Skip only a redundant C notification during an already committed move.
+Keep DOM listeners, user focus, blur and nested redirects intact. Cover
+these cases and menu writes in test_accordion_batch and test_accordion_keys.
+Do not substitute activateMany when measuring individual calls.
+
+Build local historical fixtures with prepare_accordion_matrix.py. Preserve
+the host logic, replace both trusted digest literals for a swapped renderer,
+and regenerate script SRI. Never publish mixed fixtures. Preserve the
+matched-session structure for both widths and pointer positions and
+keep CPU probes separate from plain timings.

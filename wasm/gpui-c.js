@@ -285,7 +285,11 @@ export class GpuiCanvasInstance {
       const entering = ev.type === "focusin";
       // A nested focusin handler may already have redirected this event.
       if (entering && (this._accordion || this._dialog) && ev.target.getRootNode().activeElement !== ev.target) return;
+      // The initiating command already set C focus. Keep native and
+      // redirected events on the ordinary path.
+      if (entering && this._accordion?.transfer === ev.target) return;
       if (!entering && this._isGroupControl(ev.relatedTarget)) return;
+      if (this._accordion) this._accordion.transfer = null;
       const id = entering ? BigInt(ev.target.dataset.gpuiId) : 0n;
       if (this.ex.gpui_web_focus(this.handle, this.sceneId, id) === 0) this.requestFrame();
     };
@@ -402,6 +406,26 @@ export class GpuiCanvasInstance {
     if (!node || this._nodes.get(node.dataset?.gpuiId) !== node) return false;
     const item = this._accordion.items[node._gpuiIndex];
     return item && node.parentNode === item.heading && item.heading.parentNode === this.a11yRoot;
+  }
+
+  _focusAccordion(node) {
+    const group = this._accordion;
+    const root = node.getRootNode();
+    if (root.activeElement === node) return;
+    group.transfer = node;
+    try {
+      node.focus({preventScroll:true});
+    } finally {
+      group.transfer = null;
+    }
+    // A blur listener may divert the transfer before focusin ever fires.
+    // Never apply the old mount's focus to a replacement scene.
+    if (this._accordion !== group) return;
+    const active = root.activeElement;
+    if (active !== node) {
+      const id = this._isGroupControl(active) ? BigInt(active.dataset.gpuiId) : 0n;
+      this.ex.gpui_web_focus(this.handle, this.sceneId, id);
+    }
   }
 
   _syncAccordion(button, index, expanded) {
@@ -730,7 +754,11 @@ export class GpuiCanvasInstance {
         if (run(this.handle, this.sceneId, BigInt(id)) !== 0) return false;
       }
       if (this._tabs && action !== "focus") this._tabStop(node);
-      if (!this._dialog || action === "focus") {
+      if (this._accordion) {
+        const group = this._accordion;
+        this._focusAccordion(node);
+        if (this._accordion !== group) return true;
+      } else if (!this._dialog || action === "focus") {
         // A native pointerdown normally transferred focus before click.
         if (node.getRootNode().activeElement !== node) node.focus({preventScroll:true});
       } else if (id === "1030") documentDialogs.set(this.canvas.ownerDocument, this);
@@ -813,7 +841,7 @@ export class GpuiCanvasInstance {
     // Commit before focus. A host callback can redirect, remount, or
     // destroy the instance. Never replay commands after it returns.
     this.requestFrame();
-    if (target.getRootNode().activeElement !== target) target.focus({preventScroll:true});
+    this._focusAccordion(target);
     return true;
   }
 

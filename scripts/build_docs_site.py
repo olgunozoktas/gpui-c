@@ -7,6 +7,7 @@ Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.x
 """
 import argparse
 from native_reference import native_results
+from accordion_report import accordion_report
 import html
 import json
 import os
@@ -435,6 +436,8 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 
 /* Open Design RS 0.6.0, f2ba09d. Use the site's theme tokens for both modes. */
 .trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
+/* Open Design RS 0.7.0, 6c9c531. Keep both pointer positions on the same row. */
+.accordion-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(290px, 45%)), 1fr)); }
 .trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
 .trace-grid .plot-name { flex-wrap: wrap; gap: 4px; }
 .trace-grid small { display: block; margin: 0 0 8px; color: var(--text-muted); }
@@ -908,7 +911,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
     document.addEventListener("focusin", event => {
-      if (event.target !== menuBtn && !sidebar.contains(event.target)) setMenu(false);
+      if (sidebar.classList.contains("open") && event.target !== menuBtn &&
+          !sidebar.contains(event.target)) setMenu(false);
     });
   }
   const themeBtn = document.getElementById("theme-toggle");
@@ -1435,7 +1439,10 @@ if (instance.setExpanded("1021", true)) {{
 }}</code></pre>
 <p>Repeated writes of the same value preserve focus. Multiple changes can share a
 paint. Read the new bounds after presentation if the first answer changed.
-<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-events">See timings</a></p>
+If a host blur handler redirects focus outside the group before a header
+can receive it, the toggle still commits. After paint both headers report
+that they are unfocused.
+<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-matrix">Compare individual calls</a> · <a href="../performance/#accordion-events">Event traces</a></p>
 <h3 id="accordion-batch">Toggle several headers with one focus change</h3>
 <p>Read <code>instance.describe()?.batchActions</code> or the JSON in
 <code>data-gpui-batch-actions</code> on the canvas and header buttons.
@@ -1791,7 +1798,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1867,6 +1874,8 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/accordion-matrix.json"), encoding="utf-8") as src:
+        kit_metrics += accordion_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/dialog-cpu.json"), encoding="utf-8") as src:
         cpu = json.load(src)
     with open(os.path.join(root, "reports/benchmarks/dialog-repeat.json"), encoding="utf-8") as src:
@@ -2908,7 +2917,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 """
     perf_body += ('<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary>'
-                  '<p><a href="../ui/">Explore UI Kit components</a></p>' + kit_metrics + '</details>')
+                  '<p><a href="../ui/">Explore UI Kit components</a> · <a href="#accordion-matrix">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p>' + kit_metrics + '</details>')
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
         page_shell("Performance Lab", "Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
