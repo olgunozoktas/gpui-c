@@ -252,3 +252,10 @@ after moves, pinning, filtering, deletion and undo. Share controlAvailability
 for guarded actions. Check the focused dialog at every open shadow boundary.
 Test stale nodes with the correct public ID and never include titles, search
 strings, input values or generic dataset contents in snapshots.
+
+For task allocation, separate the set of live keys from the small set of
+deleted keys that could still collide. Preserve the entire mount history
+even after Undo changes. Check exact public slugs, leading zeros, supplied
+keys on other pages and maximal decimal suffixes. Run TaskKeys and
+check_task_keys.py after changing the allocator. For setup costs compare
+a same-code control and report forced layout and post-GC heap separately.

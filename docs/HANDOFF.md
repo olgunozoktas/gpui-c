@@ -860,3 +860,28 @@ test_kit_docs.py after generating the site. See BENCHMARKS.md for the
 two Chromium runs. Investigate the observed task mount regression in #46
 before applying this strategy to more modules. No C or WASM kernel changed
 for AnTT. open-design-rs reference HEAD remained d49f6a2.
+
+## Issue 46 • task board setup from 60f23b7
+
+The #45 reproduction showed slower task mounting, but rotating the old
+and current modules with an identical control did not consistently
+reproduce that attribution. The trace showed independent opportunities in
+grouping and copying all keys. tasks.js now validates and groups records
+in one pass, trims each title once and checks map growth for duplicates
+before replacing a live board. Keep original CR/LF rejection, title limits
+in UTF-16 units, stable lane order and invalid remount behavior.
+
+Instead of a full second key set, check the live record map while allocating
+and reserve deleted canonical local-N keys only while their suffix exceeds
+the counter. BigInt keeps decimal suffixes exact. Discard a reservation on
+Undo or when passing the key. The first insertion may still scan a long
+contiguous run of supplied local-N keys. This tradeoff needs its own
+interaction measurements. No changes to agent lookup or UI styles.
+
+Run scripts/bench_task_setup.py with the two pinned commits in history.
+See BENCHMARKS.md for startup, retained heap and the 100-card limitation.
+TaskKeys models one mount and check_task_keys.py exercises real DOM keys
+including 42-digit suffixes. Browser-only changes had no AnTT C kernel
+to verify. Updated the open-design-rs reference checkout to 9e4e612.
+Next measure first insertion on dense local-N data and separate rendering
+and binding costs on wider pages. Keep the keyboard and stale ID tests.

@@ -1133,3 +1133,47 @@ both sessions. Ten-card selector comparisons were mixed. The DOM methods
 do less ownership and modal validation. State lookup excludes geometry
 and color reads. Task mounts took longer in all four cases. These results
 do not isolate setup costs or measure retained memory. See issue #46.
+
+## Task setup and heap (#46)
+
+Run `python3 scripts/bench_task_setup.py` with both pinned commits in Git
+history. [Raw measurements](reports/benchmarks/task-setup.json) and
+[initial #45 reproduction](reports/benchmarks/task-setup-repro.json).
+Two Linux Chromium 156 sessions, 1360 × 900 viewport, 760 px host and all
+records in To do. Each case rotates four versions for four warmups and
+20 timed rounds. The second browser reverses order. Old is 852a439.
+Base and control are separate copies of 60f23b7. After uses one pass over
+inputs and no second set of all initial keys. Median milliseconds include
+validation, mounting and forced layout. Inputs were already constructed.
+Imports, paint, teardown, inspection and network are excluded.
+
+| Session | Tasks / page size | Key prefix | Old | Base | Control | After |
+| ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | 10,000 / 10 | k | 9.293 | 9.400 | 10.265 | 7.940 |
+| 2 | 10,000 / 10 | k | 9.890 | 9.465 | 9.485 | 7.863 |
+| 1 | 10,000 / 100 | k | 25.007 | 21.805 | 19.402 | 22.300 |
+| 2 | 10,000 / 100 | k | 16.975 | 16.600 | 17.943 | 17.012 |
+| 1 | 10,000 / 10 | local- | 13.363 | 11.493 | 12.090 | 10.245 |
+| 2 | 10,000 / 10 | local- | 10.425 | 11.293 | 10.285 | 9.450 |
+| 1 | 100 / all | k | 11.345 | 11.675 | 12.173 | 10.945 |
+| 2 | 100 / all | k | 15.242 | 16.245 | 14.490 | 15.643 |
+| 1 | 100,000 / 10 | k | 64.680 | 52.475 | 61.068 | 36.383 |
+| 2 | 100,000 / 10 | k | 90.327 | 90.112 | 85.830 | 63.508 |
+
+At 100,000 tasks the median paired change was −23.38 and −22.74 ms
+versus +5.42 and −7.77 ms for identical code. At 10,000 / 100 the
+medians rose by 0.50 and 0.41 ms and paired changes had opposite signs.
+The original #45 regression cannot reliably be attributed to inspection.
+
+A separate instrumented baseline at 10,000 / 10 used six warmups and 24
+trials. Median validation and map construction took 4.083 ms, copying
+the key set 1.135 ms, grouping 0.465 ms, shell construction 0.520 ms,
+cards and attachment 0.913 ms, binding 0.540 ms and the layout interval
+4.390 ms. Five samples included a minor GC event and one a major GC
+event. Trace event timings can overlap the marked phases.
+
+With 100,000 inputs and ten cards, median incremental V8 heap after forced
+GC fell from 8,013,864 to 6,703,256 bytes and from 8,040,016 to 6,727,088
+bytes. Four alternating measurements per version per session subtract
+the prebuilt fixture heap. Native DOM memory, process peaks and first-add
+latency on dense local-N keys were not measured.

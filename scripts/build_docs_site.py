@@ -1629,7 +1629,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1695,6 +1695,32 @@ at 1280 × 900. Hidden forms isolate scripting. Separate instrumentation counted
 control aria-busy reads for sign-in and 20 → 6 for recovery. No server or screen presentation.
 <a href="agent-refresh-visible.json">Forced layout samples</a> ·
 <a href="agent-refresh.json">Hidden samples</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/task-setup.json"), encoding="utf-8") as src:
+        setup = json.load(src)
+    kit_metrics += """<h2 id="task-setup">Task board startup and memory</h2>
+<p>The <a href="../ui/tasks.html">task board</a> now groups rows during validation and
+reserves deleted local IDs only when a future task could reuse them.
+Median mount time in milliseconds includes forced layout. Control repeats the previous
+code in a separate module. The old build predates inspection.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Run</th><th>Tasks</th><th>Page size</th>
+<th>Key prefix</th><th>Old 852a439</th><th>Before 60f23b7</th><th>Control</th><th>After</th></tr></thead><tbody>"""
+    for case in setup["cases"]:
+        prefix = "local-" if case["local"] else "k"
+        kit_metrics += f'<tr><td>{case["session"]}</td><td>{case["count"]:,}</td><td>{case["size"] or "All"}</td><td>{prefix}</td>'
+        for version in ("old", "base", "control", "after"):
+            kit_metrics += f'<td>{case["median_ms"][version]:.3f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div>
+<p>Two Linux Chromium 156 sessions, four warmups and 20 rotating rounds. At 100,000 tasks
+with ten mounted cards the median fell in both sessions. With 100 visible cards from
+10,000 tasks both medians rose slightly. The original slowdown did not recur consistently.</p>
+<p>V8 heap increase after forced collection for 100,000 inputs and ten cards:</p><ul>"""
+    for heap in setup["heap"]:
+        values = heap["median_bytes"]
+        kit_metrics += f'<li>Run {heap["session"]} · {values["base"]:,} → {values["after"]:,} bytes</li>'
+    kit_metrics += """</ul><p>Four samples per build per session. Input creation, paint,
+native DOM memory and peak process memory are excluded.
+<a href="task-setup.json">Raw samples, phase timings and hashes</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/workspace-inspect.json"), encoding="utf-8") as src:
         workspace = json.load(src)
     kit_metrics += """<h2 id="workspace-inspect">Task and project control lookup</h2>

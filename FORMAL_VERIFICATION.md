@@ -162,3 +162,15 @@ states and TaskPages 1,831. ProjectBrowser explored 6,112, ProjectPages
 selection, abstract control dispatch and update ordering. They do not
 prove ownership of actual DOM slots, shadow ancestry, modal exclusion,
 privacy or rendered geometry. Separate Chromium tests exercise those.
+
+### Task key lifetime (#46)
+
+TaskKeys.tla models all 32 initial subsets of local-1 through local-5.
+Within one mount, Add skips live and retired suffixes. Delete overwrites
+the single Undo entry. Undo restores the original key. TLC checked
+Coherent and Fresh over 16,928 generated states, 5,628 distinct, depth 12.
+Ignoring retirement violated Coherent at depth two. Checking Fresh alone
+caught reuse after deletion at depth three. The unchanged TaskBoard and
+TaskPages models passed as well. TLC does not cover JavaScript parsing,
+BigInt, DOM slots or runtime costs. The browser suite exercises noncanonical
+slugs, the longest public numeric suffix and lost Undo history.
