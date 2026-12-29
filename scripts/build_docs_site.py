@@ -1077,7 +1077,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 <p>These examples use HTML controls with the same agent attributes. They run independently of the WASM scenes above.</p>
 <h2>Account screens</h2>
 <p>Try validation with sample data only. No account is accessed and no email is sent.</p>
-<p><a href="https://github.com/olgunozoktas/gpui-c/tree/ui-kit">Copy the standalone source and integration examples</a></p>
+<p><a href="./README.md">Standalone source and integration guide</a></p>
 <div id="account"></div>
 <div id="buttons"></div>
 <div id="period"></div>
@@ -1111,7 +1111,7 @@ console.log(panel.instance.describe())
     write_file(os.path.join(out_dir, "ui-kit", "index.html"), page_shell(
         "UI Kit & Agents", "Live GPUI-C agent controls and utility classes", "ui-kit/", base_path,
         components, rev, version, kit_body, {}))
-    kit_public = PUBLIC + ("demo.js",)
+    kit_public = PUBLIC + ("demo.js", "README.md")
     for asset in kit_public:
         shutil.copyfile(os.path.join(root, "ui-kit", asset), os.path.join(out_dir, "ui-kit", asset))
     all_urls.append(f"https://olgunozoktas.github.io{base_path}ui-kit/")
