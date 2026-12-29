@@ -66,8 +66,10 @@ void gpui_agent_begin(agent_state_t *s) {
     agent_bank_t *next = &s->banks[1U - s->current];
     gpui_id_map_reset(&next->index);
     next->has_widgets = false;
+    s->modal_changed = false;
     s->painted_modal = 0;
     s->painted_overlay = false;
+    s->focus_node = UINT32_MAX;
     s->focus_quad = UINT32_MAX;
     s->mirror_slot = UINT32_MAX;
     s->patching = false;

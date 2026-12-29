@@ -377,3 +377,17 @@ Skipping the first changed row in a negative control violated VisibleFrame
 and ExactBand at depth 3. This model covers band publication, independent
 of the pixel representation. AnTT Polyglot reported no findings for the
 existing verified kernel subset. It does not verify the Xlib code or compiler.
+
+## Native focus ownership (#61)
+
+ModalFocus models one host with up to two overlays above the background,
+three distinct dialog identities and two shared control IDs. The raw focus
+owner persists until explicit assignment. The host saves an active opener,
+preserves it on replacement and resolves it on returning from a reversible
+fade. The host supplies eligibility and a valid override or blur. TLC checked
+101,017 generated states, 9,324 distinct, depth 11. Removing owner filtering
+from Active violated ScopedFocus after 15 generated states in a temporary copy.
+
+This checks safety at transition boundaries. Painting order, scheduling,
+pointer dispatch and pixel output require implementation tests. AnTT Polyglot
+completed the existing verified C kernel checks. They exclude the modal code.

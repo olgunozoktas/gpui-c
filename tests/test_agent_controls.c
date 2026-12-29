@@ -7,7 +7,9 @@
 typedef struct controls {
     uint64_t modal;
     bool declare, legacy_zero, opener, skip_overlay;
-    uint32_t confirmations;
+    uint32_t confirmations, paints;
+    bool nested, press;
+    float press_y;
     bool checked, enabled, expanded, disabled, hide;
     gpui_a11y_tree_t *mirror;
     float slider;
@@ -16,9 +18,15 @@ typedef struct controls {
 
 static void paint(gpui_window_t *win, void *data) {
     controls_t *c = data;
+    ++c->paints;
     gpui_theme_t theme = gpui_kit_theme_light();
     gpui_a11y_begin_frame(c->mirror);
     gpui_widget_ctx_t ctx = {.win=win, .theme=&theme, .a11y=c->mirror};
+    if (c->press) {
+        ctx.pointer_x = 22;
+        ctx.pointer_y = c->press_y;
+        ctx.pointer_down = ctx.pointer_just_clicked = true;
+    }
     if (c->declare) gpui_window_agent_set_modal(win, c->modal);
     gpui_rect_f_t r = {6, 6, 160, 26};
     if (!c->hide && gpui_kit_button(&ctx, SAVE_ID, r, "Save", GPUI_BTN_PRIMARY, c->disabled)) {
@@ -44,6 +52,11 @@ static void paint(gpui_window_t *win, void *data) {
     gpui_a11y_node_t custom = {.id=8, .role=GPUI_A11Y_BUTTON, .bounds=r};
     (void)gpui_window_agent_emit(win, &custom);
     if ((c->modal || c->legacy_zero) && !c->skip_overlay) {
+        if (c->nested) {
+            gpui_kit_dialog_overlay(&ctx, 72, (gpui_rect_f_t){0, 0, 180, 240},
+                                    (gpui_rect_f_t){5, 8, 170, 160}, "Outer", "Review");
+            if (gpui_kit_button(&ctx, SAVE_ID, r, "Outer", GPUI_BTN_PRIMARY, false)) ++c->saves;
+        }
         gpui_kit_dialog_overlay(&ctx, c->modal, (gpui_rect_f_t){0, 0, 180, 240},
                                 (gpui_rect_f_t){5, 8, 170, 160}, "Confirm", "Review changes");
         /* A local ID can shadow a background control once its bank is hidden. */
@@ -199,6 +212,15 @@ static void control_contract(void) {
     TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
     c.opener = true;
     TEST_ASSERT(frame(win) && c.modal == 72 && c.saves == 2 && c.confirmations == 1);
+    uint32_t ow, oh;
+    const uint32_t *opening = gpui_renderer_framebuffer(gpui_window_renderer(win), &ow, &oh);
+    TEST_ASSERT(opening && ow == 180 && oh == 240);
+    memcpy(pixels, opening, sizeof(pixels));
+    TEST_ASSERT(!gpui_window_agent_find(win, SAVE_ID)->focused && !mirror.nodes[1].focused);
+    gpui_window_set_focus(win, GPUI_FOCUS_NONE);
+    TEST_ASSERT(frame(win));
+    opening = gpui_renderer_framebuffer(gpui_window_renderer(win), &ow, &oh);
+    TEST_ASSERT(opening && !memcmp(pixels, opening, sizeof(pixels)));
     TEST_ASSERT(gpui_window_agent_click(win, SAVE_ID) == GPUI_OK);
     c.skip_overlay = true;
     TEST_ASSERT(frame(win) && c.saves == 2 && c.confirmations == 1);
@@ -208,6 +230,52 @@ static void control_contract(void) {
     c.skip_overlay = false;
     gpui_window_invalidate(win);
     TEST_ASSERT(frame(win) && c.saves == 2 && c.confirmations == 1);
+
+    TEST_ASSERT(!gpui_window_agent_find(win, SAVE_ID)->focused && !mirror.nodes[1].focused);
+    gpui_window_set_focus(win, 72);
+    TEST_ASSERT(frame(win) && gpui_window_agent_find(win, 72)->focused);
+    TEST_ASSERT(gpui_window_agent_focus(win, SAVE_ID) == GPUI_OK && frame(win));
+    TEST_ASSERT(!gpui_window_agent_find(win, 72)->focused && !mirror.nodes[0].focused);
+    TEST_ASSERT(gpui_window_agent_find(win, SAVE_ID)->focused && mirror.nodes[1].focused);
+    c.nested = true;
+    for (c.modal = 73; c.modal <= 74; ++c.modal) {
+        gpui_window_agent_set_modal(win, c.modal);
+        uint32_t before = c.paints;
+        TEST_ASSERT(frame(win) && c.paints == before + 1);
+        TEST_ASSERT(gpui_window_focused_id(win) == SAVE_ID && mirror.count == 2);
+        TEST_ASSERT(!gpui_window_agent_find(win, SAVE_ID)->focused && !mirror.nodes[1].focused);
+        uint32_t w, h;
+        const uint32_t *fb = gpui_renderer_framebuffer(gpui_window_renderer(win), &w, &h);
+        TEST_ASSERT(fb && w == 180 && h == 240);
+        memcpy(pixels, fb, sizeof(pixels));
+        gpui_window_set_focus(win, GPUI_FOCUS_NONE);
+        TEST_ASSERT(frame(win));
+        fb = gpui_renderer_framebuffer(gpui_window_renderer(win), &w, &h);
+        TEST_ASSERT(fb && !memcmp(pixels, fb, sizeof(pixels)));
+        gpui_window_set_focus(win, SAVE_ID);
+        TEST_ASSERT(frame(win) && gpui_window_agent_find(win, SAVE_ID)->focused && mirror.nodes[1].focused);
+    }
+    c.modal = 72;
+    c.nested = false;
+    gpui_window_agent_set_modal(win, 72);
+    gpui_window_set_focus(win, SAVE_ID); /* identical raw ID, different owner */
+    TEST_ASSERT(frame(win) && gpui_window_agent_find(win, SAVE_ID)->focused);
+    c.press = true;
+    c.opener = false;
+    c.checked = c.enabled = c.expanded = false;
+    c.slider = 0;
+    c.tab = 1;
+    for (unsigned i = 0; i < 6; ++i) {
+        c.press_y = (float)(16 + 32 * i);
+        gpui_window_invalidate(win);
+        TEST_ASSERT(frame(win));
+        TEST_ASSERT(c.saves == 2 && !c.checked && !c.enabled && !c.expanded && c.slider == 0 && c.tab == 1);
+    }
+    TEST_ASSERT(c.confirmations == 2); /* y=112 reaches the top button only */
+    c.press = false;
+    c.modal = 0;
+    gpui_window_agent_set_modal(win, 0);
+    TEST_ASSERT(frame(win) && !gpui_window_agent_find(win, SAVE_ID)->focused);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
 }

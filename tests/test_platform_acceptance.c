@@ -77,6 +77,7 @@ int main(void) {
     CHECK(gpui_vlist_init(&actx.vlist, 100000U, 24.0, 320.0f, 3U, alloc) == GPUI_OK);
 
     gpui_window_set_render_cb(win, accept_render_cb, &actx);
+    gpui_window_set_focus(win, 100U);
     gpui_window_set_animation_cb(win, accept_anim_cb, &actx);
 
     bool rendered = false;
@@ -155,29 +156,101 @@ int main(void) {
 
     /* 5. The host opens a dialog before the queued sidebar click dispatches.
      * Even the first frame, before the overlay is visible, must be modal. */
+    CHECK(gpui_window_agent_find(win, 100U)->focused);
+    /* Keep the pointer over the CTA at both sidebar widths. */
+    actx.dash.ptr_x = 260.0f;
+    actx.dash.ptr_y = 30.0f;
     CHECK(gpui_window_agent_click(win, 100U) == GPUI_OK);
     gpui_dash_set_dialog(&actx.dash, win, true);
+    CHECK(gpui_window_focused_id(win) == 900U);
     CHECK(gpui_window_step_frame_timed(win, 6.084, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
     CHECK(rendered && actx.dash.dialog_opacity <= 0.02);
+    CHECK(!actx.dash.hover_cta);
     CHECK(actx.dash.action_count == 0U && !actx.dash.sidebar_expanded);
     CHECK(gpui_window_agent_actions(win, 100U) == 0U);
     CHECK(gpui_window_step_frame_timed(win, 6.116, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
     CHECK(gpui_window_agent_find(win, 100U) == nullptr);
+    CHECK(gpui_window_agent_find(win, 900U)->focused);
     CHECK(gpui_window_agent_actions(win, 901U) & GPUI_AGENT_CLICK);
     CHECK(gpui_window_agent_click(win, 901U) == GPUI_OK);
     CHECK(gpui_window_step_frame_timed(win, 6.132, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
     CHECK(!actx.dash.dialog_open && actx.dash.dialog_opacity > 0.02);
     CHECK(gpui_window_agent_actions(win, 100U) == 0U);
+    CHECK(gpui_window_focused_id(win) == 901U);
+    CHECK(gpui_window_agent_find(win, 901U)->focused);
     for (uint32_t i = 1U; i <= 60U && actx.dash.dialog_opacity > 0.02; ++i) {
         double now = 6.132 + (double)i / 60.0;
         CHECK(gpui_window_step_frame_timed(win, now, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
         if (actx.dash.dialog_opacity > 0.02) {
             CHECK(gpui_window_agent_actions(win, 100U) == 0U);
+            CHECK(gpui_window_focused_id(win) == 901U);
+            CHECK(!actx.dash.hover_cta);
         }
     }
     CHECK(gpui_window_agent_find(win, 901U) == nullptr);
+    CHECK(actx.dash.hover_cta);
     CHECK(gpui_window_agent_actions(win, 100U) & GPUI_AGENT_CLICK);
     CHECK(actx.dash.action_count == 0U && !actx.dash.sidebar_expanded);
+
+    CHECK(gpui_window_focused_id(win) == 100U);
+    CHECK(gpui_window_agent_find(win, 100U)->focused);
+    CHECK(actx.dash.a11y.nodes[0].id == 100U && actx.dash.a11y.nodes[0].focused);
+
+    /* Reopening during dismissal keeps the original return target. */
+    gpui_dash_set_dialog(&actx.dash, win, true);
+    CHECK(gpui_window_step_frame_timed(win, 7.200, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(actx.dash.dialog_opacity > 0.02);
+    gpui_dash_set_dialog(&actx.dash, win, false);
+    gpui_dash_set_dialog(&actx.dash, win, true);
+    CHECK(actx.dash.saved_focus_id == 100U);
+    gpui_dash_set_dialog(&actx.dash, win, false);
+    gpui_window_set_focus(win, GPUI_FOCUS_NONE);
+    for (uint32_t i = 1U; i <= 60U && actx.dash.dialog_opacity > 0.02; ++i) {
+        double now = 7.200 + (double)i / 60.0;
+        CHECK(gpui_window_step_frame_timed(win, now, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    }
+    CHECK(gpui_window_focused_id(win) == GPUI_FOCUS_NONE);
+    CHECK(!gpui_window_agent_find(win, 100U)->focused);
+
+    /* A host override survives immediate close in the background layer. */
+    gpui_dash_set_dialog(&actx.dash, win, true);
+    gpui_window_set_focus(win, 100U);
+    gpui_dash_set_dialog(&actx.dash, win, false);
+    CHECK(gpui_window_step_frame_timed(win, 8.250, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(gpui_window_agent_find(win, 100U)->focused);
+
+    /* Open through a live button, then resize away its sidebar section. */
+    gpui_dash_set_reduced_motion(&actx.dash, true);
+    gpui_dash_toggle_sidebar(&actx.dash);
+    gpui_window_invalidate(win);
+    CHECK(gpui_window_step_frame_timed(win, 8.300, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(gpui_window_agent_click(win, 102U) == GPUI_OK);
+    CHECK(gpui_window_step_frame_timed(win, 8.350, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(actx.dash.dialog_open && actx.dash.saved_focus_id == 102U);
+    CHECK(!actx.dash.hover_cta);
+    ev_rz.width = 240U;
+    CHECK(gpui_window_inject_event(win, &ev_rz) == GPUI_OK);
+    CHECK(gpui_window_step_frame_timed(win, 8.400, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    gpui_dash_set_dialog(&actx.dash, win, false);
+    CHECK(gpui_window_step_frame_timed(win, 8.450, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(gpui_window_agent_find(win, 102U) == nullptr);
+    CHECK(gpui_window_focused_id(win) == GPUI_FOCUS_NONE);
+
+#if !defined(GPUI_HAS_GSAP) || !GPUI_HAS_GSAP
+    /* With motion disabled there is no tween left to schedule a repaint
+     * when the close button removes its own layer during paint. */
+    gpui_dash_set_dialog(&actx.dash, win, true);
+    CHECK(gpui_window_step_frame_timed(win, 8.500, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(rendered && !needs_next);
+    CHECK(gpui_window_agent_click(win, 901U) == GPUI_OK);
+    CHECK(gpui_window_step_frame_timed(win, 8.550, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(rendered && needs_next && !actx.dash.dialog_open);
+    CHECK(actx.dash.a11y.count == 0U);
+    CHECK(gpui_window_step_frame_timed(win, 8.600, 0xFF0C0E13U, &rendered, &needs_next) == GPUI_OK);
+    CHECK(rendered && !needs_next);
+    CHECK(gpui_window_agent_actions(win, 100U) & GPUI_AGENT_CLICK);
+    CHECK(gpui_window_agent_find(win, 901U) == nullptr);
+#endif
 
     /* 6. Clean teardown & zero memory leaks */
     gpui_vlist_destroy(&actx.vlist);

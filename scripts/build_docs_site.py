@@ -1336,7 +1336,18 @@ Use its nonzero overlay ID throughout the opening and closing animation. Use zer
 when the background becomes interactive again. A change cancels queued agent input.</p>
 <pre><code>gpui_window_agent_set_modal(win, blocking ? 900ULL : 0ULL);</code></pre>
 <p>While waiting for the matching overlay the agent snapshot is empty after presentation.
-Keep pointer handling and focus restoration in the host. A late overlay cannot reverse a callback.</p>
+Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
+A late overlay cannot reverse a callback.</p>
+<h3 id="modal-focus">Return keyboard focus after dismissal</h3>
+<p>Save the active opener for each level. Declare the new layer before setting focus,
+even if its button uses the same numeric ID. Replacement keeps the parent opener.
+The raw window ID can belong to a covered layer. Read the published node’s
+<code>focused</code> property for visible focus.</p>
+<pre><code>// Once the final blocking frame has passed
+gpui_window_agent_set_modal(win, parent_dialog_id);
+gpui_window_set_focus(win, opener_enabled_and_mounted ? opener_id : GPUI_FOCUS_NONE);</code></pre>
+<p>Respect explicit host focus changes, including blur. Clear caller-owned mirrors
+when changing layers after emission. Honor the next-frame request on instant close.</p>
 <h3>Browser controls</h3>
 <pre><code>const node = instance.inspect("104");
 if (node?.actions.includes("setChecked")) instance.setChecked(node.id, true);</code></pre>
@@ -1637,7 +1648,7 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json"):
+    for filename in ("task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
@@ -1713,6 +1724,25 @@ control aria-busy reads for sign-in and 20 → 6 for recovery. No server or scre
 the registry grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. Local gzip level 9
 added {new["gzip9"] - old["gzip9"]:,} bytes. Individual example downloads exclude the registry.
 This measures file size only. <a href="kit-registry.json">Measurements and digest</a></p>"""
+    with open(os.path.join(root, "reports/benchmarks/agent-focus.json"), encoding="utf-8") as src:
+        focus = json.load(src)
+    kit_metrics += """<h2 id="modal-focus">Native focus isolation · checkbox control</h2>
+<p>Ordinary clicks with no dialog open. Each build ran 1,600 flips in 16 alternating
+pairs on Xvfb. Median / p95 in microseconds. Lower is faster.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Stage</th>
+<th>ca5f5ad</th><th>Scoped focus</th></tr></thead><tbody>"""
+    for field, label in (("observedNs", "Action to verified pixel"), ("submitNs", "Action to submission"),
+                         ("threadNs", "Client CPU to submission"), ("denseNs", "Full image"),
+                         ("repeatNs", "Identical image")):
+        kit_metrics += f'<tr><th scope="row">{label}</th>'
+        for variant in ("baseline", "current"):
+            stat = focus[variant]["summary"][field]
+            kit_metrics += f'<td>{stat["median"]/1000:.1f} / {stat["p95"]/1000:.1f}</td>'
+        kit_metrics += "</tr>"
+    kit_metrics += """</tbody></table></div><p>Median submission stayed within 1 µs.
+Both direct presentation controls had higher p95. Server readback includes polling.
+Dialog animation, hardware GPU latency and scanout are outside this measurement.
+<a href="agent-focus.json">Download paired samples</a></p>"""
     with open(os.path.join(root, "reports/benchmarks/x11-motion.json"), encoding="utf-8") as src:
         motion = json.load(src)["builds"]
     with open(os.path.join(root, "reports/benchmarks/x11-motion-controls.json"), encoding="utf-8") as src:

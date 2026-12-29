@@ -396,3 +396,14 @@ bursts. Sync the sender before independent final-frame verification. Report
 preparation, Xlib, total submission and drain boundaries explicitly. Check
 sparse transfers and exposure whenever modifying pixel conversion. Include
 raw samples and regressions even when the primary workload improves.
+
+### Native scope ownership (#61)
+
+Treat the raw host focus ID and visible focus as separate state. Declare the
+layer before assigning focus. Test reused IDs across nested and replacement
+overlays, compare the opening frame against a clean repaint and check both
+semantic trees. Gate custom pointer paths too. Validate saved targets against
+the current layout and enabled state at dismissal. Honor deliberate host
+changes and blur. On a snap close, clear caller-owned mirrors and consume
+the follow-up frame. Check that idle rendering then stops. Keep ModalFocus
+and the dashboard acceptance tests aligned with any policy changes.

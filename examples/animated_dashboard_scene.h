@@ -42,6 +42,9 @@ typedef struct gpui_dash_state {
     bool dialog_open;
     bool reduced_motion;
     bool hover_cta;
+#if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
+    bool dialog_focus_active;
+#endif
     gpui_focus_id_t saved_focus_id;
 
     /* Live animated channels (driven by GSAP-C when enabled, or built-in gpui_spring_step fallback when OFF) */

@@ -18,12 +18,12 @@ typedef struct agent_state {
     uint64_t pending_click;
     double pending_value;
     uint32_t pending_action;
-    bool has_click, modal_declared;
+    bool has_click, modal_declared, modal_changed;
     /* Older callers may draw a dialog with ID zero. Distinguish it from no overlay. */
-    bool painted_overlay, published_overlay;
-    uint64_t modal, painted_modal, published_modal;
+    bool painted_overlay, published_overlay, focus_overlay;
+    uint64_t modal, painted_modal, published_modal, focus_modal;
     /* One previously painted focus decoration, by index to avoid borrowed pointers. */
-    uint32_t focus_quad, unfocused_bg, unfocused_border;
+    uint32_t focus_node, focus_quad, unfocused_bg, unfocused_border;
     float unfocused_width;
     uint64_t mirror_id;
     uint32_t mirror_slot;
@@ -49,6 +49,7 @@ static inline bool gpui_agent_covered(const agent_state_t *s) {
 
 agent_state_t *gpui_agent_storage(gpui_window_t *win);
 const agent_state_t *gpui_agent_read_storage(const gpui_window_t *win);
+void gpui_agent_clear_decoration(gpui_window_t *win);
 void gpui_agent_destroy(agent_state_t *state);
 void gpui_agent_begin(agent_state_t *state);
 void gpui_agent_commit(agent_state_t *state);

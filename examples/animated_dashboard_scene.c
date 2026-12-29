@@ -150,11 +150,46 @@ void gpui_dash_reverse_sidebar(gpui_dash_state_t *st) {
 #endif
 }
 
-/* Block background input immediately on open and through the visible fade-out. */
-static bool sync_dialog_input(const gpui_dash_state_t *st, gpui_window_t *win) {
-    bool modal = st->dialog_open || st->dialog_opacity > 0.02;
+#define SIDEBAR_DETAILS_THRESHOLD 120.0f
+
 #if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
-    if (win != nullptr) { gpui_window_agent_set_modal(win, modal ? 900ULL : 0ULL); }
+static bool can_restore_focus(const gpui_dash_state_t *st, gpui_window_t *win, gpui_focus_id_t id) {
+    /* Toggle is always enabled. Other controls require the expanded layout
+     * after applying the same window-width cap used in paint. */
+    if (id == 100ULL) return true;
+    if (id < 101ULL || id > 104ULL) return false;
+    uint32_t w = 0;
+    gpui_window_get_size(win, &w, nullptr, nullptr);
+    return (float)st->sidebar_w > SIDEBAR_DETAILS_THRESHOLD && (float)w * 0.45f > SIDEBAR_DETAILS_THRESHOLD;
+}
+#endif
+
+/* Block background input immediately on open and through the visible fade-out. */
+static bool dialog_blocks_input(const gpui_dash_state_t *st) {
+    return st->dialog_open || st->dialog_opacity > 0.02;
+}
+
+static bool sync_dialog_input(gpui_dash_state_t *st, gpui_window_t *win) {
+    bool modal = dialog_blocks_input(st);
+#if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
+    if (!win) return modal;
+    gpui_focus_id_t current = gpui_window_focused_id(win);
+    gpui_window_agent_set_modal(win, modal ? 900ULL : 0ULL);
+    if (modal && !st->dialog_focus_active) {
+        st->saved_focus_id = current;
+        st->dialog_focus_active = true;
+        gpui_window_set_focus(win, 900ULL);
+    } else if (!modal && st->dialog_focus_active) {
+        /* A host focus change (including blur) supersedes restoration.
+         * Reapply it in the background layer once the fade has finished. */
+        gpui_focus_id_t target = current;
+        if (current == 900ULL || current == 901ULL) {
+            target = can_restore_focus(st, win, st->saved_focus_id) ? st->saved_focus_id : GPUI_FOCUS_NONE;
+        }
+        st->dialog_focus_active = false;
+        st->saved_focus_id = GPUI_FOCUS_NONE;
+        gpui_window_set_focus(win, target);
+    }
 #else
     (void)win;
 #endif
@@ -163,12 +198,14 @@ static bool sync_dialog_input(const gpui_dash_state_t *st, gpui_window_t *win) {
 
 void gpui_dash_set_dialog(gpui_dash_state_t *st, gpui_window_t *win, bool open) {
     if (st == nullptr) { return; }
+#if defined(GPUI_WEB_BUILD) || defined(__wasm__)
     if (open && !st->dialog_open && win != nullptr) {
         st->saved_focus_id = gpui_window_focused_id(win);
         gpui_window_set_focus(win, 900ULL);
     } else if (!open && st->dialog_open && win != nullptr) {
         gpui_window_set_focus(win, st->saved_focus_id);
     }
+#endif
     st->dialog_open = open;
     double op = open ? 1.0 : 0.0;
     double dy = open ? 0.0 : 28.0;
@@ -348,12 +385,12 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
     (void)gpui_scene_push_quad(gpui_window_scene(win), &sb);
 
     if (gpui_kit_button(&ctx, 100ULL, (gpui_rect_f_t){22.0f, 24.0f, sw - 20.0f, 32.0f},
-                        sw > 120.0f ? "Toggle Sidebar" : ">>", GPUI_BTN_PRIMARY, false)) {
+                        sw > SIDEBAR_DETAILS_THRESHOLD ? "Toggle Sidebar" : ">>", GPUI_BTN_PRIMARY, false)) {
         gpui_dash_toggle_sidebar(st);
         st->action_count += 1U;
     }
 
-    if (sw > 120.0f) {
+    if (sw > SIDEBAR_DETAILS_THRESHOLD) {
         if (gpui_kit_button(&ctx, 101ULL, (gpui_rect_f_t){22.0f, 64.0f, sw - 20.0f, 30.0f}, "Animate Bars", GPUI_BTN_SECONDARY, false)) {
             gpui_dash_trigger_bars(st, (st->action_count % 2U) == 0U);
             st->action_count += 1U;
@@ -398,6 +435,10 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
     gpui_rect_f_t cta_r = {mx + 14.0f, 24.0f, 180.0f, 32.0f};
     bool now_hover = (st->ptr_x >= cta_r.x && st->ptr_x <= cta_r.x + cta_r.w &&
                       st->ptr_y >= cta_r.y && st->ptr_y <= cta_r.y + cta_r.h);
+#if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
+    /* The opener above may have changed modality during this paint. */
+    if (dialog_blocks_input(st)) now_hover = false;
+#endif
     if (now_hover != st->hover_cta) {
         st->hover_cta = now_hover;
 #if defined(GPUI_HAS_GSAP) && GPUI_HAS_GSAP
@@ -471,6 +512,9 @@ void gpui_dash_render(gpui_window_t *win, void *user_ctx) {
         gpui_kit_dialog_overlay(&modal_ctx, 900ULL, vp, mb, "Animated Modal", "Focus restores to prior control on dismiss.");
         if (gpui_kit_button(&modal_ctx, 901ULL, (gpui_rect_f_t){mb.x + mb.w - 104.0f, mb.y + mb.h - 42.0f, 88.0f, 28.0f}, "Close", GPUI_BTN_PRIMARY, false)) {
             gpui_dash_set_dialog(st, win, false);
+#if !defined(GPUI_WEB_BUILD) && !defined(__wasm__)
+            if (!dialog_blocks_input(st)) gpui_a11y_begin_frame(&st->a11y);
+#endif
         }
     }
 }

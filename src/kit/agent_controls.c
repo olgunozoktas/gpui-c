@@ -24,6 +24,8 @@ void gpui_window_agent_set_modal(gpui_window_t *win, uint64_t id) {
     s->modal_declared = true;
     s->modal = id;
     if (id == previous && was_overlay == (id != 0)) return;
+    s->modal_changed = true;
+    gpui_agent_clear_decoration(win);
     s->has_click = false;
     gpui_window_invalidate(win);
 }

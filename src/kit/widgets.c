@@ -11,6 +11,23 @@ static bool pt_in_rect(float px, float py, gpui_rect_f_t r) {
     return px >= r.x && px < (r.x + r.w) && py >= r.y && py < (r.y + r.h);
 }
 
+#ifdef GPUI_WEB_BUILD
+#define widget_focused(ctx, id) (gpui_window_focused_id((ctx)->win) == (id))
+#define pointer_over(ctx, r) pt_in_rect((ctx)->pointer_x, (ctx)->pointer_y, (r))
+#else
+static bool widget_focused(const gpui_widget_ctx_t *ctx, uint64_t id) {
+    if (gpui_window_focused_id(ctx->win) != id) return false;
+    const agent_state_t *s = gpui_agent_read_storage(ctx->win);
+    return !gpui_agent_covered(s) && s->focus_modal == s->painted_modal &&
+           s->focus_overlay == s->painted_overlay;
+}
+
+static bool pointer_over(const gpui_widget_ctx_t *ctx, gpui_rect_f_t r) {
+    return !gpui_agent_covered(gpui_agent_read_storage(ctx->win)) &&
+           pt_in_rect(ctx->pointer_x, ctx->pointer_y, r);
+}
+#endif
+
 /* Center visible ink, including bearings, accents and descenders. Match the
  * sprite renderer's pixel rounding before choosing the run's origin. */
 static void paint_label(gpui_widget_ctx_t *ctx, gpui_rect_f_t box, const char *text,
@@ -69,7 +86,7 @@ static void push_focus_quad(gpui_widget_ctx_t *ctx, const gpui_quad_t *quad,
 #endif
 
 static void focus_outline(gpui_widget_ctx_t *ctx, uint64_t id, gpui_rect_f_t box, float radius) {
-    if (id == 0 || gpui_window_focused_id(ctx->win) != id) return;
+    if (id == 0 || !widget_focused(ctx, id)) return;
     gpui_quad_t ring = {
         .bounds = {box.x - 3, box.y - 3, box.w + 6, box.h + 6},
         .corner_radius = radius + 3,
@@ -157,7 +174,7 @@ static void emit_a11y(
         .id = id,
         .parent_id = 0U,
         .role = role,
-        .focused = (gpui_window_focused_id(ctx->win) == id),
+        .focused = widget_focused(ctx, id),
         .disabled = disabled,
         .checked = checked,
         .expanded = expanded,
@@ -182,6 +199,7 @@ static void emit_a11y(
     if (gpui_window_agent_emit(ctx->win, &n) == GPUI_OK) {
         agent_bank_t *bank = &s->banks[1U - s->current];
         bank->has_widgets = true;
+        if (n.focused) s->focus_node = bank->index.count - 1U;
         if (actions && !disabled && id) bank->actions[bank->index.count - 1U] = actions;
     }
 #endif
@@ -199,7 +217,7 @@ bool gpui_kit_button(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool hovered = !disabled && pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool hovered = !disabled && pointer_over(ctx, bounds);
     bool clicked = hovered && ctx->pointer_just_clicked;
 #ifndef GPUI_WEB_BUILD
     if (!disabled && activate(ctx->win, id, GPUI_A11Y_BUTTON, BUTTON_ACTIONS, false)) clicked = true;
@@ -253,7 +271,7 @@ bool gpui_kit_checkbox(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool hovered = pointer_over(ctx, bounds);
     bool toggled = hovered && ctx->pointer_just_clicked;
 #ifndef GPUI_WEB_BUILD
     if (activate(ctx->win, id, GPUI_A11Y_CHECKBOX, TOGGLE_ACTIONS, *checked)) toggled = true;
@@ -323,7 +341,7 @@ bool gpui_kit_switch(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool hovered = pointer_over(ctx, bounds);
     bool toggled = hovered && ctx->pointer_just_clicked;
 #ifndef GPUI_WEB_BUILD
     if (activate(ctx->win, id, GPUI_A11Y_SWITCH, TOGGLE_ACTIONS, *on)) toggled = true;
@@ -372,7 +390,7 @@ bool gpui_kit_slider(
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     bool changed = false;
-    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool hovered = pointer_over(ctx, bounds);
     if ((ctx->pointer_down || ctx->pointer_just_clicked) && hovered) {
         float frac = (ctx->pointer_x - bounds.x) / bounds.w;
         if (!GPUI_ISFINITE(frac) || frac < 0.0f) { frac = 0.0f; }
@@ -486,7 +504,7 @@ bool gpui_kit_tabs(
     if (ctx->pointer_just_clicked) {
         for (uint32_t i = 0U; i < tab_count; ++i) {
             gpui_rect_f_t tb = {bounds.x + (float)i * tab_w + 3.0f, bounds.y + 3.0f, tab_w - 6.0f, bounds.h - 6.0f};
-            if (pt_in_rect(ctx->pointer_x, ctx->pointer_y, tb) && *active_index != i) {
+            if (pointer_over(ctx, tb) && *active_index != i) {
                 *active_index = i;
                 gpui_window_set_focus(ctx->win, base_id + i);
                 changed = true;
@@ -506,8 +524,8 @@ bool gpui_kit_tabs(
     for (uint32_t i = 0; i < tab_count; ++i) {
         gpui_rect_f_t tb = {bounds.x + (float)i * tab_w + 3, bounds.y + 3, tab_w - 6, bounds.h - 6};
         bool active = (*active_index == i);
-        bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, tb);
-        bool focused = base_id + i != 0 && gpui_window_focused_id(ctx->win) == base_id + i;
+        bool hovered = pointer_over(ctx, tb);
+        bool focused = base_id + i != 0 && widget_focused(ctx, base_id + i);
         if (active || hovered || focused) {
             uint32_t fill = active ? (dark ? th->bg_active : th->bg_surface) : th->bg_hover;
             if (hovered && ctx->pointer_down) fill = th->bg_active;
@@ -547,7 +565,7 @@ bool gpui_kit_accordion_header(
     }
     const gpui_theme_t *th = ctx->theme;
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
-    bool hovered = pt_in_rect(ctx->pointer_x, ctx->pointer_y, bounds);
+    bool hovered = pointer_over(ctx, bounds);
     bool toggled = hovered && ctx->pointer_just_clicked;
 #ifndef GPUI_WEB_BUILD
     if (activate(ctx->win, id, GPUI_A11Y_BUTTON, ACCORDION_ACTIONS, *expanded)) toggled = true;
@@ -610,6 +628,7 @@ void gpui_kit_dialog_overlay(
     /* Hide covered controls without clearing an earlier transaction error
      * or allowing a patch to mix with this dialog's built-in emission. */
     if (agents->collecting) {
+        gpui_agent_clear_decoration(ctx->win);
         agents->painted_modal = id;
         agents->painted_overlay = true;
         gpui_id_map_reset(&agents->banks[1U - agents->current].index);

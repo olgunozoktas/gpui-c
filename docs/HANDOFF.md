@@ -1219,3 +1219,30 @@ Next investigate the observer tail separately from Xlib submission.
 Retain #60's full-motion samples as history. Check a different compiler
 and machine before generalizing. Nested modal focus restoration and #10
 remain independent.
+
+## #61 · Native dialog focus and pointer isolation
+
+Reviewed from ca5f5ad. A bare ID could light up a different button in a
+nested dialog. Pointer hit testing also bypassed the input queue. The kit
+now checks the declared layer and the owner of the raw host ID. A staged
+node index clears the previous built-in focus even for a non-actionable
+dialog. No public ABI change or new per-widget allocation. Reassigning the
+same ID after declaration intentionally changes ownership. Reusing an
+overlay identity preserves its owner until the host explicitly changes it.
+
+Use examples/animated_dashboard_scene.c for one-layer return policy.
+The host owns nesting, overlay identity, eligibility and custom pointer
+tests. Revalidate the opener only after the fade. The demo controls are
+always enabled and hidden sidebar targets are dropped. Custom mirrors must
+be cleared if the layer changes after emission. A mismatched declaration
+during paint schedules one more frame so a snap close cannot strand the
+old pixels. The renderer never replays the callback within a frame.
+
+Four independent reviews covered the model, baseline, dashboard and final
+diff. The last review caught covered CTA hover and reduced-motion dismissal.
+Release with and without GSAP passed 20 each, ASan+UBSan with GSAP 21,
+shared X11 and X11-off controls passed. Vulkan used llvmpipe. Both WASM
+binaries matched the published inputs. See ModalFocus, BENCHMARKS.md and
+/performance/#modal-focus. Design reference open-design-rs aa4632d.
+Next address #62, stable keyboard traversal across registration order
+changes. Track separate UI repository publication in #10.

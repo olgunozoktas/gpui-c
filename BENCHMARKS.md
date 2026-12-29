@@ -1626,3 +1626,27 @@ python3 scripts/bench_x11_motion.py "$full/build/release-gsap/bench_x11_motion" 
   "$rows/build/release-gsap/bench_x11_motion"
 python3 scripts/bench_x11_stages.py "$rows/build/release-gsap/bench_x11_stages"
 ```
+
+## Scoped focus and ordinary X11 input (#61)
+
+The same ca5f5ad harness and scripts/bench_x11_stages.py ran against the
+original library and the library with #61. To repeat, use two ca5f5ad trees,
+copy only the five changed src files into the candidate, build Release
+bench_x11_stages with GSAP and X11 in both and pass the baseline executable
+to the candidate script. Keep the newer correctness tests out of both
+timing fixtures. The baseline cannot satisfy their modal assertions.
+
+16 alternating pairs on CPUs 3 (Xvfb) and 2 (client), 1,600 flips per build.
+Median / p95 in µs from reports/benchmarks/agent-focus.json.
+
+| Stage | ca5f5ad | #61 |
+|---|---:|---:|
+| Verified pixel | 174.0 / 778.1 | 171.3 / 615.2 |
+| Submission | 139.6 / 439.2 | 139.1 / 338.6 |
+| Thread CPU | 140.1 / 440.0 | 139.6 / 339.4 |
+| Dense control | 64.3 / 525.8 | 56.7 / 565.6 |
+| Identical control | 15.6 / 17.7 | 15.6 / 33.7 |
+
+Median submission differed by under 1 µs. Both presentation controls had
+worse tails. Large variance limits attribution. This ordinary checkbox
+workload measures neither modal transitions nor physical display latency.
