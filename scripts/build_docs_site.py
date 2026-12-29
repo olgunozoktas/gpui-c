@@ -1485,6 +1485,35 @@ In the longer run the scalar switch was slower, while SIMD128 switch medians wer
 The shorter run gave a different ordering. Timing varied and does not establish an overall speedup.
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
+"""
+    profile = os.path.join(root, "reports/benchmarks/switch-profile.json")
+    shutil.copyfile(profile, os.path.join(out_dir, "performance/switch-profile.json"))
+    with open(profile, encoding="utf-8") as src:
+        summary = json.load(src)["summary"]
+    perf_body += """<h2 id="switch-profile">Where switch redraw time goes</h2>
+<p>The earlier scalar slowdown did not repeat consistently across 24 fresh Node processes.
+Software rendering accounts for most of the measured time. Each process ran both releases
+in rotated order on the same logical CPU. The switch loop includes labels and separators
+and uses separate instrumented builds.</p>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Work</th><th>Before (µs)</th><th>After (µs)</th><th>Paired change</th><th>97.73% interval</th></tr></thead><tbody>"""
+    for label, variant, metric in (
+        ("Scalar step", "scalar", "step"), ("Scalar renderer", "scalar", "render"),
+        ("Three switches · probe", "probe", "switch_loop"), ("Scalar idle", "scalar", "idle"),
+        ("SIMD128 step", "simd128", "step"), ("SIMD128 renderer", "simd128", "render"),
+        ("SIMD128 idle", "simd128", "idle")):
+        measurement = summary[variant][metric]
+        before, after = measurement["medians_us"]
+        low, high = measurement["interval_pct"]
+        change = measurement["paired_change_pct"]
+        perf_body += (f"<tr><td>{label}</td><td>{before:.2f}</td><td>{after:.2f}</td>"
+                      f"<td>{change:+.2f}%</td><td>{low:+.2f}% to {high:+.2f}%</td></tr>")
+    perf_body += """</tbody></table></div>
+<p>Before and after are medians of process medians. Changes are computed within each pair first.
+Positive means slower. The interval assumes independent process pairs with a common median.
+Shared host load and startup order can still affect results. The SIMD128 step p95 rose from
+610 to 822 µs across process medians. No browser presentation is included.</p>
+<p><a href="switch-profile.json" download>Download timings, startup costs, build hashes and run order</a></p>
 <h2>Live WebAssembly tests</h2>
 <section class="demo-card">
   <div class="demo-toolbar">

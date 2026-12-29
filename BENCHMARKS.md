@@ -151,6 +151,57 @@ The test in scripts/test_ui_kit.py alternates order for twelve rounds of
 This measures the DOM update only, excluding WASM painting, layout and GPU
 presentation. [Samples](reports/benchmarks/agent-dom.json)
 
+## Switch phase profile · 24 paired processes
+
+The large scalar median change in the earlier 40-round run did not persist.
+We used the same GSAP releases, from Pages commits 32d56ba and f516bef.
+On an AMD EPYC 9V74, Linux CPU 2, Node 24.22.3, 760 × 320, the new
+scalar step was faster in 12 of 24 pairs. When the old scalar started
+first the median paired change was +2.83%, versus −2.38% with the new one
+first. The evidence does not isolate a consistent regression to the palette.
+
+| Work | Old µs | New µs | Paired change | Nominal 97.73% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Scalar step | 182.99 | 185.59 | +0.18% | −3.91% to +5.26% |
+| Scalar renderer | 172.84 | 177.83 | +1.17% | −4.49% to +7.64% |
+| Three-switch loop (probe) | 3.08 | 3.11 | +2.42% | −3.54% to +7.54% |
+| Scalar idle | 0.775 | 0.734 | +0.77% | −14.27% to +14.82% |
+| SIMD128 step | 134.98 | 139.92 | +1.20% | −2.56% to +9.73% |
+| SIMD128 renderer | 125.45 | 128.34 | +1.04% | −0.66% to +8.11% |
+
+Times are medians of process medians. Compute new/old − 1 within each
+fresh process before taking the median change. The interval uses the
+seventh and eighteenth ordered changes, assuming independent continuous
+pairs with a common median. CPU contention and order effects limit this
+assumption. Frame tails remain noisy. Median per-process step p95 was
+892.9 → 853.1 µs scalar and 610.5 → 822.2 µs SIMD128.
+
+Each process rotated or reversed six module positions. The first draw
+and in-process compilation, instantiation and scene setup are recorded
+separately. After 20 parity frames and 100 warmups per module, eight
+alternating blocks used four warmups and 16 timed pointer redraws each.
+Idle samples average 128 calls per block. Timed steps exclude input
+dispatch and browser presentation. Renderer markers surround binning,
+dirty checks, tile clears and rasterization. Separate scalar probes add
+two clock calls around the three switches, labels and separators. Clock
+overhead is included. The probe is a subset of preparation and its values
+must not be added to the step. Each unmodified scalar rebuild matched
+the published bytes. Full-frame digests matched scalar, SIMD128 and
+probes for the 20 positions within each revision.
+
+With local main and gh-pages histories, offline GSAP dependency, Python 3,
+Clang/LLD 19.1.7, CMake, Ninja and Node 24, run from the repository root:
+
+```sh
+python3 benchmarks/build_switch_probe.py build/switch-profile
+python3 benchmarks/switch_profile.py build/switch-profile --cpu 2 > build/profile.json
+python3 benchmarks/test_switch_profile.py
+```
+
+Use a fresh directory for each run. The replay test checks the
+[recorded samples](reports/benchmarks/switch-profile.json). Use
+`--summarize-only` with a previously collected directory to replay a local run.
+
 ## Control contrast and redraws · 8431de7 to ea00771
 
 Linux, AMD EPYC 9V74, CPU 2, Node 24.22.3, 760 × 320 WASM with GSAP.

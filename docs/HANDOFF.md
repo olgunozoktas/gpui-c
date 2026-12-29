@@ -141,6 +141,20 @@ color. Run the pixel tests and all four package builds after palette changes.
 Next isolate switch paint cost from full-frame rasterization on a quiet
 machine before making any performance claim.
 
+## Issue 14 • isolate the switch timing variation
+
+At 23e6477 the 40-round scalar slowdown prompted a 24-process follow-up.
+See BENCHMARKS.md for commands and raw data. Benchmarks only. Public WASM
+unchanged. Rebuild probes in temporary trees using build_switch_probe.py.
+switch_worker.mjs checks actual variants, published hashes, clock counts,
+framebuffer parity and zero allocations. switch_profile.py saves collection
+metadata and uses balanced positions. The switch loop was about 3 µs vs
+178 µs for software rendering. No consistent scalar median slowdown was
+isolated. Keep the SIMD128 tail increase visible. Next inspect redundant
+pointer redraws in gpui_web_pointer and renderer dirty tiles. Compare
+identical input traces and verify clicks, animation and accessibility before
+considering changes. Keep full redraw and coalesced event timings distinct.
+
 ## Next work
 
 1. [#2](https://github.com/olgunozoktas/gpui-c/issues/2) tracks separate repository creation. The integration denied creation. Clone the independent agent-id branch, run `sh check.sh` and retain history. Verify the new remote before changing links. Keep the public headers and examples/agent-id synchronized.
