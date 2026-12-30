@@ -316,6 +316,47 @@ static void test_mono_sprite_swar_bit_exact_and_clipping(void) {
         TEST_ASSERT_EQ_U64(fb[56U * W + (10U + dx)], bg_premul);
     }
 
+#if defined(__x86_64__) || defined(_M_X64)
+    /* Direct OPT-13 differential verification for both AVX-512 (8-wide predicated) and AVX2 (4-wide + tail)
+       across every width w in [1..33], opaque + translucent + low-alpha colors, and empty rows! */
+    const uint32_t opt13_colors[3] = { c_opaque, c_alpha, c_low };
+    uint8_t cov_block[3U * 40U];
+    for (size_t i = 0U; i < 40U; ++i) {
+        cov_block[i] = (uint8_t)((i * 7U + 3U) & 0xFFU);
+        cov_block[40U + i] = 0U; /* completely empty middle row */
+        cov_block[80U + i] = (uint8_t)(255U - ((i * 11U) & 0xFFU));
+    }
+    for (int ci = 0; ci < 3; ++ci) {
+        for (size_t w = 1U; w <= 33U; ++w) {
+            uint32_t dst_ref[3U * 40U], dst_avx2[3U * 40U], dst_avx512[3U * 40U];
+            for (size_t i = 0U; i < 3U * 40U; ++i) {
+                uint32_t px = gpui_rgba8((uint8_t)(i * 5U), (uint8_t)(i * 9U + 17U), (uint8_t)(250U - i), 200U);
+                px = gpui_rgba8_premultiply(px);
+                dst_ref[i] = px;
+                dst_avx2[i] = px;
+                dst_avx512[i] = px;
+            }
+            for (size_t y = 0U; y < 3U; ++y) {
+                for (size_t x = 0U; x < w; ++x) {
+                    dst_ref[y * 40U + x] = sprite_ref_pixel(dst_ref[y * 40U + x], opt13_colors[ci], cov_block[y * 40U + x]);
+                }
+            }
+            if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX2)) {
+                gpui_avx2_blit_mono_sprite_rgba8(dst_avx2, 40U, cov_block, 40U, w, 3U, opt13_colors[ci]);
+                for (size_t i = 0U; i < 3U * 40U; ++i) {
+                    TEST_ASSERT_EQ_U64(dst_avx2[i], dst_ref[i]);
+                }
+            }
+            if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX512)) {
+                gpui_avx512_blit_mono_sprite_rgba8(dst_avx512, 40U, cov_block, 40U, w, 3U, opt13_colors[ci]);
+                for (size_t i = 0U; i < 3U * 40U; ++i) {
+                    TEST_ASSERT_EQ_U64(dst_avx512[i], dst_ref[i]);
+                }
+            }
+        }
+    }
+#endif
+
     gpui_renderer_destroy(r);
     gpui_arena_destroy(&arena);
 }

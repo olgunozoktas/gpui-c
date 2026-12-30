@@ -203,3 +203,24 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - `test_opt11_extreme_radii_and_nan_cover` verifies fallback safety for `1e20f` overflow radii, `2^24` float32 precision absorption, and `NaN` cover bounds.
   - Verified across all 6 native presets (Release, ASan+UBSan, TSan, Clang 18 `-Werror`, Release-Hardened, Release-GSAP) and Node-free WASM Scalar + SIMD128.
 - **Final Decision**: **KEPT**.
+
+---
+
+## OPT-13: Bit-Exact Predicated AVX-512BW, 4-Wide AVX2 & 4-Wide WASM SIMD128 2D Monochrome Glyph Blitter
+
+- **Problem**: `rasterize_sprite_tile` blitted monochrome A8 glyph atlas rectangles one pixel at a time in scalar SWAR (`cov == 0` / `cov == 255` branches per pixel), costing **`10.26–10.84 ms` median (`5.58–6.11 ms` min)** for 12,000 opaque glyphs at 1080p and **`13.88–15.20 ms` median (`7.22–7.38 ms` min)** for 12,000 translucent glyphs.
+- **Root Cause**: Per-pixel coverage branches and scalar SWAR arithmetic bottlenecked dense text rendering, while typical glyphs (`6–16 px` wide) need predicated masking so narrow rows stay vectorized with zero scalar tail.
+- **Proposed Solution**:
+  - Add ABI-preserving 2D monochrome sprite blitters in `src/simd/simd_internal.h` dispatched once per clipped glyph rectangle (hoisting all vector color/scale constants outside the row loop):
+    - `gpui_avx512_blit_mono_sprite_rgba8` (`src/simd/simd_avx512.c`): Unified `<=16 px` single-load AVX-512BW fast path loads all row coverage bytes with one `_mm_maskz_loadu_epi8`, skips completely empty rows with zero framebuffer traffic, skips empty 8px halves independently, broadcasts `eff_a` across RGBA channels via `_mm512_permutexvar_epi16` (`vpermw`), computes bit-exact `div255` premultiplied `OVER` in 16-bit lanes, narrows with `_mm512_cvtusepi16_epi8` (`vpmovuswb`), and writes only non-zero pixels via `_mm256_mask_storeu_epi32`. Wider sprites (`>16 px`) run the same 8-wide predicated kernel across chunks.
+    - `gpui_avx2_blit_mono_sprite_rgba8` (`src/simd/simd_avx2.c`): 4-wide AVX2 `i16x16` blitter with 4-byte zero-quad skip and bit-exact scalar tail.
+    - `gpui_wasm128_blit_mono_sprite_rgba8` (`src/simd/simd_wasm.c`): 4-wide WebAssembly SIMD128 `i16x8` blitter with 4-byte zero-quad skip and scalar tail.
+- **Before / After Measurements (Matched Idle A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 2×60 runs)**:
+  - `Render 1080p 12K glyphs opaque (FULL)`: **min `5,580.58–6,110.56 µs → 2,717.06–2,766.30 µs` (`2.05×–2.21×` faster; med `10,262.33–10,839.76 µs → 7,544.37–7,610.51 µs`, `1.36×–1.42×`; mean `10,094.44–10,968.55 µs → 7,597.29–7,913.02 µs`, `1.33×–1.39×`)**
+  - `Render 1080p 12K glyphs alpha (FULL)`: **min `7,218.98–7,380.84 µs → 2,882.49–3,298.07 µs` (`2.19×–2.56×` faster; med `13,883.56–15,199.02 µs → 8,399.27–11,428.39 µs`, `1.33×–1.65×`; mean `14,183.93–15,216.08 µs → 9,430.63–10,145.21 µs`, `1.50×`; P90 `18,793.93–18,823.91 µs → 12,257.17–13,870.81 µs`, `1.36×–1.53×`)**
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness Verification**:
+  - Extended `test_mono_sprite_swar_bit_exact_and_clipping` in `tests/test_scene_renderer.c` with direct AVX-512 and AVX2 differential sweeps across every width `w ∈ [1..33]`, coverages `0..255`, empty rows, and opaque (`255`), translucent (`183`), and low-alpha (`1`) colors: **0 mismatches**.
+  - Verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, and Node-free WASM Scalar + SIMD128.
+- **Final Decision**: **KEPT**.
+
