@@ -1,4 +1,4 @@
-import {connectControls, controlAvailability, inspectControl} from "./agent.js?v=63ccbfe975938afd28f7b1c0";
+import {connectControls, publishFieldError, controlAvailability, inspectControl} from "./agent.js?v=85807da924480b2636bd35b7";
 
 const PAGE = 8;
 let serial = 0;
@@ -172,6 +172,7 @@ export function mountCombobox(host, {
     const expanded = String(open);
     input.setAttribute("aria-expanded",expanded);
     toggle.setAttribute("aria-expanded",expanded);
+    publishFieldError(input, invalid ? "required" : "");
     input.setAttribute("aria-invalid",String(invalid));
     input.setAttribute("aria-describedby",invalid ? error.id : description.id);
     input.setCustomValidity(required && selected < 0 ? error.textContent : "");
@@ -389,6 +390,7 @@ export function mountCombobox(host, {
       open = invalid = composing = false;
       input.value = input.defaultValue = query = "";
       input.setCustomValidity("");
+      publishFieldError(input, "");
       slots.clear();
       root.remove();
     }
