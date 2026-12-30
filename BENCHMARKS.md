@@ -3723,3 +3723,22 @@ The shared script grew from 3,384 to 4,427 bytes before compression.
 The run overlapped browser tests. Treat the timings as a regression check
 for an unchanged preference. They exclude storage failure handling,
 network transfer, navigation, layout and paint.
+
+## Gallery fields (#149)
+
+Run `python3 scripts/bench_gallery_fields.py BEFORE_SITE AFTER_SITE`
+with the 06717c3 build first. [Raw samples](reports/benchmarks/gallery-fields.json)
+include generated file hashes. Chromium 156 ran four warmups and 40 paired
+batches in alternating order with 20 operations each. Median and nearest-rank
+p95 summarize batch means in microseconds.
+
+| Synchronous work | Median before → after | p95 before → after |
+| --- | ---: | ---: |
+| Reset all 14 fields | 1,987.25 → 233.88 | 3,006.75 → 427.00 |
+| Set quantity to 27 and dispatch input | 85.38 → 55.38 | 155.50 → 157.00 |
+
+The timed reset follows a single quantity edit. Separate audits change all
+14 controls and compare defaults and metadata before and after microtasks.
+Observer callbacks, layout, paint and error rendering are outside the timer.
+The reset uses one full binding refresh in place of 14. Quantity p95 rose
+slightly in this run. The uncompressed module grew from 6,376 to 9,672 bytes.

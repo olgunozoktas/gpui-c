@@ -1025,3 +1025,12 @@ returns. Keep Home and End available for text editing in the field.
 Run scripts/test_report_updates.py and scripts/test_report_viewport.py
 alongside the #130 checks. Include a resize with the last hit focused.
 Benchmark the two built scripts against one unchanged report corpus.
+
+### Gallery field validation and reset (#149)
+
+Use publishFieldError for stable input error codes and keep visible guidance
+linked with aria-describedby. Never copy masked codes or filenames into
+metadata. Check formatted paste, correction, invalid drafts, keyboard reset,
+native cancellation and stale handles with check_gallery_fields.py through
+test_ui_kit.py. Reconcile one card on button reset and batch the whole mount
+on reset(). Verify all 14 defaults and immediate agent state before timing.

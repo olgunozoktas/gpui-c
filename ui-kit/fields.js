@@ -1,4 +1,4 @@
-import { connectControls } from "./agent.js";
+import { connectControls, controlAvailability, publishFieldError } from "./agent.js";
 /** Optional DOM examples. Mount inside a themed .gk container. */
 let nextGroup = 0;
 
@@ -28,6 +28,15 @@ export function mountFields(host) {
   const prefix = "gk-fields-" + ++nextGroup;
   const cards = [];
   const resets = [];
+  const lifetime = new AbortController();
+  const options = {signal:lifetime.signal};
+  const messages = {
+    "number-input":"Enter a whole number from 1 to 99.",
+    "file-name":"Remove slashes and backslashes.",
+    "otp-input":"Enter all six digits.",
+    "date-picker":"Enter a complete date.",
+    "time-field":"Enter a complete time."
+  };
 
   function field(slug, title, node, read = presence, restore) {
     const card = element("section", "field", "", "gk-stack gk-gap-2 gk-panel gk-rounded gk-p-3");
@@ -45,28 +54,53 @@ export function mountFields(host) {
     card.append(heading, node);
     const initial = node.value;
     const selected = node.selectedIndex;
-    function sync() {
-      card.dataset.gpuiState = JSON.stringify(read(node));
+    const message = messages[slug];
+    let error, invalid = false;
+    if (message) {
+      error = element("span", "error", "", "gk-field-error");
+      error.id = node.id + "-error";
+      error.setAttribute("role", "status");
+      node.setAttribute("aria-describedby", error.id);
+      card.append(error);
+    }
+    function sync(event) {
+      const state = JSON.stringify(read(node));
+      if (card.dataset.gpuiState !== state) card.dataset.gpuiState = state;
+      if (!error) return;
+      // Avoid announcing an incomplete code on every digit.
+      if (slug === "otp-input" && event?.type === "input" && !invalid) return;
+      const next = !node.validity.valid;
+      if (next === invalid) return;
+      invalid = next;
+      publishFieldError(node, invalid ? "malformed" : "");
+      if (invalid) node.setAttribute("aria-invalid", "true");
+      else node.removeAttribute("aria-invalid");
+      error.textContent = invalid ? message : "";
+      binding.refreshSubtree(node);
     }
     function clear() {
       if (restore) restore();
       else if (selected !== undefined) node.selectedIndex = selected;
       else node.value = initial;
       sync();
-      connectControls(host).refresh();
     }
-    node.addEventListener("input", sync);
-    node.addEventListener("change", sync);
-    reset.addEventListener("click", clear);
-    resets.push(clear);
+    node.addEventListener("input", sync, options);
+    node.addEventListener("change", sync, options);
+    if (error) node.addEventListener("blur", sync, options);
+    reset.addEventListener("click", () => {
+      if (card.parentNode !== host || controlAvailability(reset)?.disabled !== false) return;
+      clear();
+      binding.refreshSubtree(card);
+    }, options);
+    resets.push({clear, sync, card, node});
     cards.push(card);
     sync();
     return card;
   }
 
-  field("color-picker", "Accent color", control("input", {type:"color", value:"#5545cf"}),
+  field("color-picker", "Accent color", control("input", {type:"color", defaultValue:"#5545cf"}),
     node => ({changed:node.value !== "#5545cf"}));
-  field("number-input", "Quantity", control("input", {type:"number", min:1, max:99, value:3}),
+  field("number-input", "Quantity", control("input", {type:"number", min:1, max:99, defaultValue:"3"}),
     node => ({...presence(node), changed:node.value !== "3"}));
   field("date-picker", "Start date", control("input", {type:"date"}));
   field("time-field", "Start time", control("input", {type:"time"}));
@@ -77,7 +111,7 @@ export function mountFields(host) {
   const radios = ["Compact", "Roomy"].map((name, i) => {
     const label = element("label", "option", name, "gk-row gk-gap-2");
     const radio = element("input", "radio");
-    Object.assign(radio, {type:"radio", name:prefix + "-density", value:name, checked:i === 0});
+    Object.assign(radio, {type:"radio", name:prefix + "-density", value:name, defaultChecked:i === 0});
     label.prepend(radio);
     group.append(label);
     return radio;
@@ -102,8 +136,27 @@ export function mountFields(host) {
   const code = control("input", {type:"password", inputMode:"numeric", autocomplete:"off",
     maxLength:6, pattern:"[0-9]{6}", placeholder:"6 digits"});
   code.addEventListener("input", () => {
-    code.value = code.value.replace(/[^0-9]/g, "");
-  });
+    const digits = code.value.replace(/[^0-9]/g, "").slice(0, 6);
+    if (digits !== code.value) {
+      const caret = code.value.slice(0, code.selectionStart).replace(/[^0-9]/g, "").length;
+      code.value = digits;
+      code.setSelectionRange(caret, caret);
+      // Host capture ran before filtering.
+      binding.refreshSubtree(code);
+    }
+  }, options);
+  code.addEventListener("paste", event => {
+    if (event.defaultPrevented || !event.clipboardData || code.readOnly ||
+        controlAvailability(code)?.disabled !== false) return;
+    // Strip separators before the browser applies maxlength to the raw paste.
+    const start = code.selectionStart, end = code.selectionEnd;
+    const room = code.maxLength - code.value.length + end - start;
+    const digits = event.clipboardData.getData("text/plain").replace(/[^0-9]/g, "").slice(0, room);
+    event.preventDefault();
+    if (!digits) return;
+    code.setRangeText(digits, start, end, "end");
+    code.dispatchEvent(new Event("input", {bubbles:true}));
+  }, options);
   field("otp-input", "One-time code", code, node => ({complete:node.value.length === 6}));
 
   const shortcut = control("input", {type:"text", readOnly:true, placeholder:"Press a key combination"});
@@ -116,7 +169,7 @@ export function mountFields(host) {
     if (!keys.length && ["Backspace", "Delete"].includes(key)) shortcut.value = "";
     else shortcut.value = [...keys, key === " " ? "Space" : key.length === 1 ? key.toUpperCase() : key].join(" + ");
     shortcut.dispatchEvent(new Event("input", {bubbles:true}));
-  });
+  }, options);
   field("shortcut-input", "Keyboard shortcut", shortcut, node => ({assigned:!!node.value}));
 
   const toggle = control("button", {type:"button", textContent:"Bold"});
@@ -129,7 +182,7 @@ export function mountFields(host) {
   toggle.addEventListener("click", () => {
     press(toggle.getAttribute("aria-pressed") !== "true");
     toggle.dispatchEvent(new Event("input", {bubbles:true}));
-  });
+  }, options);
   field("toggle", "Text formatting", toggle, node => ({pressed:node.getAttribute("aria-pressed") === "true"}),
     () => press(false));
 
@@ -139,8 +192,31 @@ export function mountFields(host) {
 
   host.append(...cards);
   const binding = connectControls(host);
+  const form = host.closest("form");
+  form?.addEventListener("reset", event => {
+    // The browser restores native defaults after dispatch. Read them only
+    // once cancellation and the default action have both settled.
+    setTimeout(() => {
+      if (event.defaultPrevented || lifetime.signal.aborted || host.closest("form") !== form) return;
+      for (const {card, node, sync} of resets) {
+        if (card.parentNode !== host) continue;
+        if (node === toggle) press(false);
+        sync();
+      }
+      binding.refresh();
+    }, 0);
+  }, options);
   return {
-    reset() { for (const reset of resets) reset(); },
-    destroy() { binding.destroy(); for (const card of cards) card.remove(); }
+    reset() {
+      if (lifetime.signal.aborted) return;
+      for (const {card, clear} of resets) if (card.parentNode === host) clear();
+      binding.refresh();
+    },
+    destroy() {
+      if (lifetime.signal.aborted) return;
+      lifetime.abort();
+      binding.destroy();
+      for (const card of cards) card.remove();
+    }
   };
 }

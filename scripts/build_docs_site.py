@@ -448,6 +448,14 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
 #kit-gallery .kit-pair, #kit-gallery [id^=example-] { scroll-margin-top:112px; }
 #kit-gallery .kit-pair { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
+#kit-gallery #fields { grid-template-columns:repeat(auto-fit,minmax(min(100%,236px),1fr)); }
+#fields > .gk-panel { padding:16px; gap:12px; }
+#fields [data-gpui-part=label] { font-weight:600; }
+#fields [data-gpui-action=reset] { background:transparent; border-color:transparent; color:var(--accent); padding:4px 8px; min-height:36px; }
+#fields [data-gpui-action=reset]:hover { background:var(--gk-soft); border-color:var(--gk-line); }
+#fields .gk-control:not(button) { min-height:44px; }
+#fields input:not([type=color],[type=radio]) { cursor:text; }
+#fields [data-gpui-part=option] { min-height:44px; }
 #kit-gallery [id^=example-]:target:not(.gk-settings,.gk-invitations,.gk-projects,.gk-tasks) { outline:2px solid var(--accent); outline-offset:3px; }
 .kit-jumps { display:flex; flex-wrap:wrap; gap:8px 16px; margin:12px 0 22px; }
 .kit-jumps a { color:var(--accent); font-size:14px; }
@@ -1563,6 +1571,7 @@ data-gpui-state='{{"disabled":false}}'>Copy the component</a></p>
 <div class="gk-grid gk-gap-4 kit-pair" id="scales"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="steps"></div>
 <h2>Fields</h2>
+<p>Try a quantity from 1 to 99, a file name without path separators or a six-digit sample code. Paste a code with spaces or hyphens. Leave the field to check an incomplete code. Reset affects only its own card.</p>
 <div class="gk-grid gk-gap-4" id="fields"></div>
 <h2>Navigation and overlays</h2>
 <div class="gk-grid gk-grid-cols-1 gk-md-grid-cols-2 gk-gap-4" id="navigation"></div>
@@ -3082,6 +3091,7 @@ Includes forced layout. Excludes sample generation, deferred observers and prese
     kit_metrics += performance_charts.kit_drawer(table_report_data("kit-drawer"))
     kit_metrics += performance_charts.period_months(table_report_data("period-months"))
     kit_metrics += performance_charts.period_keys(table_report_data("period-keys"))
+    kit_metrics += performance_charts.gallery_fields(table_report_data("gallery-fields"))
     kit_metrics += performance_charts.field_codes(table_report_data("field-codes"))
     kit_metrics += performance_charts.task_errors(table_report_data("task-errors"))
     kit_metrics += performance_charts.task_focus(table_report_data("task-focus"))

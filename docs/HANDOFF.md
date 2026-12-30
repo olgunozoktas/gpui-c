@@ -2888,3 +2888,22 @@ from no change after missed notifications. A legacy or unreadable
 baseline needs a live notification or a successful write to supersede it.
 A full navigation cannot retain memory-only choices. Next verify actual
 cache restoration on Safari and Android under storage restrictions.
+
+## #149 • Gallery field feedback and reset
+
+On 06717c3 the host published OTP presence before filtering, browsers
+truncated formatted pastes before stripping separators, and invalid file
+names had no explanation. The HTML gallery now links messages to quantity,
+file name, date, time and code inputs. The code waits for change or blur
+before flagging a short draft. Check agent state after filtering, native
+reset, correction and teardown. The reset handle used to reconnect to an
+unrelated replacement host. Abort listeners on teardown and use only the
+original binding. See ui-kit/README.md and BENCHMARKS.md for scope.
+
+Run test_ui_kit.py, test_kit_export.py, test_kit_docs.py, test_kit_modules.py,
+check_gallery_startup.py and test_docs_cache.py against the prior site.
+The existing TLC FormReset and FormErrors models cover abstract lifecycle
+and error snapshots. They do not model clipboard or browser validity.
+AnTT checks C kernels only. Follow up with system clipboard and partial
+date/time input on mobile Safari and Android. These fields remain HTML
+gallery examples, outside the portable group and native inventories.

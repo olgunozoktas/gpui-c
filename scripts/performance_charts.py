@@ -1001,3 +1001,19 @@ The finder now keeps one link per visited report and reuses it when the report m
 These desktop measurements exclude screen painting, physical keyboards and network time.
 <a href="report-updates.json">Raw samples and link counts (JSON)</a></p>
 </figure>"""
+
+
+def gallery_fields(report):
+    old, new = (report["results"][v]["summary_us"] for v in ("before", "after"))
+    out = '<h2 id="gallery-fields">Resetting gallery fields</h2>'
+    for key, label, note in (
+        ("reset", "Reset all 14 fields", "Reset now refreshes agent metadata once after all defaults are restored."),
+        ("number", "Edit the quantity", "The input receives a valid quantity before each reset.")):
+        a, b = old[key], new[key]
+        out += _figure(
+            label, f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches',
+            "Synchronous work per operation",
+            [("06717c3", a["median"]), ("#149", b["median"])], "µs",
+            f'{note} The p95 of batch averages changed from {a["p95"]:g} to {b["p95"]:g} µs. '
+            'Isolated HTML controls exclude deferred observers, layout and paint.', "gallery-fields")
+    return out + '<p><a href="../ui-kit/#example-number-input">Try the quantity field</a></p>'
