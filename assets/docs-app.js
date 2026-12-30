@@ -25,66 +25,138 @@ function setTheme(mode) {
   }
 }
 
-async function initSearch() {
+function initSearch() {
   const input = document.getElementById("site-search");
   const box = document.getElementById("search-results");
-  if (!input || !box) return;
-  let index = [];
-  try {
-    const file = document.getElementById("kit-gallery") ? "gallery-search.json" : "search-index.json";
-    const resp = await fetch(`${rootPrefix}assets/${file}`, { credentials: "same-origin" });
-    if (resp.ok) index = await resp.json();
-  } catch {
-    return;
+  const status = document.getElementById("search-status");
+  if (!input || !box || !status) return;
+  const host = input.parentElement;
+  connectControls(host);
+  const normalize = text => text.trim().toLowerCase().replace(/[-_ ]+/g, " ");
+  let index;
+  let loading = false;
+  let dismissed = false;
+
+  function hide() {
+    box.hidden = true;
+    status.textContent = "";
   }
 
-  function renderMatches(q) {
-    const term = q.trim().toLowerCase();
-    if (!term) {
-      box.hidden = true;
-      box.replaceChildren();
-      return;
-    }
-    const hits = index
-      .filter((item) => item.search.includes(term))
-      .slice(0, 10);
-    const frag = document.createDocumentFragment();
-    if (hits.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "search-item";
-      empty.textContent = "No matches";
-      frag.appendChild(empty);
-    } else {
-      for (const h of hits) {
-        const a = document.createElement("a");
-        a.className = "search-item";
-        a.href = `${rootPrefix}${h.route}`;
-        a.textContent = h.name;
-        const sm = document.createElement("small");
-        sm.textContent = [h.category, h.symbols.join(", ")].filter(Boolean).join(" · ");
-        a.appendChild(sm);
-        frag.appendChild(a);
-      }
-    }
-    box.replaceChildren(frag);
+  function message(text) {
+    const row = document.createElement("div");
+    row.className = "search-item";
+    row.textContent = text;
+    box.replaceChildren(row);
+    status.textContent = text;
     box.hidden = false;
   }
 
-  if (input.value) renderMatches(input.value);
-  input.addEventListener("input", () => renderMatches(input.value));
-  input.addEventListener("focus", () => renderMatches(input.value));
-  input.parentElement.addEventListener("keydown", (event) => {
+  function link(item) {
+    if (item.link) return item.link;
+    const a = document.createElement("a");
+    a.className = "search-item";
+    a.dataset.gpuiId = "search-hit-" + encodeURIComponent(item.id);
+    a.href = rootPrefix + item.route;
+    a.textContent = item.name;
+    const sm = document.createElement("small");
+    sm.textContent = [item.category, item.symbols.join(", ")].filter(Boolean).join(" · ");
+    a.appendChild(sm);
+    item.link = a;
+    return a;
+  }
+
+  function render() {
+    const term = normalize(input.value);
+    if (!term || dismissed) {
+      hide();
+      box.replaceChildren();
+      return;
+    }
+    if (!index) {
+      message("Loading results…");
+      load();
+      return;
+    }
+    // Stable ordering within each rank. Only materialize visible links.
+    const ranks = [[], [], [], [], []];
+    for (const item of index) {
+      const rank = item.title === term ? 0 :
+        item.keys.includes(term) ? 1 :
+        item.title.startsWith(term) ? 2 :
+        item.title.includes(term) ? 3 :
+        item.words.includes(term) ? 4 : -1;
+      if (rank >= 0 && ranks[rank].length < 10) ranks[rank].push(item);
+    }
+    const hits = ranks.flat().slice(0, 10);
+    if (!hits.length) return message("No matches");
+    box.replaceChildren(...hits.map(link));
+    box.scrollTop = 0;
+    box.hidden = false;
+    status.textContent = hits.length + (hits.length === 1 ? " result" : " results") +
+      " shown. Use the arrow keys to navigate.";
+  }
+
+  async function load() {
+    if (loading || index) return;
+    loading = true;
+    try {
+      const file = document.getElementById("kit-gallery") ? "gallery-search.json" : "search-index.json";
+      const resp = await fetch(rootPrefix + "assets/" + file, {credentials:"same-origin"});
+      if (!resp.ok) throw Error("Search index unavailable");
+      const rows = await resp.json();
+      index = rows.map(item => ({
+        ...item, title:normalize(item.name), words:normalize(item.search),
+        keys:[normalize(item.id), ...item.symbols.filter(s => s.startsWith("gpui_") || s.startsWith("GPUI_")).map(normalize)]
+      }));
+      if (document.activeElement === input) render();
+    } catch {
+      if (!dismissed && document.activeElement === input && input.value.trim()) {
+        message("Search unavailable. Edit your search to retry.");
+      }
+    } finally {
+      loading = false;
+    }
+  }
+
+  input.addEventListener("input", () => { dismissed = false; render(); });
+  input.addEventListener("focus", event => {
+    if (box.contains(event.relatedTarget)) return;
+    dismissed = false;
+    load();
+    if (input.value) render();
+  });
+  if (document.activeElement === input) load();
+  host.addEventListener("keydown", event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Escape" && !box.hidden) {
+      event.preventDefault();
+      dismissed = true;
       input.focus();
-      box.hidden = true;
+      hide();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (box.hidden && input.value.trim()) { dismissed = false; render(); }
+      const first = box.querySelector("a");
+      if (!first) return;
+      event.preventDefault();
+      const next = event.key === "ArrowDown"
+        ? (event.target === input ? first : event.target.nextElementSibling)
+        : (event.target === input ? box.lastElementChild : event.target.previousElementSibling);
+      (next || input).focus();
+    } else if (event.key === "Enter" && event.target === input && !box.hidden) {
+      event.preventDefault();
+      box.querySelector("a")?.click();
     }
   });
-  input.parentElement.addEventListener("focusout", event => {
-    if (!input.parentElement.contains(event.relatedTarget)) box.hidden = true;
+  host.addEventListener("focusout", event => {
+    if (!host.contains(event.relatedTarget)) hide();
   });
-  box.addEventListener("click", () => { box.hidden = true; });
-  document.addEventListener("click", (ev) => {
-    if (!box.contains(ev.target) && ev.target !== input) box.hidden = true;
+  box.addEventListener("click", event => {
+    if (event.target.closest("a")) hide();
+  });
+  document.addEventListener("click", event => {
+    if (!host.contains(event.target)) hide();
   });
 }
 
@@ -256,6 +328,8 @@ async function mountInteractiveDemo() {
   const studio = canvas.closest(".studio");
   const binding = studio && connectControls(studio);
   const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
+  const isDark = document.documentElement.dataset.theme === "dark";
+  if (!document.getElementById("ctrl-dark") && !isDark) activeInstance.setPropI32(1, 0);
   // Set bounds before the value when restoring a shared slider.
   ctrlInputs.sort((a,b) => Number(a.dataset.propKey === "value") - Number(b.dataset.propKey === "value"));
 
@@ -265,6 +339,7 @@ async function mountInteractiveDemo() {
     const key = el.dataset.propKey;
     const valEl = document.getElementById(`val-${key}`);
 
+    if (key === "dark") el.checked = isDark;
     if (key in hashCfg) {
       if (el.type === "checkbox") el.checked = hashCfg[key] !== 0;
       else el.value = String(hashCfg[key]);
@@ -364,8 +439,12 @@ async function mountInteractiveDemo() {
   const benchBtn = document.getElementById("btn-run-benchmarks");
   const benchOut = document.getElementById("bench-output");
   if (benchBtn && benchOut) {
+    benchBtn.disabled = false;
+    connectControls(benchBtn.closest(".demo-toolbar"));
+    const chart = document.getElementById("local-blend");
     benchBtn.addEventListener("click", () => {
       const ex = activeRuntime.exports;
+      chart.hidden = true;
       const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
       const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
       const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
@@ -388,6 +467,12 @@ async function mountInteractiveDemo() {
           return;
         }
         const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
+        const rows = chart.querySelectorAll(".plot-row");
+        [scBlend, simdBlend].forEach((time, i) => {
+          rows[i].querySelector("rect").setAttribute("width", (100*time/Math.max(scBlend,simdBlend))+"%");
+          rows[i].lastElementChild.textContent = time.toFixed(1) + " µs";
+        });
+        chart.hidden = false;
         benchOut.textContent =
           `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):
 ` +
@@ -415,16 +500,6 @@ async function mountInteractiveDemo() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  function revealBenchmark() {
-    const target = document.getElementById(location.hash.slice(1));
-    const group = target?.closest("details.kit-benchmarks");
-    if (group) {
-      group.open = true;
-      target.scrollIntoView();
-    }
-  }
-  revealBenchmark();
-  window.addEventListener("hashchange", revealBenchmark);
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
@@ -460,16 +535,35 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {
+    const key = "gk-docs-theme";
+    connectControls(themeBtn);
+    setTheme(document.documentElement.dataset.theme);
+    function restoreTheme() {
+      try {
+        const mode = localStorage.getItem(key);
+        if ((mode === "light" || mode === "dark") && mode !== document.documentElement.dataset.theme) {
+          setTheme(mode);
+        }
+      } catch {}
+    }
+    window.addEventListener("storage", event => {
+      if (event.key === key) restoreTheme();
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) restoreTheme();
+    });
     themeBtn.addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || "dark";
-      setTheme(cur === "dark" ? "light" : "dark");
+      const next = cur === "dark" ? "light" : "dark";
+      setTheme(next);
+      try { localStorage.setItem(key, next); } catch {}
     });
   }
   const varBtn = document.getElementById("variant-toggle");
   if (varBtn) {
     varBtn.addEventListener("click", () => {
       forceScalar = !forceScalar;
-      if (document.getElementById("kit-demo")) {
+      if (document.getElementById("kit-demo") || document.getElementById("perf-tabs")) {
         const url = new URL(location.href);
         url.searchParams.set("variant", forceScalar ? "scalar" : "auto");
         location.assign(url);
@@ -515,12 +609,107 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   initSearch();
   wireCopyButtons();
-  mountInteractiveDemo();
+  if (!initPerformance()) mountInteractiveDemo();
 });
 
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", event => {
+  if (event.persisted) return;
   if (activeInstance) {
     activeInstance.destroy();
     activeInstance = null;
   }
 });
+
+function initPerformance() {
+  const bar = document.getElementById("perf-tabs");
+  if (!bar) return false;
+  const tabs = Array.from(bar.children);
+  const panels = tabs.map(tab => document.getElementById(tab.id.replace("tab-", "panel-")));
+  const variant = document.getElementById("variant-toggle");
+  let mounted = false;
+  bar.setAttribute("role", "tablist");
+  function activate(index) {
+    tabs.forEach((tab, i) => {
+      const selected = index === i;
+      tab.tabIndex = selected ? 0 : -1;
+      tab.setAttribute("aria-selected", String(selected));
+      panels[i].hidden = !selected;
+    });
+    const live = tabs[index].id === "perf-tab-live";
+    if (variant) variant.hidden = !live;
+    if (live && !mounted) {
+      mounted = true;
+      mountInteractiveDemo();
+    }
+  }
+  function choose(i, replace) {
+    if (location.hash !== tabs[i].hash) {
+      history[replace ? "replaceState" : "pushState"](null, "", tabs[i].hash);
+    }
+    activate(i);
+    tabs[i].focus({preventScroll:true});
+  }
+  tabs.forEach((tab, i) => {
+    const panel = panels[i];
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panel.id);
+    tab.dataset.gpuiAction = "activate";
+    panel.setAttribute("role", "tabpanel");
+    panel.tabIndex = 0;
+    tab.addEventListener("click", e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      choose(i, false);
+    });
+    tab.addEventListener("keydown", e => {
+      const n = tabs.length;
+      const next = {ArrowLeft:(i+n-1)%n, ArrowRight:(i+1)%n, Home:0, End:n-1, " ":i}[e.key];
+      if (!Number.isInteger(next)) return;
+      e.preventDefault();
+      choose(next, e.key !== " ");
+    });
+    panel.querySelector(".perf-return").addEventListener("click", e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      choose(i, false);
+      bar.scrollIntoView();
+    });
+    const jump = panel.querySelector(".report-jump");
+    if (jump) {
+      jump.hidden = false;
+      connectControls(jump);
+      jump.addEventListener("change", e => {
+        const chosen = e.target.value;
+        if (!chosen) return;
+        location.hash = chosen;
+        e.target.selectedIndex = 0;
+        e.target.dispatchEvent(new Event("input", {bubbles:true}));
+        const heading = document.getElementById(chosen);
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
+        reveal();
+      });
+    }
+  });
+  function reveal() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target === bar) {
+      bar.scrollIntoView();
+      bar.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+      return;
+    }
+    const idx = panels.indexOf(target?.closest(".perf-panel"));
+    activate(idx < 0 ? 0 : idx);
+    if (idx >= 0) {
+      for (let p = target.parentElement; p; p = p.parentElement) {
+        if (p.tagName === "DETAILS") p.open = true;
+      }
+      target.scrollIntoView();
+    }
+  }
+  activate(0);
+  reveal();
+  connectControls(bar);
+  window.addEventListener("hashchange", reveal);
+  return true;
+}

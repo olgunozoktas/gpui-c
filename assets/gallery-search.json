@@ -848,6 +848,14 @@
     "search": "performance benchmarks rendering latency"
   },
   {
+    "id": "ui-kit-docs",
+    "name": "UI Kit docs",
+    "category": "Guide",
+    "route": "ui/",
+    "symbols": [],
+    "search": "ui kit docs forms templates login dashboard"
+  },
+  {
     "id": "button",
     "name": "Button",
     "category": "Components",

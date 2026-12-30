@@ -8,7 +8,8 @@
   <meta name="description" content="Build the dashboard as an unsigned Universal 2 sample. Use the AppKit fixture to check keyboard input, window resizing and closure.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/platforms/macos/">
-  <link rel="stylesheet" href="../../assets/styles.css?v=4f747d47a7afc4a633d262b5" integrity="sha384-T3R9R6evxKYz0mK1GBfdGvRmeRCEsyb3s+qA8jKD7I5etXJhUr6DG5dfAxigJobT">
+  <script src="../../assets/theme.js?v=c6db69f4544dacd7a386db3c" integrity="sha384-xttp9FRNrNejhts8OGkEXIyQBrY+hn9n3W1D9mp/UbRz0hGJFW7T1NhjkuqwcIGf"></script>
+  <link rel="stylesheet" href="../../assets/styles.css?v=95b1e1ab96cea6aeca69b1fc" integrity="sha384-lbHhq5bOpq7KabH8L+5Kvd0p2cyRrpFJ49x4ZDhU0hraqTiThHxRhTpU1FRDe7ot">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1}">
@@ -20,11 +21,12 @@
     <div class="topbar-right">
       <div class="search-wrap" role="search">
         <label class="sr-only" for="site-search">Search documentation</label>
-        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <input id="site-search" type="search" maxlength="160" data-gpui-id="docs-search" aria-controls="search-results" placeholder="Search docs" autocomplete="off">
+        <span id="search-status" role="status" class="sr-only"></span>
         <div id="search-results" class="search-results" hidden></div>
       </div>
       
-      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" data-gpui-id="docs-theme" title="Toggle Light / Dark theme">Light</button>
     </div>
   </header>
 
@@ -100,11 +102,11 @@ ctest --test-dir build/appkit -R &#x27;test_appkit|test_macos&#x27; --output-on-
 <h2>Explore other platforms</h2><nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
 <p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · fb132065ccde · Apache-2.0
+        GPUI-C v0.2.0 · 399bf17c1221 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js?v=de34b04a680bb6da1a113c48" integrity="sha384-3jSwSmgLttoaETxI6nzGzXPj1Hi/LRFF70ViO6cqVvJMPrgrD6q13J1W3lr88ivM"></script>
+  <script type="module" src="../../assets/docs-app.js?v=7197b48d034d9d0b2dce2872" integrity="sha384-cZe0jQNNnQstzihyLnOKFi636eBybX9ps1kKTNVO35GiKoRU6itlbEa2pFZf4uxQ"></script>
 </body>
 </html>
