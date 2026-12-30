@@ -28,6 +28,27 @@ class NativeCatalog(unittest.TestCase):
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
 
+    def test_scene_mount_report(self):
+        from scene_mount_report import chart, summarize
+        report = json.loads((ROOT / "reports/benchmarks/scene-mount.json").read_text())
+        self.assertEqual(chart(report).count('class="plot-row"'), 4)
+        for target in ("scalar", "simd128"):
+            result = summarize(report)[target, "ab"]
+            self.assertEqual(len(result["visits"]), 6)
+            first = sorted(row[0]/8 for visit in report["targets"][target]["ab"] for row in visit["block_us"])
+            self.assertEqual(result["p95"][0], first[136])
+        for mutate in (
+            lambda t: t["ab"].pop(),
+            lambda t: t["aa"][1]["order"].reverse(),
+            lambda t: t["bb"][0]["block_us"].pop(),
+            lambda t: t["modules"]["a"].update(bytes=0),
+            lambda t: t["ab"][0]["block_us"][1].pop(),
+        ):
+            bad = copy.deepcopy(report)
+            mutate(bad["targets"]["simd128"])
+            with self.assertRaises(ValueError):
+                summarize(bad)
+
     def test_dashboard_lifecycle(self):
         from lifecycle_report import chart, summarize
         base = ROOT / "reports/benchmarks"

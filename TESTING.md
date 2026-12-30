@@ -1035,3 +1035,63 @@ site build run the #193 browser suite and verify the new fragment at 320,
 specs/tla run `java -cp "$TLA_JAR" tlc2.TLC DashboardLifecycle`. This model
 reduces the schedule to two warmup and two measured blocks with two cycles
 per arm. It covers successful lifecycles, pairing and completion.
+
+### Explicit scene first paint (#195)
+
+For a historical replay use Chromium 156.0.8078.79 and the verified
+ABI 2 GSAP packages 7688a6e (A) and 9fa3507 (B). Extract A from Pages
+4e4f978. Build plain packages from the same source revisions. For
+development use the current candidate as B in the compatibility tests.
+
+```sh
+set -eo pipefail
+for package in "$OLD_GSAP" "$NEW_GSAP"; do
+  python3 scripts/package_web.py verify --root "$PWD" --out-dir "$package" --expect-gsap yes
+done
+for package in "$OLD_PLAIN" "$NEW_PLAIN"; do
+  python3 scripts/package_web.py verify --root "$PWD" --out-dir "$package" --expect-gsap no
+done
+python3 scripts/test_scene_mount.py "$OLD_GSAP" "$NEW_GSAP"
+python3 scripts/test_scene_mount.py "$OLD_PLAIN" "$NEW_PLAIN"
+for mode in "" "--direct"; do
+  python3 scripts/test_catalog_wasm.py "$NEW_GSAP" $mode
+  python3 scripts/test_catalog_wasm.py "$NEW_PLAIN" --plain $mode
+done
+python3 scripts/test_mount_cycles.py "$NEW_PLAIN" "$NEW_GSAP"
+python3 scripts/test_canvas_growth.py "$NEW_PLAIN" "$NEW_GSAP"
+python3 -BS scripts/test_native_catalog.py
+```
+
+Check the default, numeric zero, diagnostics, keyboard and throwing
+callbacks. Require stale handles after disposal, identical DOM and
+agent state and first callback flags. The direct catalog test also
+checks empty framebuffer getters before step, frame count and zero
+frame allocations. Run TLC on ExplicitMount from specs/tla. The model
+covers clock priming, ordering and cleanup, without rendering pixels.
+
+For isolated timings stop all other browser jobs, then run
+
+```sh
+python3 scripts/bench_scene_mount.py "$OLD_GSAP" "$NEW_GSAP" /tmp/mount.json
+PYTHONPATH=scripts python3 - <<'PY'
+import json
+from scene_mount_report import summarize
+for key, result in summarize(json.load(open("/tmp/mount.json"))).items():
+    print(key, result)
+PY
+```
+
+The published summary pins historical sizes and hashes. Keep new builds
+in separate reports. Run test_component_previews.py, test_table_cells.py,
+test_ui_kit.py and the responsive performance, report finder, docs search,
+cache and on-demand browser suites against the generated site.
+
+### Gallery focus and pointer handoff (#196)
+
+Run `python3 scripts/test_ui_kit.py` against the built site. The directory
+sequence selects a row with Space, changes pages with Enter, checks the
+restored identity and selection, then clicks Reset and verifies the checkbox
+and agent state. Separately scroll to the top, refocus the offscreen Reset
+control and check immediate visibility and less than one CSS pixel of drift
+over two animation frames. For a negative control set the root inline
+scroll behavior to smooth before the focus probe.

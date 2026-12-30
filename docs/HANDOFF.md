@@ -3773,3 +3773,36 @@ again. Inspect gpui_web_create, gpui_web_select_scene and mountCanvas
 together. Preserve existing users’ immediate framebuffer, clean step,
 hashes, accessibility semantics and loader compatibility. Keep the original
 benchmark workload and compare an explicit-scene path with matched output.
+
+## #195 · One paint for explicit WASM scenes
+
+The #194 probe identified the eager gallery render. In 9fa3507 the C
+window step can prime time and flush the reactive graph without painting.
+The ABI 2 loader feature-detects create_scene for numeric requests.
+Legacy create still exposes an immediate framebuffer. Keep diagnostics
+on the previous two-frame path because the scene reads gallery statistics.
+The public frame counter measures completed software frames. See
+PUBLICATION_RUNBOOK.md for raw ABI usage and the pre-step boundary.
+
+The first prototype skipped the entire initial timed step. Both GSAP
+adapter theme frames changed despite the historical agent trace matching.
+An intermediate prototype cleared dirty, which reactive work could set
+again. The shipped path explicitly gates paint after that work. Keep the
+clock and full catalog regression fixtures. TLC explored 86 distinct
+ExplicitMount states. AnTT covers the verified C kernels only.
+
+BENCHMARKS.md separates measured dashboard lifecycles from screen latency.
+B won all twelve paired visits. Keep the four-profile package records
+together. A future pass should measure download, actual loader and DOM
+presentation costs independently before generalizing to page startup.
+
+## Issue 196 • UI Kit docs focus placement
+
+The 390 px directory check once retained selection after Reset. Pointer
+traces did not reproduce that failure, but the offscreen focus probe
+consistently showed movement. Scope instant focus scrolling to the document
+containing #kit-gallery. Keep the original click check and independent
+focus regression in test_ui_kit.py. See BENCHMARKS.md for both controls.
+The standalone kit and other docs routes retain their own motion settings.
+If a click fails again, record the pointer targets and row IDs before
+changing selection logic.

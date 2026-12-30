@@ -1396,3 +1396,20 @@ clock discrepancies. Never convert a trace gap into an attribution to
 scheduling, garbage collection or a particular stage without independent
 evidence. Preserve identical-build controls and failed assumptions in the
 handoff. Verify both archived packages before running a comparison.
+
+### Explicit scene mount (#195)
+
+Keep ABI 2 create immediately readable. The optional create_scene path
+must advance the time-zero clock and flush reactive work before scene
+selection while skipping the gallery paint. Diagnostics needs the
+previous gallery statistics. Preserve both paints for that scene and
+one initial gallery paint for a default mount. Check actual frame counts
+and first-frame order alongside pixels, animation, keyboard state, semantic
+agent state, callbacks and cleanup. Cross old and new loaders with both
+binaries in both GSAP profiles. Never infer speed from the paint count.
+Measure matched releases with identical-build controls before publishing.
+
+On the docs UI Kit gallery keep keyboard focus changes immediately visible
+and stationary across pointer handoffs. Scope motion rules to that route.
+Exercise a real click after keyboard pagination and independently verify
+offscreen focus placement. Never hide a failure behind a forced click or sleep.

@@ -107,6 +107,15 @@ def check(browser, url, width, variant):
     directory.locator('[data-gpui-part="reset"]').click()
     expect(row).not_to_be_checked()
     assert not json.loads(row.get_attribute("data-gpui-state"))["checked"]
+    assert directory.locator('[data-gpui-part="reset"]').evaluate("""async button => {
+        window.scrollTo({top:0, behavior:"instant"});
+        button.blur();
+        button.focus();
+        const {top, bottom} = button.getBoundingClientRect();
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return top >= 0 && bottom <= innerHeight &&
+            Math.abs(button.getBoundingClientRect().top - top) < 1;
+    }""")
     combo = page.locator("#example-combobox")
     query = combo.get_by_role("combobox")
     query.fill("Portugal")

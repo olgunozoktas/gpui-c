@@ -70,3 +70,27 @@ git -C /tmp/gpui-pages commit -m "Publish verified GPUI-C docs & WASM site"
 git -C /tmp/gpui-pages push origin gh-pages
 git worktree remove /tmp/gpui-pages
 ```
+
+### Optional scene selection during ABI 2 creation
+
+For a known numeric scene, `mountCanvas` uses
+`gpui_web_create_scene(width, height, dpr, scene_id)` when available.
+A zero handle indicates failure. Older modules use `gpui_web_create` and
+`gpui_web_select_scene`. Omitting the scene ID preserves the default
+immediately readable gallery. Numeric zero explicitly requests the gallery.
+
+Raw callers must call `gpui_web_step(handle, now_ms)` before switching
+scenes or consuming a deferred frame. Until the first paint, framebuffer
+offset, width, height and hash return zero. The optional
+`gpui_web_frame_count(handle)` returns the low 32 bits of successfully
+submitted frames and zero for an invalid handle. Browser display timing
+is outside this counter. Diagnostics scene 5 needs the previous gallery
+statistics, so it retains the gallery paint and then draws diagnostics
+on the first step. Switching to diagnostics from another deferred scene
+before stepping has no previous gallery frame to inspect.
+
+The time-zero update runs even for a deferred mount. It establishes the
+animation baseline and runs the reactive flush. Omitting this step changed
+both GSAP adapter previews during prototyping. Check both entry points
+with `scripts/test_catalog_wasm.py` and the compatibility matrix described
+in TESTING.md before replacing the loader and binaries together.

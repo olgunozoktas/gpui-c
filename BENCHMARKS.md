@@ -4710,3 +4710,50 @@ threshold. Thread time also exceeded elapsed time by at least 2 ms once
 (13,692 µs on scalar B). The trace clocks can disagree and include
 instrumentation. No scheduling cause can be inferred. The next experiment
 in #195 targets the initial gallery draw while preserving the legacy ABI.
+
+### Explicit dashboard mount (#195)
+
+[Public comparison](https://olgunozoktas.github.io/gpui-c/performance/#scene-mount)
+and [raw samples](reports/benchmarks/scene-mount.json). Linux Chromium
+156.0.8078.79 compared the GSAP-C build 7688a6e (A, gallery first) with
+9fa3507 (B, explicit scene 1). Each process kept one resident dashboard
+per module while repeatedly creating a temporary 760 × 320 instance at
+scale 1, stepping at 16 ms and destroying it. A selects the dashboard
+after create. B selects during create. Modules are already instantiated.
+The timings exclude network, compilation, canvas presentation and DOM work.
+
+| Variant | A p50 → B p50 µs | A p95 → B p95 µs | Median paired B/A | A/A | B/B | B faster |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scalar | 1106.25 → 606.25 | 2712.5 → 1612.5 | 0.537 | 0.983 | 0.971 | 6/6 visits |
+| SIMD128 | 825 → 437.5 | 2425 → 1012.5 | 0.505 | 1.016 | 0.953 | 6/6 visits |
+
+There were 36 sequential fresh processes including identical-module
+controls. Each visit discarded four warmups and measured 24 alternating
+pairs of eight cycles. The comparison ran first, second and third twice
+each, alternating load order across visits. P50 is the median of 144
+block averages per arm. P95 is the 137th sorted value. The paired ratio
+is the median across six visits of each visit’s median of 24 ratios.
+Time fell 46.3% for scalar and 49.5% for SIMD128 by that measure. Per-visit
+ratios ranged from 0.518 to 0.548 and 0.400 to 0.578 respectively. These
+results cover this workload on one shared host without other browser jobs.
+
+The new entry point submitted one dashboard frame. The compatibility
+test counted two submitted frames for the original loader against the
+new binary. Both retained frame hash 1304567737 and zero last-frame
+allocations in preflight and postflight checks. The reference trace
+uses the legacy ABI. Tests of the new path compare actual pixels, state
+and first callbacks separately. The additional exports increased each
+raw WASM by 439 bytes, to 306,700 and 320,225 bytes for the GSAP builds
+and 250,777 and 263,511 bytes without GSAP.
+
+### Gallery focus placement (#196)
+
+In Chromium at 390 × 950 CSS pixels on the scalar UI Kit docs route, six
+focus attempts from scroll position zero with smooth scrolling left Reset
+outside the viewport at focus and two animation frames later. With auto
+scrolling all six placed its top at 455.97 px immediately and kept it there.
+In a separate six-run keyboard pagination and click trace per mode, Reset
+cleared selection every time. Rounded button top positions at pointer down
+ranged from 456 to 912 px with smooth scrolling and stayed at 295 px with
+auto. These observations measure focus placement. They cannot establish
+the cause or frequency of the original missed reset.

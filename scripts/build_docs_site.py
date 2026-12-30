@@ -11,6 +11,7 @@ from field_views import field_views
 import performance_page
 import performance_charts
 import lifecycle_report
+import scene_mount_report
 from native_reference import native_results
 from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
@@ -449,6 +450,8 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
   body:has(#kit-gallery):not(:has(.sidebar.open)) .topbar { position:relative; }
 }
 .kit-demo { margin:20px 0; }
+/* Keep focused gallery controls stationary during keyboard and pointer transitions. */
+html:has(#kit-gallery) { scroll-behavior:auto; }
 #kit-gallery, #kit-playground { scroll-margin-top:112px; }
 #kit-playground pre { max-height:24rem; overflow:auto; }
 #kit-status:empty { display:none; }
@@ -2288,6 +2291,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     pairs = Path(root) / "reports/benchmarks/dashboard-pairs.json"
     shutil.copyfile(pairs, Path(out_dir) / "performance/dashboard-pairs.json")
     opt18 = table_report_data("opt18-isolated")
+    perf_body += scene_mount_report.chart(table_report_data("scene-mount"))
     perf_body += lifecycle_report.chart(table_report_data("dashboard-lifecycle"), opt18)
     perf_body += performance_charts.opt18(opt18)
     perf_body += performance_charts.dashboard_pairs(json.loads(pairs.read_text()))
@@ -3740,6 +3744,8 @@ const scene = runtime.mountCanvas(document.querySelector("#demo"), {
   <tbody>
     <tr><td><code>gpui_web_abi_version</code></td><td><code>() -&gt; u32</code></td><td>Returns <code>2</code>; host aborts on mismatch.</td></tr>
     <tr><td><code>gpui_web_create</code></td><td><code>(w, h, dpr) -&gt; u32 handle</code></td><td>Generation-tagged multi-instance handle (up to 8 concurrent canvases).</td></tr>
+    <tr><td><code>gpui_web_create_scene</code></td><td><code>(w, h, dpr, scene_id) -&gt; u32 handle</code></td><td>Optional ABI 2 export. Starts the clock at zero and selects the scene. Call step before reading the framebuffer or switching scenes. Until the first paint, framebuffer getters return zero. Diagnostics (5) needs previous-frame statistics and keeps the initial gallery paint. Older modules use create followed by select_scene. <a href="../performance/#scene-mount">Mount measurements</a></td></tr>
+    <tr><td><code>gpui_web_frame_count</code></td><td><code>(handle) -&gt; u32</code></td><td>Optional. Low 32 bits of successful submitted frames, zero for invalid handles. Counts software frames before browser presentation.</td></tr>
     <tr><td><code>gpui_web_step</code></td><td><code>(handle, now_ms) -&gt; i32</code></td><td>Bit 0 = rendered, Bit 1 = needs_next_frame. Returns 0 when idle (no rAF loop).</td></tr>
     <tr><td><code>gpui_web_fb_ptr</code></td><td><code>(handle) -&gt; u32 offset</code></td><td>Borrowed RGBA8 linear-memory span; recreate TypedArray view after memory.grow.</td></tr>
     <tr><td><code>gpui_web_destroy</code></td><td><code>(handle) -&gt; void</code></td><td>Deterministically frees window, app, GSAP-C arena, and invalidates handle.</td></tr>
