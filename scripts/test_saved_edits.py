@@ -212,6 +212,22 @@ def check(browser, url, landscape):
         expect(save).to_be_disabled()
         check_layout(page)
 
+        # Retain the original controls while an entire open subtree leaves its owner.
+        # A detached list still owns its rows, and a moved list is still connected.
+        for subtree in (panel, rows):
+            for move in ("detach", "reparent"):
+                for selector in ("button", "a"):
+                    subtree.evaluate("""(node, [move, selector]) => {
+                        const control = node.querySelector("#saved-list " + selector);
+                        const slot = document.createComment("saved subtree");
+                        node.replaceWith(slot);
+                        if (move === "reparent") document.body.append(node);
+                        control.click();
+                        slot.replaceWith(node);
+                    }""", [move, selector])
+                    verify(initial)
+                    assert writer.evaluate("JSON.parse(localStorage.getItem('gpui-c.saved-reports.v1'))") == initial
+
         for kind in ("link", "remove"):
             victim = initial[5]
             link = control("link", victim).element_handle()
@@ -222,6 +238,15 @@ def check(browser, url, landscape):
             edit(remaining)
             expect(save).to_be_enabled()
             focused(kind, victim)
+            # Retaining a detached Save selection button must not change storage.
+            save.evaluate("""control => {
+                const slot = document.createComment("toggle");
+                control.replaceWith(slot);
+                control.click();
+                slot.replaceWith(control);
+            }""")
+            verify(remaining)
+            assert writer.evaluate("JSON.parse(localStorage.getItem('gpui-c.saved-reports.v1'))") == remaining
             # Move the focused row well outside its former scroll position.
             reordered = [id_ for id_ in remaining if id_ != victim]
             position = 1 if kind == "link" else len(reordered)

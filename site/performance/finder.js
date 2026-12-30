@@ -255,7 +255,10 @@ function readSaved() {
   dirty = true;
   updateCount();
 }
+let lastCount;
 function updateCount() {
+  if (lastCount === saved.length) return;
+  lastCount = saved.length;
   count.textContent = saved.length;
   savedButton.setAttribute("aria-label", "Saved reports, " + saved.length);
   savedButton.toggleAttribute("data-filled", !!saved.length);
@@ -267,6 +270,11 @@ function closeSaved() {
   savedButton.setAttribute("aria-expanded", "false");
   controls.refreshSubtree(savedButton);
 }
+// A retained DOM subtree can still dispatch clicks after leaving the toolbar.
+function ownsSaved() {
+  return finder.isConnected && savedButton.parentNode === finder &&
+    panel.parentNode === finder && savedList.parentNode === panel && toggle.parentNode === panel;
+}
 function savedRow(id) {
   const item = catalog.get(id);
   const row = document.createElement("div");
@@ -276,7 +284,7 @@ function savedRow(id) {
   const topic = document.createElement("span");
   topic.textContent = item.topic;
   link.append(topic, item.title);
-  const valid = (control, action) => !panel.hidden && savedRows.get(id) === row &&
+  const valid = (control, action) => !panel.hidden && ownsSaved() && savedRows.get(id) === row &&
     row.parentNode === savedList && control.parentNode === row &&
     control.dataset.gpuiId === "saved-" + action + "-" + id &&
     !control.closest("[hidden],[inert],[aria-disabled=true]") && !control.disabled;
@@ -402,13 +410,14 @@ function restoreSaved() {
     } else if (focused === toggle && toggle.disabled) savedButton.focus();
   }
 }
-updateCount();
 readSaved();
+updateCount();
 window.addEventListener("storage", e => {
   if (e.key === storageKey || e.key === null) restoreSaved();
 });
 window.addEventListener("pageshow", e => { if (e.persisted) restoreSaved(); });
 savedButton.addEventListener("click", () => {
+  if (!ownsSaved() || savedButton.closest("[hidden],[inert],[aria-disabled=true]")) return;
   if (!panel.hidden) return closeSaved();
   // Invalidate a pending clipboard promise even before its status appears.
   if (input.value || status.textContent || !manual.hidden) dismiss();
@@ -428,7 +437,8 @@ savedButton.addEventListener("click", () => {
   alignToolbar();
 });
 toggle.addEventListener("click", () => {
-  if (!panel.hidden && current && !toggle.disabled) changeSaved(current);
+  if (current && ownsSaved() && !toggle.disabled &&
+      !toggle.closest("[hidden],[inert],[aria-disabled=true]")) changeSaved(current);
 });
 finder.addEventListener("focusin", e => {
   if (e.target !== savedButton && !panel.contains(e.target)) closeSaved();

@@ -198,6 +198,10 @@ function initSearch() {
 
 function wireCopyButtons() {
   for (const btn of document.querySelectorAll("[data-copy-target]")) {
+    if (btn.closest(".native-guide")) {
+      btn.dataset.gpuiId = "copy-" + btn.dataset.copyTarget;
+      connectControls(btn);
+    }
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
       if (!target) return;
@@ -240,7 +244,7 @@ function writeHashConfig(values) {
 
 async function loadDemoRuntime(forceScalar) {
   const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "05c0b67d6a029ed58ba1e08333653f6b5d9161c57c8ee68681e6e7f1219931b8", "simd128": "d107285b450addafe97d8c85b07b1e2df24b53e9f0ae8a70e5c4e2c4bd3ee71f"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "176d2d93c8442ef66e078fbf262a2bc6b9eaa0eeecea55d8a9f94d4bc181c855", "simd128": "b5415b043a361810a5189530e1ced9d48afc5eb617229705efeeddeb3c24d6a0"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
@@ -594,9 +598,13 @@ document.addEventListener("DOMContentLoaded", () => {
     search.oninput = filterCatalog;
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
+    const account = document.querySelector(".native-guide #account");
+    if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
+  const iosGuide = document.querySelector('[data-gpui-id="agent-ios-account"]');
+  if (iosGuide) connectControls(iosGuide);
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) connectControls(themeBtn);
   const varBtn = document.getElementById("variant-toggle");

@@ -1,8 +1,11 @@
 #report-finder {
-  contain:layout style;
+  contain:style;
   position:sticky; top:var(--topbar-h); z-index:10; background:var(--bg);
   padding:10px 0; margin:-4px 0 8px; font-size:.9rem;
 }
+/* Layout containment would anchor the fixed confirmation to the toolbar.
+   Older engines without :has retain viewport positioning as well. */
+#report-finder:not(:has(> #report-status[data-copied])) { contain:layout style; }
 #report-finder:not([hidden]) { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 #report-finder label { position:relative; flex:1; min-width:0; }
 #report-finder svg { width:18px; height:18px; flex:none; }
