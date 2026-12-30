@@ -1093,3 +1093,10 @@ check_range_agent.py via test_kit_export.py. Keep the owner tests for
 detached initialization, immediate edits and a canceled reset following
 a successful reset in another form. Run RangeOwner.tla with its cfg.
 Rebuild the performance chart and report from the same measurement.
+
+For #158 keep rating in the portable groups. Exercise check_rating.py
+through test_kit_export.py and the touch and forced color checks in
+test_kit_docs.py. Verify checked radios, captions, group index and agent
+state after canceled click, form reset and ownership changes. Run the
+Rating TLC model. Use the pinned 55d16f9 scales.js baseline for
+bench_rating.py and publish the raw event samples with the chart.

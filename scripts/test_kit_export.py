@@ -15,6 +15,7 @@ from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
 from check_split import check_split
+from check_rating import check_rating
 from check_range_owner import check_range_owner
 from check_range_agent import check_range_agent
 from playwright.sync_api import expect
@@ -107,6 +108,10 @@ def check(tmp):
         assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
     site = tmp / "demo"
     site.mkdir()
+    with ZipFile(source / "docs/rating.zip") as example:
+        assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
+                                           "src/kit.css", "src/scales.js", "src/scales.css"}
+        example.extractall(site / "rating")
     with ZipFile(source / "docs/range-slider.zip") as example:
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
                                            "src/kit.css", "src/scales.js", "src/scales.css"}
@@ -142,6 +147,13 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             base = f"http://127.0.0.1:{server.server_port}/"
+            page.goto(base + "rating/")
+            average = page.locator('[data-gpui-part="average"]')
+            expect(average).to_have_text("4.32")
+            page.get_by_role("radio", name="1 of 5, Poor").click()
+            expect(average).to_have_text("4.20")
+            page.get_by_role("button", name="Reset").click()
+            expect(average).to_have_text("4.32")
             page.goto(base + "range/")
             matches = page.locator('[data-gpui-part="matches"]')
             expect(matches).to_have_text("141 stays in range")
@@ -177,6 +189,7 @@ def check(tmp):
             page.locator('[data-gpui-part="previous"]').press("Enter")
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
+            check_rating(page)
             check_range_agent(page)
             check_range_owner(page)
             check_split(page)

@@ -15,6 +15,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "docs/kit-site"
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
           "connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
 ICONS = {
+    "rating":"M12 3l3 6 6.5 1-4.8 4.7 1.2 6.4-5.9-3.2-5.9 3.2 1.2-6.4L2.5 10 9 9Z",
     "range-slider":"M3 8h3m5 0h10M3 16h10m5 0h3M6 8a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 16a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
     "otp-input":"M2 5h20v14H2zM6 11v2M10 11v2M14 11v2M18 11v2",
     "dismiss":"M5 5l14 14M19 5 5 19",

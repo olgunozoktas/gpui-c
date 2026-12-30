@@ -3858,3 +3858,31 @@ The fixture excludes the example histogram and does not call inspect or
 setValue. The offline price filter ZIP is 13,626 bytes. The complete
 [registry](reports/benchmarks/platform-registry.json) describes 13 groups
 and 14 views, at 6,829 bytes with local gzip level 9.
+
+### Rating changes (#158)
+
+```sh
+tmp=$(mktemp -d)
+git show 55d16f9:ui-kit/scales.js > "$tmp/scales.js"
+python3 scripts/bench_rating.py "$tmp/scales.js"
+```
+
+[Raw paired samples](reports/benchmarks/rating-input.json) include the
+pinned baseline and shared source hashes. Headless Chromium 156 on Linux
+x86-64 alternated build order over four warmups and 40 paired batches of
+200 events. The fixture checks a radio and dispatches a synthetic change
+in the sequence 1, 2, 3, 5, 4. Time includes callbacks, synchronous agent
+updates and microtask checkpoints. It excludes pointer delivery, forced
+layout, paint, the example histogram and direct agent API calls.
+
+| Build | Median µs/event | p95 µs/event | scales.js bytes |
+|---|---:|---:|---:|
+| 55d16f9 | 93.10 | 127.90 | 10,873 |
+| #158 | 64.33 | 121.17 | 13,509 |
+
+The statistics summarize batch means, including nearest-rank p95. The
+candidate reuses radio metadata published during event capture. A separate
+audit observed 200 callbacks and 1,520 mutation records on each build.
+The rating ZIP is 14,600 bytes. The shared scales module also increased
+the range example ZIP to 14,788 bytes. The platform registry now lists
+14 portable groups and 15 views at 6,864 bytes compressed with gzip -9.

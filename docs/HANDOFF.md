@@ -3060,3 +3060,20 @@ five positions, disposal and eventual timer delivery. Browser tests cover
 actual event ordering. AnTT checks the existing C kernels. See TESTING.md
 and BENCHMARKS.md. Further work should check physical mobile screen readers
 and consider a separate portable rating guide using the same scale module.
+
+### #158 · Star rating and native reset
+
+At 55d16f9 resetting a form cleared all radio choices and the displayed
+score but retained stale root metadata. The new implementation sets
+defaultChecked, reconciles the original score and checks the active
+form owner. A canceled click needs a deferred metadata update because
+the browser reverts preactivation after dispatch. Keep the five inputs
+in one form. The portable rating example uses 24 local ratings plus one
+editable review. Its average is not submitted anywhere.
+
+Rating.tla explored 4,295 distinct states with eventual timer delivery.
+Browser tests cover native cancellation, form moves, touch, forced colors
+and cleanup. AnTT checks the existing C kernels. See TESTING.md and
+BENCHMARKS.md for scope. Next check physical touch with screen readers,
+and profile native click and keyboard delivery separately from synthetic
+change events. Remount when crossing document or shadow tree boundaries.

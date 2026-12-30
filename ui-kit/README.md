@@ -907,3 +907,22 @@ or invalid targets. No callback fires on a repeated value. Move the two
 handles together between forms in the same document or shadow root.
 A native reset uses the owner at reset time. Reconcile derived UI after
 the default action, as shown in the downloadable example.
+
+## [Star rating](https://olgunozoktas.github.io/gpui-c/ui/rating.html)
+
+The rating group uses kit.css, scales.css, agent.js and scales.js.
+Keep the license with those files. Mount with a unique scope per group.
+Read the selected score from the root and address individual radio IDs.
+
+```js
+import { mountRating } from "./scales.js"
+const review = mountRating(host, {scope:"delivery", label:"Delivery", value:4})
+const id = review.root.querySelector('[data-gpui-key="star-5"]').dataset.gpuiId
+if (review.select(id)) console.log(review.inspect(id).checked)
+```
+
+Repeated selections succeed silently. Disabled, hidden or stale choices
+are rejected. Optional bounds and colors refer to the radio input. Move
+the choices as a group within the same document or shadow tree. Native
+form reset restores the original score without a change callback. Refresh
+derived UI after the default action and call destroy before removing the host.

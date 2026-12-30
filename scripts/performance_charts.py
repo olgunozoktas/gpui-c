@@ -1099,3 +1099,19 @@ def range_input(report):
             'It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint.',
             "range-input")
     return out + '<p><a href="../ui/range-slider.html">Try the price range</a></p>'
+
+
+def rating_input(report):
+    before, after = [report["results"][v]["summary_us"]["change"] for v in ("before", "after")]
+    return '<h2 id="rating-input">Selecting a star rating</h2>' + _figure(
+        "Changing the selected radio",
+        f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches'
+        f' × {report["events_per_batch"]} changes',
+        "Time per selection including agent updates",
+        [(report["baseline"], before["median"]), ("#158", after["median"])], "µs",
+        f'The p95 of batch averages changed from {before["p95"]:.2f} to {after["p95"]:.2f} µs. '
+        'Both versions update the score, caption, radio group and agent state. '
+        'The new handler reuses the metadata published during change event capture. '
+        'The test sets the checked radio and dispatches a synthetic change. '
+        'It excludes pointer delivery, the example histogram, forced layout and paint.',
+        "rating-input") + '<p><a href="../ui/rating.html">Try the rating control</a></p>'

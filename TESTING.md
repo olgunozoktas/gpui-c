@@ -335,3 +335,13 @@ At 240–240 there are five. At 239–239 there are none. Reset must restore
 both handles, the count and 15 highlighted price buckets. Recheck
 `specs/tla/RangeOwner.tla` with its configuration when changing reset
 timing, ownership or teardown.
+
+### Star rating (#158)
+
+Run `python3 scripts/test_kit_export.py` for the isolated ZIP and
+check_rating.py. Run `python3 scripts/test_kit_docs.py` on a fresh site
+for 14 previews, touch at 320 CSS px and forced color focus. Confirm
+that five stars shows 4.36, one star shows 4.20 and Reset restores 4.32.
+Test the rating before and after changing forms, canceled clicks,
+separated form owners, immediate selection after reset and disposal.
+Use Rating.tla with its cfg to verify the abstract selection lifecycle.

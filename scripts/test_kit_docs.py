@@ -18,6 +18,7 @@ from verify_kit import PUBLIC, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIEWS = {
+    "rating": '[data-gpui-component="rating"]',
     "range-slider": '[data-gpui-component="range-slider"]',
     "directory": '[data-gpui-scope="directory"]',
     "inbox": ".gk-inbox",
@@ -178,6 +179,25 @@ def check_detail(page, slug):
             expect(move).to_be_in_viewport()
             if page.evaluate("typeof Element.prototype.moveBefore === 'function'"):
                 assert page.evaluate("window.taskBlurs") == 0
+    elif slug == "rating":
+        radios = component.get_by_role("radio")
+        avg = component.locator('[data-gpui-part="average"]')
+        expect(avg).to_have_text("4.32")
+        expect(radios.nth(3)).to_be_checked()
+        radios.nth(3).press("ArrowRight")
+        expect(radios.nth(4)).to_be_checked()
+        expect(avg).to_have_text("4.36")
+        expect(component.locator("meter").first).to_have_attribute("value", "16")
+        expect(component.locator(".gk-filled")).to_have_count(5)
+        page.locator("#theme").click()
+        radios.first.click()
+        expect(avg).to_have_text("4.20")
+        expect(avg).to_have_attribute("data-gpui-state", '{"score":4.2,"total":25}')
+        component.get_by_role("button", name="Reset").click()
+        expect(avg).to_have_text("4.32")
+        expect(radios.nth(3)).to_be_checked()
+        expect(component.locator("meter").first).to_have_attribute("value", "15")
+        page.locator("#theme").click()
     elif slug == "range-slider":
         low = component.get_by_role("slider", name="Minimum")
         high = component.get_by_role("slider", name="Maximum")
@@ -349,6 +369,29 @@ def check(browser, base, site, width):
     print(f"UI kit docs passed at {width}px with {len(GROUPS)} live previews")
 
 
+def check_rating_touch(browser, url):
+    page = browser.new_page(viewport={"width":320, "height":700}, is_mobile=True, has_touch=True)
+    try:
+        page.goto(url)
+        choices = page.get_by_role("radio")
+        expect(choices).to_have_count(5)
+        for index in (4, 0, 1, 3, 2):
+            radio = choices.nth(index)
+            radio.tap()
+            expect(radio).to_be_checked()
+            expect(page.locator(".gk-filled")).to_have_count(index + 1)
+            assert radio.bounding_box()["height"] >= 44
+        page.emulate_media(forced_colors="active")
+        choices.nth(2).press("ArrowLeft")
+        expect(choices.nth(1)).to_be_checked()
+        assert choices.nth(1).evaluate("""el => {
+            const style = getComputedStyle(el.parentElement);
+            return style.outlineStyle !== "none" && parseFloat(style.borderTopWidth) >= 2;
+        }""")
+    finally:
+        page.close()
+
+
 def run(site):
     assert PREVIEWS.keys() == GROUPS.keys()
     for slug in ("index", *GROUPS):
@@ -379,6 +422,7 @@ def run(site):
                 browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
                 for width in (390, 1360):
                     check(browser, f"http://127.0.0.1:{server.server_port}/example/ui/", nested, width)
+                check_rating_touch(browser, f"http://127.0.0.1:{server.server_port}/example/ui/rating.html")
                 browser.close()
             finally:
                 server.shutdown()
