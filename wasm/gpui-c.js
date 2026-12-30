@@ -22,7 +22,7 @@ const COMPONENTS = {
   108: {"id":"dialog","name":"Dialog","props":[{"id":11,"key":"open","type":"bool","kind":"i32","label":"Dialog Open","default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   109: {"id":"toast","name":"Toast","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   110: {"id":"virtual-list","name":"VirtualList (1M Rows)","props":[{"id":14,"key":"scroll","type":"range","kind":"f32","label":"Scroll Offset (px)","min":0,"max":23999784,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[],"nodeActions":{"list":["focus","scrollBy","scrollToRow"],"listitem":[]}},
-  111: {"id":"data-table","name":"DataTable","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
+  111: {"id":"data-table","name":"DataTable","props":[{"id":23,"key":"scroll","type":"range","kind":"f32","label":"Scroll offset (px)","min":0,"max":2399814,"step":1,"default":0},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   112: {"id":"code-editor","name":"CodeEditor","props":[{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[{"id":13,"label":"Insert /* C23 */"},{"id":12,"label":"Backspace"}]},
   113: {"id":"dock","name":"Dock & Split Tree","props":[{"id":13,"key":"ratio","type":"range","kind":"f32","label":"Split Ratio","min":0.15,"max":0.85,"step":0.05,"default":0.34},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
   114: {"id":"layout","name":"Flexbox Layout Engine","props":[{"id":16,"key":"gap","type":"range","kind":"f32","label":"Flex Gap (px)","min":0,"max":40,"step":2,"default":12},{"id":1,"key":"dark","type":"bool","kind":"i32","label":"Dark Theme","default":1}],"actions":[]},
@@ -228,6 +228,23 @@ export class GpuiCanvasInstance {
     return [(ev.clientX - r.left) * sx, (ev.clientY - r.top) * sy];
   }
 
+  // Match the clipped body in the Showcase and the catalog inventory.
+  _moveTable(target) {
+    const value = Math.min(2400000 - this._tableHeight(), Math.max(0, Math.round(target)));
+    if (!Number.isFinite(value) || value === this.getPropF32(23)) return false;
+    this.setPropF32(23, value);
+    return true;
+  }
+
+  _tableState(scroll = this.getPropF32(23)) {
+    return {scroll, rowCount:100000, firstRow:Math.floor(scroll / 24),
+      endRow:Math.min(100000, Math.ceil((scroll + this._tableHeight()) / 24))};
+  }
+
+  _tableHeight() {
+    return Math.max(1, this.canvas.height - (this.sceneId === 3 ? 64 : 134));
+  }
+
   _bindEvents() {
     this._addListener(this.canvas, "pointermove", (ev) => {
       const [x, y] = this._canvasCoords(ev);
@@ -274,6 +291,12 @@ export class GpuiCanvasInstance {
       this.requestFrame();
     });
     this._addListener(this.canvas, "wheel", (ev) => {
+      if (this._table) {
+        if (ev.ctrlKey || ev.metaKey || !ev.cancelable) return;
+        const unit = ev.deltaMode === 1 ? 24 : ev.deltaMode === 2 ? this._tableHeight() : 1;
+        if (this._moveTable(this.getPropF32(23) + ev.deltaY * unit)) ev.preventDefault();
+        return;
+      }
       const wantsCapture = this.canvas.dataset.captureWheel === "1" || ev.ctrlKey || ev.metaKey;
       if (wantsCapture) {
         ev.preventDefault();
@@ -311,6 +334,17 @@ export class GpuiCanvasInstance {
     if (this.a11yRoot !== this.canvas)
       this._addListener(this.a11yRoot, "keydown", ev => this._listKey(ev));
     this._addListener(this.canvas, "keydown", (ev) => {
+      if (this._table && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey) {
+        const offset = this.getPropF32(23);
+        const page = this._tableHeight();
+        const targets = {Home:0, End:2400000, ArrowUp:offset-24, ArrowDown:offset+24,
+          PageUp:offset-page, PageDown:offset+page};
+        if (Object.hasOwn(targets, ev.key)) {
+          ev.preventDefault();
+          this._moveTable(targets[ev.key]);
+          return;
+        }
+      }
       if (this._listKey(ev)) return;
       if (ev.key === "Backspace") {
         ev.preventDefault();
@@ -662,6 +696,7 @@ export class GpuiCanvasInstance {
       const value = prop.kind === "i32" ? this.getPropI32(prop.id) : this.getPropF32(prop.id);
       state[prop.key] = prop.type === "bool" ? !!value : Number(value.toFixed(6));
     }
+    if (this._table) Object.assign(state, this._tableState(state.scroll));
     if (spec.id === "button" || spec.id === "accessibility") state.clicks = this.getPropI32(100);
     return state;
   }
@@ -872,7 +907,7 @@ export class GpuiCanvasInstance {
     const root = this.canvas;
     // Read document geometry before mirror changes. The top-layer modal
     // needs document coordinates, the opener uses local canvas pixels.
-    const state = spec ? this._readState(spec) : null;
+    const state = spec ? this._readState(spec) : this._table ? this._tableState() : null;
     let modalRect = null;
     if (this._dialog && this._dialogOverlay && state.open) {
       const rect = root.getBoundingClientRect();
@@ -884,7 +919,7 @@ export class GpuiCanvasInstance {
     attr(root, "data-gpui-component", spec?.id || "scene");
     attr(root, "data-gpui-part", "root");
     attr(root, "data-gpui-id", "scene-" + this.sceneId);
-    if (spec) {
+    if (spec || this._table) {
       attr(root, "data-gpui-state", JSON.stringify(state));
     } else root.removeAttribute("data-gpui-state");
     if (!this.a11yRoot) return;
@@ -997,6 +1032,8 @@ export class GpuiCanvasInstance {
   }
 
   _clearContract() {
+    this._table?.abort();
+    this._table = null;
     if (this._tabs || this._accordion || this._dialog) {
       const tabs = this._tabs, accordion = this._accordion;
       this._tabs = this._accordion = null;
@@ -1025,6 +1062,24 @@ export class GpuiCanvasInstance {
   _setScene(sceneId) {
     this._clearContract();
     this.sceneId = sceneId;
+    if (sceneId === 3 || sceneId === 111) {
+      this._table = new AbortController();
+      const signal = this._table.signal;
+      let start;
+      this.canvas.addEventListener("touchstart", ev => {
+        start = null;
+        if (ev.touches.length !== 1) return;
+        const {clientX:x, clientY:y} = ev.touches[0];
+        const height = this.canvas.getBoundingClientRect().height;
+        if (height) start = {x, y, offset:this.getPropF32(23), scale:this.canvas.height / height};
+      }, {passive:true, signal});
+      this.canvas.addEventListener("touchmove", ev => {
+        if (!start || !ev.cancelable || ev.touches.length !== 1) return;
+        const dy = start.y - ev.touches[0].clientY;
+        if (Math.abs(dy) <= Math.abs(start.x - ev.touches[0].clientX)) return;
+        if (this._moveTable(start.offset + dy * start.scale)) ev.preventDefault();
+      }, {passive:false, signal});
+    }
     const spec = COMPONENTS[sceneId];
     if (["tabs", "accordion", "dialog"].includes(spec?.id)) {
       this._canvasTabIndex = this.canvas.getAttribute("tabindex");

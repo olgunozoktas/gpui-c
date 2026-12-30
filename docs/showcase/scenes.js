@@ -9,7 +9,45 @@ const parityBtn = byId("btn-run-parity");
 const parityOut = byId("parity-output");
 let current = -1, instance, runtime;
 
+const nav = byId("table-nav");
+const seek = byId("table-seek");
+const row = byId("table-row");
+const visible = byId("table-visible");
+const format = new Intl.NumberFormat("en-US");
+connectControls(seek);
+seek.onsubmit = event => {
+  event.preventDefault();
+  if (instance?.sceneId === 3 && row.validity.valid) instance.setPropF32(23, row.valueAsNumber * 24);
+};
+function reportRows() {
+  if (instance?.sceneId !== 3 || canvas.dataset.gpuiScene !== "3") {
+    visible.textContent = "";
+    delete visible.dataset.gpuiState;
+    return;
+  }
+  const state = JSON.parse(canvas.dataset.gpuiState);
+  visible.dataset.gpuiState = canvas.dataset.gpuiState;
+  visible.textContent = "Rows " + format.format(state.firstRow) + "–" + format.format(state.endRow - 1);
+}
+const rowObserver = new MutationObserver(reportRows);
+
+function fitTable() {
+  if (!instance) return;
+  const width = Math.max(280, Math.min(800, canvas.parentElement.clientWidth));
+  instance.resize(current === 3 ? width : 800, 500);
+}
+const tableSize = new ResizeObserver(fitTable);
+
 function available() {
+  tableSize.disconnect();
+  if (current === 3) tableSize.observe(canvas.parentElement);
+  fitTable();
+  nav.hidden = current !== 3;
+  for (const el of seek.elements) el.disabled = nav.hidden || !instance;
+  rowObserver.disconnect();
+  if (!nav.hidden && instance)
+    rowObserver.observe(canvas, {attributes:true, attributeFilter:["data-gpui-state"]});
+  reportRows();
   for (const button of commands) {
     button.hidden = Number(button.dataset.scene) !== current;
     button.disabled = button.hidden || !instance;
@@ -35,8 +73,8 @@ function select(index, push = false) {
   panel.setAttribute("aria-labelledby", selected.id);
   byId("scene-hint").textContent = selected.dataset.hint;
   canvas.setAttribute("aria-label", selected.textContent.trim() + " canvas");
-  available();
   instance?.selectScene(index);
+  available();
 }
 
 function fromURL() {

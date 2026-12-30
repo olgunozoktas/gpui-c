@@ -23,6 +23,7 @@ SPECS=(
     KitModuleCache
     ThemeSync
     Showcase
+    TableSeek
     SeekBatch
     WaylandInput
     Win32Text

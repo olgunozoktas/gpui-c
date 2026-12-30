@@ -27,3 +27,9 @@
   #scene-panel { padding:10px; }
   #scene-actions button { min-height:44px; }
 }
+#table-nav:not([hidden]), #table-seek { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+#table-nav { width:100%; justify-content:space-between; font-size:14px; }
+#table-visible { font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600; }
+#table-seek input { width:92px; border:1px solid var(--border); background:var(--bg);
+  color:var(--text); font:inherit; padding:6px 10px; border-radius:8px; }
+#table-seek input, #table-seek button { min-height:44px; }

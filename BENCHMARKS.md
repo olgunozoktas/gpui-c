@@ -3241,3 +3241,24 @@ hash function separately to check final pixels. All 40 updates rendered.
 These counts use simulated 16 ms steps and do not estimate GPU time.
 Shared docs-app.js shrank from 25,842 to 24,892 bytes. Showcase alone
 loads another 4,086 bytes of JS and 1,526 bytes of CSS before compression.
+
+## 100,000-row table (#125)
+
+Run `python3 scripts/bench_table.py OLD_WEB_GSAP dist/web-gsap` with the
+published b6ce1a0 baseline. [Raw trials](reports/benchmarks/table-seek.json)
+contain four alternating pairs per variant in Chromium 156. Fresh modules
+mounted four 800 × 500 instances each. Linear memory fell from 28.9375 to
+26.9375 MiB after one mount and from 113.125 to 105.375 MiB after four.
+The size includes other demo state and allocator page rounding. It is
+neither process RSS nor a change to the 256 MiB ceiling.
+
+Scene 111 had matching low framebuffer hashes at eight offsets including
+partial rows and the bottom edge. Scene 3 added cells, so compare its hashes
+only between variants of the same build. For scene 111 each session
+discarded 16 warmups then measured 64 jumps including a C frame step
+and the frame allocation check. Relative wheel deltas in the baseline and
+absolute property writes in the candidate targeted the same rows. The
+browser clock reported 0.1 ms increments. Median times were 0.6 ms scalar
+and 0.5 ms SIMD128 for both builds. Nearest-rank p95 changed from 1.2 to
+1.3 ms scalar and 2.0 to 0.7 ms SIMD128. The tails were noisy. No general
+speedup is inferred. These results exclude presentation and GPU timing.

@@ -869,3 +869,15 @@ IDs, ARIA selection, one tab stop and a matching rendered canvas after a
 remount. Test history, failed and delayed loads, retry and repeated clicks
 with scripts/test_showcase.py and test_theme_scenes.py. Verify the versioned
 Showcase module separately. Keep scene-specific code off unrelated routes.
+
+### Fixed-height table demo (#125)
+
+Scenes 3 and 111 share one paint-only table. Do not pass this borrowed
+view to an owning table destructor or sorter. Keep row height (24), record
+count (100000), body trim (64 or 134) and property 23 aligned across C,
+the generated catalog and wasm/gpui-c.js. Maintain zero-based half-open
+visible ranges, including partially visible rows. Test seek and resize
+before paint, keyboard, touch and disabled boundaries with test_table_seek.py
+and bench_table.py. Verify both variants, the 10-cycle mount suite and the
+unchanged inventory frame hashes. Measure linear memory separately from
+process memory. Keep raw latency regressions in reports.

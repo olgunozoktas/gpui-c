@@ -89,6 +89,7 @@ static const char dialog_explanation[] = "You can restore it later.";
 #define PROP_ANIM_YOYO       20U
 #define PROP_REACTIVE_VAL    21U
 #define PROP_UNDO_EXPANDED   22U
+#define PROP_TABLE_SCROLL    23U
 
 /* Actions */
 #define ACT_RESET            1U
@@ -121,6 +122,7 @@ typedef struct web_instance {
     double painted_list_offset;
     size_t painted_first, painted_end;
     gpui_data_table_t table;
+    gpui_table_column_t table_columns[3];
     gpui_code_editor_t editor;
     gpui_dock_tree_t dock;
 
@@ -350,6 +352,58 @@ static void set_preview_dialog(web_instance_t *st, bool open) {
 
 static bool dialog_target(const web_instance_t *st, uint64_t id) {
     return st->dialog_open ? (id == DIALOG_CANCEL || id == DIALOG_CONFIRM) : id == DIALOG_OPENER;
+}
+
+static void paint_inventory(web_instance_t *st, gpui_widget_ctx_t *ctx, gpui_rect_f_t frame, float w) {
+    gpui_data_table_t *table = &st->table;
+    const gpui_theme_t *th = ctx->theme;
+    const bool compact = st->scene_id == SCENE_VLIST_TABLE && w < 500;
+    gpui_rect_f_t body = {frame.x + 1, frame.y + 31, frame.w - 2, frame.h - 32};
+    gpui_table_column_t columns[] = {{.title = "Record", .width = 142},
+                                     {.title = "Subsystem", .width = 160},
+                                     {.title = "Algorithm", .width = 213},
+                                     {.title = "Status", .width = 140}};
+    table->vlist.viewport_height = body.h > 0 ? body.h : 1;
+    gpui_vlist_scroll_by(&table->vlist, 0.0);
+    gpui_data_table_t view = *table;
+    view.columns = columns;
+    view.col_count = w >= 680 ? 4U : w >= 500 ? 3U : 2U;
+    if (view.col_count == 2U)
+        columns[0].width = frame.w * 0.5f;
+    if (compact) {
+        view.col_count = 3U;
+        columns[0].width = frame.w * 0.41f;
+        columns[1].width = frame.w * 0.37f;
+        columns[2] = (gpui_table_column_t){.title = "State", .width = frame.w * 0.22f};
+    }
+    gpui_table_paint_chrome(ctx, &view, frame);
+    gpui_scene_t *scene = gpui_window_scene(ctx->win);
+    if (gpui_scene_push_clip(scene, body) == GPUI_OK) {
+        const char *names[] = {"Layout", "Virtual list", "Editor", "Rendering", "Text", "Storage"};
+        const char *algorithms[] = {"Flexbox",       "Fenwick tree", "Piece table",
+                                    "Scanline fill", "Glyph atlas",  "Hash map"};
+        gpui_visible_range_t vr = gpui_vlist_visible_range(&view.vlist);
+        float y = body.y + (float)vr.first_item_y;
+        for (size_t i = vr.start_index; i < vr.end_index; ++i) {
+            demo_text(ctx, frame.x + 8 + columns[0].width, y + 4, names[i % 6U], th->font_size_sm, th->text_primary);
+            if (!compact && view.col_count >= 3U)
+                demo_text(ctx, frame.x + 310, y + 4, algorithms[i % 6U], th->font_size_sm, th->text_secondary);
+            if (compact || view.col_count == 4U) {
+                bool review = i % 7U == 3U;
+                if (compact) {
+                    demo_text(ctx, frame.x + frame.w * 0.78f + 8, y + 4,
+                              review ? "Check" : "OK", th->font_size_sm, th->text_primary);
+                } else {
+                    demo_rect(ctx, (gpui_rect_f_t){frame.x + 523, y + 8, 7, 7}, 3.5f,
+                              review ? th->accent_warning : th->accent_success);
+                    demo_text(ctx, frame.x + 539, y + 4, review ? "In review" : "Verified",
+                              th->font_size_sm, th->text_primary);
+                }
+            }
+            y += (float)gpui_fenwick_get(&view.vlist.heights, i);
+        }
+        gpui_scene_pop_clip(scene);
+    }
 }
 
 static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, float w, float h) {
@@ -592,43 +646,7 @@ static void paint_single_component(web_instance_t *st, gpui_widget_ctx_t *ctx, f
             demo_text(ctx, 40, 36, "System inventory", 18, th->text_primary);
             if (w >= 380)
                 demo_text(ctx, w - 153, 40, "100,000 rows", 13, th->text_secondary);
-            gpui_data_table_t *table = &st->table;
-            gpui_rect_f_t frame = {36, 68, w - 72, h - 102};
-            gpui_rect_f_t body = {37, 99, w - 74, frame.h - 32};
-            gpui_table_column_t columns[] = {{.title = "Record", .width = 142},
-                                             {.title = "Subsystem", .width = 160},
-                                             {.title = "Algorithm", .width = 213},
-                                             {.title = "Status", .width = 140}};
-            table->vlist.viewport_height = body.h > 0 ? body.h : 1;
-            gpui_vlist_scroll_by(&table->vlist, 0.0);
-            gpui_data_table_t view = *table;
-            view.columns = columns;
-            view.col_count = w >= 680 ? 4U : w >= 500 ? 3U : 2U;
-            if (view.col_count == 2U)
-                columns[0].width = frame.w * 0.5f;
-            gpui_table_paint_chrome(ctx, &view, frame);
-            gpui_scene_t *scene = gpui_window_scene(win);
-            if (gpui_scene_push_clip(scene, body) == GPUI_OK) {
-                const char *names[] = {"Layout", "Virtual list", "Editor", "Rendering", "Text", "Storage"};
-                const char *algorithms[] = {"Flexbox",       "Fenwick tree", "Piece table",
-                                            "Scanline fill", "Glyph atlas",  "Hash map"};
-                gpui_visible_range_t vr = gpui_vlist_visible_range(&view.vlist);
-                float y = body.y + (float)vr.first_item_y;
-                for (size_t i = vr.start_index; i < vr.end_index; ++i) {
-                    demo_text(ctx, 44 + columns[0].width, y + 4, names[i % 6U], th->font_size_sm, th->text_primary);
-                    if (view.col_count >= 3U)
-                        demo_text(ctx, 346, y + 4, algorithms[i % 6U], th->font_size_sm, th->text_secondary);
-                    if (view.col_count == 4U) {
-                        bool review = i % 7U == 3U;
-                        demo_rect(ctx, (gpui_rect_f_t){559, y + 8, 7, 7}, 3.5f,
-                                  review ? th->accent_warning : th->accent_success);
-                        demo_text(ctx, 575, y + 4, review ? "In review" : "Verified", th->font_size_sm,
-                                  th->text_primary);
-                    }
-                    y += (float)gpui_fenwick_get(&view.vlist.heights, i);
-                }
-                gpui_scene_pop_clip(scene);
-            }
+            paint_inventory(st, ctx, (gpui_rect_f_t){36, 68, w - 72, h - 102}, w);
             break;
         }
         case COMP_EDITOR: {
@@ -941,9 +959,7 @@ static void web_render_cb(gpui_window_t *win, void *user_ctx) {
         return;
     }
     if (st->scene_id == SCENE_VLIST_TABLE) {
-        st->table.vlist.viewport_height = h > 64U ? (float)h - 64.0f : 1.0f;
-        gpui_vlist_scroll_by(&st->table.vlist, 0.0);
-        gpui_table_paint_chrome(&ctx, &st->table, (gpui_rect_f_t){16.0f, 16.0f, (float)w - 32.0f, (float)h - 32.0f});
+        paint_inventory(st, &ctx, (gpui_rect_f_t){16, 16, (float)w - 32, (float)h - 32}, (float)w);
         return;
     }
     if (st->scene_id == SCENE_DOCK) {
@@ -1118,7 +1134,8 @@ WASM_EXPORT uint32_t gpui_web_has_simd128(void) {
 static void destroy_inst_fields(web_instance_t *st) {
     gpui_dash_destroy(&st->dash);
     gpui_editor_destroy(&st->editor);
-    gpui_table_destroy(&st->table);
+    /* The paint-only table borrows its columns and owns only the list. */
+    gpui_vlist_destroy(&st->table.vlist);
     gpui_vlist_destroy(&st->vlist_1m);
     gpui_a11y_destroy(&st->a11y);
     if (st->win != nullptr) { gpui_window_destroy(st->win); }
@@ -1196,7 +1213,7 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
     (void)gpui_gsap_bind(st->dash.gsap, 7777ULL, &st->anim_lab_binding);
 #endif
 
-    gpui_table_column_t cols[3] = {
+    static const gpui_table_column_t cols[3] = {
         {.title = "Subsystem", .width = 160.0f, .min_width = 80.0f},
         {.title = "Algorithm", .width = 180.0f, .min_width = 80.0f},
         {.title = "Status", .width = 120.0f, .min_width = 60.0f},
@@ -1208,7 +1225,15 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
         "    gpui_widget_ctx_t ctx = {.win = win, .theme = th};\n"
         "    gpui_kit_button(&ctx, 1, r, \"Click\", 0, false);\n"
         "}\n";
-    if (gpui_table_init(&st->table, cols, 3U, 100000U, 24.0f, 320.0f, alloc) != GPUI_OK ||
+    /* These demo views paint in index order. No sort permutation or
+     * variable-height tree is needed for 100,000 fixed-height rows. */
+    memcpy(st->table_columns, cols, sizeof(cols));
+    st->table = (gpui_data_table_t){
+        .columns = st->table_columns, .col_count = 3U, .row_count = 100000U,
+        .sort_col = -1, .selected_row = SIZE_MAX,
+    };
+    /* Painting runs synchronously under a body clip. No offscreen prefetch. */
+    if (gpui_vlist_init_uniform(&st->table.vlist, st->table.row_count, 24.0, 320.0f, 0U, alloc) != GPUI_OK ||
         gpui_editor_init(&st->editor, kCode, sizeof(kCode) - 1U, alloc) != GPUI_OK) {
         destroy_inst_fields(st);
         return 0U;
@@ -1235,6 +1260,13 @@ WASM_EXPORT void gpui_web_destroy(uint32_t handle) {
     destroy_inst_fields(st);
 }
 
+/* Match the clipped table body even before the first paint after resize. */
+static void sync_table_viewport(web_instance_t *st, uint32_t height) {
+    const uint32_t trim = st->scene_id == SCENE_VLIST_TABLE ? 64U : 134U;
+    st->table.vlist.viewport_height = height > trim ? (float)(height - trim) : 1.0f;
+    gpui_vlist_scroll_by(&st->table.vlist, 0.0);
+}
+
 WASM_EXPORT int32_t gpui_web_resize(uint32_t handle, uint32_t width, uint32_t height, float dpr) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr || width == 0U || height == 0U || width > 2560U || height > 1600U) { return -1; }
@@ -1244,6 +1276,8 @@ WASM_EXPORT int32_t gpui_web_resize(uint32_t handle, uint32_t width, uint32_t he
      * viewport while leaving inspection of the last painted bounds intact. */
     st->vlist_1m.viewport_height = height > 104U ? (float)(height - 104U) : 1.0f;
     gpui_vlist_scroll_by(&st->vlist_1m, 0.0);
+    if (st->scene_id == SCENE_VLIST_TABLE || st->scene_id == COMP_TABLE)
+        sync_table_viewport(st, height);
     return 0;
 }
 
@@ -1259,6 +1293,11 @@ WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id) {
     /* The standalone example has a fourth tab absent from the gallery. */
     if (scene_id == SCENE_GALLERY && st->active_tab >= 3U) st->active_tab = 0U;
     st->scene_id = scene_id;
+    if (scene_id == SCENE_VLIST_TABLE || scene_id == COMP_TABLE) {
+        uint32_t height = 0U;
+        gpui_window_get_size(st->win, nullptr, &height, nullptr);
+        sync_table_viewport(st, height);
+    }
     gpui_window_invalidate(st->win);
     return 0;
 }
@@ -1411,6 +1450,13 @@ WASM_EXPORT int32_t gpui_web_set_prop_f32(uint32_t handle, uint32_t prop_id, flo
             if (val > 0.85f) { val = 0.85f; }
             st->dock_ratio = val;
             break;
+        case PROP_TABLE_SCROLL: {
+            if (st->scene_id != SCENE_VLIST_TABLE && st->scene_id != COMP_TABLE) return -2;
+            const double before = st->table.vlist.scroll_offset;
+            gpui_vlist_scroll_to(&st->table.vlist, (double)val);
+            if (st->table.vlist.scroll_offset == before) return 0;
+            break;
+        }
         case PROP_VLIST_SCROLL:
             gpui_vlist_scroll_to(&st->vlist_1m, (double)(val < 0.0f ? 0.0f : val));
             break;
@@ -1458,6 +1504,9 @@ WASM_EXPORT float gpui_web_get_prop_f32(uint32_t handle, uint32_t prop_id) {
     web_instance_t *st = lookup_inst(handle);
     if (st == nullptr) { return 0.0f; }
     switch (prop_id) {
+        case PROP_TABLE_SCROLL:
+            return st->scene_id == SCENE_VLIST_TABLE || st->scene_id == COMP_TABLE
+                ? (float)st->table.vlist.scroll_offset : 0.0f;
         case PROP_VLIST_SCROLL: return (float)st->vlist_1m.scroll_offset;
         case PROP_SLIDER_MIN: return st->slider_min;
         case PROP_SLIDER_MAX: return st->slider_max;

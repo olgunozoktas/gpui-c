@@ -329,3 +329,55 @@ still rendered in both builds. The final 32-bit framebuffer hashes agreed.</p>
 <p>Three fresh sessions per variant and build gave the same counts.
 The baseline was f71c685. This measures browser and WASM work, not GPU time.</p>
 <a href="showcase.json">View the 12 samples</a></details></figure>"""
+
+
+def table_seek(report):
+    """Compare reached WASM memory sizes separately from seek and redraw timing."""
+    from statistics import median
+
+    groups, timings = [], []
+    for count, label in ((1, "One canvas"), (4, "Four canvases")):
+        bars = []
+        for phase, caption in (("before", "Before"), ("after", "After")):
+            values = {run["memoryBytes"][count - 1] for variant in report["variants"].values()
+                      for run in variant[phase]["runs"]}
+            if len(values) != 1 or not 0 < min(values) <= 128 * 1048576:
+                raise ValueError("Review table memory scale and trial consistency")
+            mib = values.pop() / 1048576
+            bars.append(f'<div class="plot-row"><span>{caption}</span>'
+                        f'<svg width="100%" height="10" aria-hidden="true">'
+                        f'<rect width="{100*mib/128:.3f}%" height="10" rx="3"/></svg>'
+                        f'<span>{mib:g} MiB</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
+                      + "".join(bars) + "</div>")
+    for variant in ("scalar", "simd128"):
+        for phase in ("before", "after"):
+            runs = report["variants"][variant][phase]["runs"]
+            samples = sorted(t for run in runs for t in run["seekAndStepUs"])
+            if len(runs) != 4 or len(samples) != 256 or min(samples) < 0:
+                raise ValueError("Incomplete table jump report")
+            timings.append(f'<tr><th scope="row">{variant.upper()} · {phase}</th>'
+                           f'<td>{median(samples)/1000:.2f}</td><td>{samples[243]/1000:.2f}</td></tr>')
+    return f"""<h2 id="table-seek">How much memory does a 100,000-row table use?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · Scalar and SIMD128 · GSAP enabled</span>
+<strong>WASM linear memory after mounting</strong></figcaption>
+<div class="plot-key">Whole module · 0 to 128 MiB · less is better</div>
+<div class="trace-grid seek-grid">{"".join(groups)}</div>
+<p>Each demo uses fixed-height rows in their original order. It can calculate
+positions without allocating a height or sort index for each record.
+Four 800 × 500 canvases in one module used 7.75 MiB less linear memory.
+This includes the renderer and other demo state. It excludes browser memory.</p>
+<details><summary>Jump and redraw timing</summary>
+<div class="table-wrap"><table><caption>DataTable · milliseconds per update</caption>
+<thead><tr><th>Build</th><th>Median</th><th>p95</th></tr></thead>
+<tbody>{"".join(timings)}</tbody></table></div>
+<p>Four alternating pairs of fresh modules per variant. Each trial discarded
+16 warmups and timed 64 jumps to the same rows via relative wheel deltas
+on b6ce1a0 and absolute offsets after the change. Each jump includes a C
+frame step, excluding canvas presentation. Median times held steady.
+Tail timings varied in both directions with a 0.1 ms browser clock.</p>
+<p>Check the <a href="../components/data-table/">inventory</a> or
+<a href="../showcase/#scene=table">jump to a row</a> in the responsive demo.
+The inventory was used for timing because its content stayed the same.</p>
+<a href="table-seek.json">Memory, frame hashes and all 1,024 samples</a></details></figure>"""

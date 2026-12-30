@@ -262,11 +262,12 @@
       "browser_capable": true,
       "required_flags": [],
       "scene_id": 111,
-      "summary": "Browse a virtualized inventory of 100,000 records. Scroll inside the preview to see more rows.",
+      "summary": "Browse 100,000 records with arrow keys, Page Up, Page Down, Home, End or a swipe. Each row is 24 pixels high.",
       "props": [
+        { "id": 23, "key": "scroll", "type": "range", "kind": "f32", "label": "Scroll offset (px)", "min": 0, "max": 2399814, "step": 1, "default": 0 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
-      "a11y": "Pushes GPUI_A11Y_TABLE container role.",
+      "a11y": "The native painter publishes a table role. In the web preview focus the canvas to navigate or use the labeled offset slider. Inspect firstRow and endRow for the visible zero-based interval, excluding endRow.",
       "mistake": "Omitting gpui_table_destroy() leaks the backing column and Fenwick height arrays.",
       "snippet": "gpui_table_init(&table, cols, 3U, 100000U, 24.0f, 320.0f, alloc);\ngpui_table_paint_chrome(&ctx, &table, bounds);"
     },

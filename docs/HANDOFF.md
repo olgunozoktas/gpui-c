@@ -2440,3 +2440,27 @@ The table is backed by 100,000 rows. The separate VirtualList has a million.
 TLC checked one outstanding mount, including retry. Browser tests check real
 keyboard and history navigation in Chromium, with failed downloads simulated.
 Next verify table interaction on touch devices and non-Chromium browsers.
+
+## #125 · Table navigation and memory
+
+The Showcase table exposed only wheel input and painted empty data columns.
+Its old constructor allocated a sort index and two height arrays even for
+unrelated demos. Both web tables now use the same fixed-height inventory
+painter. The demo embeds its column descriptors and initializes a uniform
+list without a sort permutation. Native sortable tables retain their
+original ownership and support variable heights. The 1M list remains separate.
+
+On [the table page](https://olgunozoktas.github.io/gpui-c/showcase/#scene=table)
+set the number input with data-gpui-id table-row and activate table-jump.
+Read table-visible or the canvas after a rendered frame. State includes
+scroll in pixels, rowCount, firstRow and the exclusive endRow. The last
+jump clamps to the final viewport. Use getPropF32(23) for the pending
+offset on scenes 3 and 111. The DataTable preview exposes scroll through
+the generated property catalog and supports sharing a position.
+A Showcase link restores the scene only. Keyboard and swipe handling lives
+in the shared browser host. Listeners are removed when leaving a table.
+
+TableSeek checks small finite geometry. Chromium touch events are emulated.
+Next verify mobile screen readers, real touch and scrolling inside nested
+containers. Row contents are illustrative. Range metadata does not yet give
+agents a semantic node for each table cell.

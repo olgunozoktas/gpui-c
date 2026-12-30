@@ -8,7 +8,7 @@ SCENES = (
      "M4 20v-6h3v6zM11 20V4h3v16zM18 20V9h3v11z"),
     ("editor", "Code editor", "Insert a C comment or delete a character from the sample buffer.",
      "M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"),
-    ("table", "Virtual table", "Use the mouse wheel over the table to explore 100,000 rows.",
+    ("table", "Virtual table", "Swipe, use the arrow keys or jump to a row from 0 to 99,999.",
      "M3 4h18v16H3zM3 9h18M3 14h18M9 9v11"),
     ("dock", "Dock layout", "Inspect how the split layout divides space between panes.",
      "M3 4h18v16H3zM10 4v16M10 12h11"),
@@ -43,4 +43,13 @@ switch tabs. Copy the page address to share the selected scene.</p>
     <p id="scene-hint">{SCENES[0][2]}</p>
     <span id="demo-status" class="demo-status" role="status">Loading WebAssembly…</span>
     <div class="ctrl-actions" id="scene-actions">{commands}</div>
+    <div id="table-nav" hidden>
+      <span id="table-visible" data-gpui-id="table-visible"></span>
+      <form id="table-seek">
+        <label for="table-row">Row</label>
+        <input id="table-row" type="number" inputmode="numeric" required min="0" max="99999" step="1"
+          value="0" disabled data-gpui-id="table-row">
+        <button class="btn-primary" type="submit" disabled data-gpui-id="table-jump">Go</button>
+      </form>
+    </div>
   </div>'''
