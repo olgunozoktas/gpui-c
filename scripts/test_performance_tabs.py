@@ -76,6 +76,16 @@ def check(browser, url, width):
         expect(tab).to_have_attribute("data-gpui-state", re.compile('"selected":true'))
         if key == "kit":
             assert not requests
+            for slug in ("accordion", "dialog"):
+                replay = page.locator(f'[data-gpui-id="{slug}-replay-toggle"]')
+                expect(replay).to_have_attribute("data-gpui-action", "toggle")
+                expect(replay).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
+                replay.press("Enter")
+                expect(replay).to_have_attribute("data-gpui-state", re.compile('"expanded":true'))
+                expect(page.locator(f'[data-gpui-scope="{slug}-replay"] pre')).to_be_visible()
+                replay.press("Space")
+                expect(replay).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
+            assert not requests
             jump = page.locator("#perf-panel-kit .report-jump input")
             jump.fill("combobox")
             jump.press("Enter")
@@ -110,11 +120,67 @@ def check(browser, url, width):
     requests.clear()
     # Exercise a fresh arrival, same-document navigation and history traversal.
     page.goto("about:blank")
-    for fragment, key in (("win32-tabs", "desktop"), ("kit-drawer", "kit"), ("period-months", "kit"), ("period-keys", "kit"), ("scale-cache", "kit"), ("kit-payload", "kit"), ("rating-delivery", "kit"), ("rating-input", "kit"), ("range-input", "kit"), ("split-resize", "kit"), ("otp-edits", "kit"), ("otp-input", "kit"), ("code-paste", "kit"), ("gallery-fields", "kit"), ("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("saved-reports", "web"), ("saved-edits", "web"), ("saved-open", "web"), ("report-combo", "web"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("report-updates", "web"), ("docs-search", "web"), ("core-drawer", "web"), ("theme-paths", "web"), ("theme-history", "web"), ("theme-restore", "web"), ("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
+    for fragment, key in (("win32-tabs", "desktop"), ("kit-drawer", "kit"), ("period-months", "kit"), ("period-keys", "kit"), ("scale-cache", "kit"), ("kit-payload", "kit"), ("rating-delivery", "kit"), ("rating-input", "kit"), ("range-input", "kit"), ("split-resize", "kit"), ("otp-edits", "kit"), ("otp-input", "kit"), ("code-paste", "kit"), ("gallery-fields", "kit"), ("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("saved-reports", "web"), ("saved-edits", "web"), ("saved-open", "web"), ("report-combo", "web"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("report-updates", "web"), ("docs-search", "web"), ("core-drawer", "web"), ("catalog-startup", "web"), ("guide-startup", "web"), ("wide-redraw", "web"), ("catalog-restore", "web"), ("viewer-wait", "web"), ("viewer-pairs", "web"), ("theme-paths", "web"), ("theme-history", "web"), ("theme-restore", "web"), ("docs-scripts", "web"), ("scene-mount", "web"), ("dashboard-lifecycle", "web"), ("opt18-isolated", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
         page.goto(url + "#" + fragment)
         expect(page).to_have_url(url + "#" + fragment)
         check_selection(page, key)
         expect(page.locator(f"#perf-panel-{key} #{fragment}")).to_be_visible()
+        if fragment == "catalog-restore":
+            assert page.evaluate("""() => {
+              const figures = [...document.querySelectorAll('figure[data-gpui-scope^="plot-"]')];
+              return figures.length >= 47 && figures.every(fig => {
+                const scope = fig.dataset.gpuiScope;
+                const link = fig.querySelector('a[data-gpui-part="samples"]');
+                const id = scope + "-samples";
+                return link && link.dataset.gpuiId === id &&
+                  document.querySelectorAll('[data-gpui-id="' + id + '"]').length === 1 &&
+                  link.dataset.gpuiAction === "navigate" && link.dataset.gpuiComponent === "link" &&
+                  link.dataset.gpuiActions === '["navigate"]' &&
+                  JSON.parse(link.dataset.gpuiState).disabled === false &&
+                  link.getAttribute("href").endsWith(".json");
+              });
+            }""")
+            chart = page.locator("#catalog-restore + figure")
+            expect(chart.locator(".plot-row")).to_have_count(4)
+            expect(chart.locator("a")).to_have_attribute("data-gpui-action", "navigate")
+            expect(chart.locator("a")).to_have_attribute("href", "catalog-restore.json")
+            check_layout(page)
+        if fragment == "scene-mount":
+            chart = page.locator("#scene-mount + figure")
+            expect(chart.locator(".plot-row")).to_have_count(4)
+            toggle = chart.locator("summary")
+            expect(toggle).to_have_attribute("data-gpui-action", "toggle")
+            expect(chart.locator("a")).to_have_attribute("data-gpui-action", "navigate")
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":true'))
+            expect(chart.locator("tbody tr:visible")).to_have_count(2)
+            check_layout(page)
+            toggle.press("Enter")
+        if fragment == "dashboard-lifecycle":
+            chart = page.locator("#dashboard-lifecycle + figure")
+            expect(chart.locator(".plot-row")).to_have_count(8)
+            expect(chart.locator("tbody tr:visible")).to_have_count(4)
+            toggle = chart.locator("summary")
+            expect(toggle).to_have_attribute("data-gpui-action", "toggle")
+            expect(chart.locator('[data-gpui-id="lifecycle-source"]')).to_have_attribute("data-gpui-action", "navigate")
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":true'))
+            expect(chart.locator("tbody tr:visible")).to_have_count(10)
+            check_layout(page)
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
+        if fragment == "opt18-isolated":
+            chart = page.locator("#opt18-isolated + figure")
+            expect(chart.locator(".plot-row")).to_have_count(12)
+            toggle = chart.locator("summary")
+            expect(toggle).to_have_attribute("data-gpui-action", "toggle")
+            expect(chart.locator('[data-gpui-id="opt18-samples"]')).to_have_attribute("data-gpui-action", "navigate")
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":true'))
+            expect(chart.locator("tbody tr:visible")).to_have_count(8)
+            check_layout(page)
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
     page.go_back()
     expect(page).to_have_url(url + "#combobox")
     check_selection(page, "kit")
@@ -132,6 +198,10 @@ def check(browser, url, width):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--site", type=Path, default=SITE)
+    SITE = parser.parse_args().site
     handler = partial(Handler, directory=str(SITE))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
         threading.Thread(target=server.serve_forever, daemon=True).start()

@@ -202,17 +202,30 @@ function wireCopyButtons() {
       btn.dataset.gpuiId = "copy-" + btn.dataset.copyTarget;
       connectControls(btn);
     }
+    const idle = btn.textContent;
+    const status = document.getElementById(btn.dataset.copyTarget + "-feedback");
+    let generation = 0, reset;
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
       if (!target) return;
+      const request = ++generation;
+      clearTimeout(reset);
+      btn.textContent = idle;
+      if (status) status.textContent = "";
+      let result;
       try {
         await navigator.clipboard.writeText(target.textContent || "");
-        const prev = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = prev; }, 1200);
+        result = "Copied!";
       } catch {
-        btn.textContent = "Copy blocked";
+        result = "Copy blocked";
       }
+      if (generation !== request) return;
+      btn.textContent = result;
+      if (status) status.textContent = result;
+      reset = setTimeout(() => {
+        btn.textContent = idle;
+        if (status) status.textContent = "";
+      }, 1200);
     });
   }
 }
@@ -243,8 +256,8 @@ function writeHashConfig(values) {
 }
 
 async function loadDemoRuntime(forceScalar) {
-  const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "176d2d93c8442ef66e078fbf262a2bc6b9eaa0eeecea55d8a9f94d4bc181c855", "simd128": "b5415b043a361810a5189530e1ced9d48afc5eb617229705efeeddeb3c24d6a0"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=59fd0e15f7420500fb27d38d");
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "6aaf5b8a70a3f15bbddf8c85977d47f529080b8468bf5c899a11df2aa1c8a5cd", "simd128": "fb9625d451274c5b21f5dd8d8f64be7b0461d836b6988d91f83bee621d318d3f"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
@@ -503,7 +516,7 @@ async function mountInteractiveDemo() {
   notify(window.__gpuiDocs);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initDocs() {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
@@ -571,37 +584,32 @@ document.addEventListener("DOMContentLoaded", () => {
           !sidebar.contains(event.target)) setMenu(false);
     });
   }
+  if (document.getElementById("field-views")) connectControls(document.getElementById("main-content"));
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
-    const search = catalog.querySelector("#native-filter");
-    const status = catalog.querySelector("[role=status]");
-    const groups = Array.from(catalog.querySelectorAll("section"), group => {
-      const category = group.querySelector("h3").textContent;
-      const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
-        link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
-      }));
-      return {group, entries};
-    });
-    function filterCatalog() {
-      const words = search.value.trim().toLowerCase().split(/\s+/);
-      let count = 0;
-      for (const {group, entries} of groups) {
-        const before = count;
-        for (const {link, terms} of entries) {
-          link.hidden = !words.every(word => terms.includes(word));
-          if (!link.hidden) count++;
+    // If the preceding classic preview script failed, keep static links
+    // and themed images usable without exposing nonfunctional controls.
+    const filter = catalog.querySelector("header");
+    if (filter.hidden) {
+      filter.remove();
+      const restore = () => {
+        const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        for (const node of document.querySelectorAll(".native-guide [data-light][data-dark]")) {
+          const src = node.dataset[theme];
+          const link = node.closest("a");
+          if (node === link) link.href = src;
+          link.querySelector("img").src = src;
+          link.dataset.gpuiTheme = theme;
         }
-        group.hidden = count === before;
-      }
-      status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
+      };
+      restore();
+      window.addEventListener("gpui-theme", restore);
     }
-    search.oninput = filterCatalog;
-    catalog.querySelector("header").hidden = false;
     connectControls(catalog);
+    connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
     if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
-    filterCatalog();
   }
   const iosGuide = document.querySelector('[data-gpui-id="agent-ios-account"]');
   if (iosGuide) connectControls(iosGuide);
@@ -658,7 +666,14 @@ document.addEventListener("DOMContentLoaded", () => {
   initSearch();
   wireCopyButtons();
   if (!initPerformance()) mountInteractiveDemo();
-});
+}
+
+// Native guides let the browser resolve #components before this module arrives.
+if (document.readyState !== "loading" && document.querySelector(".native-catalog")) {
+  queueMicrotask(initDocs);
+} else {
+  document.addEventListener("DOMContentLoaded", initDocs, {once:true});
+}
 
 window.addEventListener("pagehide", event => {
   if (event.persisted) return;
@@ -716,6 +731,7 @@ function initPerformance() {
       e.preventDefault();
       choose(next, e.key !== " ");
     });
+    panel.querySelectorAll(".matrix-replay").forEach(host => connectControls(host));
     connectControls(panel.querySelector(".perf-return"));
     panel.querySelector(".perf-return").addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

@@ -471,7 +471,7 @@
       "browser_capable": false,
       "required_flags": ["GPUI_BUILD_EXAMPLES=ON", "GPUI_ENABLE_X11=ON"],
       "scene_id": -1,
-      "summary": "A single-line field with focus, placeholder, horizontal scrolling and invalid state. Run account_app on Linux X11 for the offline form. It accepts printable ASCII and uses sample input only.",
+      "summary": "A single-line field with focus, placeholder, horizontal scrolling and invalid state. The offline form accepts printable ASCII and Turkish letters. Use sample data only.",
       "props": [],
       "a11y": "Stable ID, text input role, label, bounds and focus. Agents may click or focus. Error labels point to their field through parent_id.",
       "mistake": "The host owns editing. Pass only masked text for private values and never put user input in the label.",

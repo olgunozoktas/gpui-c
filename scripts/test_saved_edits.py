@@ -18,6 +18,52 @@ def check_hit(control):
     }"""), (control, control.bounding_box())
 
 
+def check_stale_actions(browser, url):
+    page = browser.new_page(reduced_motion="reduce")
+    try:
+        page.goto(url + "#inventory-profile")
+        page.locator("#report-saved").click()
+        page.locator("#save-current").click()
+        expect(page.locator("#saved-count")).to_have_text("1")
+        page.evaluate("""() => {
+            const panel = document.getElementById("saved-panel");
+            const list = document.getElementById("saved-list");
+            const row = list.firstElementChild;
+            const snapshot = () => JSON.stringify([
+                location.href, history.length, document.activeElement?.dataset.gpuiId,
+                localStorage.getItem("gpui-c.saved-reports.v1"), panel.hidden,
+                document.getElementById("saved-count").textContent
+            ]);
+            for (const selector of ["#report-saved", "#save-current", "#saved-list a", "#saved-list button"]) {
+                const el = document.querySelector(selector);
+                const cases = [[el,"data-gpui-action","obsolete"], [el,"data-gpui-id","obsolete"],
+                    [el.parentElement,"aria-hidden","true"], [el.parentElement,"inert",""]];
+                if (el.localName === "a") cases.push([el,"href","#table-cells"]);
+                else cases.push([el,"disabled",""]);
+                for (const [node, key, value] of cases) {
+                    const old = node.getAttribute(key);
+                    node.setAttribute(key, value);
+                    const before = snapshot();
+                    const accepted = el.dispatchEvent(new MouseEvent("click", {bubbles:true,cancelable:true}));
+                    if ((el.localName === "a" && accepted) || before !== snapshot() || row !== list.firstElementChild)
+                        throw Error(selector + " accepted stale " + key);
+                    if (old === null) node.removeAttribute(key);
+                    else node.setAttribute(key, old);
+                }
+            }
+        }""")
+        page.keyboard.press("Escape")
+        expect(page.locator("#saved-panel")).to_be_hidden()
+        page.evaluate("""() => {
+            for (const el of document.querySelectorAll("#saved-list a,#saved-list button,#save-current"))
+                el.click();
+        }""")
+        expect(page.locator("#saved-count")).to_have_text("1")
+        expect(page).to_have_url(url + "#inventory-profile")
+    finally:
+        page.close()
+
+
 def check_private_edits(browser, url):
     context = browser.new_context(reduced_motion="reduce")
     page = context.new_page()
@@ -251,7 +297,11 @@ def check(browser, url, landscape):
             reordered = [id_ for id_ in remaining if id_ != victim]
             position = 1 if kind == "link" else len(reordered)
             reordered.insert(position, victim)
+            labels = save.evaluate_handle("el => [...el.children].map(child => child.firstChild)")
             edit(reordered)
+            assert save.evaluate("""(el, labels) =>
+                labels.every((label, i) => el.children[i].firstChild === label)""", labels)
+            labels.dispose()
             focused(kind, victim)
             reordered.pop(position)
             edit(reordered)
@@ -262,6 +312,12 @@ def check(browser, url, landscape):
             for stale in (link, remove):
                 assert stale.evaluate("el => !el.isConnected")
                 stale.evaluate("el => el.click()")
+                stale.evaluate("""old => {
+                    const live = document.querySelector('[data-gpui-id="' + old.dataset.gpuiId + '"]');
+                    const current = live.parentElement, retired = old.parentElement;
+                    current.replaceWith(retired);
+                    try { old.click(); } finally { retired.replaceWith(current); }
+                }""")
                 stale.dispose()
             verify(initial)
             assert writer.evaluate("JSON.parse(localStorage.getItem('gpui-c.saved-reports.v1'))") == initial
@@ -299,6 +355,7 @@ if __name__ == "__main__":
             browser = getattr(pw, args.browser).launch(executable_path=exe)
             print(args.browser, browser.version, flush=True)
             url = f"http://127.0.0.1:{server.server_port}/performance/"
+            check_stale_actions(browser, url)
             check_private_edits(browser, url)
             for landscape in (False, True):
                 check(browser, url, landscape)

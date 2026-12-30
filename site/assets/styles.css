@@ -238,6 +238,8 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
   body:has(#kit-gallery):not(:has(.sidebar.open)) .topbar { position:relative; }
 }
 .kit-demo { margin:20px 0; }
+/* Keep focused gallery controls stationary during keyboard and pointer transitions. */
+html:has(#kit-gallery) { scroll-behavior:auto; }
 #kit-gallery, #kit-playground { scroll-margin-top:112px; }
 #kit-playground pre { max-height:24rem; overflow:auto; }
 #kit-status:empty { display:none; }

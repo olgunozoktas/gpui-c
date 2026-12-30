@@ -53,6 +53,11 @@ function summarize(samples) {
   return summary;
 }
 
+// Normalize first so the largest positive measurement always fills the bar.
+function barWidth(value, maximum) {
+  return (value / maximum) * 100 + "%";
+}
+
 function display(samples, variant, rejected) {
   const summary = summarize(samples);
   const latest = samples.at(-1);
@@ -74,7 +79,7 @@ function display(samples, variant, rejected) {
   document.querySelector("#bench-series tbody").replaceChildren(...rows);
   const values = [summary.scalar_us.median, summary.active_us.median];
   document.querySelectorAll("#local-blend .plot-row").forEach((row, i) => {
-    row.querySelector("rect").setAttribute("width", (100 * values[i] / Math.max(...values)) + "%");
+    row.querySelector("rect").setAttribute("width", barWidth(values[i], Math.max(...values)));
     row.lastElementChild.textContent = values[i].toFixed(1) + " µs";
   });
   document.getElementById("bench-variant").textContent =
@@ -167,7 +172,7 @@ function setupPairs() {
     const longest = Math.max(...rows.map(row => row.median));
     result.querySelectorAll(".plot-row").forEach((row, i) => {
       const {median, min, max} = rows[i];
-      row.querySelector("rect").setAttribute("width", 100 * median / longest + "%");
+      row.querySelector("rect").setAttribute("width", barWidth(median, longest));
       row.lastElementChild.textContent = median.toFixed(2) + " ms";
       result.querySelectorAll(".pair-range")[i].textContent =
         "Range " + min.toFixed(2) + " – " + max.toFixed(2) + " ms";
@@ -184,7 +189,7 @@ function setupPairs() {
     run.textContent = "Cancel comparison";
     status.textContent = "Checking both builds and warming up…";
     try {
-      const current = new Worker(new URL("./pairs.js?v=b8b986edb4cb9024b178a72f", import.meta.url), {type:"module"});
+      const current = new Worker(new URL("./pairs.js?v=e2137f34734c4274fbfc2956", import.meta.url), {type:"module"});
       worker = current;
       current.onmessage = ({data}) => {
         if (worker !== current) return;

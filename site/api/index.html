@@ -9,7 +9,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/api/">
   <script src="../assets/theme.js?v=51da7d5287a4c19786cd4050" integrity="sha384-Udp9UoekwZeGzUBQbB6SqbeXYZoEQph9liWlf1lMaPeLxclK23pfcR4tCXFWQtZG"></script>
-  <link rel="stylesheet" href="../assets/styles.css?v=c1418353cae5076fc89b77fb" integrity="sha384-wUGDU8rlB2/Im3f7ElKcb7ZMh5zEkARpr5mhefeMler3O2MV/WMRVHsO7sFIcBex">
+  <link rel="stylesheet" href="../assets/styles.css?v=eab70f1b0b706c3c280feecb" integrity="sha384-6rcPGwtwbDwoD+7LldyXJjd+6a291FsJRIPIgZlT1lIWQOLsiVbOMCHLK10KdTIC">
+  
   
   
 </head>
@@ -142,7 +143,21 @@ cmake --build build
 cmake --build --preset web-scalar
 cmake --preset web-simd128
 cmake --build --preset web-simd128
-cmake --build --preset web-scalar --target web_package</code></pre>
+cmake --build --preset web-scalar --target web_package
+cmake --build --preset web-scalar --target web_verify</code></pre>
+<h3 id="web-revision">Updating an existing build</h3>
+<p>After switching commits, run both build commands again before packaging.
+The build checks the current commit each time and links each module again when
+the revision changes. Running only the configuration step leaves the existing
+module and its metadata untouched.</p>
+<p>If packaging reports a stale revision or two different revisions, rebuild both
+variants from the same checkout. Use the <code>-gsap</code> presets together
+when enabling animation. Source archives without Git metadata record
+<code>unknown</code>. Local edits add <code>-dirty</code> to the package revision.</p>
+<p>To check an older release, run <code>web_verify</code> on the existing
+distribution. It checks the recorded revisions, digests and WebAssembly
+interfaces without comparing the release to your current checkout.
+These checks do not authenticate the publisher.</p>
 <p>Copy <code>dist/web</code> into your site's root as <code>web/</code>. Add <code>&lt;canvas id="demo"&gt;&lt;/canvas&gt;</code> to the root page and load this JavaScript as a module over HTTPS or localhost.</p>
 <div class="code-head"><span>demo.js</span><button type="button" class="btn-ghost" data-copy-target="web-source">Copy JavaScript</button></div>
 <pre id="web-source"><code>import { loadGpuiWasmModule } from "./web/gpui-c.js"
@@ -158,6 +173,8 @@ const scene = runtime.mountCanvas(document.querySelector("#demo"), {
   <tbody>
     <tr><td><code>gpui_web_abi_version</code></td><td><code>() -&gt; u32</code></td><td>Returns <code>2</code>; host aborts on mismatch.</td></tr>
     <tr><td><code>gpui_web_create</code></td><td><code>(w, h, dpr) -&gt; u32 handle</code></td><td>Generation-tagged multi-instance handle (up to 8 concurrent canvases).</td></tr>
+    <tr><td><code>gpui_web_create_scene</code></td><td><code>(w, h, dpr, scene_id) -&gt; u32 handle</code></td><td>Optional ABI 2 export. Starts the clock at zero and selects the scene. Call step before reading the framebuffer or switching scenes. Until the first paint, framebuffer getters return zero. Diagnostics (5) needs previous-frame statistics and keeps the initial gallery paint. Older modules use create followed by select_scene. <a href="../performance/#scene-mount">Mount measurements</a></td></tr>
+    <tr><td><code>gpui_web_frame_count</code></td><td><code>(handle) -&gt; u32</code></td><td>Optional. Low 32 bits of successful submitted frames, zero for invalid handles. Counts software frames before browser presentation.</td></tr>
     <tr><td><code>gpui_web_step</code></td><td><code>(handle, now_ms) -&gt; i32</code></td><td>Bit 0 = rendered, Bit 1 = needs_next_frame. Returns 0 when idle (no rAF loop).</td></tr>
     <tr><td><code>gpui_web_fb_ptr</code></td><td><code>(handle) -&gt; u32 offset</code></td><td>Borrowed RGBA8 linear-memory span; recreate TypedArray view after memory.grow.</td></tr>
     <tr><td><code>gpui_web_destroy</code></td><td><code>(handle) -&gt; void</code></td><td>Deterministically frees window, app, GSAP-C arena, and invalidates handle.</td></tr>
@@ -204,12 +221,13 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
 </table>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 9968aef2367d · Apache-2.0
+        GPUI-C v0.2.0 · 85bcd3eb3a3f · Apache-2.0
       </footer>
     </main>
   </div>
 
   
-  <script type="module" src="../assets/docs-app.js?v=7ae5b60a8e161467ffad953b" integrity="sha384-euW2Co4WFGf/rZU7q6GAS/d80VhB1vVG2ZpT+98Upflp5utmAy3VNeTPbziLUX7l"></script>
+  
+  <script type="module" src="../assets/docs-app.js?v=490dcd65cfa6a3e4f928de42" integrity="sha384-SQ3NZc+mo+T5KN5CRVhuMW+rPoRfpyx63Sxbk/SKjRBwOWwa7z48me3H+5L1Bggy"></script>
 </body>
 </html>

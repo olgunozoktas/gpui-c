@@ -1,4 +1,4 @@
-import { connectControls } from "../ui-kit/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa";
+import { connectControls, controlAvailability } from "../ui-kit/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa";
 
 const finder = document.getElementById("report-finder");
 const input = document.getElementById("report-search");
@@ -275,6 +275,10 @@ function ownsSaved() {
   return finder.isConnected && savedButton.parentNode === finder &&
     panel.parentNode === finder && savedList.parentNode === panel && toggle.parentNode === panel;
 }
+function activeSavedControl(el, id, action = "activate") {
+  return el.dataset.gpuiId === id && el.dataset.gpuiAction === action &&
+    controlAvailability(el)?.disabled === false;
+}
 function savedRow(id) {
   const item = catalog.get(id);
   const row = document.createElement("div");
@@ -286,8 +290,7 @@ function savedRow(id) {
   link.append(topic, item.title);
   const valid = (control, action) => !panel.hidden && ownsSaved() && savedRows.get(id) === row &&
     row.parentNode === savedList && control.parentNode === row &&
-    control.dataset.gpuiId === "saved-" + action + "-" + id &&
-    !control.closest("[hidden],[inert],[aria-disabled=true]") && !control.disabled;
+    activeSavedControl(control, "saved-" + action + "-" + id, action === "link" ? "navigate" : "activate");
   link.addEventListener("click", e => {
     if (!valid(link, "link") || link.getAttribute("href") !== "#" + id) return e.preventDefault();
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
@@ -361,11 +364,16 @@ function showSaved(firstOpen = false) {
   shown = current;
   const pinned = saved.includes(current);
   const full = saved.length === limit && !pinned;
-  toggle.disabled = !current || full;
-  toggle.setAttribute("aria-pressed", String(pinned));
-  toggle.firstElementChild.textContent = !current ? "Run locally" : pinned ? "Remove selection" :
+  const disabled = !current || full;
+  const changed = toggle.disabled !== disabled || toggle.getAttribute("aria-pressed") !== String(pinned);
+  if (toggle.disabled !== disabled) toggle.disabled = disabled;
+  if (toggle.getAttribute("aria-pressed") !== String(pinned)) toggle.setAttribute("aria-pressed", String(pinned));
+  const label = !current ? "Run locally" : pinned ? "Remove selection" :
     full ? "Remove a report to make room" : "+ Save selection";
-  toggle.lastElementChild.textContent = current ? catalog.get(current).title : "Choose a recorded measurement to save it.";
+  const title = current ? catalog.get(current).title : "Choose a recorded measurement to save it.";
+  // Keep the text nodes intact on unrelated edits and cross-tab reorders.
+  if (toggle.firstElementChild.textContent !== label) toggle.firstElementChild.textContent = label;
+  if (toggle.lastElementChild.textContent !== title) toggle.lastElementChild.textContent = title;
   const fresh = dirty ? reconcileRows() : [];
   dirty = false;
   for (const [id, row] of savedRows) {
@@ -380,7 +388,7 @@ function showSaved(firstOpen = false) {
   if (note.textContent !== message) note.textContent = message;
   // First opening publishes the completed controls together, after aria-expanded.
   if (firstOpen) return;
-  controls.refreshSubtree(toggle);
+  if (changed) controls.refreshSubtree(toggle);
   if (fresh.length && fresh.length === saved.length) controls.refreshSubtree(savedList);
   else for (const row of fresh) controls.refreshSubtree(row);
 }
@@ -417,7 +425,7 @@ window.addEventListener("storage", e => {
 });
 window.addEventListener("pageshow", e => { if (e.persisted) restoreSaved(); });
 savedButton.addEventListener("click", () => {
-  if (!ownsSaved() || savedButton.closest("[hidden],[inert],[aria-disabled=true]")) return;
+  if (!ownsSaved() || !activeSavedControl(savedButton, "report-saved")) return;
   if (!panel.hidden) return closeSaved();
   // Invalidate a pending clipboard promise even before its status appears.
   if (input.value || status.textContent || !manual.hidden) dismiss();
@@ -437,8 +445,7 @@ savedButton.addEventListener("click", () => {
   alignToolbar();
 });
 toggle.addEventListener("click", () => {
-  if (current && ownsSaved() && !toggle.disabled &&
-      !toggle.closest("[hidden],[inert],[aria-disabled=true]")) changeSaved(current);
+  if (current && ownsSaved() && activeSavedControl(toggle, "save-current")) changeSaved(current);
 });
 finder.addEventListener("focusin", e => {
   if (e.target !== savedButton && !panel.contains(e.target)) closeSaved();

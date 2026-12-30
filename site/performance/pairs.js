@@ -1,5 +1,5 @@
 // A fresh, short-lived worker owns both modules. Never post partial measurements.
-import {detectWasmSimd128, loadGpuiWasmModule} from "../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb";
+import {detectWasmSimd128, loadGpuiWasmModule} from "../wasm/gpui-c.js?v=59fd0e15f7420500fb27d38d";
 
 function trace(ex) {
   const handle = ex.gpui_web_create(640, 360, 1);
@@ -28,7 +28,7 @@ async function compare() {
   const modules = {};
   const sha256 = {};
   for (const variant of ["scalar", "simd128"]) {
-    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "176d2d93c8442ef66e078fbf262a2bc6b9eaa0eeecea55d8a9f94d4bc181c855", "simd128": "b5415b043a361810a5189530e1ced9d48afc5eb617229705efeeddeb3c24d6a0"},baseDir:"../wasm", forceScalar:variant === "scalar"});
+    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "6aaf5b8a70a3f15bbddf8c85977d47f529080b8468bf5c899a11df2aa1c8a5cd", "simd128": "fb9625d451274c5b21f5dd8d8f64be7b0461d836b6988d91f83bee621d318d3f"},baseDir:"../wasm", forceScalar:variant === "scalar"});
     const {meta, exports} = runtime;
     if (meta.variant !== variant || meta.hasSimd128 !== (variant === "simd128") ||
         exports.gpui_wasm_self_test() !== 0) throw Error("Module self-test or variant check failed");

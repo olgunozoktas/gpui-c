@@ -1,5 +1,6 @@
 .native-path { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .native-path a:last-child { margin-left:auto; }
+html:has(#components.native-catalog:target) { scroll-behavior:auto; }
 #components.native-catalog { scroll-margin-top:calc(var(--topbar-h) + 18px); }
 .native-catalog header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:16px 0; }
 .native-catalog header[hidden],.native-grid a[hidden],.native-catalog section[hidden] { display:none; }
@@ -31,8 +32,8 @@
   background:radial-gradient(ellipse at top, color-mix(in srgb,var(--tint) 13%,var(--surface)),var(--surface));
 }
 .account-views figure { margin:0; min-width:0; text-align:center; }
-.account-views a { display:inline-block; vertical-align:top; border-radius:16px; max-width:100%; cursor:zoom-in; }
-.account-views img { display:block; width:auto; max-width:100%; height:auto; max-height:490px;
+.account-views a { width:calc(490px * var(--capture-ratio)); display:inline-block; vertical-align:top; border-radius:16px; max-width:100%; cursor:zoom-in; }
+.account-views img { display:block; width:calc(490px * var(--capture-ratio)); max-width:100%; height:auto; max-height:490px;
   border-radius:16px; box-shadow:0 0 0 1px var(--border),0 8px 24px #0002; }
 .account-views figcaption { margin-top:16px; font-size:.85rem; color:var(--text-muted); }
 .account-views strong { color:var(--text); }
@@ -66,3 +67,97 @@
 .account-parity dt { color:var(--text-muted); font-size:.85rem; }
 .account-parity dd { margin:0; font-size:1.45rem; font-weight:600; font-variant-numeric:tabular-nums; }
 .account-parity p:last-child { margin-bottom:0; }
+
+.native-card { position:relative; min-width:0; max-width:600px; }
+.native-card a { height:100%; }
+.native-card [data-native-zoom],#native-viewer button {
+  min-width:44px; height:44px; background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; color:var(--text); cursor:pointer; font:inherit; line-height:1;
+}
+.native-card [data-native-zoom] {
+  position:absolute; right:9px; top:9px; box-shadow:0 2px 8px #0002; cursor:zoom-in;
+}
+.native-card [data-native-zoom]::before {
+  content:""; display:block; width:17px; height:17px; margin:auto;
+  background:linear-gradient(currentColor,currentColor) top right/10px 2px,
+    linear-gradient(currentColor,currentColor) top right/2px 10px,
+    linear-gradient(currentColor,currentColor) bottom left/10px 2px,
+    linear-gradient(currentColor,currentColor) bottom left/2px 10px,
+    linear-gradient(-45deg,transparent 45%,currentColor 46% 54%,transparent 55%);
+  background-repeat:no-repeat;
+}
+.native-card button:hover,#native-viewer button:enabled:hover,#native-viewer [aria-pressed=true] {
+  color:var(--accent); border-color:currentColor;
+}
+html:has(#native-viewer[open]) { overflow:hidden; }
+#native-viewer {
+  width:min(800px,96vw); max-width:none; max-height:94dvh; padding:0;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+  border-radius:20px; box-shadow:0 22px 90px #0005;
+}
+#native-viewer[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+#native-viewer::backdrop { background:#080b16ad; }
+.viewer-bar { display:flex; align-items:center; gap:6px; padding:clamp(10px,2vw,18px); }
+.viewer-bar:first-child { justify-content:space-between; }
+.viewer-bar strong { display:block; font-size:1.12rem; }
+.viewer-bar small { font-size:.8rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.viewer-bar a { margin-left:auto; font-size:.88rem; font-weight:600; }
+#native-viewer button:not([data-viewer-size]) { font-size:1.35rem; }
+#native-viewer button:disabled { opacity:.4; cursor:default; }
+#native-viewer :focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.viewer-frame { min-width:0; overflow:auto; overscroll-behavior:contain; background:var(--bg); }
+#native-viewer img { display:block; width:100%; max-width:760px; height:auto; margin:auto; }
+#native-viewer .viewer-frame:not(.actual) img { max-height:100%; object-fit:contain; }
+#native-viewer .actual img { width:760px; }
+@media (max-height:540px) {
+  #native-viewer .viewer-bar { padding-block:6px; }
+}
+@media (min-width:800px) and (min-height:541px) {
+  #native-viewer [data-viewer-size][aria-pressed=false]:not(:focus) { display:none; }
+}
+
+.native-sources { display:flex; flex-wrap:wrap; gap:6px; flex:1 1 100%; }
+.native-sources button {
+  font:inherit; font-size:.875rem; font-weight:550; color:var(--text); cursor:pointer;
+  min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
+}
+.native-sources button:hover { border-color:var(--accent); }
+.native-sources button[aria-pressed=true] {
+  color:var(--accent); border-color:currentColor;
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface));
+}
+.native-grid small {
+  align-self:flex-start; margin:16px 18px 0; font-size:.75rem; font-weight:600;
+  color:var(--text-muted); display:flex; align-items:center; gap:7px;
+}
+.native-grid small::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+.native-grid [data-native-source=native] small::before { border-radius:1px; background:currentColor; }
+.native-grid small + strong { padding-top:5px; }
+
+/* Keep the layout tree of a fully filtered section for reuse. Skipping
+   its contents excludes focus, hit testing, find and accessibility.
+   Partial matches and older engines retain normal display:none. */
+@supports (content-visibility:hidden) and (overflow:clip) {
+  .native-catalog { position:relative; }
+  .native-catalog section[hidden] {
+    display:block; position:absolute; inset:0 0 auto; content-visibility:hidden; height:0; overflow:clip;
+  }
+  .native-catalog section[hidden] .native-card[hidden] { display:block; }
+  .native-catalog section[hidden] .native-card a[hidden] { display:flex; }
+}
+
+/* Reserve the final boxes before previews.js selects local themed images.
+   With scripting disabled only the noscript image participates in layout. */
+@media (scripting:enabled) {
+  .native-catalog header[hidden] { display:flex; visibility:hidden; }
+  .account-views a:not([data-gpui-theme]) { visibility:hidden; }
+  .native-guide img:not([src]) {
+    display:block; visibility:hidden; aspect-ratio:var(--capture-ratio, 760 / 320);
+  }
+}
+
+/* Let the grid track set the image width before intrinsic pixels arrive. */
+.native-hero figure { grid-template-columns:minmax(0, 1fr); }
+.account-views [data-capture-size="390x640"] { --capture-ratio:calc(390 / 640); }
+.account-views [data-capture-size="402x778"] { --capture-ratio:calc(402 / 778); }
+.account-views [data-capture-size="834x1161"] { --capture-ratio:calc(834 / 1161); }
