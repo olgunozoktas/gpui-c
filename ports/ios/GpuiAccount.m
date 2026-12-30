@@ -2,6 +2,8 @@
 #import "GpuiIosView.h"
 #import <QuartzCore/QuartzCore.h>
 #include "ios_account.h"
+#include <string.h>
+#include <TargetConditionals.h>
 
 @class GpuiAccountInput;
 @interface GpuiAccount : UIResponder <UIApplicationDelegate>
@@ -156,6 +158,39 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
     }
 }
 
+#if GPUI_ACCOUNT_SMOKE && TARGET_OS_SIMULATOR
+// Synthetic data only. Exercise the UIKit responders and exported elements,
+// then require a new committed frame before reporting success to simctl.
+- (void)smoke {
+    static unsigned stage;
+    if (stage == 0) {
+        if (![_elements[@(ACCOUNT_SUBMIT)] accessibilityActivate]) return;
+    } else if (stage == 1) {
+        if (!_email.isFirstResponder || !_host.form.email_error || !_host.form.password_error) return;
+        [_email insertText:@"ş"];
+        [_email deleteBackward];
+        [_email insertText:@"sample@example.test"];
+        [_email insertText:@"\n"];
+    } else if (stage == 2) {
+        if (!_password.isFirstResponder || !_password.isSecureTextEntry ||
+            strcmp(_host.form.email, "sample@example.test") != 0) return;
+        [_password insertText:@"00000000"];
+        [_password insertText:@"\n"];
+    } else if (stage == 3) {
+        if (!_host.form.success || _host.form.password_length != 0 ||
+            ![_surface.accessibilityElements containsObject:_elements[@(ACCOUNT_SUCCESS)]]) return;
+        for (GpuiAccountElement *item in _surface.accessibilityElements) {
+            if (item.accessibilityValue || [item.accessibilityLabel containsString:@"sample@example.test"] ||
+                [item.accessibilityLabel containsString:@"00000000"]) return;
+        }
+        NSString *token = NSProcessInfo.processInfo.environment[@"GPUI_SMOKE_TOKEN"];
+        NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"account-smoke"];
+        [token writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    } else return;
+    stage++;
+}
+#endif
+
 - (void)frame:(CADisplayLink *)link {
     bool rendered = false;
     if (!_win) return;
@@ -176,6 +211,9 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
     _surface.hidden = NO;
     [self syncAccessibility];
     [self syncKeyboard];
+#if GPUI_ACCOUNT_SMOKE && TARGET_OS_SIMULATOR
+    [self smoke];
+#endif
 }
 
 - (GpuiAccountInput *)input:(uint64_t)field {

@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   ios:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 16
     steps:
       - name: Fetch public revision
@@ -22,3 +22,17 @@ jobs:
             echo "::error::$(grep -E 'error:|Error|fatal:|not found' /tmp/report | head -14 | cut -c1-200 | tr '\n' ' ') $(tail -5 /tmp/report | cut -c1-180 | tr '\n' ' ')"
             exit 1
           fi
+      - name: Launch account simulator
+        run: |
+          for type in iPhone iPad; do
+            udid=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for runtime, devices in reversed(list(json.load(sys.stdin)["devices"].items())) if "iOS" in runtime for d in devices if sys.argv[1] in d["name"]))' "$type")
+            xcrun simctl boot "$udid"
+            xcrun simctl bootstatus "$udid" -b
+            if bash ports/ios/run_account.sh "$udid" smoke >/tmp/smoke 2>&1; then
+              echo "::notice::$type $(tail -1 /tmp/smoke)"
+            else
+              echo "::error::$type $(tail -18 /tmp/smoke | cut -c1-180 | tr '\n' ' ')"
+              exit 1
+            fi
+            xcrun simctl shutdown "$udid"
+          done
