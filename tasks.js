@@ -37,7 +37,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     const title = taskTitle(rawTitle);
     if (!validKey(key) || !title || typeof status !== "string" || !Object.hasOwn(groups, status))
       throw new RangeError("Invalid task or duplicate key");
-    const record = {key, title, status};
+    const record = {key, title, status, slot:groups[status].length};
     // The map is private until validation completes. A duplicate aborts
     // this mount before the existing board is touched.
     const size = records.size;
@@ -210,11 +210,11 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   function current(record) {
     return record?.item && owners.get(record.item) === record &&
       record.item.dataset.task === record.key &&
-      columns.get(record.status).list.children[record.slot] === record.item;
+      columns.get(record.status).list.children[paged ? record.slot % pageSize : record.slot] === record.item;
   }
-  // Paged boards track only the slots on the rendered page.
-  function numberRows(rows, start = 0) {
-    for (let i = start; i < rows.length; i++) rows[i].slot = i;
+  // Only visible slots are authoritative after a splice.
+  function numberRows(rows, start = 0, offset = 0) {
+    for (let i = start; i < rows.length; i++) rows[i].slot = offset + i;
   }
   function card(record) {
     const {key, title, status} = record;
@@ -246,7 +246,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     lane.page = Math.max(0, Math.min(index, pages - 1));
     const start = lane.page * pageSize;
     const shown = rows.slice(start, start + pageSize);
-    numberRows(shown);
+    numberRows(shown, 0, start);
     const keep = new Set(shown);
     for (const item of Array.from(list.children)) {
       const record = owners.get(item);
@@ -457,7 +457,35 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     return inspectControl(root, el, controlId, action, options);
   }
 
-  const api = {root, inspect, destroy() {
+  // Resolve a known public key without visiting or allocating intervening pages.
+  function reveal(key) {
+    if (draft || mounts.get(host) !== api || root.parentNode !== host) return false;
+    const record = records.get(key);
+    if (!record) return false;
+    const lane = columns.get(record.status);
+    if (paged && !record.item) {
+      // A move or deletion can shift an unseen row. Verify the hint by identity.
+      const index = lane.rows[record.slot] === record ? record.slot : lane.rows.indexOf(record);
+      if (index < 0) return false;
+      const page = Math.floor(index / pageSize);
+      const step = page < lane.page ? lane.previous : lane.next;
+      const direction = page < lane.page ? "previous" : "next";
+      if (page === lane.page || !usable(lane.list) || !usable(step) || step.parentNode !== lane.nav ||
+          lane.nav.parentNode !== lane.section || lane.list.parentNode !== lane.section ||
+          step.dataset.gpuiId !== id + ":" + direction + ":" + record.status ||
+          step.dataset.gpuiAction !== direction) return false;
+      renderPage(lane, page);
+    }
+    const controlId = id + ":edit:" + key;
+    const target = inspect(controlId);
+    if (!target || target.disabled) return false;
+    record.edit.focus();
+    // Focus handlers can synchronously remount the board or start editing.
+    const result = inspect(controlId);
+    return !!result?.focused && !result.disabled;
+  }
+
+  const api = {root, inspect, reveal, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();
     binding.destroy();
