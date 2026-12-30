@@ -87,7 +87,9 @@ typedef struct sw_shadow_corner_lut {
 } sw_shadow_corner_lut_t;
 
 typedef struct sw_corner_cache {
-    alignas(64) uint32_t tile_buf[TILE_SIZE * TILE_SIZE]; /* OPT-19: L1D/dTLB-hot 16KB scratchpad (4 pages vs 120) */
+#if !defined(__wasm__)
+    alignas(64) uint32_t tile_buf[TILE_SIZE * TILE_SIZE];
+#endif
     alignas(64) sw_quad_corner_lut_t quads[CORNER_LUT_SLOTS];
     sw_shadow_corner_lut_t shadows[CORNER_LUT_SLOTS];
     uint32_t quad_next;
@@ -2455,24 +2457,25 @@ static void rasterize_tile_row(
             }
         }
 
-        /* OPT-19B: Render dense tiles into worker-local 16KB tile_buf (4 contiguous 4KB pages,
-         * 64B-aligned, zero L1 dTLB thrashing & zero L1D set aliasing on wide framebuffers),
-         * then flush linearly once to r->framebuffer. Partial dirty-rect redraws keep a higher
-         * threshold so small incremental invalidations incur zero scratchpad flush cost. */
+        sw_target_t tgt;
+        uint32_t *tile_dst = r->framebuffer + (size_t)y0 * r->width + (size_t)x0;
+#if !defined(__wasm__)
+        /* Use the worker-local tile buffer for dense native tiles. The
+         * WASM dashboard and table trials favor direct writes (#203). */
         const bool is_full = scene->full_redraw || scene->dirty_rect_count == 0U ||
                              scene->dirty_rect_count > 64U;
         const uint32_t scratch_min = is_full ? 3U : 16U;
         const bool use_scratch = (cache != nullptr) && (r->width >= 1024U) &&
                                  ((end - start) >= scratch_min);
-        sw_target_t tgt;
-        uint32_t *tile_dst = r->framebuffer + (size_t)y0 * r->width + (size_t)x0;
         if (use_scratch) {
             tgt.fb = cache->tile_buf;
             tgt.stride = TILE_SIZE;
             tgt.off_x = x0;
             tgt.off_y = y0;
             fill_rect_fast(simd, cache->tile_buf, TILE_SIZE, tw, th, fill);
-        } else {
+        } else
+#endif
+        {
             tgt.fb = r->framebuffer;
             tgt.stride = r->width;
             tgt.off_x = 0;
@@ -2503,25 +2506,25 @@ static void rasterize_tile_row(
             }
         }
 
+#if !defined(__wasm__)
         if (use_scratch) {
             const size_t fb_stride = r->width;
-            const uint32_t *src_row = cache->tile_buf;
-            uint32_t *dst_row = tile_dst;
+            /* At the bottom edge, advancing tile_dst after the last row
+             * would form an out-of-range pointer for nonzero x0. */
             if (tw == TILE_SIZE) {
                 for (size_t ry = 0U; ry < th; ++ry) {
-                    memcpy(dst_row, src_row, TILE_SIZE * sizeof(uint32_t));
-                    src_row += TILE_SIZE;
-                    dst_row += fb_stride;
+                    memcpy(tile_dst + ry * fb_stride, cache->tile_buf + ry * TILE_SIZE,
+                           TILE_SIZE * sizeof(uint32_t));
                 }
             } else {
                 const size_t row_bytes = tw * sizeof(uint32_t);
                 for (size_t ry = 0U; ry < th; ++ry) {
-                    memcpy(dst_row, src_row, row_bytes);
-                    src_row += TILE_SIZE;
-                    dst_row += fb_stride;
+                    memcpy(tile_dst + ry * fb_stride, cache->tile_buf + ry * TILE_SIZE,
+                           row_bytes);
                 }
             }
         }
+#endif
     }
 }
 

@@ -779,8 +779,8 @@ void gpui_avx512_blend_row_repeat_rgba8(
         if (k_nz == 0U) {
             continue;
         }
-        uint64_t lo_s[8];
-        uint64_t hi_s[8];
+        alignas(64) uint64_t lo_s[8];
+        alignas(64) uint64_t hi_s[8];
         for (size_t p = 0U; p < 8U; ++p) {
             uint32_t idx_l = LO_IDX[p];
             uint32_t sa_l = (idx_l < n) ? ((src_row[x + idx_l] >> 24U) & 0xFFU) : 0U;
@@ -844,8 +844,8 @@ void gpui_avx512_blend_black_row_repeat_u8_rgba8(
             continue;
         }
         const __m512i vsrc = _mm512_slli_epi32(_mm512_cvtepu8_epi32(sa16), 24);
-        uint64_t lo_s[8];
-        uint64_t hi_s[8];
+        alignas(64) uint64_t lo_s[8];
+        alignas(64) uint64_t hi_s[8];
         for (size_t p = 0U; p < 8U; ++p) {
             uint32_t sa_l = (LO_IDX[p] < n) ? (uint32_t)sa_row[x + LO_IDX[p]] : 0U;
             lo_s[p] = (uint64_t)(uint16_t)AVX512_PMULHRSW_SCALE[255U - sa_l] * 0x0001000100010001ULL;

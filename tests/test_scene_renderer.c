@@ -1980,6 +1980,25 @@ static void test_opt19_avx512_glyph16_and_tile_scratchpad_bit_exact(void) {
         TEST_ASSERT_EQ_U64(fb_scratch[i], ref_fb[i]);
     }
 
+    /* Clip the same reference scene at an exact tile boundary, then
+     * leave one final row and column. Keep the oracle's original stride. */
+    for (uint32_t extra = 0U; extra <= 1U; ++extra) {
+        const uint32_t width = 1024U + extra, height = 256U + extra;
+        gpui_renderer_t *edge = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD,
+                                                     width, height, gpui_allocator_system());
+        TEST_ASSERT(edge != nullptr);
+        gpui_scene_t clipped = sc;
+        clipped.viewport = (gpui_rect_f_t){0.0f, 0.0f, (float)width, (float)height};
+        TEST_ASSERT_EQ_U64(gpui_renderer_render(edge, &clipped, clear_rgba, atlas, atlas_w, atlas_h), GPUI_OK);
+        const uint32_t *pixels = gpui_renderer_framebuffer(edge, nullptr, nullptr);
+        for (uint32_t y = 0U; y < height; ++y) {
+            for (uint32_t x = 0U; x < width; ++x) {
+                TEST_ASSERT_EQ_U64(pixels[y * width + x], ref_fb[y * W + x]);
+            }
+        }
+        gpui_renderer_destroy(edge);
+    }
+
     /* Partial dirty-rect covering BOTH >=16-cmd stack 0 (scratchpad) AND <16-cmd stacks 1,2 (direct) */
     sc.full_redraw = false;
     sc.dirty_rect_count = 3U;
