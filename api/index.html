@@ -142,7 +142,21 @@ cmake --build build
 cmake --build --preset web-scalar
 cmake --preset web-simd128
 cmake --build --preset web-simd128
-cmake --build --preset web-scalar --target web_package</code></pre>
+cmake --build --preset web-scalar --target web_package
+cmake --build --preset web-scalar --target web_verify</code></pre>
+<h3 id="web-revision">Updating an existing build</h3>
+<p>After switching commits, run both build commands again before packaging.
+The build checks the current commit each time and links each module again when
+the revision changes. Running only the configuration step leaves the existing
+module and its metadata untouched.</p>
+<p>If packaging reports a stale revision or two different revisions, rebuild both
+variants from the same checkout. Use the <code>-gsap</code> presets together
+when enabling animation. Source archives without Git metadata record
+<code>unknown</code>. Local edits add <code>-dirty</code> to the package revision.</p>
+<p>To check an older release, run <code>web_verify</code> on the existing
+distribution. It checks the recorded revisions, digests and WebAssembly
+interfaces without comparing the release to your current checkout.
+These checks do not authenticate the publisher.</p>
 <p>Copy <code>dist/web</code> into your site's root as <code>web/</code>. Add <code>&lt;canvas id="demo"&gt;&lt;/canvas&gt;</code> to the root page and load this JavaScript as a module over HTTPS or localhost.</p>
 <div class="code-head"><span>demo.js</span><button type="button" class="btn-ghost" data-copy-target="web-source">Copy JavaScript</button></div>
 <pre id="web-source"><code>import { loadGpuiWasmModule } from "./web/gpui-c.js"
@@ -204,7 +218,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
 </table>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 614a333af932 · Apache-2.0
+        GPUI-C v0.2.0 · 420f5b102cf2 · Apache-2.0
       </footer>
     </main>
   </div>
