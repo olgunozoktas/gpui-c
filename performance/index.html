@@ -1181,7 +1181,7 @@ variation was large. These results do not establish a consistent speedup.
 <a href="agent-x11-modal.json">Paired samples and binary hashes</a></p><h2 id="platform-registry">Platform discovery size</h2>
 <p>Adding 76 gallery examples, 20 WASM scenes and
 23 native entries takes the registry from 11,141
-to 47,007 bytes, or from 3,145 to 6,791
+to 47,007 bytes, or from 3,143 to 6,786
 bytes with local gzip level 9. Single examples still ship without the registry.
 <a href="platform-registry.json">File sizes and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
@@ -1350,8 +1350,8 @@ Includes forced layout. Excludes sample generation, deferred observers and prese
 </figure><h2 id="split-resize">Resizing two panels</h2><figure class="wasm-plot">
 <figcaption><strong>Changing the first panel’s width</strong><span>Chromium 156 · 40 batches · 900 px host</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
-<div class="plot-group"><div class="plot-name">Time per call including layout</div><div class="plot-row"><span>New width</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>544.27 µs</span></div><div class="plot-row"><span>Same width</span><svg aria-hidden="true" width="100%" height="10"><rect width="0.867%" height="10" rx="3"/></svg><span>4.72 µs</span></div></div>
-<p>The first sequence sweeps from 30% to 60% twice. The second repeats 45%. The p95 of batch averages was 626.05 µs and 7.74 µs respectively. An unchanged call produced 0 DOM mutations. The test reads the panel width after each call. It excludes pointer delivery, deferred observers and paint. <a href="split-resize.json">Raw samples (JSON)</a></p>
+<div class="plot-group"><div class="plot-name">Time per call including layout</div><div class="plot-row"><span>New width</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>535.24 µs</span></div><div class="plot-row"><span>Same width</span><svg aria-hidden="true" width="100%" height="10"><rect width="0.866%" height="10" rx="3"/></svg><span>4.64 µs</span></div></div>
+<p>The first sequence sweeps from 30% to 60% twice. The second repeats 45%. The p95 of batch averages was 797.18 µs and 10.65 µs respectively. An unchanged call produced 0 DOM mutations. The test reads the panel width after each call. It excludes pointer delivery, deferred observers and paint. <a href="split-resize.json">Raw samples (JSON)</a></p>
 </figure><p><a href="../ui/split-layout.html">Try the adjustable layout</a></p><h2 id="otp-edits">Editing a verification code</h2><figure class="wasm-plot">
 <figcaption><strong>Type six digits</strong><span>Chromium 156 · 40 paired batches</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
@@ -1639,7 +1639,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · a414cee69bbb · Apache-2.0
+        GPUI-C v0.2.0 · 990462dfff58 · Apache-2.0
       </footer>
     </main>
   </div>
