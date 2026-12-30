@@ -101,3 +101,7 @@
 .gk video { max-height:240px; }
 
 .gk [data-gpui-scope] { scroll-margin-top:80px; }
+.gk .gk-field-error { color:#ad2037; font-size:.875rem; font-weight:550; }
+.gk[data-mode=dark] .gk-field-error { color:#ff9dac; }
+.gk .gk-field-error:empty { display:none; }
+.gk .gk-control[aria-invalid=true] { border-color:var(--gk-accent-danger); }

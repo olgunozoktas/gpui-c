@@ -809,3 +809,18 @@ body, the agent cannot infer their stacking order from DOM order. Shared
 availability checks return null until the host restores focus inside the
 active dialog or closes the extra dialogs. Recheck the control before
 acting. This fallback covers document dialogs visible to the DOM collection.
+
+## Gallery fields
+
+Import `mountFields` from `./fields.js` and pass a dedicated host inside
+a themed `.gk` element. Use `kit.css` and keep `agent.js` beside the module.
+The 14 HTML examples include a quantity, date, time, file name and masked
+one-time code. Use sample values only. Required authentication and server
+checks belong to the application.
+
+Read `data-gpui-error` on the input for the stable `malformed` code and
+follow `aria-describedby` for the human message. Empty fields are optional.
+Partial codes show feedback on blur or change. A formatted paste inserts
+up to six digits while respecting the selected range. Reset one card with
+its button or call `reset()` on the mount to restore all defaults. Call
+`destroy()` before replacing the host. A disposed mount ignores resets.

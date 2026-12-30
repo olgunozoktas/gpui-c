@@ -41,7 +41,7 @@ async function mountWasm() {
 }
 void mountWasm();
 
-import { mountFields } from "./modules/fields.js?v=593825d3fe6f7da921ff8cfb";
+import { mountFields } from "./modules/fields.js?v=591e46eba6d02a7edb10567c";
 import { mountNavigation } from "./modules/navigation.js?v=21d7a3e6a13b92f892abf4ac";
 const gallery = document.querySelector("#kit-gallery");
 const theme = () => { gallery.dataset.mode = document.documentElement.dataset.theme; };
