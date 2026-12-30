@@ -43,3 +43,8 @@ scripts/test_kit_drawer.py against this distribution with --site docs.
 For #148 keep the saved theme shared with the core site. Validate legacy
 and bounded fallback records, changed preferences after missed events,
 failed writes on cached return and modal exclusion in the upstream tests.
+
+For #151 preserve the shared code editor dependency in the otp-input
+group. Use sample data only. Verify that the isolated ZIP works without
+the gallery and that inspection never returns digits. Run the upstream
+test_kit_export.py and test_kit_docs.py.
