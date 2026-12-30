@@ -815,3 +815,10 @@ clock comparisons. When loader assets change, test the preceding site with
 scripts/test_docs_cache.py and run scripts/check_gallery_startup.py with
 both delayed and failed WASM requests. Match URL paths independently of
 cache query parameters.
+
+For #113–114, use the same pre-paint docs/kit-site/theme.js in both
+documentation builds and the same dark default when no choice exists.
+Synchronize a saved choice on storage events and restored pages. Include
+the UI Kit preview and theme button state. Initialize demo agent metadata
+after restoring global and shared URL control values. Recheck DOM, WASM
+and agent agreement after a variant switch, sharing, reload and reset.

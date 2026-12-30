@@ -14,25 +14,62 @@ def check(page, mode):
     expect(page.locator("#theme-toggle")).to_have_text("Dark" if mode == "light" else "Light")
 
 
+def check_control(page, dark):
+    page.wait_for_function("""dark => {
+      const el = document.querySelector("#ctrl-dark");
+      return window.__gpuiDocs?.instance?.getPropI32(1) === Number(dark) &&
+        el.checked === dark && JSON.parse(el.dataset.gpuiState || "{}").checked === dark;
+    }""", arg=dark, timeout=12000)
+    assert page.evaluate("localStorage.getItem('gk-docs-theme')") == "light"
+
+
+def check_reference(page, mode):
+    expect(page.locator("html")).to_have_attribute("data-theme", mode)
+    expect(page.locator("#preview")).to_have_attribute("data-mode", mode)
+    dark = mode == "dark"
+    expect(page.locator("#theme")).to_have_attribute("aria-pressed", str(dark).lower())
+    page.wait_for_function("""dark => JSON.parse(document.querySelector("#theme")
+        .dataset.gpuiState || "{}").pressed === dark""", arg=dark)
+
+
 def verify(browser, url):
     context = browser.new_context(viewport={"width": 1360, "height": 850})
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
+    reference = context.new_page()
+    reference.on("pageerror", lambda e: errors.append(str(e)))
+    reference.goto(url + "ui/account.html")
+    check_reference(reference, "dark")
     page.goto(url)
     check(page, "dark")
     page.locator("#theme-toggle").click()
     check(page, "light")
     page.locator('a[data-gpui-id="nav-perf"]').click()
     check(page, "light")
+    check_reference(reference, "light")
+    reference.locator("#theme").click()
+    check(page, "dark")
+    page.locator("#theme-toggle").click()
+    check_reference(reference, "light")
     page.reload()
     check(page, "light")
     page.goto(url + "components/button/")
     check(page, "light")
-    page.wait_for_function("window.__gpuiDocs?.instance.getPropI32(1) === 0", timeout=12000)
-    expect(page.locator("#ctrl-dark")).not_to_be_checked()
+    check_control(page, False)
     page.locator("#ctrl-dark").check()
-    assert page.evaluate("localStorage.getItem('gk-docs-theme')") == "light"
+    check_control(page, True)
+    page.locator("#btn-share-demo").click()
+    page.reload()
+    check(page, "light")
+    check_control(page, True)
+    page.locator("#btn-reset-demo").click()
+    check_control(page, False)
+    page.locator("#ctrl-dark").check()
+    page.evaluate("window.previousInstance = window.__gpuiDocs.instance")
+    page.locator("#variant-toggle").click()
+    page.wait_for_function("() => window.previousInstance !== window.__gpuiDocs.instance", timeout=5000)
+    check_control(page, False)
     page.goto(url + "ui-kit/")
     check(page, "light")
     expect(page.locator("#kit-gallery")).to_have_attribute("data-mode", "light")
@@ -41,12 +78,22 @@ def verify(browser, url):
     page.locator("#theme").click()
     page.go_back()
     check(page, "dark")
+    check_reference(reference, "dark")
     page.goto(url + "platforms/android/")
     check(page, "dark")
     other = context.new_page()
     other.goto(url + "api/")
     other.locator("#theme-toggle").click()
     check(page, "light")
+    check_reference(reference, "light")
+    reference.evaluate("""() => {
+      document.documentElement.dataset.theme = "dark";
+      window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
+    }""")
+    check_reference(reference, "light")
+    reference.route("**/ui/docs.js*", lambda route: route.abort())
+    reference.reload()
+    expect(reference.locator("html")).to_have_attribute("data-theme", "light")
     # The saved theme still applies when the main ES module cannot start.
     other.route("**/assets/docs-app.js*", lambda route: route.abort())
     other.reload()
@@ -59,6 +106,10 @@ def verify(browser, url):
         get() { throw new DOMException('Storage unavailable', 'SecurityError'); }
     });""")
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "ui/account.html")
+    check_reference(page, "dark")
+    page.locator("#theme").click()
+    check_reference(page, "light")
     page.goto(url + "platforms/linux/")
     check(page, "dark")
     page.locator("#theme-toggle").click()

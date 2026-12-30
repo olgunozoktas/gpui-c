@@ -525,17 +525,6 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 """
 
 
-# The standalone UI Kit reads the same key. Resolve it before first paint,
-# without depending on module imports, the WASM loader or inline scripting.
-THEME_BOOT = """(() => {
-  try {
-    const mode = localStorage.getItem("gk-docs-theme");
-    if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
-  } catch {}
-})();
-"""
-
-
 def build_docs_app_js() -> str:
     return """/**
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
@@ -748,6 +737,7 @@ async function mountInteractiveDemo() {
   const telEl = document.getElementById("demo-telemetry");
   const errEl = document.getElementById("demo-error");
   const a11yNodesEl = document.getElementById("a11y-mirror-nodes");
+  const remount = !!activeInstance;
 
   if (activeInstance) {
     activeInstance.destroy();
@@ -865,7 +855,6 @@ async function mountInteractiveDemo() {
   const hashCfg = parseHashConfig();
   const currentValues = {};
   const studio = canvas.closest(".studio");
-  const binding = studio && connectControls(studio);
   const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
   const isDark = document.documentElement.dataset.theme === "dark";
   if (!document.getElementById("ctrl-dark") && !isDark) activeInstance.setPropI32(1, 0);
@@ -904,6 +893,10 @@ async function mountInteractiveDemo() {
     el.onchange = applyValue;
   }
 
+  // Capture restored values in the first agent snapshot.
+  const binding = studio && connectControls(studio);
+  // A variant switch reuses the existing observer and its stable IDs.
+  if (remount) binding?.refresh();
   syncProps = () => {
     for (const el of ctrlInputs) {
       const key = el.dataset.propKey;
@@ -1039,6 +1032,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("pageshow", event => {
       if (event.persisted) restoreTheme();
     });
+    restoreTheme();
     themeBtn.addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || "dark";
       const next = cur === "dark" ? "light" : "dark";
@@ -1347,7 +1341,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
             shutil.copyfile(src, os.path.join(out_dir, "wasm", fname))
 
     # Write static CSS, ES module app, catalog, search index, and .nojekyll
-    write_file(os.path.join(out_dir, "assets", "theme.js"), THEME_BOOT)
+    shutil.copyfile(Path(root) / "docs/kit-site/theme.js", Path(out_dir) / "assets/theme.js")
     write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css() + platforms.STYLE + performance_page.STYLE)
     write_file(os.path.join(out_dir, "assets", "docs-app.js"), build_docs_app_js() + performance_page.JS)
     shutil.copyfile(catalog_path, os.path.join(out_dir, "assets", "catalog.json"))

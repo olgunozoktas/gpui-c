@@ -2304,3 +2304,24 @@ no control has focus. The standalone export is unchanged. Retest
 scripts/check_gallery_startup.py and scripts/test_docs_theme.py after
 navigation changes. Follow up with physical mobile keyboard tests and
 browser clocks coarser than 1 ms before extending the measurement claims.
+
+### Shared theme and observable demo state (#113–114)
+
+The standalone reference originally defaulted to light and read storage
+once in a deferred module. Core and kit now share a dark fallback and
+the same blocking, integrity-checked theme script. Kit entry assets use
+content versions. The kit restores the latest valid choice when modules
+start, another tab saves it or a cached page returns. This only crosses
+paths on the same origin and browser profile. When storage is denied, the
+toggle still works for the current document. The new local mark avoids
+a request for an icon at the host root on project sites.
+
+The studio formerly captured markup defaults before loading the theme
+and URL overrides. Its initial scan now runs after assigning properties.
+On a variant remount the bound controls keep their IDs and refresh once.
+Check scripts/test_docs_theme.py for a saved light choice, local dark
+override, shared URL, reset and remount. The test covers Chromium history
+navigation and a synthetic persisted pageshow. Physical Safari and Android
+back-forward caching still need verification. Run test_docs_cache.py with
+the previous site, test_kit_docs.py and test_kit_export.py before publishing.
+The component archives and C/WASM binaries are unchanged.

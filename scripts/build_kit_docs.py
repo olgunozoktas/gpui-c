@@ -67,10 +67,14 @@ def page(out, slug, groups):
     title = example["title"] if example else "Overview"
 
     def asset(name):
-        digest = base64.b64encode(hashlib.sha384((out / name).read_bytes()).digest()).decode()
-        spec = f'"{name}" integrity="sha384-{digest}"'
+        data = (out / name).read_bytes()
+        digest = base64.b64encode(hashlib.sha384(data).digest()).decode()
+        version = hashlib.sha256(data).hexdigest()[:24]
+        spec = f'"{name}?v={version}" integrity="sha384-{digest}"'
         if name.endswith(".css"):
             return f'<link rel="stylesheet" href={spec}>'
+        if name == "theme.js":
+            return f'<script src={spec}></script>'
         return f'<script type="module" src={spec}></script>'
 
     def link(key, label, category=None):
@@ -85,7 +89,7 @@ def page(out, slug, groups):
         nav += "".join(link(k,v["title"]) for k,v in EXAMPLES.items() if v["category"] == category)
     results = "".join(link(k, v["title"], v["category"]) for k, v in EXAMPLES.items())
     styles = ["src/" + f for f in groups.get(slug, []) if f.endswith(".css")]
-    assets = "".join(asset(f) for f in ["docs.css", *styles, "docs.js"])
+    assets = "".join(asset(f) for f in ["theme.js", "docs.css", *styles, "docs.js"])
     if example:
         assets += asset(slug + ".js")
         files = "".join(f'<a data-gpui-key="source-{f.replace(".", "-")}" class="file" data-gpui-action="download" download href="src/{f}">{f} {icon("download")}</a>'
@@ -99,7 +103,7 @@ def page(out, slug, groups):
 <button id="show-preview" aria-pressed="true" aria-controls="preview">Preview</button>
 <button id="show-code" aria-pressed="false" aria-controls="source-code">Code</button>
 <button id="copy-code">{icon("copy")}Copy JS</button></div>
-<div class="stage"><div class="gk" id="preview" data-mode="light"></div>
+<div class="stage"><div class="gk" id="preview" data-mode="dark"></div>
 <pre hidden tabindex="0" id="source-code" aria-label="JavaScript example"><code>{esc(example["code"])}</code></pre></div>
 <h2 id="install">Installation</h2>
 <p>Extract the example and serve it over local HTTP. To use your own page, copy the files below
@@ -153,9 +157,10 @@ Check build flags and live actions before using native controls.</p>
 <a data-gpui-key="registry" href="src/registry.json">file registry</a> and checksums. Compare with a trusted
 revision before using it. Run <code>sha256sum -c SHA256SUMS</code> inside the extracted folder.</p>"""
     return f"""<!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{POLICY}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="describedby" type="application/json" href="src/registry.json">
 <title>{esc(title)} · GPUI-C UI Kit</title>{assets}</head>
 <body><header class="mast"><div class="mast-inner">
@@ -183,7 +188,7 @@ def build(source, groups):
     archive(out / "source.zip", files)
     for name, data in files.items():
         (src / name).write_bytes(data)
-    for name in ("docs.css", "docs.js", "layers.svg"):
+    for name in ("theme.js", "docs.css", "docs.js", "layers.svg", "mark.svg"):
         shutil.copyfile(ASSETS / name, out / name)
     (out / ".nojekyll").touch()
     for key, example in EXAMPLES.items():

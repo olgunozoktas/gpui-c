@@ -8,7 +8,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 site = Path(__file__).resolve().parents[1] / "_site"
-entries = ("assets/styles.css", "assets/docs-app.js", "assets/theme.js",
+entries = ("ui/theme.js", "ui/docs.js", "ui/docs.css", "assets/styles.css", "assets/docs-app.js", "assets/theme.js",
            "wasm/gpui-c.js", "wasm/manifest.json", "wasm/gpui-c-scalar.wasm",
            "wasm/gpui-c-simd128.wasm")
 
@@ -51,6 +51,11 @@ def check(browser, base):
         elif not route or route.startswith(("components/", "performance/")):
             page.wait_for_function("window.__gpuiDocs?.instance", timeout=15000)
         assert not errors, errors
+    page.goto(base + "ui/account.html")
+    page.locator("#theme").click()
+    assert page.locator("#preview").get_attribute("data-mode") == page.locator("html").get_attribute("data-theme")
+    assert not errors, errors
+    print("ui/account.html verified with stale unversioned assets")
     page.close()
 
 
