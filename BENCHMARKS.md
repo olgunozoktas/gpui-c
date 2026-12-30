@@ -4235,3 +4235,24 @@ frame processing and polling XGetImage until all 249,600 server RGB
 pixels match the software buffer. This includes test overhead. It
 excludes physical input and monitor scanout. Fixed theme order and
 shared CPU scheduling preclude attributing the difference to colors.
+
+### Six-state Wayland readback (#176)
+
+[Raw comparisons and tool digests](reports/benchmarks/account-wayland-parity.json)
+from Linux x86-64 release-gsap, Sway 1.10.1, wlroots 0.18.2 headless
+pixman, grim 1.4.0, wtype 0.4 and Pillow 13.0.0. Measure each empty
+form state once per theme at scale 1, 390 × 640. No warmup or speed
+ranking. Each matched the #175 X11 reference in every RGB channel.
+
+| State | Dark readbacks | Light readbacks | Different pixels across both themes |
+| --- | ---: | ---: | ---: |
+| Email | 1 | 1 | 0 |
+| Password | 1 | 2 | 0 |
+| Validation | 2 | 2 | 0 |
+
+All 1,497,600 final pixels matched. Three of six transitions required
+a repeat readback in this run. The JSON verification times include
+subprocesses, polling and RGB comparison. The four keyboard steps
+include an intentional 120 ms wtype wait. Do not compare these times
+with the #175 X11 measurements. This test excludes hardware keyboards,
+GPU acceleration and monitor scanout.

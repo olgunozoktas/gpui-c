@@ -167,6 +167,13 @@ def check_guide(page, base, name, mobile):
     if name in ("iOS", "Linux"):
         section = page.locator(f'#account[data-gpui-scope="{name.lower()}-account"]')
     if name == "Linux":
+        proof = section.locator('[data-gpui-id="linux-account-parity"]')
+        expect(proof).to_have_attribute("data-result", "passed")
+        expect(proof.locator("dd")).to_have_text(["6 of 6", "1,497,600", "0"])
+        filename = "account-wayland-parity.json"
+        expect(proof.locator("a")).to_have_attribute("href", filename)
+        result = page.request.get(base + route + filename)
+        assert result.ok and result.body() == (SITE.parent / "reports/benchmarks" / filename).read_bytes()
         expect(section.locator("tbody tr")).to_have_count(2)
         report = page.request.get(base + route + "account-x11.json")
         assert report.ok and report.body() == (SITE.parent / "reports/benchmarks/account-x11.json").read_bytes()

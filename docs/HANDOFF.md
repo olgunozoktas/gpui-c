@@ -3450,3 +3450,24 @@ suite checks source bytes, decoded image uniqueness, agent navigation and
 both themes. See BENCHMARKS.md for limitations. Next compare equivalent
 mapped states on Wayland. Physical keyboard, IME and scanout testing
 remain separate. The shared component thumbnails are still WASM renders.
+
+### #176 · Compare the same empty form on two Linux backends
+
+At 4bf6e7d only X11 had full RGB evidence for the compact gallery.
+scripts/test_account_wayland.py --parity now drives the production
+account_app in a separate, single-output headless Sway session. It waits
+for the correct process, focus and dimensions. A first read may contain
+the previous frame. Keep polling bounded and compare the final raw bytes
+before recording a match. X11 reference PNGs are reused on the Linux
+guide. No duplicate assets or recordings of filled fields are needed.
+
+Both release-gsap and asan-ubsan-gsap matched six states. Substituting
+password-dark for email-dark in a temporary copy failed with 4,563 RGB
+pixel differences and wrote no report. Sway reported missing optional
+swaybg on this host. Each opaque client covered the entire output.
+AccountForm and WaylandInput TLC checked 1,101 and 236 distinct states,
+respectively. AnTT covered the existing core kernels. Static CI checks
+the report inventory, source hashes and result structure. It cannot
+exercise a compositor. See TESTING.md for regeneration. Next extend
+the matched states to another scale or adapter and preserve #83 tracking
+for real hardware, keyboard and accessibility work.

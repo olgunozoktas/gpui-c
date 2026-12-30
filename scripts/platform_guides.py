@@ -139,7 +139,7 @@ Switch the site theme to view the light or dark version of each WebAssembly prev
 {content}</section>"""
 
 
-def linux_example(report, captures):
+def linux_example(report, captures, parity):
     from statistics import median
 
     def preview(key, title, action):
@@ -148,7 +148,7 @@ def linux_example(report, captures):
             raise ValueError(f"Unexpected X11 dimensions for {key}")
         return f'''<figure>
 <a data-gpui-id="linux-preview-{key}" data-light="{light}" data-dark="{dark}" href="{dark}">
-{themed_image(w, h, dark, f"Open full-size X11 form with {title.lower()}")}</a>
+{themed_image(w, h, dark, f"Open full-size Linux form with {title.lower()}")}</a>
 <figcaption><strong>{title}</strong><br>{action}</figcaption>
 </figure>'''
 
@@ -166,7 +166,7 @@ def linux_example(report, captures):
         return f'<tr><th scope="row">{theme.title()}</th><td>{mid/1000:.2f} ms</td><td>{tail/1000:.2f} ms</td></tr>'
 
     return f'''<section id="account" data-gpui-scope="linux-account" data-gpui-component="example">
-<h2>Keyboard focus on X11</h2>
+<h2>Keyboard focus on X11 and Wayland</h2>
 <p>Follow the focus ring through an empty sign-in form. Switch themes to compare the two palettes.
 Select a frame to inspect it at full size.</p>
 <div class="account-views x11-views">
@@ -176,9 +176,20 @@ Select a frame to inspect it at full size.</p>
 </div>
 <p>Enter returns focus to the first invalid field. The controls use agent IDs 8301–8303 for email,
 password and submit. The two error messages use 8304 and 8305.</p>
-<p class="native-proof">Linux x86-64 · Xvfb · 390 × 640 · 1× scale. Each saved software frame
-matched all 249,600 RGB pixels read back from the mapped X11 window.</p>
-<h3>How long does a focus change take?</h3>
+<section class="linux-parity" data-gpui-component="test-result" data-gpui-id="linux-account-parity" data-result="passed">
+<h3>Same pixels on both backends</h3>
+<dl>
+<div><dt>Frames matched</dt><dd>{len(parity["frames"])} of 6</dd></div>
+<div><dt>RGB pixels checked</dt><dd>{len(parity["frames"])*390*640:,}</dd></div>
+<div><dt>Different pixels</dt><dd>0</dd></div>
+</dl>
+<p>Each image above matched the mapped X11 window on Xvfb. We repeated the steps in the Wayland app
+and compared the compositor output with the same images in both themes.</p>
+<p class="native-proof">Linux x86-64 · 390 × 640 at 1× · Sway {escape(parity["sway"])} with headless pixman.
+This checks software rendering at one size. Physical displays and GPU drivers still need testing.
+<a data-gpui-id="linux-wayland-result" href="account-wayland-parity.json">Frame hashes and readback attempts</a></p>
+</section>
+<h3>How long does a focus change take on X11?</h3>
 <p>We sent Tab and Shift+Tab alternately and timed each change until the test confirmed every pixel on
 the X server. The median is the middle time. The 95th percentile shows how long slower changes took.</p>
 <table><thead><tr><th scope="col">Theme</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>

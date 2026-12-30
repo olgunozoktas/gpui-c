@@ -1232,3 +1232,12 @@ opt-in on a shared desktop. Keep both themes and all states empty. Check
 agent focus, the focus outline and the full X11 server RGB readback before
 saving the software frame. Review the six PNGs in a new directory before
 publishing. Keep server verification time separate from display latency.
+
+### Linux backend parity (#176)
+
+When the six X11 reference frames change, rerun the private Wayland test
+with --parity and review its results before replacing the report. Preserve
+the focused PID and size check, private sockets and single headless output.
+Never send test input to an existing desktop. Keep only empty-form RGB
+hashes and counts. Never label readback tool time as input latency.
+The offline job checks published evidence. Run the live test separately.

@@ -1,9 +1,12 @@
 """Opt-in Wayland integration test with isolated headless Sway and synthetic input."""
 import argparse
+from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
 import select
+import shutil
 import subprocess as sp
 import tempfile
 import time
@@ -19,14 +22,14 @@ def stop(proc):
             proc.wait()
 
 
-def test(runtime, args):
-    build = args.build
+@contextmanager
+def compositor(runtime, mode):
     env = dict(os.environ, XDG_RUNTIME_DIR=str(runtime), WLR_BACKENDS="headless",
-               WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")
-    for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SWAYSOCK", "I3SOCK"):
+               WLR_HEADLESS_OUTPUTS="1", WLR_RENDERER="pixman", WLR_LIBINPUT_NO_DEVICES="1")
+    for key in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "SWAYSOCK", "I3SOCK", "WAYLAND_DEBUG"):
         env.pop(key, None)
     config = runtime / "fixture.conf"
-    config.write_text("xwayland disable\noutput * mode 1120x760\ndefault_border none\n"
+    config.write_text(f"xwayland disable\noutput * mode {mode} scale 1\ndefault_border none\n"
                       "focus_follows_mouse no\ninput * repeat_delay 150\ninput * repeat_rate 25\n")
     server = sp.Popen(["sway", "-c", config], env=env, stdout=sp.DEVNULL)
     try:
@@ -42,10 +45,90 @@ def test(runtime, args):
             raise TimeoutError("private compositor startup")
         env.update(WAYLAND_DISPLAY=displays[0].name, SWAYSOCK=str(ipc[0]))
 
-        def run(*args):
+        def run(*command):
             # Wait on a pipe so Python does not measure its timed waitpid backoff.
-            sp.run(args, env=env, check=True, timeout=6, stdout=sp.PIPE)
+            return sp.run(command, env=env, check=True, timeout=6, stdout=sp.PIPE).stdout
 
+        yield server, env, run
+    finally:
+        stop(server)
+
+
+def wait_focused(run, app, size):
+    def focused(node):
+        if node.get("pid") == app.pid and node.get("app_id") == "io.gpui.c" and node.get("focused"):
+            return (node["rect"]["width"], node["rect"]["height"]) == size
+        return any(focused(child) for child in node["nodes"] + node["floating_nodes"])
+
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline and app.poll() is None:
+        if focused(json.loads(run("swaymsg", "-r", "-t", "get_tree"))):
+            return
+        time.sleep(.03)
+    raise RuntimeError("account window did not receive focus")
+
+
+def parity(runtime, build, output):
+    # The app runs unchanged. Only the checked-in, empty X11 fixtures are decoded.
+    from PIL import Image
+
+    binary = build / "account_app"
+    directory = Path(__file__).resolve().parents[1] / "docs/linux"
+    frames = []
+    with compositor(runtime, "390x640") as (_, env, run):
+        version = json.loads(run("swaymsg", "-r", "-t", "get_version"))["human_readable"]
+        for theme in ("dark", "light"):
+            command = [binary, "--wayland"] + (["--light"] if theme == "light" else [])
+            app = sp.Popen(command, env=env)
+            try:
+                wait_focused(run, app, (390, 640))
+                for state, key in (("email", None), ("password", "Tab"), ("errors", "Return")):
+                    name = f"{state}-{theme}.png"
+                    ref = directory / name
+                    with Image.open(ref) as image:
+                        if image.size != (390, 640) or image.mode != "RGBA" or image.getextrema()[3] != (255, 255):
+                            raise ValueError(f"Invalid reference {name}")
+                        expected = image.convert("RGB").tobytes()
+                    start = time.perf_counter_ns()
+                    if key:
+                        run("wtype", "-s", "120", "-k", key)
+                    attempts = 0
+                    deadline = time.monotonic() + 4
+                    while True:
+                        attempts += 1
+                        data = run("grim", "-t", "ppm", "-")
+                        header = b"P6\n390 640\n255\n"
+                        pixels = data[len(header):]
+                        if not data.startswith(header) or len(pixels) != len(expected):
+                            raise ValueError(f"{name} attempt {attempts}: unexpected PPM header or size")
+                        if pixels == expected:
+                            break
+                        if app.poll() is not None or time.monotonic() >= deadline:
+                            different = sum(pixels[i:i+3] != expected[i:i+3] for i in range(0, len(pixels), 3))
+                            raise RuntimeError(f"{name} after {attempts} attempts: {different} differing RGB pixels")
+                        time.sleep(.03)
+                    elapsed = time.perf_counter_ns() - start
+                    frames.append(dict(name=name, source_sha256=hashlib.sha256(ref.read_bytes()).hexdigest(),
+                                       rgb_sha256=hashlib.sha256(pixels).hexdigest(), differing_pixels=0,
+                                       attempts=attempts, verification_ns=elapsed))
+                    print(name, "matched", attempts, flush=True)
+                run("swaymsg", f"[pid={app.pid}] kill")
+                if app.wait(timeout=3):
+                    raise RuntimeError("compact account did not exit cleanly")
+            finally:
+                stop(app)
+    tools = {name: hashlib.sha256(Path(shutil.which(name)).read_bytes()).hexdigest()
+             for name in ("sway", "grim", "wtype")}
+    output.write_text(json.dumps(dict(tools_sha256=tools, sway=version, renderer="headless pixman", scale=1, width=390, height=640,
+        binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
+        scope="One verification per state. Includes grim startup, polling and RGB comparison. "
+              "Tab and Return include wtype startup and 120 ms delay. No physical input or display latency.",
+        frames=frames), indent=2) + "\n")
+
+
+def test(runtime, args):
+    build = args.build
+    with compositor(runtime, "1120x760") as (server, env, run):
         run(build / "account_app", "--wayland", "--smoke")
         samples = []
         if args.bench:
@@ -62,7 +145,7 @@ def test(runtime, args):
 
         try:
             expect("ready")
-            time.sleep(.2)
+            wait_focused(run, app, (1120, 760))
             run("wtype", "-s", "120", "-k", "Return")
             expect("invalid")
             if args.capture:
@@ -111,8 +194,6 @@ def test(runtime, args):
             print("disconnect detected")
         finally:
             stop(demo)
-    finally:
-        stop(server)
 
 
 if __name__ == "__main__":
@@ -120,5 +201,10 @@ if __name__ == "__main__":
     parser.add_argument("build", type=Path, nargs="?", default=Path("build/release-gsap"))
     parser.add_argument("--bench", type=Path, help="save process timing samples as JSON")
     parser.add_argument("--capture", type=Path, help="save the empty validation state with grim")
+    parser.add_argument("--parity", type=Path, help="also verify compact RGB against X11 and write JSON")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        test(Path(tmp), parser.parse_args())
+        test(Path(tmp), args)
+    if args.parity:
+        with tempfile.TemporaryDirectory() as tmp:
+            parity(Path(tmp), args.build, args.parity)

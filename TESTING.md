@@ -624,3 +624,29 @@ font or rendering changes before accepting any differences. The test
 runs RGB checks even without the capture directory. The benchmark uses
 separate private displays and disables file output. Rebuild the site
 and run scripts/test_platform_guides.py to exercise the published files.
+
+### Linux account on Wayland and X11 (#176)
+
+Use the verified X11 references from #175, Wayland with xkbcommon enabled,
+Sway and swaymsg, wtype, grim and Python with Pillow for PNG decoding.
+The base input fixture does not import Pillow. On Linux, run as an
+unprivileged user with these tools already available.
+
+```sh
+cmake --preset release-gsap
+cmake --build --preset release-gsap --target account_app test_account_wayland
+out=$(mktemp -d)
+python3 scripts/test_account_wayland.py build/release-gsap --parity "$out/parity.json"
+```
+
+First the 1120 × 760 integration test checks focus, repeat, UTF-8,
+validation, close and disconnect. A fresh private headless Sway then
+maps the unmodified account_app in each theme. It waits for the focused
+PID and 390 × 640 geometry, sends Tab and Return and compares raw P6
+RGB from grim to the six opaque X11 PNGs. Retry stale frames for up to
+four seconds with a separate six-second subprocess timeout. Never capture
+the filled desktop fixture. Check mismatches before publishing. If a new
+report is warranted, inspect the output, copy the reviewed JSON into
+reports/benchmarks/account-wayland-parity.json and rebuild the site.
+Run python3 -BS scripts/test_native_catalog.py and the browser release
+checks. Timing and readback counts can vary. Image hashes must agree.

@@ -1473,6 +1473,32 @@ def main():
     print(f"[docs_site] Generated {count} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
 
 
+def verify_wayland_parity(root, report):
+    import hashlib
+    import re
+
+    if (report["width"], report["height"], report["scale"], report["renderer"]) != (
+            390, 640, 1, "headless pixman"):
+        raise ValueError("Unexpected Wayland capture setup")
+    frames = report["frames"]
+    expected = {f"{name}-{theme}.png" for name in ("email", "password", "errors")
+                for theme in ("dark", "light")}
+    if len(frames) != len(expected) or {f["name"] for f in frames} != expected:
+        raise ValueError("Incomplete Wayland comparison")
+    seen = set()
+    for frame in frames:
+        name = frame["name"]
+        source = Path(root, "docs/linux", name).read_bytes()
+        if hashlib.sha256(source).hexdigest() != frame["source_sha256"]:
+            raise ValueError(f"Stale Wayland reference for {name}")
+        rgb = frame["rgb_sha256"]
+        if (not re.fullmatch("[a-f0-9]{64}", rgb) or rgb in seen
+                or type(frame["differing_pixels"]) is not int or frame["differing_pixels"] != 0
+                or any(type(frame[k]) is not int or frame[k] < 1 for k in ("attempts", "verification_ns"))):
+            raise ValueError(f"Invalid Wayland result for {name}")
+        seen.add(rgb)
+
+
 def copy_account_views(root, folder, platform, names):
     import hashlib
     import struct
@@ -1577,7 +1603,11 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 report = Path(root) / "reports/benchmarks/account-x11.json"
                 shutil.copyfile(report, folder / report.name)
                 captures = copy_account_views(root, folder, slug, ("email", "password", "errors"))
-                example = platforms.linux_example(json.loads(report.read_text()), captures)
+                evidence = report.with_name("account-wayland-parity.json")
+                parity = json.loads(evidence.read_text())
+                verify_wayland_parity(root, parity)
+                shutil.copyfile(evidence, folder / evidence.name)
+                example = platforms.linux_example(json.loads(report.read_text()), captures, parity)
             body = platforms.guide(slug, data, components, preview_versions, example)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":
