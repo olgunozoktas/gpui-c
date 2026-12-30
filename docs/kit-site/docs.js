@@ -23,6 +23,10 @@ menu.addEventListener("click", () => {
   if (sidebar.classList.contains("expanded")) sidebar.querySelector("a").focus();
 });
 sidebar.addEventListener("click", () => navigation(false));
+document.addEventListener("focusin", event => {
+  if (sidebar.classList.contains("expanded") && !sidebar.contains(event.target) &&
+      !menu.contains(event.target)) navigation(false);
+});
 document.addEventListener("click", event => {
   if (!sidebar.contains(event.target) && !menu.contains(event.target)) navigation(false);
 });

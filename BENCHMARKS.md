@@ -3593,3 +3593,24 @@ fell by 9.4% and 5.6% respectively in this run. Separate audits per build
 checked focus, tab order and 2,680 rejected lookups of previous month IDs.
 The timed path uses the first day in a regular document. End-of-month
 clamping and modal focus recovery have separate functional tests.
+
+## Unchanged theme restores (#141)
+
+Run `python3 scripts/bench_theme_restore.py` with 8f04777 available.
+[Raw samples and script hashes](reports/benchmarks/theme-restore.json)
+cover Linux x86-64 and Chromium 156. Isolated headers receive synthetic
+persisted pageshow events with the saved dark preference unchanged. Four
+sessions alternate build order with four warmups and 20 measured batches
+of 250 events per header and build. Timing includes event creation,
+dispatch and an active mutation observer. Collection and checks are
+outside the timer. Percentiles use 80 batch means.
+
+| Header | Median before → after | p95 before → after | DOM mutations per event |
+| --- | ---: | ---: | ---: |
+| Core | 6.8 → 3.2 µs | 15.6 → 6.8 µs | 2 → 0 |
+| UI Kit | 7.6 → 4.0 µs | 14.4 → 12.8 µs | 4 → 0 |
+
+The shared blocking script grew from 2,150 to 3,384 bytes uncompressed.
+The measured handler work excludes script loading, actual history
+navigation, layout and paint. Use scripts/test_theme_loading.py to
+check clicks during HTML loading separately.

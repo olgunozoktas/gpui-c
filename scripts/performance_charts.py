@@ -880,3 +880,22 @@ def period_months(report):
         f'Separate checks confirmed focus and rejected {retired:,} lookups for days from the previous month. '
         'Synthetic keys exclude device latency, deferred observers and paint. '
         '<a href="../ui/date-range-picker.html">Try the picker</a> ·', "period-months")
+
+
+def theme_restore(report):
+    old, new = (report["results"][v] for v in ("before", "after"))
+    count = report["sessions"] * report["samples"] * report["restores_per_batch"]
+    out = '<h2 id="theme-restore">Restoring a saved theme</h2>'
+    for key, label in (("core", "Core documentation"), ("reference", "UI Kit reference")):
+        a, b = old[key], new[key]
+        x, y = a["summary_ms_per_restore"], b["summary_ms_per_restore"]
+        out += _figure(
+            label, f'Chromium {report["chromium"].split(".")[0]} · {count:,} synthetic events per build',
+            "Time per unchanged theme restore",
+            [(report["baseline"], x["median"] * 1000), ("#141", y["median"] * 1000)], "µs",
+            f'DOM mutations per event went from {a["mutations_per_restore"]:g} to {b["mutations_per_restore"]:g}. '
+            f'The 95th percentile of batch averages was {x["p95"]*1000:g} µs before and {y["p95"]*1000:g} µs after. '
+            'The isolated header receives a persisted pageshow with the same dark preference. '
+            'Timing excludes navigation, layout and paint.', "theme-restore")
+    return out + (f'<p>The shared script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes before compression. '
+                  'It now accepts clicks as soon as the header appears during loading.</p>')

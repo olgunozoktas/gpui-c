@@ -65,6 +65,12 @@ def check_search(page):
         expect(menu).to_have_attribute("aria-expanded", "true")
         first = page.locator("#sidebar a").first
         expect(first).to_be_focused()
+        page.locator("#sidebar a:visible").last.press("Tab")
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        expect(page.locator("#sidebar")).to_be_hidden()
+        page.wait_for_function("JSON.parse(document.querySelector('#menu').dataset.gpuiState).expanded === false")
+        menu.click()
+        expect(first).to_be_focused()
         page.keyboard.press("/")
         expect(page.locator("#finder input")).to_be_focused()
         expect(menu).to_have_attribute("aria-expanded", "false")
@@ -79,6 +85,12 @@ def check_search(page):
     dialog = page.get_by_role("dialog")
     field = dialog.locator("input")
     expect(field).to_be_focused()
+    assert page.evaluate("""() => {
+        const read = () => [document.documentElement.dataset.theme, localStorage.getItem("gk-docs-theme")];
+        const before = read();
+        document.getElementById("theme").click();
+        return JSON.stringify(read()) === JSON.stringify(before);
+    }"""), "Theme changed behind search"
     field.fill("no-such-match")
     expect(dialog.get_by_role("status")).to_have_text("No matching components")
     page.keyboard.press("Enter")

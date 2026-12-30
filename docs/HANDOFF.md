@@ -2737,3 +2737,28 @@ covers the resolved cursor and tab stops only. The document dialog
 collection excludes shadow trees. Next test cross-root modal blur and
 native focus behavior on WebKit and Firefox before broadening claims.
 See BENCHMARKS.md for the year traversal and limits.
+
+## #141 and #142 — Early theme interaction and mobile navigation
+
+At 8f04777 the stylesheet and header could be visible while the parser
+waited for main. Clicking the theme button during that interval saved
+nothing. Both sites use docs/kit-site/theme.js. A temporary observer binds
+the button once and disconnects after the generated label arrives or at
+interactive. The preview can arrive later. Apply the current root theme
+then, even when both stores rejected the early click. A blocked store
+still cannot persist a preference across navigation without a fallback.
+When changing the literal Light label update the parser guard and fixture.
+
+Run test_theme_loading.py against the generated site. It gates the HTML
+response after the header and inside the core label, checks real clicks
+and verifies one event per change. Existing test_docs_theme.py covers
+navigation, storage notifications and recovery. ThemeSync checks settled
+storage and cached restores only. Stream timing and quota exceptions
+require browser tests. The benchmark isolates unchanged pageshow events.
+
+Independent review found Tab could leave the mobile navigation expanded
+over the next control and programmatic theme clicks could write through
+the open reference finder. Close the sidebar on outside focus, keeping
+the menu button available for normal toggles. Check the finder before
+changing the theme. Next run the streaming and mobile focus checks with
+other browser engines, including VoiceOver navigation on iOS.

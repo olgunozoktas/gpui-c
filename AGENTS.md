@@ -978,3 +978,10 @@ when the stored tab stop differs. Clamp only at the target month end.
 Never use DOM order to choose between multiple unfocused modal dialogs.
 Test ambiguity and focus restoration during month replacement together.
 Do not cache or reuse a day node that a host could have modified.
+
+For #141 and #142 test both generated headers with test_theme_loading.py
+and test_docs_theme.py. Accept a click before the full HTML arrives.
+Do not replace a partial label during parsing or overwrite the current
+choice at interactive. Avoid unchanged writes to the preview, label and
+agent metadata on persisted pageshow. Check mobile Tab exit and modal
+exclusion with test_kit_docs.py before publishing both sites.
