@@ -1,10 +1,16 @@
 import unittest
 
 from analyze_accordion_matrix import SITES, analyze, paint_gate, contrasts, verify_merged
-from bench_accordion_matrix import cpu_samples
+from bench_accordion_matrix import OLD_ADAPTER, cpu_samples, expected_redirect
 
 
 class Matrix(unittest.TestCase):
+    def test_redirect_control(self):
+        for site in SITES:
+            self.assertEqual(expected_redirect(site, "other"), [True, True])
+            self.assertEqual(expected_redirect(site, OLD_ADAPTER),
+                             [True, site not in ("j0w0", "j0w1")])
+
     def test_time_marks(self):
         events = [dict(ts=30+i*4,tts=i*3,name="TimeStamp",pid=1,tid=2,
                        args={"data":{"message":"acc-"+("start" if i%2==0 else "end")}})

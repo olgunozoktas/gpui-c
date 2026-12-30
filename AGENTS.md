@@ -1280,3 +1280,14 @@ relinking. Reject two equally stale modules as well as mixed pairs before
 staging. Verify historical distributions against their own records. Keep
 archive identity explicit and run WebRevision, test_wasm_package.py and
 the offline supply-chain checks after changing packaging.
+
+### Historical WebAssembly matrices (#183)
+
+Build crossed Dialog and Accordion sites only outside the checkout, using
+the pinned historical builder. Check its SHA-256 before loading it and
+verify all seven artifacts. Never invent a missing GSAP profile or relax
+the production package verifier for a historical experiment. Keep the
+fixture revision labels. Limit the DOM-only redirect expectation to the
+two old j0 cells with the exact archived adapter digest. Every other cell
+must maintain matching browser and C focus. Keep short replays separate
+from timing claims. See TESTING.md for both original and merged runs.

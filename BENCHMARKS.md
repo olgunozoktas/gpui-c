@@ -4377,3 +4377,20 @@ Both output files matched after every pair.
 CMake was faster in 40 of 40 pairs. This measures process startup and
 stamp checking only. The old configure-only implementation omitted this
 per-build check. The result does not imply a faster full compilation.
+
+## Replaying the Dialog and Accordion comparisons (#183)
+
+The historical results in #69, #72 and #75 remain the timing reference.
+Use the [short replay commands](TESTING.md#historical-matrix-replay-183)
+to check the workload before running the full sessions. Pass
+`--historical-pair` to either preparation script to supply the original
+base and candidate automatically. Omit the manual candidate copy in that
+case. Use `--merged` separately for the #75 experiment.
+
+Chromium 156.0.8078.79 on Linux completed 12 Dialog page trials and 24
+each for the pre-merge and merged Accordion matrices at 390 and 1360 px.
+All 84 scalar and 84 SIMD128 frame comparisons matched between the two
+Dialog releases. Eight of 24 pre-merge trials reproduced the old adapter's
+DOM-only focus behavior. The other 16 and all 24 merged trials reflected
+the redirected focus in C. These are correctness observations. The short
+protocol has too few sessions to estimate performance differences.

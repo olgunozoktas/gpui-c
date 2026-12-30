@@ -173,6 +173,7 @@ function initPerformance() {
       e.preventDefault();
       choose(next, e.key !== " ");
     });
+    panel.querySelectorAll(".matrix-replay").forEach(host => connectControls(host));
     connectControls(panel.querySelector(".perf-return"));
     panel.querySelector(".perf-return").addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

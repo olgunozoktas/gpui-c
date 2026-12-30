@@ -753,3 +753,33 @@ SIMD128 too and confirm packaging succeeds. Repeat with detached HEAD and
 check web_verify accepts the previous consistent distribution before a new
 package is made. A modified tracked file marks the package dirty while
 module revisions remain the plain commit. Use a clean tree for release.
+
+### Historical matrix replay (#183)
+
+Use a full Git checkout including Pages history, Chromium and Playwright.
+Start in the repository root. The generated trees are local experiments
+and must never be published. The historical docs generator may log that
+its temporary source archive has no Git repository and use rev=local.
+Verify the pinned inputs and the generated site checks.
+
+```sh
+python3 scripts/test_matrix_builder.py
+python3 scripts/test_accordion_matrix.py
+python3 tests/test_wasm_package.py
+work=$(mktemp -d)
+python3 scripts/prepare_dialog_matrix.py "$work/dialog" --historical-pair
+python3 scripts/bench_dialog_matrix.py "$work/dialog" --smoke > "$work/dialog.json"
+python3 scripts/test_shadow_parity.py "$work/dialog"
+python3 scripts/prepare_accordion_matrix.py "$work/original" --historical-pair
+python3 scripts/prepare_accordion_matrix.py "$work/merged" --merged
+for run in original merged
+do
+    python3 scripts/bench_accordion_matrix.py "$work/$run" --smoke > "$work/$run.json"
+done
+```
+
+Expect 12 Dialog page trials and 24 per Accordion run. In the original
+matrix only j0w0 and j0w1 keep the old C focus during the redirect probe.
+The merged matrix must pass both focus checks on every page. Recheck TLC
+WebRevision, DialogKeys, AccordionKeys and AccordionBatch. These finite
+models do not verify Git extraction, archived code or browser behavior.

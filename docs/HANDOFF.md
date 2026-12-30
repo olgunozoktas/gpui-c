@@ -3563,3 +3563,23 @@ The docs retain the already verified OPT-16 release and its original
 provenance. All 40 previews matched. The independent review found an older
 matrix compatibility gap tracked separately in #183. Isolate adaptations
 to the local fixtures and keep production verification strict.
+
+## #183 · Restore local matrix replay
+
+All three historical preparation commands raised KeyError on gsap_profile
+after the production package format changed. Four independent reviews
+covered the two matrix families, benchmark protocol and negative tests.
+The archived sources contain the same package builder. The loader checks
+its pinned digest and runs exactly those bytes. Both workflows validate
+the archived artifacts. The production package path is unchanged and
+rejects the synthetic revision labels.
+
+The optional original pair loads Dialog Pages eb67ede and 7cc17cb. The
+pre-merge Accordion replay pairs Pages 83d9fc5 with the 81254df adapter
+and identical renderer bytes. The seven generated hashes match the
+200a697 record. The merged experiment still uses the published sites.
+The #75 redirect assertion previously stopped the #72 historical control.
+Preserve the original observation only for the recorded JS digest and
+cells. See TESTING.md for commands. Use new output paths for full sessions
+and preserve the original reports. A replay never authorizes deployment
+of crossed sites.

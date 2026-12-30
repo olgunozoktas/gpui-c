@@ -76,6 +76,16 @@ def check(browser, url, width):
         expect(tab).to_have_attribute("data-gpui-state", re.compile('"selected":true'))
         if key == "kit":
             assert not requests
+            for slug in ("accordion", "dialog"):
+                replay = page.locator(f'[data-gpui-id="{slug}-replay-toggle"]')
+                expect(replay).to_have_attribute("data-gpui-action", "toggle")
+                expect(replay).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
+                replay.press("Enter")
+                expect(replay).to_have_attribute("data-gpui-state", re.compile('"expanded":true'))
+                expect(page.locator(f'[data-gpui-scope="{slug}-replay"] pre')).to_be_visible()
+                replay.press("Space")
+                expect(replay).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
+            assert not requests
             jump = page.locator("#perf-panel-kit .report-jump input")
             jump.fill("combobox")
             jump.press("Enter")

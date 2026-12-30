@@ -62,7 +62,20 @@ renderer merge isolates the focus and menu changes in 81254df against
 8855ac2. Both parked medians fell and both header medians rose. All
 intervals through paint included zero in that experiment. See the
 <a href="accordion-matrix.json">samples, redirect checks and historical intervals</a>
-or <a href="../components/accordion/">try both headers</a>.</p>''')
+or <a href="../components/accordion/">try both headers</a>.</p>
+<details data-gpui-scope="accordion-replay" class="matrix-replay"><summary data-gpui-id="accordion-replay-toggle">Reproduce the focus check</summary>
+<p>During the check, the first header immediately redirects focus to the second.
+The earliest adapter moved browser focus but left the first header focused in
+the C snapshot. The later adapter kept both in sync. The replay expects this
+difference only for the two combinations using the original adapter.</p>
+<pre><code>work=$(mktemp -d)
+python3 scripts/prepare_accordion_matrix.py "$work/original" --historical-pair
+python3 scripts/bench_accordion_matrix.py "$work/original" --smoke
+python3 scripts/prepare_accordion_matrix.py "$work/merged" --merged
+python3 scripts/bench_accordion_matrix.py "$work/merged" --smoke</code></pre>
+<p>Use a full checkout with Pages history. Each short run checks six local
+sites at two widths, with and without tracing. Keep these sites local.
+The historical timings above come from longer runs.</p></details>''')
     return "".join(out)
 
 

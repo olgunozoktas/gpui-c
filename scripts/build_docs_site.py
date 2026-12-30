@@ -2633,7 +2633,17 @@ contrasts and their interaction. Native show, close and focus are nested inside 
 work. Timings exclude display latency. The updated JS host adds 1,217 bytes.
 The WASM binaries are unchanged from da6e8c3.</p></details>
 <p><a href="dialog-matrix.json">Timing samples and paired estimates</a> ·
-<a href="../components/dialog/">Try the dialog</a></p>"""
+<a href="../components/dialog/">Try the dialog</a></p>
+<details data-gpui-scope="dialog-replay" class="matrix-replay"><summary data-gpui-id="dialog-replay-toggle">Replay the original comparison</summary>
+<p>Use a checkout with the full source and Pages histories. These commands build
+six local sites and check the two historical releases at 390 and 1360 px.</p>
+<pre><code>work=$(mktemp -d)
+python3 scripts/prepare_dialog_matrix.py "$work/dialog" --historical-pair
+python3 scripts/bench_dialog_matrix.py "$work/dialog" --smoke
+python3 scripts/test_shadow_parity.py "$work/dialog"</code></pre>
+<p>The Chromium 156 replay matched all 84 scalar and 84 SIMD128 frames between
+the releases. The short run checks behavior. The timing chart uses the original
+eight sessions. Keep the experimental sites local.</p></details>"""
     with open(os.path.join(root, "reports/benchmarks/dialog-stages.json"), encoding="utf-8") as src:
         stages = json.load(src)["runs"]
     kit_metrics += """<h2 id="dialog-stages">Dialog rendering and focus costs</h2>

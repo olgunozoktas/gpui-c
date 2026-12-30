@@ -1,5 +1,6 @@
 """Ordinary Accordion commands only. See prepare_accordion_matrix and BENCHMARKS.md."""
 import argparse
+import hashlib
 import json
 import random
 import shutil
@@ -16,6 +17,14 @@ from bench_tab_keys import Handler
 
 SITES = ("j0w0","j0w1","j1w0","j1w1","base","candidate")
 SEED = 7201
+# #72 deliberately measures the original JS adapter before its focus fix.
+OLD_ADAPTER = "7b8360d1cccf7e34d2dce86aff67f35946d05ee0fe8b7e9aa45f4b275d1b8147"
+
+
+def expected_redirect(site, digest):
+    historical = site in ("j0w0", "j0w1") and digest == OLD_ADAPTER
+    return [True, not historical]
+
 RUN = """async ({trace,n,position}) => {
  const {instance:a,runtime:r} = window.__gpuiDocs;
  const [one,two] = a.a11yRoot.querySelectorAll("button"), x="1020", y="1021";
@@ -120,8 +129,10 @@ REDIRECT = """async () => {
  const [one,two]=a.a11yRoot.querySelectorAll("button");
  one.addEventListener("focusin",()=>two.focus(),{once:true});
  if(!a.activate("1020")) throw Error("redirect rejected");
- if(a.stepNow(performance.now())!==1 || a.inspect("1020").state.focused) throw Error("stale redirect");
- return [document.activeElement===two,a.inspect("1021").state.focused];
+ if(a.stepNow(performance.now())!==1) throw Error("redirect paint failed");
+ const focused=a.inspect("1021").state.focused;
+ if(a.inspect("1020").state.focused===focused) throw Error("ambiguous focus");
+ return [document.activeElement===two,focused];
 }"""
 
 
@@ -192,6 +203,8 @@ def visit(browser,url,width,trace,n,positions):
 def run(root,smoke,sites=SITES):
     rng = random.Random(SEED)
     trials,hashes = [],{}
+    expected = {s: expected_redirect(s, hashlib.sha256((root/s/"wasm/gpui-c.js").read_bytes()).hexdigest())
+                for s in sites}
     sessions = 1 if smoke else 8
     n = 2 if smoke else 10
     handler = partial(Handler,directory=str(root))
@@ -221,8 +234,8 @@ def run(root,smoke,sites=SITES):
                         key = (width,row["pointer"])
                         if hashes.setdefault(key,row["hash"]) != row["hash"]:
                             raise ValueError("Frame mismatch")
-                    if site in ("base","candidate") and not all(trial["redirect"]):
-                        raise ValueError("Lost redirect")
+                    if trial["redirect"] != expected[site]:
+                        raise ValueError(f"Unexpected redirect for {site}: {trial['redirect']}")
                     trials.append(dict(site=site,width=width,session=session,trace=trace,**trial))
                 browser.close()
                 print("trace" if trace else "plain",session+1,file=sys.stderr,flush=True)
