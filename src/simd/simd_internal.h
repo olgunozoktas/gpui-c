@@ -120,6 +120,51 @@ void gpui_avx2_blend_row_repeat_rgba8(
     const uint32_t *GPUI_RESTRICT src_row,
     size_t width,
     size_t rows);
+/* OPT-16: Fast L1-hot black-shadow uint8 alpha span & 2D LUT corner-band blitters */
+void gpui_avx512_blend_black_alpha_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst,
+    const uint8_t *GPUI_RESTRICT sa,
+    size_t count);
+void gpui_avx512_blend_quad_lut_band_rgba8(
+    uint32_t *GPUI_RESTRICT fb,
+    size_t fb_stride,
+    int32_t rx0,
+    int32_t rx1,
+    int32_t by0,
+    int32_t by1,
+    int32_t anchor_y,
+    bool is_top,
+    int32_t L,
+    int32_t R,
+    int32_t ext,
+    size_t lut_stride,
+    const uint8_t *GPUI_RESTRICT solid_end,
+    const uint8_t *GPUI_RESTRICT arc_end,
+    const uint32_t *GPUI_RESTRICT flat_col,
+    const uint32_t *GPUI_RESTRICT left_lut,
+    const uint32_t *GPUI_RESTRICT right_lut);
+void gpui_avx512_blend_shadow_black_lut_band_rgba8(
+    uint32_t *GPUI_RESTRICT fb,
+    size_t fb_stride,
+    int32_t rx0,
+    int32_t rx1,
+    int32_t by0,
+    int32_t by1,
+    int32_t anchor_y,
+    bool is_top,
+    int32_t L,
+    int32_t R,
+    int32_t ext,
+    size_t lut_stride,
+    const uint8_t *GPUI_RESTRICT full_end,
+    const uint8_t *GPUI_RESTRICT nz_end,
+    const uint32_t *GPUI_RESTRICT flat_col,
+    const uint8_t *GPUI_RESTRICT left_lut,
+    const uint8_t *GPUI_RESTRICT right_lut);
+void gpui_avx2_blend_black_alpha_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst,
+    const uint8_t *GPUI_RESTRICT sa,
+    size_t count);
 #elif defined(__wasm_simd128__)
 int32_t gpui_wasm128_shadow_span_rgba8(
     uint32_t *GPUI_RESTRICT row,
@@ -160,6 +205,10 @@ void gpui_wasm128_blend_row_repeat_rgba8(
     const uint32_t *GPUI_RESTRICT src_row,
     size_t width,
     size_t rows);
+void gpui_wasm128_blend_black_alpha_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst,
+    const uint8_t *GPUI_RESTRICT sa,
+    size_t count);
 #endif
 
 #endif /* GPUI_SIMD_INTERNAL_H */

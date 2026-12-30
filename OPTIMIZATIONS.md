@@ -266,5 +266,30 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Independently audited (clean-context subagent) and verified across all 7 presets (`release`, `asan-ubsan`, `tsan`, `release-hardened`, `clang-release`, `web-scalar`, `web-simd128`).
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-16: Per-Worker Zero-Alloc Quarter-Corner LUT Cache, Fast Black-Alpha Span Blitters & Leaf 2D AVX-512 LUT Band Blitters
+
+- **Problem**:
+  1. Phase profiling of `Render 1080p 1.5K rounded+shadow (FULL)` (`~40.0 ms` total CPU, `27.99–29.16 ms` median wall time) showed that ~90% of the runtime beyond sharp-quad blending (`~7.7 ms` CPU) was spent recomputing `sqrtf(qx² + qy²)` and per-pixel AA/blur falloff across every rounded corner row (~30 corner rows per rounded quad and ~56 corner rows per shadow across 1,500 cards).
+  2. Furthermore, `avx512_blend_span_rgba8` fell back to scalar for any `< 16`-pixel span tail (and its 16-wide main loop lacked `k_nz` zero-alpha masking for non-canonical `alpha == 0` inputs), while per-row LUT blending still incurred ~350,000 cross-TU calls/frame.
+- **Root Cause**: The 4 corners of any integer-aligned rounded rectangle or drop shadow are exact reflections of a single `E × E` (`E ≤ 48`) quarter-corner kernel that depends only on style `(bg_rgba, border_rgba, rad, bw)` or `(color_rgba, rad, blur)` — independent of box `(x, y, w, h)`. Re-evaluating `sqrtf` on every corner pixel of every card repeated identical math thousands of times per frame.
+- **Proposed Solution**:
+  - **Per-worker Quarter-Corner LUT Cache (`src/renderer/sw_renderer.c`)**: Pre-allocate `MAX_SW_WORKERS + 1` cache-line-aligned (`alignas(64)`) per-worker `sw_corner_cache_t` slots (4 rounded-quad + 4 shadow FIFO entries, `CORNER_LUT_MAX_E = 48`, flat 1D `[48*48]` arrays for strict ISO C23 §6.5.6p9 provenance, graceful `nullptr` fallback on OOM, deterministic free in `gpui_renderer_destroy`, zero steady-state heap allocations, zero locks/contention). For exact integer-corner boxes (`|cx|, |cy| < 1e6f`, `0 ≤ hx_r, hy_r < 1e6f`, half-integer `cx/cy/hx_r/hy_r`, integer `L/R/T/B`), precompute each quarter-corner once along with tight `solid_end`/`arc_end` (quad) and `full_end`/`nz_end` (shadow) row bounds and widen the y-invariant middle band to `[T, B)` when `rad ≥ max(bw, 0.5f)`.
+  - **Cross-architecture fast `uint8_t` black-shadow alpha blitters (`src/simd/simd_{avx512,avx2,wasm}.c`)**: Store 1-byte/px alpha tables (`4.6 KB` L1-hot) for black shadows (`(color & 0x00FFFFFF) == 0`) and add `gpui_{avx512,avx2,wasm128}_blend_black_alpha_u8_rgba8` with direct `255 - sa` shuffle broadcasting (`shuf_inv_lo`/`shuf_inv_hi`), skipping `vsrc` unpacking and zero chunks.
+  - **Vectorized `avx512_blend_span_rgba8` & leaf 2D AVX-512 LUT band blitters (`src/simd/simd_avx512.c`)**: Vectorize the `1..15`-pixel tail and unify `k_nz` zero-alpha masking in `avx512_blend_span_rgba8`, and add zero-call leaf 2D band blitters (`gpui_avx512_blend_quad_lut_band_rgba8`, `gpui_avx512_blend_shadow_black_lut_band_rgba8`) with `int64_t` coordinate arithmetic, per-row `ext` clamping, hoisted ZMM constants, and `cached_fc` solid-span caching.
+  - Evaluated a pure per-row 2D AVX-512 SDF band kernel without LUT caching first and **reverted it** after CPU-time A/B showed only ~1.6% gain (`4.28s → 4.21s`).
+- **Before / After Measurements (3-Round Interleaved A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 3×60 runs each)**:
+  - `Render 1080p 1.5K rounded+shadow (FULL)`: **med `27,990.72–29,157.62 µs → 15,102.10–16,085.07 µs` (`1.79×–1.85×` faster; mean `28,874.02–30,265.66 µs → 16,072.58–16,745.91 µs`, `1.80×`; min `22,848.57–24,197.09 µs → 7,709.65–12,840.39 µs`, `1.78×–3.12×`, sub-60 Hz median and sub-120 Hz min!)**
+  - Total process CPU across all 7 renderer benchmarks: **`4.140–4.454 s → 3.095–3.191 s` (`-1.05` to `-1.26 s` saved every round)**
+  - Isolated noise-free CPU time (`CLOCK_PROCESS_CPUTIME_ID`, 30 runs): `1.5K rounded+shadow` **`39.95 ms → 17.80 ms` (`2.24×` faster)** (`rounded quads: 20.49 → 10.04 ms`, `shadows: 20.44 → 11.04 ms`).
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness Verification**:
+  - Added `test_opt16_corner_lut_and_black_alpha_bit_exact` in `tests/test_scene_renderer.c` covering AVX-512 & AVX2 `blend_black_alpha_u8` sweeps (`w ∈ {0, 1..33, 64, 67}`), vectorized `avx512_blend_span_rgba8` tail sweeps (`w ∈ [0..35]` incl. non-canonical `alpha == 0`), adversarial 2D LUT band bounds/overflow guards (`a_end > ext`, `lut_stride < ext`, `INT32_MIN`/`INT32_MAX`), giant scrolled boxes (`-1e10..1e10`), circles, odd dimensions, fractional corners, transparent bg/border combinations, FIFO cache eviction (>4 styles), and black/colored shadows with opaque corner covers against `ref_sdf`: **0 pixel mismatches**.
+  - Independently audited by clean-context subagent (`Independent OPT-16 Safety Auditor`); all 5 findings (1 CRITICAL, 2 HIGH, 1 MEDIUM, 1 LOW) fixed and covered by permanent regression tests.
+  - Verified across `release` (28/28), `asan-ubsan` (28/28), `tsan` (28/28), `release-hardened` LTO (28/28), `clang-release` (0 warnings on all OPT-16 units, all renderer/SIMD/widget/property tests pass), `web-scalar` (`242,839 B`), and `web-simd128` (`255,995 B`).
+- **Final Decision**: **KEPT**.
+
+
 
 

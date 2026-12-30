@@ -526,6 +526,60 @@ void gpui_wasm128_blend_row_repeat_rgba8(
     }
 }
 
+void gpui_wasm128_blend_black_alpha_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst,
+    const uint8_t *GPUI_RESTRICT sa,
+    size_t count) {
+    if (count == 0U) {
+        return;
+    }
+    const v128_t v255_16 = wasm_i16x8_splat(255);
+    const v128_t vround = wasm_i16x8_splat(128);
+    size_t i = 0U;
+    for (; i + 4U <= count; i += 4U) {
+        uint32_t sa32 = 0U;
+        __builtin_memcpy(&sa32, sa + i, sizeof(sa32));
+        if (sa32 == 0U) {
+            continue;
+        }
+        v128_t sa_u8 = wasm_i32x4_make((int32_t)sa32, 0, 0, 0);
+        v128_t sa_u16 = wasm_u16x8_extend_low_u8x16(sa_u8);
+        v128_t sa_u32 = wasm_u32x4_extend_low_u16x8(sa_u16);
+        v128_t vsrc = wasm_i32x4_shl(sa_u32, 24U);
+        v128_t inv16 = wasm_i16x8_sub(v255_16, sa_u16);
+        v128_t inv_lo = wasm_i8x16_shuffle(inv16, inv16, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3);
+        v128_t inv_hi = wasm_i8x16_shuffle(inv16, inv16, 4, 5, 4, 5, 4, 5, 4, 5, 6, 7, 6, 7, 6, 7, 6, 7);
+        v128_t vd = wasm_v128_load(dst + i);
+        v128_t lo = wasm_u16x8_extend_low_u8x16(vd);
+        v128_t hi = wasm_u16x8_extend_high_u8x16(vd);
+        v128_t plo = wasm_i16x8_add(wasm_i16x8_mul(lo, inv_lo), vround);
+        plo = wasm_u16x8_shr(wasm_i16x8_add(plo, wasm_u16x8_shr(plo, 8U)), 8U);
+        v128_t phi = wasm_i16x8_add(wasm_i16x8_mul(hi, inv_hi), vround);
+        phi = wasm_u16x8_shr(wasm_i16x8_add(phi, wasm_u16x8_shr(phi, 8U)), 8U);
+        v128_t out = wasm_u8x16_add_sat(vsrc, wasm_u8x16_narrow_i16x8(plo, phi));
+        wasm_v128_store(dst + i, out);
+    }
+    for (; i < count; ++i) {
+        uint32_t a = (uint32_t)sa[i];
+        if (a == 0U) {
+            continue;
+        }
+        if (a == 255U) {
+            dst[i] = 0xFF000000U;
+            continue;
+        }
+        uint32_t inv_a = 255U - a;
+        uint32_t d = dst[i];
+        uint32_t d_rb = (d & 0x00FF00FFU) * inv_a + 0x00800080U;
+        d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+        uint32_t d_ga = ((d >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+        d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+        uint32_t da = (d_ga >> 16U) + a;
+        if (da > 255U) { da = 255U; }
+        dst[i] = d_rb | ((d_ga & 0xFFU) << 8U) | (da << 24U);
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_wasm128 = {
     .level = GPUI_SIMD_LEVEL_WASM128,
     .name = "WebAssembly SIMD128 (128-bit)",

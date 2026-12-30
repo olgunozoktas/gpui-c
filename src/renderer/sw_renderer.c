@@ -29,12 +29,61 @@
 static_assert(((MAX_RENDERER_DIM + TILE_SIZE - 1U) / TILE_SIZE) < UINT16_MAX,
               "tile coordinates must fit in uint16_t strictly below UINT16_MAX sentinel");
 #define MAX_SW_WORKERS 3U /* + calling thread = up to 4 concurrent tile-row rasterizers */
+#define CORNER_LUT_MAX_E 48U
+#define CORNER_LUT_SLOTS 4U
 
 typedef enum gpu_device_state : uint8_t {
     DEV_HEALTHY = 0U,
     DEV_LOST = 1U,
     DEV_RECOVERING = 2U
 } gpu_device_state_t;
+
+/* OPT-16: Per-worker Quarter-Corner LUT cache (zero steady-state allocs, zero locks, L1-hot) */
+typedef struct sw_quad_corner_lut {
+    bool valid;
+    uint32_t bg_rgba;
+    uint32_t border_rgba;
+    float rad;
+    float bw;
+    uint32_t bg_premul;
+    uint32_t border_premul;
+    uint8_t extent;
+    uint8_t solid_end[CORNER_LUT_MAX_E];
+    uint8_t arc_end[CORNER_LUT_MAX_E];
+    uint32_t flat_col[CORNER_LUT_MAX_E];
+    uint32_t right[CORNER_LUT_MAX_E * CORNER_LUT_MAX_E];
+    uint32_t left[CORNER_LUT_MAX_E * CORNER_LUT_MAX_E];
+} sw_quad_corner_lut_t;
+
+typedef struct sw_shadow_corner_lut {
+    bool valid;
+    bool is_black;
+    uint32_t color_rgba;
+    uint32_t full_premul;
+    float rad;
+    float blur;
+    uint8_t extent;
+    uint8_t full_end[CORNER_LUT_MAX_E];
+    uint8_t nz_end[CORNER_LUT_MAX_E];
+    uint32_t flat_col[CORNER_LUT_MAX_E];
+    union {
+        struct {
+            uint8_t right[CORNER_LUT_MAX_E * CORNER_LUT_MAX_E];
+            uint8_t left[CORNER_LUT_MAX_E * CORNER_LUT_MAX_E];
+        } black;
+        struct {
+            uint32_t right[CORNER_LUT_MAX_E * CORNER_LUT_MAX_E];
+            uint32_t left[CORNER_LUT_MAX_E * CORNER_LUT_MAX_E];
+        } rgba;
+    } data;
+} sw_shadow_corner_lut_t;
+
+typedef struct sw_corner_cache {
+    alignas(64) sw_quad_corner_lut_t quads[CORNER_LUT_SLOTS];
+    sw_shadow_corner_lut_t shadows[CORNER_LUT_SLOTS];
+    uint32_t quad_next;
+    uint32_t shadow_next;
+} sw_corner_cache_t;
 
 #if GPUI_SW_PARALLEL
 typedef struct sw_worker_stats {
@@ -66,6 +115,8 @@ struct gpui_renderer {
     size_t tile_grid_cap;
     size_t tile_cmds_cap;
     size_t cmd_ranges_cap;
+    sw_corner_cache_t *corner_caches; /* OPT-16: per-worker Quarter-Corner LUT caches */
+    uint32_t corner_cache_count;
 
     gpu_device_state_t device_state;
     gpui_backend_kind_t active_backend;
@@ -368,6 +419,63 @@ static void blend_row_repeat_fast(
     }
 }
 
+static GPUI_NOINLINE const sw_quad_corner_lut_t *get_quad_corner_lut(
+    sw_corner_cache_t *cache,
+    const gpui_quad_t *q,
+    float rad,
+    float bw,
+    uint32_t bg_premul,
+    uint32_t border_premul,
+    uint8_t extent) {
+    uint32_t bdr_key = (bw > 0.0f) ? q->border_rgba : 0U;
+    for (uint32_t i = 0U; i < CORNER_LUT_SLOTS; ++i) {
+        const sw_quad_corner_lut_t *e = &cache->quads[i];
+        if (e->valid && e->extent == extent &&
+            e->bg_rgba == q->bg_rgba && e->border_rgba == bdr_key &&
+            e->rad == rad && e->bw == bw) {
+            return e;
+        }
+    }
+    uint32_t idx = cache->quad_next % CORNER_LUT_SLOTS;
+    cache->quad_next = idx + 1U;
+    sw_quad_corner_lut_t *lut = &cache->quads[idx];
+    lut->valid = true;
+    lut->bg_rgba = q->bg_rgba;
+    lut->border_rgba = bdr_key;
+    lut->rad = rad;
+    lut->bw = bw;
+    lut->bg_premul = bg_premul;
+    lut->border_premul = border_premul;
+    lut->extent = extent;
+
+    for (uint32_t dy = 0U; dy < (uint32_t)extent; ++dy) {
+        float qy = (float)dy + 0.5f;
+        float my2 = qy * qy;
+        uint32_t fc = quad_sdf_color_fast(q, qy - rad, bw, bg_premul, border_premul);
+        lut->flat_col[dy] = fc;
+        uint32_t *rrow = lut->right + ((size_t)dy * CORNER_LUT_MAX_E);
+        uint32_t *lrow = lut->left + ((size_t)dy * CORNER_LUT_MAX_E);
+        for (uint32_t dx = 0U; dx < (uint32_t)extent; ++dx) {
+            float qx = (float)dx + 0.5f;
+            float d = sqrtf(qx * qx + my2) - rad;
+            uint32_t sc = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+            rrow[dx] = sc;
+            lrow[(uint32_t)extent - 1U - dx] = sc;
+        }
+        uint8_t s_end = 0U;
+        while (s_end < extent && rrow[s_end] == fc) {
+            s_end++;
+        }
+        uint8_t a_end = extent;
+        while (a_end > s_end && rrow[a_end - 1U] == 0U) {
+            a_end--;
+        }
+        lut->solid_end[dy] = s_end;
+        lut->arc_end[dy] = a_end;
+    }
+    return lut;
+}
+
 static GPUI_NOINLINE void rasterize_rounded_quad_tile(
     gpui_renderer_t *r,
     const gpui_quad_t *q,
@@ -377,7 +485,8 @@ static GPUI_NOINLINE void rasterize_rounded_quad_tile(
     int32_t ry1,
     float rad,
     float bw,
-    const gpui_simd_ops_t *simd);
+    const gpui_simd_ops_t *simd,
+    sw_corner_cache_t *cache);
 
 static void rasterize_quad_tile(
     gpui_renderer_t *r,
@@ -387,6 +496,7 @@ static void rasterize_quad_tile(
     int32_t tx1,
     int32_t ty1,
     const gpui_simd_ops_t *simd,
+    sw_corner_cache_t *cache,
     uint64_t *pixels_shaded) {
     float x0f = q->bounds.x > q->clip.x ? q->bounds.x : q->clip.x;
     float y0f = q->bounds.y > q->clip.y ? q->bounds.y : q->clip.y;
@@ -423,7 +533,7 @@ static void rasterize_quad_tile(
         return;
     }
 
-    rasterize_rounded_quad_tile(r, q, rx0, ry0, rx1, ry1, rad, bw, simd);
+    rasterize_rounded_quad_tile(r, q, rx0, ry0, rx1, ry1, rad, bw, simd, cache);
 }
 
 static GPUI_NOINLINE void rasterize_rounded_quad_tile(
@@ -435,7 +545,8 @@ static GPUI_NOINLINE void rasterize_rounded_quad_tile(
     int32_t ry1,
     float rad,
     float bw,
-    const gpui_simd_ops_t *simd) {
+    const gpui_simd_ops_t *simd,
+    sw_corner_cache_t *cache) {
     /* SDF anti-aliased rounded rectangle + border */
     float hx = q->bounds.w * 0.5f;
     float hy = q->bounds.h * 0.5f;
@@ -453,6 +564,134 @@ static GPUI_NOINLINE void rasterize_rounded_quad_tile(
     int32_t inner_y1 = clamp_f_to_i32(q->bounds.y + q->bounds.h - rad - bw - 1.0f, ry0, ry1, false);
     int32_t inner_x0 = clamp_f_to_i32(q->bounds.x + bw + 1.0f, rx0, rx1, true);
     int32_t inner_x1 = clamp_f_to_i32(q->bounds.x + q->bounds.w - bw - 1.0f, rx0, rx1, false);
+
+    /* OPT-16: Exact Quarter-Corner LUT Cache fast path (zero per-pixel sqrtf/AA math on integer corners!) */
+    const float min_mid_r = bw > 0.5f ? bw : 0.5f;
+    if (cache != nullptr && rad >= min_mid_r && rad <= (float)(CORNER_LUT_MAX_E - 1U) &&
+        bw <= (float)CORNER_LUT_MAX_E &&
+        GPUI_ISFINITE(cx) && GPUI_ISFINITE(cy) && GPUI_ISFINITE(hx_r) && GPUI_ISFINITE(hy_r) &&
+        fabsf(cx) < 1e6f && fabsf(cy) < 1e6f &&
+        hx_r >= 0.0f && hx_r < 1e6f && hy_r >= 0.0f && hy_r < 1e6f &&
+        (2.0f * cx) == floorf(2.0f * cx) && (2.0f * hx_r) == floorf(2.0f * hx_r) &&
+        (2.0f * cy) == floorf(2.0f * cy) && (2.0f * hy_r) == floorf(2.0f * hy_r) &&
+        (rx1 - rx0) <= (int32_t)TILE_SIZE) {
+        float L_f = cx - hx_r;
+        float R_f = cx + hx_r;
+        float T_f = cy - hy_r;
+        float B_f = cy + hy_r;
+        int32_t ext = (int32_t)ceilf(rad);
+        if (ext < 1) { ext = 1; }
+        while (ext < (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) < 0.5f) {
+            ext++;
+        }
+        if (L_f == floorf(L_f) && R_f == floorf(R_f) &&
+            T_f == floorf(T_f) && B_f == floorf(B_f) &&
+            ext <= (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) >= 0.5f) {
+            const int32_t L = (int32_t)L_f;
+            const int32_t R = (int32_t)R_f;
+            const int32_t T = (int32_t)T_f;
+            const int32_t B = (int32_t)B_f;
+            const sw_quad_corner_lut_t *lut = get_quad_corner_lut(
+                cache, q, rad, bw, bg_premul, border_premul, (uint8_t)ext);
+
+            /* 1. Middle vertical band [T, B): qy <= 0 & rad >= max(bw, 0.5) => 100% y-invariant! */
+            int32_t mid_y0 = T > ry0 ? T : ry0;
+            int32_t mid_y1 = B < ry1 ? B : ry1;
+            if (mid_y1 > mid_y0) {
+                const size_t mid_rows = (size_t)(mid_y1 - mid_y0);
+                uint32_t *base_row = r->framebuffer + ((size_t)mid_y0 * r->width);
+                uint32_t edge_buf[TILE_SIZE];
+                if (inner_x1 > inner_x0) {
+                    if (inner_x0 > rx0) {
+                        for (int32_t x = rx0; x < inner_x0; ++x) {
+                            float d = (x < L || x >= R) ? ((fabsf(((float)x + 0.5f) - cx) - hx_r) - rad) : (-rad);
+                            edge_buf[x - rx0] = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+                        }
+                        blend_row_repeat_fast(simd, base_row + rx0, r->width, edge_buf,
+                                              (size_t)(inner_x0 - rx0), mid_rows);
+                    }
+                    if ((bg_premul >> 24U) != 0U) {
+                        blend_solid_rect_fast(simd, base_row + inner_x0, r->width,
+                                              (size_t)(inner_x1 - inner_x0), mid_rows, bg_premul);
+                    }
+                    if (rx1 > inner_x1) {
+                        for (int32_t x = inner_x1; x < rx1; ++x) {
+                            float d = (x < L || x >= R) ? ((fabsf(((float)x + 0.5f) - cx) - hx_r) - rad) : (-rad);
+                            edge_buf[x - inner_x1] = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+                        }
+                        blend_row_repeat_fast(simd, base_row + inner_x1, r->width, edge_buf,
+                                              (size_t)(rx1 - inner_x1), mid_rows);
+                    }
+                } else {
+                    for (int32_t x = rx0; x < rx1; ++x) {
+                        float d = (x < L || x >= R) ? ((fabsf(((float)x + 0.5f) - cx) - hx_r) - rad) : (-rad);
+                        edge_buf[x - rx0] = quad_sdf_color_fast(q, d, bw, bg_premul, border_premul);
+                    }
+                    blend_row_repeat_fast(simd, base_row + rx0, r->width, edge_buf,
+                                          (size_t)(rx1 - rx0), mid_rows);
+                }
+            }
+
+            /* 2. Top corner band [ry0, min(ry1, T)) and Bottom corner band [max(ry0, B), ry1) via LUT! */
+            int32_t top_y0 = (T - ext) > ry0 ? (T - ext) : ry0;
+            int32_t top_y1 = T < ry1 ? T : ry1;
+            int32_t bot_y0 = B > ry0 ? B : ry0;
+            int32_t bot_y1 = (B + ext) < ry1 ? (B + ext) : ry1;
+            const int32_t bands[2][3] = {
+                { top_y0, top_y1, 1 }, /* top: dy = (T - 1) - y */
+                { bot_y0, bot_y1, 0 }, /* bot: dy = y - B */
+            };
+            for (int bi = 0; bi < 2; ++bi) {
+                int32_t by0 = bands[bi][0];
+                int32_t by1 = bands[bi][1];
+                if (by1 <= by0) {
+                    continue;
+                }
+                bool is_top = (bands[bi][2] != 0);
+#if defined(__x86_64__) || defined(_M_X64)
+                if (simd->level == GPUI_SIMD_LEVEL_AVX512) {
+                    gpui_avx512_blend_quad_lut_band_rgba8(
+                        r->framebuffer, r->width, rx0, rx1, by0, by1,
+                        is_top ? T : B, is_top, L, R, ext, CORNER_LUT_MAX_E,
+                        lut->solid_end, lut->arc_end, lut->flat_col,
+                        lut->left, lut->right);
+                    continue;
+                }
+#endif
+                for (int32_t y = by0; y < by1; ++y) {
+                    int32_t dy = is_top ? ((T - 1) - y) : (y - B);
+                    int32_t s_end = (int32_t)lut->solid_end[dy];
+                    int32_t a_end = (int32_t)lut->arc_end[dy];
+                    uint32_t fc = lut->flat_col[dy];
+                    uint32_t *row = r->framebuffer + ((size_t)y * r->width);
+                    const uint32_t *lrow = lut->left + ((size_t)dy * CORNER_LUT_MAX_E);
+                    const uint32_t *rrow = lut->right + ((size_t)dy * CORNER_LUT_MAX_E);
+
+                    /* Left corner arc [L - a_end, L - s_end) */
+                    int32_t lx0 = (L - a_end) > rx0 ? (L - a_end) : rx0;
+                    int32_t lx1 = (L - s_end) < rx1 ? (L - s_end) : rx1;
+                    if (lx1 > lx0) {
+                        simd->blend_span_rgba8(row + lx0, lrow + (lx0 - (L - ext)), (size_t)(lx1 - lx0));
+                    }
+                    /* Constant middle span [L - s_end, R + s_end) */
+                    if ((fc >> 24U) != 0U) {
+                        int32_t mx0 = (L - s_end) > rx0 ? (L - s_end) : rx0;
+                        int32_t mx1 = (R + s_end) < rx1 ? (R + s_end) : rx1;
+                        if (mx1 > mx0) {
+                            blend_quad_row(simd, row + mx0, fc, (size_t)(mx1 - mx0));
+                        }
+                    }
+                    /* Right corner arc [R + s_end, R + a_end) */
+                    int32_t rx_s = (R + s_end) > rx0 ? (R + s_end) : rx0;
+                    int32_t rx_e = (R + a_end) < rx1 ? (R + a_end) : rx1;
+                    if (rx_e > rx_s) {
+                        simd->blend_span_rgba8(row + rx_s, rrow + (rx_s - R), (size_t)(rx_e - rx_s));
+                    }
+                }
+            }
+            return;
+        }
+    }
 
     /* In the top and bottom bands, the SDF is constant wherever qx <= 0
        and qx <= qy. Check the largest qx (at one of the span endpoints)
@@ -755,6 +994,168 @@ static void rasterize_shadow_span_dispatch(
     rasterize_shadow_span_scalar(row, x0, x1, color_rgba, cx, hx_r, qy, my, my2, rad, blur, inv_blur, cull_max_d2);
 }
 
+static void blend_black_alpha_u8_fast(
+    const gpui_simd_ops_t *simd,
+    uint32_t *dst,
+    const uint8_t *sa,
+    size_t count) {
+    if (count == 0U) {
+        return;
+    }
+#if defined(__x86_64__) || defined(_M_X64)
+    if (simd->level == GPUI_SIMD_LEVEL_AVX512) {
+        gpui_avx512_blend_black_alpha_u8_rgba8(dst, sa, count);
+        return;
+    }
+    if (simd->level == GPUI_SIMD_LEVEL_AVX2) {
+        gpui_avx2_blend_black_alpha_u8_rgba8(dst, sa, count);
+        return;
+    }
+#elif defined(__wasm_simd128__)
+    if (simd->level == GPUI_SIMD_LEVEL_WASM128) {
+        gpui_wasm128_blend_black_alpha_u8_rgba8(dst, sa, count);
+        return;
+    }
+#else
+    (void)simd;
+#endif
+    for (size_t i = 0U; i < count; ++i) {
+        uint32_t a = (uint32_t)sa[i];
+        if (a != 0U) {
+            dst[i] = (a == 255U) ? 0xFF000000U : blend_black_alpha_swar(dst[i], a);
+        }
+    }
+}
+
+static GPUI_NOINLINE const sw_shadow_corner_lut_t *get_shadow_corner_lut(
+    sw_corner_cache_t *cache,
+    uint32_t color_rgba,
+    uint32_t full_premul,
+    float rad,
+    float blur,
+    float inv_blur,
+    uint8_t extent) {
+    for (uint32_t i = 0U; i < CORNER_LUT_SLOTS; ++i) {
+        const sw_shadow_corner_lut_t *e = &cache->shadows[i];
+        if (e->valid && e->extent == extent &&
+            e->color_rgba == color_rgba && e->rad == rad && e->blur == blur) {
+            return e;
+        }
+    }
+    uint32_t idx = cache->shadow_next % CORNER_LUT_SLOTS;
+    cache->shadow_next = idx + 1U;
+    sw_shadow_corner_lut_t *lut = &cache->shadows[idx];
+    const bool is_black = ((color_rgba & 0x00FFFFFFU) == 0U);
+    lut->valid = true;
+    lut->is_black = is_black;
+    lut->color_rgba = color_rgba;
+    lut->full_premul = full_premul;
+    lut->rad = rad;
+    lut->blur = blur;
+    lut->extent = extent;
+
+    for (uint32_t dy = 0U; dy < (uint32_t)extent; ++dy) {
+        float qy = (float)dy + 0.5f;
+        float my2 = qy * qy;
+        uint32_t fc = shadow_color(color_rgba, qy - rad, blur, inv_blur);
+        lut->flat_col[dy] = fc;
+        size_t row_off = (size_t)dy * CORNER_LUT_MAX_E;
+        if (is_black) {
+            uint8_t fc_a = (uint8_t)(fc >> 24U);
+            uint8_t *rrow = lut->data.black.right + row_off;
+            uint8_t *lrow = lut->data.black.left + row_off;
+            for (uint32_t dx = 0U; dx < (uint32_t)extent; ++dx) {
+                float qx = (float)dx + 0.5f;
+                float d = sqrtf(qx * qx + my2) - rad;
+                uint8_t a = (uint8_t)(shadow_color(color_rgba, d, blur, inv_blur) >> 24U);
+                rrow[dx] = a;
+                lrow[(uint32_t)extent - 1U - dx] = a;
+            }
+            uint8_t f_end = 0U;
+            while (f_end < extent && rrow[f_end] == fc_a) {
+                f_end++;
+            }
+            uint8_t n_end = extent;
+            while (n_end > f_end && rrow[n_end - 1U] == 0U) {
+                n_end--;
+            }
+            lut->full_end[dy] = f_end;
+            lut->nz_end[dy] = n_end;
+        } else {
+            uint32_t *rrow = lut->data.rgba.right + row_off;
+            uint32_t *lrow = lut->data.rgba.left + row_off;
+            for (uint32_t dx = 0U; dx < (uint32_t)extent; ++dx) {
+                float qx = (float)dx + 0.5f;
+                float d = sqrtf(qx * qx + my2) - rad;
+                uint32_t sc = shadow_color(color_rgba, d, blur, inv_blur);
+                rrow[dx] = sc;
+                lrow[(uint32_t)extent - 1U - dx] = sc;
+            }
+            uint8_t f_end = 0U;
+            while (f_end < extent && rrow[f_end] == fc) {
+                f_end++;
+            }
+            uint8_t n_end = extent;
+            while (n_end > f_end && rrow[n_end - 1U] == 0U) {
+                n_end--;
+            }
+            lut->full_end[dy] = f_end;
+            lut->nz_end[dy] = n_end;
+        }
+    }
+    return lut;
+}
+
+GPUI_INLINE void render_shadow_lut_row_clipped(
+    const gpui_simd_ops_t *simd,
+    const sw_shadow_corner_lut_t *lut,
+    uint32_t *row,
+    int32_t L,
+    int32_t R,
+    int32_t ext,
+    int32_t dy,
+    int32_t clip_x0,
+    int32_t clip_x1) {
+    if (clip_x1 <= clip_x0) {
+        return;
+    }
+    int32_t f_end = (int32_t)lut->full_end[dy];
+    int32_t n_end = (int32_t)lut->nz_end[dy];
+    uint32_t fc = lut->flat_col[dy];
+    size_t row_off = (size_t)dy * CORNER_LUT_MAX_E;
+
+    /* Left corner [L - n_end, L - f_end) */
+    int32_t lx0 = (L - n_end) > clip_x0 ? (L - n_end) : clip_x0;
+    int32_t lx1 = (L - f_end) < clip_x1 ? (L - f_end) : clip_x1;
+    if (lx1 > lx0) {
+        size_t loff = row_off + (size_t)(lx0 - (L - ext));
+        if (lut->is_black) {
+            blend_black_alpha_u8_fast(simd, row + lx0, lut->data.black.left + loff, (size_t)(lx1 - lx0));
+        } else {
+            simd->blend_span_rgba8(row + lx0, lut->data.rgba.left + loff, (size_t)(lx1 - lx0));
+        }
+    }
+    /* Constant middle span [L - f_end, R + f_end) */
+    if (fc != 0U) {
+        int32_t mx0 = (L - f_end) > clip_x0 ? (L - f_end) : clip_x0;
+        int32_t mx1 = (R + f_end) < clip_x1 ? (R + f_end) : clip_x1;
+        if (mx1 > mx0) {
+            simd->blend_solid_rgba8(row + mx0, fc, (size_t)(mx1 - mx0));
+        }
+    }
+    /* Right corner [R + f_end, R + n_end) */
+    int32_t rx_s = (R + f_end) > clip_x0 ? (R + f_end) : clip_x0;
+    int32_t rx_e = (R + n_end) < clip_x1 ? (R + n_end) : clip_x1;
+    if (rx_e > rx_s) {
+        size_t roff = row_off + (size_t)(rx_s - R);
+        if (lut->is_black) {
+            blend_black_alpha_u8_fast(simd, row + rx_s, lut->data.black.right + roff, (size_t)(rx_e - rx_s));
+        } else {
+            simd->blend_span_rgba8(row + rx_s, lut->data.rgba.right + roff, (size_t)(rx_e - rx_s));
+        }
+    }
+}
+
 static void rasterize_shadow_tile(
     gpui_renderer_t *r,
     const gpui_shadow_t *s,
@@ -764,6 +1165,7 @@ static void rasterize_shadow_tile(
     int32_t tx1,
     int32_t ty1,
     const gpui_simd_ops_t *simd,
+    sw_corner_cache_t *cache,
     uint64_t *pixels_shaded) {
     uint32_t full_premul = scale_rgba_alpha(s->color_rgba, 255U);
     if (full_premul == 0U) {
@@ -829,6 +1231,139 @@ static void rasterize_shadow_tile(
                   fabsf((float)(mid_right - 1) + 0.5f - cx) <= hx;
     const bool shadow_simd_base = can_cull_out && GPUI_ISFINITE(cx) && GPUI_ISFINITE(hx_r) &&
                                   GPUI_ISFINITE(blur) && GPUI_ISFINITE(inv_blur);
+
+    /* OPT-16: Exact Shadow Quarter-Corner LUT Cache fast path (zero per-pixel sqrtf/blur math!) */
+    if (cache != nullptr && (rad + blur) <= (float)CORNER_LUT_MAX_E &&
+        GPUI_ISFINITE(cx) && GPUI_ISFINITE(cy) && GPUI_ISFINITE(hx_r) && GPUI_ISFINITE(hy_r) &&
+        GPUI_ISFINITE(inv_blur) && fabsf(cx) < 1e6f && fabsf(cy) < 1e6f &&
+        hx_r >= 0.0f && hx_r < 1e6f && hy_r >= 0.0f && hy_r < 1e6f &&
+        (2.0f * cx) == floorf(2.0f * cx) && (2.0f * hx_r) == floorf(2.0f * hx_r) &&
+        (2.0f * cy) == floorf(2.0f * cy) && (2.0f * hy_r) == floorf(2.0f * hy_r) &&
+        (rx1 - rx0) <= (int32_t)TILE_SIZE) {
+        float L_f = cx - hx_r;
+        float R_f = cx + hx_r;
+        float T_f = cy - hy_r;
+        float B_f = cy + hy_r;
+        int32_t ext = (int32_t)ceilf(rad + blur);
+        if (ext < 1) { ext = 1; }
+        while (ext < (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) < blur) {
+            ext++;
+        }
+        if (L_f == floorf(L_f) && R_f == floorf(R_f) &&
+            T_f == floorf(T_f) && B_f == floorf(B_f) &&
+            ext <= (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) >= blur) {
+            const int32_t L = (int32_t)L_f;
+            const int32_t R = (int32_t)R_f;
+            const int32_t T = (int32_t)T_f;
+            const int32_t B = (int32_t)B_f;
+            const sw_shadow_corner_lut_t *lut = get_shadow_corner_lut(
+                cache, s->color_rgba, full_premul, rad, blur, inv_blur, (uint8_t)ext);
+
+            /* 1. Middle vertical band [T, B): qy <= 0 => 100% y-invariant 2D SIMD stamp! */
+            int32_t mid_y0 = T > ry0 ? T : ry0;
+            int32_t mid_y1 = B < ry1 ? B : ry1;
+            if (mid_y1 > mid_y0) {
+                uint32_t mid_src[TILE_SIZE];
+                for (int32_t x = rx0; x < rx1; ++x) {
+                    float d = (fabsf(((float)x + 0.5f) - cx) - hx_r) - rad;
+                    mid_src[x - rx0] = shadow_color(s->color_rgba, d, blur, inv_blur);
+                }
+                const bool has_cov = (skip_right > skip_left);
+                int32_t cov_y0 = has_cov ? (skip_top > mid_y0 ? skip_top : mid_y0) : mid_y1;
+                int32_t cov_y1 = has_cov ? (skip_bottom < mid_y1 ? skip_bottom : mid_y1) : mid_y1;
+                if (cov_y0 > mid_y1) { cov_y0 = mid_y1; }
+                if (cov_y1 < cov_y0) { cov_y1 = cov_y0; }
+
+                const int32_t sub_bands[2][2] = { { mid_y0, cov_y0 }, { cov_y1, mid_y1 } };
+                for (int bi = 0; bi < 2; ++bi) {
+                    int32_t sy0 = sub_bands[bi][0];
+                    int32_t sy1 = sub_bands[bi][1];
+                    if (sy1 <= sy0) { continue; }
+                    const size_t brows = (size_t)(sy1 - sy0);
+                    uint32_t *brow = r->framebuffer + ((size_t)sy0 * r->width);
+                    if (mid_ok) {
+                        int32_t sx0 = mid_left > rx0 ? mid_left : rx0;
+                        int32_t sx1 = mid_right < rx1 ? mid_right : rx1;
+                        if (sx1 > sx0) {
+                            if (sx0 > rx0) {
+                                blend_row_repeat_fast(simd, brow + rx0, r->width, mid_src,
+                                                      (size_t)(sx0 - rx0), brows);
+                            }
+                            blend_solid_rect_fast(simd, brow + sx0, r->width,
+                                                  (size_t)(sx1 - sx0), brows, full_premul);
+                            if (rx1 > sx1) {
+                                blend_row_repeat_fast(simd, brow + sx1, r->width,
+                                                      mid_src + (size_t)(sx1 - rx0),
+                                                      (size_t)(rx1 - sx1), brows);
+                            }
+                        } else {
+                            blend_row_repeat_fast(simd, brow + rx0, r->width, mid_src,
+                                                  (size_t)(rx1 - rx0), brows);
+                        }
+                    } else {
+                        blend_row_repeat_fast(simd, brow + rx0, r->width, mid_src,
+                                              (size_t)(rx1 - rx0), brows);
+                    }
+                }
+                if (cov_y1 > cov_y0) {
+                    *pixels_shaded -= (uint64_t)(skip_right - skip_left) * (uint64_t)(cov_y1 - cov_y0);
+                    const size_t crows = (size_t)(cov_y1 - cov_y0);
+                    uint32_t *crow = r->framebuffer + ((size_t)cov_y0 * r->width);
+                    if (skip_left > rx0) {
+                        blend_row_repeat_fast(simd, crow + rx0, r->width, mid_src,
+                                              (size_t)(skip_left - rx0), crows);
+                    }
+                    if (rx1 > skip_right) {
+                        blend_row_repeat_fast(simd, crow + skip_right, r->width,
+                                              mid_src + (size_t)(skip_right - rx0),
+                                              (size_t)(rx1 - skip_right), crows);
+                    }
+                }
+            }
+
+            /* 2. Top corner band [ry0, min(ry1, T)) and Bottom corner band [max(ry0, B), ry1) via LUT! */
+            int32_t top_y0 = (T - ext) > ry0 ? (T - ext) : ry0;
+            int32_t top_y1 = T < ry1 ? T : ry1;
+            int32_t bot_y0 = B > ry0 ? B : ry0;
+            int32_t bot_y1 = (B + ext) < ry1 ? (B + ext) : ry1;
+            const int32_t bands[2][3] = {
+                { top_y0, top_y1, 1 },
+                { bot_y0, bot_y1, 0 },
+            };
+            const bool has_cov = (skip_right > skip_left);
+            for (int bi = 0; bi < 2; ++bi) {
+                int32_t band_y0 = bands[bi][0];
+                int32_t band_y1 = bands[bi][1];
+                if (band_y1 <= band_y0) {
+                    continue;
+                }
+                bool is_top = (bands[bi][2] != 0);
+#if defined(__x86_64__) || defined(_M_X64)
+                bool band_covered = has_cov && (band_y1 > skip_top) && (band_y0 < skip_bottom);
+                if (simd->level == GPUI_SIMD_LEVEL_AVX512 && lut->is_black && !band_covered) {
+                    gpui_avx512_blend_shadow_black_lut_band_rgba8(
+                        r->framebuffer, r->width, rx0, rx1, band_y0, band_y1,
+                        is_top ? T : B, is_top, L, R, ext, CORNER_LUT_MAX_E,
+                        lut->full_end, lut->nz_end, lut->flat_col,
+                        lut->data.black.left, lut->data.black.right);
+                    continue;
+                }
+#endif
+                for (int32_t y = band_y0; y < band_y1; ++y) {
+                    int32_t dy = is_top ? ((T - 1) - y) : (y - B);
+                    uint32_t *row = r->framebuffer + ((size_t)y * r->width);
+                    if (has_cov && y >= skip_top && y < skip_bottom) {
+                        *pixels_shaded -= (uint64_t)(skip_right - skip_left);
+                        render_shadow_lut_row_clipped(simd, lut, row, L, R, ext, dy, rx0, skip_left);
+                        render_shadow_lut_row_clipped(simd, lut, row, L, R, ext, dy, skip_right, rx1);
+                    } else {
+                        render_shadow_lut_row_clipped(simd, lut, row, L, R, ext, dy, rx0, rx1);
+                    }
+                }
+            }
+            return;
+        }
+    }
 
     /* OPT-15: Middle vertical band where qy <= 0 has a 100% y-invariant 1D shadow scanline.
      * Compute mid_src[] ONCE and stamp uncovered/covered sub-bands via 2D SIMD kernels! */
@@ -1245,6 +1780,7 @@ static void rasterize_tile_row(
     uint32_t atlas_w,
     uint32_t atlas_h,
     const gpui_simd_ops_t *simd,
+    sw_corner_cache_t *cache,
     uint32_t *out_drawn,
     uint32_t *out_skipped,
     uint64_t *out_pixels);
@@ -1275,6 +1811,8 @@ static void *sw_worker_main(void *arg) {
         uint32_t tiles_y = r->tiles_y;
         pthread_mutex_unlock(&r->pool_mu);
 
+        sw_corner_cache_t *cache = (r->corner_caches != nullptr && slot < r->corner_cache_count)
+            ? &r->corner_caches[slot] : nullptr;
         uint32_t drawn = 0U, skipped = 0U;
         uint64_t pixels = 0U;
         for (;;) {
@@ -1283,7 +1821,7 @@ static void *sw_worker_main(void *arg) {
                 break;
             }
             rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, atlas, atlas_w, atlas_h, simd,
-                               &drawn, &skipped, &pixels);
+                               cache, &drawn, &skipped, &pixels);
         }
         r->slot_stats[slot].drawn = drawn;
         r->slot_stats[slot].skipped = skipped;
@@ -1382,6 +1920,23 @@ gpui_renderer_t *gpui_renderer_create(
         return nullptr;
     }
     memset(r->framebuffer, 0, fb_bytes);
+    {
+        uint32_t cache_slots =
+#if GPUI_SW_PARALLEL
+            MAX_SW_WORKERS + 1U;
+#else
+            1U;
+#endif
+        size_t cache_bytes = 0U;
+        if (!gpui_ckd_mul_size(&cache_bytes, (size_t)cache_slots, sizeof(sw_corner_cache_t))) {
+            r->corner_caches = (sw_corner_cache_t *)backing.alloc(
+                backing.ctx, cache_bytes, alignof(sw_corner_cache_t));
+            if (r->corner_caches != nullptr) {
+                memset(r->corner_caches, 0, cache_bytes);
+                r->corner_cache_count = cache_slots;
+            }
+        }
+    }
 #if GPUI_SW_PARALLEL
     sw_pool_init(r);
 #endif
@@ -1401,6 +1956,9 @@ void gpui_renderer_destroy(gpui_renderer_t *r) {
     sw_pool_shutdown(r);
 #endif
     gpui_allocator_t b = r->backing;
+    if (r->corner_caches != nullptr) {
+        b.free(b.ctx, r->corner_caches, (size_t)r->corner_cache_count * sizeof(sw_corner_cache_t));
+    }
     if (r->framebuffer != nullptr) { b.free(b.ctx, r->framebuffer, r->fb_bytes); }
     if (r->tile_counts != nullptr) { b.free(b.ctx, r->tile_counts, r->tile_grid_cap * sizeof(uint32_t)); }
     if (r->tile_offsets != nullptr) { b.free(b.ctx, r->tile_offsets, (r->tile_grid_cap + 1U) * sizeof(uint32_t)); }
@@ -1568,6 +2126,7 @@ static void rasterize_tile_row(
     uint32_t atlas_w,
     uint32_t atlas_h,
     const gpui_simd_ops_t *simd,
+    sw_corner_cache_t *cache,
     uint32_t *out_drawn,
     uint32_t *out_skipped,
     uint64_t *out_pixels) {
@@ -1647,11 +2206,11 @@ static void rasterize_tile_row(
         for (uint32_t k = start; k < end; ++k) {
             const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k]];
             if (cmd->kind == GPUI_PRIM_QUAD) {
-                rasterize_quad_tile(r, &scene->quads[cmd->index], x0, y0, x1, y1, simd, out_pixels);
+                rasterize_quad_tile(r, &scene->quads[cmd->index], x0, y0, x1, y1, simd, cache, out_pixels);
             } else if (cmd->kind == GPUI_PRIM_SHADOW) {
                 const gpui_scene_cmd_t *next = k + 1U < end ? &scene->commands[r->tile_cmds[k + 1U]] : nullptr;
                 const gpui_quad_t *cover = next && next->kind == GPUI_PRIM_QUAD ? &scene->quads[next->index] : nullptr;
-                rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, simd, out_pixels);
+                rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, simd, cache, out_pixels);
             } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
                 rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, simd, out_pixels);
             }
@@ -1847,6 +2406,8 @@ gpui_status_t gpui_renderer_render(
 
     /* Pass 3: Rasterize ONLY dirty tiles using ONLY their binned commands
      * (dynamic parallel tile-row dispatch for full frames; zero-wakeup inline for dirty rects) */
+    sw_corner_cache_t *main_cache = (r->corner_caches != nullptr && r->corner_cache_count > 0U)
+        ? &r->corner_caches[0] : nullptr;
 #if GPUI_SW_PARALLEL
     bool use_parallel = (r->worker_count > 0U && tiles_y >= 4U && !has_dirty);
     if (use_parallel) {
@@ -1870,7 +2431,7 @@ gpui_status_t gpui_renderer_render(
                 break;
             }
             rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                               &drawn, &skipped, &pixels_shaded);
+                               main_cache, &drawn, &skipped, &pixels_shaded);
         }
 
         pthread_mutex_lock(&r->pool_mu);
@@ -1891,13 +2452,13 @@ gpui_status_t gpui_renderer_render(
             skipped += dty0 * tiles_x;
             for (uint32_t ty = dty0; ty <= dty1; ++ty) {
                 rasterize_tile_row(r, ty, dtx0, dtx1 + 1U, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                                   &drawn, &skipped, &pixels_shaded);
+                                   main_cache, &drawn, &skipped, &pixels_shaded);
             }
             skipped += (tiles_y - 1U - dty1) * tiles_x;
         } else {
             for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
                 rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                                   &drawn, &skipped, &pixels_shaded);
+                                   main_cache, &drawn, &skipped, &pixels_shaded);
             }
         }
     }

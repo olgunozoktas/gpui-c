@@ -536,6 +536,65 @@ void gpui_avx2_blend_row_repeat_rgba8(
     }
 }
 
+void gpui_avx2_blend_black_alpha_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst,
+    const uint8_t *GPUI_RESTRICT sa,
+    size_t count) {
+    if (count == 0U) {
+        return;
+    }
+    const __m256i vzero = _mm256_setzero_si256();
+    const __m256i v255_32 = _mm256_set1_epi32(255);
+    const __m256i v128 = _mm256_set1_epi16(128);
+    const __m256i shuf_inv_lo = _mm256_set_epi8(
+        5, 4, 5, 4, 5, 4, 5, 4, 1, 0, 1, 0, 1, 0, 1, 0,
+        5, 4, 5, 4, 5, 4, 5, 4, 1, 0, 1, 0, 1, 0, 1, 0);
+    const __m256i shuf_inv_hi = _mm256_set_epi8(
+        13, 12, 13, 12, 13, 12, 13, 12, 9, 8, 9, 8, 9, 8, 9, 8,
+        13, 12, 13, 12, 13, 12, 13, 12, 9, 8, 9, 8, 9, 8, 9, 8);
+    size_t i = 0U;
+    for (; i + 8U <= count; i += 8U) {
+        uint64_t sa64 = 0U;
+        __builtin_memcpy(&sa64, sa + i, sizeof(sa64));
+        if (sa64 == 0U) {
+            continue;
+        }
+        __m128i sa8 = _mm_cvtsi64_si128((long long)sa64);
+        __m256i vsa = _mm256_cvtepu8_epi32(sa8);
+        __m256i vinv32 = _mm256_sub_epi32(v255_32, vsa);
+        __m256i inv_lo = _mm256_shuffle_epi8(vinv32, shuf_inv_lo);
+        __m256i inv_hi = _mm256_shuffle_epi8(vinv32, shuf_inv_hi);
+        __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dst + i));
+        __m256i d_lo = _mm256_unpacklo_epi8(vd, vzero);
+        __m256i d_hi = _mm256_unpackhi_epi8(vd, vzero);
+        d_lo = _mm256_add_epi16(_mm256_mullo_epi16(d_lo, inv_lo), v128);
+        d_lo = _mm256_srli_epi16(_mm256_add_epi16(d_lo, _mm256_srli_epi16(d_lo, 8)), 8);
+        d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128);
+        d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
+        __m256i out = _mm256_adds_epu8(_mm256_slli_epi32(vsa, 24), _mm256_packus_epi16(d_lo, d_hi));
+        _mm256_storeu_si256((__m256i *)(void *)(dst + i), out);
+    }
+    for (; i < count; ++i) {
+        uint32_t a = (uint32_t)sa[i];
+        if (a == 0U) {
+            continue;
+        }
+        if (a == 255U) {
+            dst[i] = 0xFF000000U;
+            continue;
+        }
+        uint32_t inv_a = 255U - a;
+        uint32_t d = dst[i];
+        uint32_t d_rb = (d & 0x00FF00FFU) * inv_a + 0x00800080U;
+        d_rb = ((d_rb + ((d_rb >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+        uint32_t d_ga = ((d >> 8U) & 0x00FF00FFU) * inv_a + 0x00800080U;
+        d_ga = ((d_ga + ((d_ga >> 8U) & 0x00FF00FFU)) >> 8U) & 0x00FF00FFU;
+        uint32_t da = (d_ga >> 16U) + a;
+        if (da > 255U) { da = 255U; }
+        dst[i] = d_rb | ((d_ga & 0xFFU) << 8U) | (da << 24U);
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx2 = {
     .level = GPUI_SIMD_LEVEL_AVX2,
     .name = "x86_64 AVX2 + FMA (256-bit)",
