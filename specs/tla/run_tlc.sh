@@ -19,6 +19,7 @@ SPECS=(
     AndroidAccount
     AndroidIme
     BenchSeries
+    LabStartup
     SeekBatch
     WaylandInput
     Win32Text

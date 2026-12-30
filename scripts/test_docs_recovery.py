@@ -18,6 +18,8 @@ def check(browser, base, width, route, javascript):
         if response.status >= 400 and response.url != base + route:
             errors.append(response.url)
 
+    if not javascript:
+        page.on("request", lambda req: errors.append(req.url) if "/wasm/" in req.url else None)
     page.on("response", check_response)
     page.on("requestfailed", lambda r: errors.append(r.url))
     response = page.goto(base + route)

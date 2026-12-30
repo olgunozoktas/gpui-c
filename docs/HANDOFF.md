@@ -2345,3 +2345,28 @@ timers. DashboardPairs TLC explored 82 distinct states for a two-worker
 abstraction. BenchSeries covered 466 states. AnTT Polyglot checks the
 verified C kernels only. Physical phone memory pressure with both modules
 resident and non-Chromium module worker behavior remain open checks.
+
+### Documentation startup (#116)
+
+The recorded performance tabs already deferred WASM instantiation but
+eagerly downloaded the host module and live controls. The shared controller
+now imports the host only for a mounted demo. Canvas routes start the
+same loader URL early with modulepreload. Live controls stay in a template
+until the first lab activation. Importing the script node retains its
+version and integrity attribute. Both operations must complete before
+the single readiness event. The variant button is disabled while loading.
+The loader URL uses a SHA-384 prefix to match the preload. The URL is a
+cache key. SHA-256 pins still validate the WASM bytes separately.
+
+Use the cold script benchmark in BENCHMARKS.md, the delayed and failed
+module fixture, cached previous Pages tree and normal tab, theme, gallery,
+dashboard pair and manual series checks. Compare generated site versions
+against final bytes for every loader consumer. Test future loading work
+on WebKit and Firefox as well as Chromium, especially imported template
+scripts, modulepreload reuse and request order under slow connections.
+
+A no-JavaScript visit from a nested 404 to the home page exposed an
+unnecessary modulepreload request. Restrict the hint with the scripting
+media feature and retain the no-request assertion in test_docs_recovery.py.
+LabStartup TLC explored 60 distinct states covering both dependency orders,
+errors, revisits and reload. The model abstracts browser scheduling.

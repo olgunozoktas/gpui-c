@@ -8,7 +8,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 site = Path(__file__).resolve().parents[1] / "_site"
-entries = ("ui/theme.js", "ui/docs.js", "ui/docs.css", "assets/styles.css", "assets/docs-app.js", "assets/theme.js",
+entries = ("performance/pairs.js", "performance/live.js", "ui/theme.js", "ui/docs.js", "ui/docs.css", "assets/styles.css", "assets/docs-app.js", "assets/theme.js",
            "wasm/gpui-c.js", "wasm/manifest.json", "wasm/gpui-c-scalar.wasm",
            "wasm/gpui-c-simd128.wasm")
 
@@ -50,6 +50,9 @@ def check(browser, base):
             page.wait_for_selector("#kit-demo canvas", timeout=15000)
         elif not route or route.startswith(("components/", "performance/")):
             page.wait_for_function("window.__gpuiDocs?.instance", timeout=15000)
+        if route == "performance/#bench-live":
+            page.locator("#pair-run").click()
+            page.locator("#pair-result").wait_for(state="visible", timeout=20000)
         assert not errors, errors
     page.goto(base + "ui/account.html")
     page.locator("#theme").click()

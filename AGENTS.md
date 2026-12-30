@@ -829,3 +829,11 @@ and four alternating measured pairs. Reject incomplete or unequal traces,
 invalid intervals and mismatched profiles. Keep manual and worker results
 separate. Test cancellation, failure, release pins and JSON with
 scripts/test_dashboard_pairs.py. Run DashboardPairs and BenchSeries TLC.
+
+On recorded reports and static guides, keep navigation and theme code
+independent of the WASM host. Preload the versioned loader only for
+immediately mounted canvases. Keep live.js in its integrity-pinned template
+and wait for both the runtime and controls before the readiness event.
+Run scripts/test_docs_on_demand.py and scripts/test_performance_tabs.py
+after loading changes. Measure cold JS bytes separately from WASM,
+compression and timing with scripts/bench_docs_scripts.py.

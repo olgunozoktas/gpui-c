@@ -144,10 +144,20 @@ def main():
         if worker.is_file() and live.is_file():
             if f"./pairs.js?v={sha256_file(worker)[:24]}" not in live.read_text():
                 errors.append("Missing or stale dashboard worker version")
-            source = worker.read_text()
+        loader = Path(site_dir) / "wasm/gpui-c.js"
+        if loader.is_file():
+            version = hashlib.sha384(loader.read_bytes()).hexdigest()[:24]
             pins = {key:wman.get(key, {}).get("sha256") for key in ("scalar", "simd128")}
-            if "trustedSha256:" + json.dumps(pins) not in source:
-                errors.append("Missing or stale dashboard worker pins")
+            for entry in ("performance/pairs.js", "assets/docs-app.js", "ui-kit/demo.js"):
+                module = Path(site_dir) / entry
+                if not module.is_file():
+                    errors.append(f"Missing loader consumer: {entry}")
+                    continue
+                source = module.read_text()
+                if f'"../wasm/gpui-c.js?v={version}"' not in source:
+                    errors.append(f"Missing or stale loader version in {entry}")
+                if "loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) not in source:
+                    errors.append(f"Missing or stale WASM pins in {entry}")
 
     # 4. Scan EVERY generated HTML file for CSP, inline scripts, remote CDNs, and broken relative links
     html_count = 0
@@ -181,7 +191,7 @@ def main():
 
             standalone = Path(rel_html).parts[0] == "ui"
             entries = set()
-            for ref, attrs in re.findall(r'<(?:script(?: type="module")? src|link rel="stylesheet" href)="([^"]+)"([^>]*)>', text):
+            for ref, attrs in re.findall(r'<(?:script(?: type="module")? src|link rel="(?:stylesheet|modulepreload)" href)="([^"]+)"([^>]*)>', text):
                 path, _, query = ref.partition("?")
                 asset = (Path(dirpath) / path).resolve()
                 if not asset.is_relative_to(Path(site_dir).resolve()) or not asset.is_file():
@@ -196,6 +206,13 @@ def main():
                     errors.append(f"Incorrect integrity attribute in {rel_html}: {ref}")
 
             if not standalone:
+                lab = Path(rel_html).as_posix() == "performance/index.html"
+                needs_preload = 'id="gpui-demo-canvas"' in text and not lab
+                if ("wasm/gpui-c.js" in entries) != needs_preload:
+                    errors.append(f"Incorrect loader preload policy in {rel_html}")
+                if lab and ('<template id="lab-controls"><script type="module" src="./live.js?v=' not in text
+                            or "performance/live.js" not in entries):
+                    errors.append("Missing deferred lab entry")
                 for missing in sorted({"assets/styles.css", "assets/theme.js", "assets/docs-app.js"} - entries):
                     errors.append(f"Missing entry in {rel_html}: {missing}")
 

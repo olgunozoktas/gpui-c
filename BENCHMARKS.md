@@ -3145,3 +3145,27 @@ pixel equality at every step. Browser scheduling and CPU frequency vary.
 Run `python3 scripts/test_dashboard_pairs.py --output build/pairs` after
 generating the docs. Keep the four real downloads. Exclude the synthetic
 failure cases from published data. The live view shows one session at a time.
+
+### Cold documentation script bodies (#116)
+
+[Chart](https://olgunozoktas.github.io/gpui-c/performance/#docs-scripts) ·
+[Resource inventory](reports/benchmarks/docs-scripts.json)
+
+Chromium 156.0.8078.79 on Linux loaded the same decoded JS body sizes
+on three fresh contexts per route and release using a local HTTP server.
+The table compares 589c55e with the on-demand loader.
+
+| Initial route | Before (B) | After (B) | Change |
+| --- | ---: | ---: | ---: |
+| performance/#worker-pairs | 94,032 | 36,720 | −60.95% |
+| api/ | 85,314 | 36,720 | −56.96% |
+| performance/#bench-live | 94,032 | 94,813 | +0.83% |
+| components/button/ | 85,314 | 86,095 | +0.92% |
+
+Use `python3 scripts/bench_docs_scripts.py PREVIOUS_SITE _site` with
+the two complete generated trees. The script checks each Resource Timing
+decodedBodySize against its file and rejects repeated script paths. The
+test ends when the recorded report is selected, the API controls are
+connected or the requested demo is ready. JavaScript totals exclude
+WASM binaries, HTML, CSS, images and network headers. These results
+cannot predict compressed transfer size, user latency or warm-cache hits.

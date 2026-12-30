@@ -146,3 +146,44 @@ def dashboard_pairs(report):
         'The timer includes setup of the dashboard and final hashing, excluding display time. '
         'These medians pool all 16 pairs from one machine. '
         '<a href="#bench-live">Compare builds on your device</a> ·', "dashboard-pairs")
+
+
+def docs_scripts(report):
+    """Compare decoded JS bytes at the same initial state for each route."""
+    routes = [
+        ("performance/#worker-pairs", "Recorded results"),
+        ("api/", "API guide"),
+        ("performance/#bench-live", "Local lab"),
+        ("components/button/", "Button demo"),
+    ]
+    groups = []
+    for route, label in routes:
+        bars = []
+        for key, caption in (("before", "Before"), ("after", "After")):
+            sizes = report[key][route].values()
+            if not sizes or not all(type(size) is int and size > 0 for size in sizes):
+                raise ValueError("Missing script measurement")
+            total = sum(sizes)
+            if total > 100000:
+                raise ValueError("Adjust the shared script chart scale")
+            bars.append(f'<div class="plot-row"><span>{caption}</span>'
+                        f'<svg width="100%" height="10" aria-hidden="true">'
+                        f'<rect width="{total / 1000:.3f}%" height="10" rx="3"/></svg>'
+                        f'<span>{total:,} B</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
+                      + "".join(bars) + "</div>")
+    return f"""<h2 id="docs-scripts">What loads before you run a benchmark?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · three cold visits per route and build</span>
+<strong>JavaScript loaded on first visit</strong></figcaption>
+<div class="plot-key">Decoded response bodies · 0 to 100,000 bytes · less is better</div>
+<div class="trace-grid seek-grid">{"".join(groups)}</div>
+<p>Recorded reports now wait until you choose <a href="#bench-live">Run locally</a>
+to fetch the WASM loader and lab controls. Pages with a live canvas still need
+the loader. Their controller grew by 781 bytes.</p>
+<details><summary>What counts toward these totals?</summary>
+<p>Each visit used a fresh browser context on a local HTTP server. Resource Timing
+reported the same decoded script sizes on all three visits. The baseline was
+589c55e. This counts JavaScript only, excluding HTML, CSS, WASM binaries, images
+and network overhead. It measures neither compressed transfer size nor wait time.</p>
+<a href="docs-scripts.json">Sizes by route and script</a></details></figure>"""

@@ -139,8 +139,11 @@ def page_shell(
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
+    canvas = 'id="gpui-demo-canvas"' in body_html
+    preload = (f'<link rel="modulepreload" href="{rp}wasm/gpui-c.js" media="(scripting: enabled)">'
+               if canvas and active_route != "performance/" else "")
     variant_button = ('<button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>'
-                      if 'id="gpui-demo-canvas"' in body_html or active_route == "ui-kit/" else "")
+                      if canvas or active_route == "ui-kit/" else "")
     kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./combobox.css"><link rel="stylesheet" href="./directory.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./inbox.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
@@ -155,6 +158,7 @@ def page_shell(
   {location_meta}
   <script src="{rp}assets/theme.js"></script>
   <link rel="stylesheet" href="{rp}assets/styles.css">
+  {preload}
   {kit_assets}
 </head>
 <body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
@@ -529,7 +533,6 @@ def build_docs_app_js() -> str:
     return """/**
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
  */
-import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
 import { connectControls } from "../ui-kit/agent.js";
 
 const rootPrefix = document.body.dataset.root || "./";
@@ -730,6 +733,23 @@ function writeHashConfig(values) {
   history.replaceState(null, "", hash);
 }
 
+async function loadDemoRuntime(forceScalar) {
+  const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js");
+  return await loadGpuiWasmModule({baseDir: `${rootPrefix}wasm`, forceScalar});
+}
+
+function loadLabControls() {
+  const template = document.getElementById("lab-controls");
+  if (!template) return;
+  return new Promise((resolve, reject) => {
+    // Import the versioned, integrity-pinned module only when the lab opens.
+    const script = document.importNode(template.content.firstElementChild, true);
+    script.onload = resolve;
+    script.onerror = () => reject(Error("Benchmark controls failed to load. Reload to retry."));
+    document.head.append(script);
+  });
+}
+
 async function mountInteractiveDemo() {
   const canvas = document.getElementById("gpui-demo-canvas");
   if (!canvas) return;
@@ -747,21 +767,22 @@ async function mountInteractiveDemo() {
   if (statusEl) statusEl.textContent = `Loading verified WASM (${forceScalar ? "Scalar" : "Auto SIMD128"})...`;
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
+  const varBtn = document.getElementById("variant-toggle");
+  if (varBtn) varBtn.disabled = true;
   try {
-    activeRuntime = await loadGpuiWasmModule({
-      baseDir: `${rootPrefix}wasm`,
-      forceScalar
-    });
+    // Both dependencies must be ready before emitting gpui-benchmark-ready.
+    [activeRuntime] = await Promise.all([loadDemoRuntime(forceScalar), loadLabControls()]);
   } catch (err) {
     if (errEl) {
       errEl.hidden = false;
       errEl.textContent = String(err);
     }
-    if (statusEl) statusEl.textContent = "WASM verification or load failed";
+    if (statusEl) statusEl.textContent = "Demo verification or load failed";
     return;
+  } finally {
+    if (varBtn) varBtn.disabled = false;
   }
 
-  const varBtn = document.getElementById("variant-toggle");
   if (varBtn) varBtn.textContent = activeRuntime.meta.hasSimd128 ? "SIMD128" : "Scalar";
 
   const selfRc = activeRuntime.exports.gpui_wasm_self_test();
@@ -2023,6 +2044,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
+    scripts_report = Path(root) / "reports/benchmarks/docs-scripts.json"
+    shutil.copyfile(scripts_report, Path(out_dir) / "performance/docs-scripts.json")
+    perf_body += performance_charts.docs_scripts(json.loads(scripts_report.read_text()))
     perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)
@@ -3196,7 +3220,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
     sections["web"] = perf_body
     shutil.copyfile(Path(root) / "scripts/live_benchmarks.js", Path(out_dir) / "performance/live.js")
     shutil.copyfile(Path(root) / "scripts/dashboard_pairs.js", Path(out_dir) / "performance/pairs.js")
-    sections["live"] = """<script type="module" src="./live.js"></script>
+    sections["live"] = """<template id="lab-controls"><script type="module" src="./live.js"></script></template>
 <noscript>Enable JavaScript to run local measurements.</noscript>
 <section class="demo-card" id="dashboard-pairs" data-gpui-scope="dashboard-pairs">
   <div class="demo-toolbar">
@@ -3499,7 +3523,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     import re
     site = Path(out_dir)
     pins = {kind:web_man[kind]["sha256"] for kind in ("scalar", "simd128")}
-    loader_version = web_man["files"]["gpui-c.js"]["sha256"][:24]
+    loader_version = hashlib.sha384((site / "wasm/gpui-c.js").read_bytes()).hexdigest()[:24]
     for js in [site / "assets/docs-app.js", site / "ui-kit/demo.js", site / "performance/pairs.js"]:
         source = js.read_text().replace("../wasm/gpui-c.js", f"../wasm/gpui-c.js?v={loader_version}")
         js.write_text(source.replace("await loadGpuiWasmModule({", "await loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) + ","))
@@ -3517,7 +3541,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
             raw = hashlib.sha384(asset.read_bytes()).digest()
             digest = base64.b64encode(raw).decode()
             return match[1] + match[2] + "?v=" + raw.hex()[:24] + '" integrity="sha384-' + digest + '"'
-        page.write_text(re.sub(r'(<(?:script(?: type="module")? src|link rel="stylesheet" href)=")([^"]+)"', sri, page.read_text()))
+        page.write_text(re.sub(r'(<(?:script(?: type="module")? src|link rel="(?:stylesheet|modulepreload)" href)=")([^"]+)"', sri, page.read_text()))
     # The kit has its own CSP and entry digests, identical to branch docs/.
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:

@@ -47,7 +47,7 @@ def check(browser, url, width):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     requests = []
-    page.on("request", lambda req: requests.append(req.url) if ".wasm" in req.url else None)
+    page.on("request", lambda req: requests.append(req.url) if "/wasm/" in req.url or "/performance/live.js" in req.url else None)
     page.goto(url)
     tabs = page.locator("#perf-tabs")
     expect(tabs).to_have_role("tablist")
@@ -78,6 +78,9 @@ def check(browser, url, width):
             expect(page.locator("#combobox")).to_be_focused()
             expect(page.locator("#combobox")).to_be_in_viewport()
             page.locator("#perf-panel-kit .perf-return").click()
+            expect(tab).to_be_focused()
+            expect(tab).to_be_in_viewport()
+            expect(page).to_have_url(url + "#bench-kit")
         if key == "live":
             expect(page.locator("#variant-toggle")).to_be_visible()
             run = page.locator("#btn-run-benchmarks")
@@ -99,9 +102,11 @@ def check(browser, url, width):
         expect(tabs.locator(f"#perf-tab-{key}")).to_be_focused()
         check_selection(page, key)
 
+    assert len(requests) == 4 and len(set(requests)) == 4, requests
+    requests.clear()
     # Exercise a fresh arrival, same-document navigation and history traversal.
     page.goto("about:blank")
-    for fragment, key in (("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
+    for fragment, key in (("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
         page.goto(url + "#" + fragment)
         expect(page).to_have_url(url + "#" + fragment)
         check_selection(page, key)
@@ -109,6 +114,7 @@ def check(browser, url, width):
     page.go_back()
     expect(page).to_have_url(url + "#combobox")
     check_selection(page, "kit")
+    assert not requests, requests
     assert not errors, (width, errors)
     page.close()
 
