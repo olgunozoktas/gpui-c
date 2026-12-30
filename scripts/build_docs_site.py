@@ -2975,6 +2975,8 @@ and some cases were slower. <a href="inbox-cursor.json">Paired samples and sourc
 <p>Chromium 156 at 1360 × 900, 760 px host, three warmups and 15 rounds.
 Includes forced layout. Excludes sample generation, deferred observers and presentation.
 <a href="inbox.json">Raw samples and source hashes</a></p>"""
+    kit_metrics += performance_charts.task_mutation(
+        table_report_data("task-mutation"), table_report_data("task-mutation-setup"))
     kit_metrics += performance_charts.task_reveal(
         table_report_data("task-reveal"), table_report_data("task-reveal-setup"))
     with open(os.path.join(root, "reports/benchmarks/task-pages.json"), encoding="utf-8") as src:

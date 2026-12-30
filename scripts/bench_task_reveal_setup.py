@@ -14,7 +14,7 @@ from bench_task_setup import KIT, SETUP, VIEWPORT, IsolatedHandler, memory, sync
 BASE = "4f547ac598c4"
 
 
-def run(folder):
+def run(folder, baseline=BASE):
     hashes = verify()
     for version in ("base", "after"):
         dest = folder / version
@@ -22,7 +22,7 @@ def run(folder):
         for name in ("tasks.js", "agent.js", "kit.css", "tasks.css"):
             data = (KIT / name).read_bytes()
             if version == "base":
-                data = subprocess.check_output(["git", "show", f"{BASE}:ui-kit/{name}"], cwd=KIT)
+                data = subprocess.check_output(["git", "show", f"{baseline}:ui-kit/{name}"], cwd=KIT)
             (dest / name).write_bytes(data)
     (folder / "index.html").write_text('<!doctype html><link rel="stylesheet" href="after/kit.css">'
         '<link rel="stylesheet" href="after/tasks.css"><main class="gk" style="width:760px"></main>')
@@ -44,7 +44,7 @@ def run(folder):
                 }
                 return rows;
             }""")
-            result = dict(base=BASE, after_sha256=hashes["tasks.js"], chromium=browser.version,
+            result = dict(base=baseline, after_sha256=hashes["tasks.js"], chromium=browser.version,
                           rows=100000, pageSize=10, samples_ms=samples, heap=memory(page, 1),
                           median_ms={k:statistics.median(s[k] for s in samples) for k in samples[0]})
             browser.close()
@@ -54,5 +54,9 @@ def run(folder):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", choices=[BASE, "a1a222fca81c"], default=BASE)
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        print(json.dumps(run(Path(tmp)), indent=2))
+        print(json.dumps(run(Path(tmp), args.baseline), indent=2))

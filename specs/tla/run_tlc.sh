@@ -50,6 +50,7 @@ SPECS=(
     DirectoryFilter
     TaskBoard
     TaskPages
+    TaskPosition
     TaskKeys
     FormReset
     FormErrors

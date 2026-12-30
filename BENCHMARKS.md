@@ -3459,3 +3459,36 @@ timings noisy. Four alternating pairs of V8 used heap deltas after forced
 GC gave medians of 6,708,760 and 7,102,762 bytes. Budget roughly four extra
 bytes per input in this engine. This excludes prebuilt inputs and does
 not measure process peak memory.
+
+### Task mutations after direct reveal (#134)
+
+Run `python3 scripts/bench_task_mutation.py` and
+`python3 scripts/bench_task_reveal_setup.py --baseline a1a222fca81c`.
+[Navigation and edits](reports/benchmarks/task-mutation.json) and
+[setup](reports/benchmarks/task-mutation-setup.json) include raw samples.
+
+Linux x86-64, Chromium 156 headless, 1360 × 900. Four fresh sessions alternate
+which build mounts first. Within each, three warmups and 30 pairs alternate
+execution order. One million tasks in To do, six visible per page. Timing
+includes synchronous event dispatch or reveal and forced layout. Check
+focus, counts and order outside timing. Exclude setup, reset, paint and
+deferred observers. Pooled median / nearest-rank p95 in milliseconds.
+
+| Action | a1a222f | Checked positions |
+| --- | ---: | ---: |
+| Move last to In progress | 2.00 / 3.90 | 1.75 / 4.20 |
+| Return from single-row lane | 1.35 / 2.80 | 1.40 / 2.70 |
+| Delete penultimate | 0.95 / 1.80 | 0.70 / 1.50 |
+| Undo deletion | 1.60 / 3.20 | 1.40 / 2.40 |
+| Reveal t-999996 after deleting first | 2.70 / 5.50 | 2.50 / 4.90 |
+
+The return median and outgoing move p95 increased. Timing includes layout
+noise and the return lane has no long search to remove. The initial single
+session also showed a slower shifted jump, so avoid inferring a universal
+latency win. Multiple earlier moves can still cause a linear search.
+
+Separate mount run with 100,000 prebuilt records and ten visible cards.
+Four warmups and twelve alternating pairs gave median mount through layout
+of 32.89 and 24.81 ms. No mount algorithm change. Four alternating pairs
+after forced GC gave 7,123,156 and 7,124,408 bytes of added V8 heap.
+These figures exclude prebuilt inputs and process peak memory.

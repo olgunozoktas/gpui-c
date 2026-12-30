@@ -941,3 +941,9 @@ key against live lane membership, validate any cached position by identity,
 honor editing and unavailable controls, and check ownership after focus.
 Test shifted offsets, deletion, undo and remount via check_task_reveal.py.
 Report retained heap and mount costs separately from navigation latency.
+
+For #134 task mutations check identity before reusing any slot or neighbor.
+Preserve a complete fallback after arbitrary earlier edits. Never pass a
+missing index to splice. Test both shift directions, page boundaries and
+the exact order after undo. Alternate browser launch order when comparing
+builds and record tail latency alongside medians.

@@ -2616,3 +2616,22 @@ page size two (2,731 states). Key identity, drafts and synchronous focus
 are browser checks. AnTT covers existing C kernels only. See BENCHMARKS.md
 and the release evidence in #133. Next measure shifted lookups under
 repeated edits before adding a more expensive order index.
+
+## #134 • Task mutation lookup from a1a222f
+
+A one-million-task tail delete and undo repeated five times produced ten
+long indexOf searches. The same probe with rowIndex produced zero. Check
+the saved slot, the previous and next rows by object identity, then scan.
+The existing slot is sufficient. No extra per-task index or public fields.
+Moves, deletions, undo and reveal share this helper. Insertion and removal
+can still shift many array entries. See ui-kit/tasks.js and README.md.
+
+A first 30-pair trial had inconsistent results including slower shifted jumps.
+The published script uses four fresh sessions alternating build launch order.
+See BENCHMARKS.md for the full comparison including regressions. Use
+check_task_mutation.py via test_ui_kit.py and test_kit_export.py to cover
+both shift directions, a nine-move gap, undo after successor relocation,
+focus and order. TaskPosition.tla models bounded object positions and
+survivor order, excluding DOM events. AnTT applies to existing C kernels.
+See #134 for release evidence. Next isolate focus and style costs during
+moves across empty lanes before changing the DOM reconciliation path.

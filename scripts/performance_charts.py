@@ -706,3 +706,49 @@ def task_reveal(report, setup):
 cards, the new board retained about {extra:.0f} KiB more V8 heap after garbage collection
 than 4f547ac. This includes the row positions used for direct access.
 <a href="task-reveal-setup.json">Mount and heap samples</a></p>"""
+
+
+def task_mutation(report, setup):
+    builds = report["results"]
+    if builds["after"]["tasks_js_sha256"] != setup["after_sha256"]:
+        raise ValueError("Task mutation build mismatch")
+    samples = report["samples"] * report["sessions"]
+    labels = [("move", "Move last"), ("return", "Move back"), ("delete", "Delete"),
+              ("undo", "Undo"), ("shifted_reveal", "Shifted jump")]
+    groups = []
+    for key, label in labels:
+        bars = []
+        scale = max(b["summary_ms"][key]["median"] for b in builds.values())
+        for version, name in (("before", "Previous"), ("after", "Current")):
+            if len(builds[version]["samples_ms"][key]) != samples:
+                raise ValueError("Unexpected task sample count")
+            times = builds[version]["summary_ms"][key]
+            width = 100 * times["median"] / scale if scale else 0
+            bars.append(f'<div class="plot-row"><span>{name}</span>'
+                        f'<svg aria-hidden="true" width="100%" height="10">'
+                        f'<rect width="{width:.2f}%" height="10" rx="3"/></svg>'
+                        f'<span>{times["median"]:.2f} ms</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
+                      f'{"".join(bars)}</div>')
+    heap = setup["heap"]["median_bytes"]
+    return f"""<h2 id="task-mutation">Editing a million-task board</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · {samples} pairs · 6 cards per page</span>
+<strong>What changes when the board checks the saved row first?</strong></figcaption>
+<div class="plot-key">Median time · shorter is faster · each pair has its own scale</div>
+<div class="trace-grid">{''.join(groups)}</div>
+<p>Move the last task to In progress and back. Delete the second-to-last task and
+undo. For the shifted jump, remove the first task and focus the title that moved
+back one page. Both builds check order and focus after every step.</p>
+<details><summary>Slow samples and memory</summary>
+<div class="table-wrap"><table><caption>95th percentile in milliseconds</caption>
+<thead><tr><th>Action</th><th>Previous</th><th>Current</th></tr></thead><tbody>
+{''.join(f'<tr><th scope="row">{label}</th><td>{builds["before"]["summary_ms"][key]["p95"]:.2f}</td><td>{builds["after"]["summary_ms"][key]["p95"]:.2f}</td></tr>' for key, label in labels)}
+</tbody></table></div>
+<p>Four sessions alternate launch order against a1a222f. Times include synchronous
+events and layout but exclude mount, deferred observers and paint. Larger shifts
+can still require a scan. Array edits can still move later rows.</p>
+<p>Separate 100,000-task test with ten visible cards. After forced garbage collection, median V8 heap added by
+mounting was {heap["base"]:,.0f} bytes in the previous build and {heap["after"]:,.0f} bytes
+in the current build. <a href="task-mutation-setup.json">Setup samples</a></p>
+</details><a href="task-mutation.json">Download all timings</a></figure>"""
