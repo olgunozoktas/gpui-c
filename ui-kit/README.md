@@ -293,6 +293,15 @@ Arrow keys move days or weeks, Home and End move within a Monday-first
 week, PageUp and PageDown change months. Enter selects. Call reset() to
 clear the range and destroy() to unmount.
 
+Read a button’s `data-gpui-id`, then call `picker.inspect(id)`. The
+snapshot includes action, disabled, focused and phase (start, end or
+complete). Days also expose pressed for inclusive selection. Pass
+`{bounds:true, colors:true}` for geometry and computed colors. Off-month,
+hidden, inert and detached controls return null. Returning to a month
+reuses its day IDs within this mount. Resolve the new node before acting.
+Use the visible day’s data-date for calendar lookup. Never carry IDs
+across mounts.
+
 ## Optional WASM panel
 
 Serve the verified GPUI-C web package at /wasm/ and include kit.css.

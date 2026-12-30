@@ -966,3 +966,9 @@ and removal. Never copy host messages or input contents. Check the field,
 ARIA, state and errors() before focus and after edits. Test changes to the
 code even when invalid stays true. Update the allowlist and registry tests
 together. Build the site before running test_kit_docs.py.
+
+For calendar changes, keep one explicit day tab stop. Use the mounted
+button identity and original date for selection and inspection. Retire
+old month slots, reject unavailable controls and handle teardown during
+blur. Run check_period_inspect.py through both kit suites and PeriodCursor
+through TLC. Measure DOM writes separately from forced layout timing.

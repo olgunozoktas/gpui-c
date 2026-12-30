@@ -335,8 +335,9 @@ const picker = mountDateRangePicker(document.querySelector('#preview'), {
             ("month", "Open a month in YYYY-MM format. Supported years run from 1000 through 9999."),
             ("value", "Provide an ordered pair of YYYY-MM-DD strings. Read picker.value for the current dates. Unselected endpoints are null."),
             ("onChange({ start, end })", "Receive the updated dates after each selection or clear."),
+            ("picker.inspect(id, options)", "Read a live button by data-gpui-id. Returns action, disabled, focused and phase. Day buttons include pressed. Pass {bounds:true, colors:true} to measure the control. Off-month IDs return null."),
             ("picker.reset()", "Clear both dates. Call picker.destroy() to unmount."),
         ],
-        "agents": "Find a day by data-date. Check aria-pressed and the root phase after selection. Arrow keys move by day or week and Page Up or Page Down changes months.",
+        "agents": "Find a day by data-date. Resolve its button again after a month change, even when the date ID is reused. Check aria-pressed and the root phase after selection. Arrow keys move by day or week and Page Up or Page Down changes months.",
     },
 }

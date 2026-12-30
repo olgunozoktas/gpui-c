@@ -846,3 +846,20 @@ from {old["p95"]:.2f} to {new["p95"]:.2f} ms. Each cycle sums four actions throu
 layout, excluding mount, checks, deferred observers and paint.</p></details>
 <a href="../ui/account.html#agents">Account API</a> ·
 <a href="field-codes.json">Raw timings and counts</a></figure>"""
+
+
+def period_keys(report):
+    before, after = (report["results"][v] for v in ("before", "after"))
+    old, new = (v["summary_ms_per_key"] for v in (before, after))
+    batches = report["sessions"] * report["samples"]
+    return '<h2 id="period-keys">Date range picker keyboard navigation</h2>' + _figure(
+        "How quickly does focus move between days?",
+        f'Chromium {report["chromium"].split(".")[0]} · {batches} batches of {report["keys_per_batch"]} keys per build',
+        "Time per arrow key through layout",
+        [(report["baseline"], old["median"] * 1000), ("Current", new["median"] * 1000)], "µs",
+        f'In February 2024, each arrow used to rewrite tab order on all {before["writes_per_key"]:g} days. '
+        f'Now it updates just {after["writes_per_key"]:g} buttons, the previous day and the new one. '
+        f'The median fell, but the 95th percentile rose from {old["p95"]*1000:g} to {new["p95"]*1000:g} µs. '
+        'Both statistics use batch averages. Synthetic keys stay within one month and exclude paint, '
+        'deferred observers and device input latency. <a href="../ui/date-range-picker.html">Try the picker</a> ·',
+        "period-keys")

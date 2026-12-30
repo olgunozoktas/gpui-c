@@ -35,7 +35,7 @@ COMPONENTS = {
     "combobox": component("combobox", "mountCombobox", "inspect", "errors", "reset", required=("options",), views={
         "combobox": {"input": ["required"]},
     }),
-    "date-range-picker": component("date-range-picker", "mountDateRangePicker", "reset", module="period.js"),
+    "date-range-picker": component("date-range-picker", "mountDateRangePicker", "inspect", "reset", module="period.js"),
 }
 
 

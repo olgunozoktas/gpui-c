@@ -59,6 +59,7 @@ from check_project_jump import check_project_jump
 from check_project_reset import check_project_reset
 from check_invitations import check_invitations
 from check_period import check_period
+from check_period_inspect import check_period_inspect
 
 
 def check_registry(source, registry):
@@ -188,6 +189,7 @@ def check(tmp):
             check_form_reset(page)
             check_agent_refresh(page)
             check_period(page)
+            check_period_inspect(page)
             print("Standalone groups passed", {name:sum((site/f).stat().st_size for f in group)
                   for name,group in registry["groups"].items()})
             browser.close()

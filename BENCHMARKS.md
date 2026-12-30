@@ -3551,3 +3551,24 @@ Cycle median rose from 3.10 to 3.20 ms. Nearest-rank p95 fell from 7.40 to
 6.30 ms in this run. Sum four synchronous actions through forced layout.
 Exclude setup, verification, deferred observers and paint. This measures
 publication during login, not agent query latency or other form timings.
+
+## Date range picker keyboard navigation (#138)
+
+Run `python3 scripts/bench_period_keys.py` from a checkout containing
+5c12d16. [Raw samples and source hashes](reports/benchmarks/period-keys.json)
+cover Linux x86-64 and headless Chromium 156 at 1360 × 900. Each of four
+sessions alternated build order, with four warmups and 20 measured
+batches of 40 synthetic keys per build. From February 1, 2024, repeat
+Right, Down, Left, Up. Include forced layout after every key. Exclude
+device input, deferred observers, paint and month changes.
+
+| Build | Median per key | p95 per key | tabindex writes per key |
+| --- | ---: | ---: | ---: |
+| 5c12d16 | 467.5 µs | 712.5 µs | 29 |
+| #138 | 350 µs | 720 µs | 2 |
+
+Percentiles describe 80 batch means per build. The median improved in
+this run while p95 rose slightly. Separate 40-key audits per session
+count writes including unchanged values and check focus and the sole
+day tab stop after every step. The write reduction applies to this
+29-day calendar. Other month lengths change the baseline.

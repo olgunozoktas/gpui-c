@@ -52,6 +52,7 @@ SPECS=(
     TaskPages
     TaskPosition
     TaskTitle
+    PeriodCursor
     TaskKeys
     FormReset
     FormErrors

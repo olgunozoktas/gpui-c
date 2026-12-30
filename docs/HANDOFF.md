@@ -2695,3 +2695,21 @@ expected. Rebuild before testing. See #137 for release evidence. TLC checks
 existing form models, not DOM publication. AnTT checks C kernels only.
 Next verify live screen reader feedback across account and invitation
 forms and audit host-provided validation paths before adding new codes.
+
+## #138 — Date range picker inspection and keyboard focus
+
+At 5c12d16 a copied day could select a date and one arrow rewrote every
+day. The picker now resolves current IDs through at most 36 slots, verifies
+the button and its container chain and delegates availability to the shared
+agent helpers. A date ID may return in another month visit with a new node.
+Read inspect again after navigation. Bounds and colors are opt-in.
+
+Review caught implicit tab stops on rollover, a synchronous blur handler
+destroying the picker during month replacement, and duplicate tab stops
+when a host edited data-date. Render using the stored dates. Check the
+live target after replacement. Both kit runners include the regression
+cases. PeriodCursor models focus changes for 28–31 day months, including
+boundary requests. It does not model DOM events or date arithmetic.
+TLC explored 118 distinct states. See BENCHMARKS.md for timings. Next
+measure month replacement separately and test real assistive technology
+before extending the keyboard contract to localized calendars.
