@@ -715,6 +715,7 @@ static void rasterize_sprite_tile(
     int32_t ty0,
     int32_t tx1,
     int32_t ty1,
+    const gpui_simd_ops_t *simd,
     uint64_t *pixels_shaded) {
     const uint32_t color = sp->color_rgba;
     const uint32_t sa = (color >> 24U) & 0xFFU;
@@ -755,15 +756,34 @@ static void rasterize_sprite_tile(
     }
 
     const size_t span_len = (size_t)(rx1 - rx0);
+    const size_t rows = (size_t)(ry1 - ry0);
     const size_t fb_stride = r->width;
     const size_t atlas_stride = atlas_w;
     uint32_t *dst_row = r->framebuffer + ((size_t)ry0 * fb_stride) + (size_t)rx0;
     const uint8_t *src_row = atlas + (((size_t)sp->atlas_y + (size_t)(ry0 - sy)) * atlas_stride)
                              + (size_t)sp->atlas_x + (size_t)(rx0 - sx);
+    *pixels_shaded += (uint64_t)span_len * (uint64_t)rows;
+
+#if defined(__x86_64__) || defined(_M_X64)
+    if (simd->level == GPUI_SIMD_LEVEL_AVX512) {
+        gpui_avx512_blit_mono_sprite_rgba8(dst_row, fb_stride, src_row, atlas_stride, span_len, rows, color);
+        return;
+    }
+    if (simd->level == GPUI_SIMD_LEVEL_AVX2 && span_len >= 4U) {
+        gpui_avx2_blit_mono_sprite_rgba8(dst_row, fb_stride, src_row, atlas_stride, span_len, rows, color);
+        return;
+    }
+#elif defined(__wasm_simd128__)
+    if (simd->level == GPUI_SIMD_LEVEL_WASM128 && span_len >= 4U) {
+        gpui_wasm128_blit_mono_sprite_rgba8(dst_row, fb_stride, src_row, atlas_stride, span_len, rows, color);
+        return;
+    }
+#else
+    (void)simd;
+#endif
+
     const uint32_t src_rb = color & 0x00FF00FFU;
     const uint32_t src_ga = ((color >> 8U) & 0xFFU) | (255U << 16U);
-
-    *pixels_shaded += (uint64_t)span_len * (uint64_t)(ry1 - ry0);
 
     if (sa == 255U) {
         for (int32_t y = ry0; y < ry1; ++y) {
@@ -1246,7 +1266,7 @@ static void rasterize_tile_row(
                 const gpui_quad_t *cover = next && next->kind == GPUI_PRIM_QUAD ? &scene->quads[next->index] : nullptr;
                 rasterize_shadow_tile(r, &scene->shadows[cmd->index], cover, x0, y0, x1, y1, simd, out_pixels);
             } else if (cmd->kind == GPUI_PRIM_MONO_SPRITE) {
-                rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, out_pixels);
+                rasterize_sprite_tile(r, &scene->sprites[cmd->index], glyph_atlas, atlas_w, atlas_h, x0, y0, x1, y1, simd, out_pixels);
             }
         }
     }

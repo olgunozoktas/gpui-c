@@ -65,6 +65,23 @@ int32_t gpui_avx2_shadow_span_rgba8(
     float rad,
     float blur,
     float inv_blur);
+/* OPT-13: Bit-exact vectorized 2D monochrome glyph sprite blitters */
+void gpui_avx512_blit_mono_sprite_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT src_row,
+    size_t atlas_stride,
+    size_t span_len,
+    size_t rows,
+    uint32_t color);
+void gpui_avx2_blit_mono_sprite_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT src_row,
+    size_t atlas_stride,
+    size_t span_len,
+    size_t rows,
+    uint32_t color);
 #elif defined(__wasm_simd128__)
 int32_t gpui_wasm128_shadow_span_rgba8(
     uint32_t *GPUI_RESTRICT row,
@@ -79,6 +96,14 @@ int32_t gpui_wasm128_shadow_span_rgba8(
     float rad,
     float blur,
     float inv_blur);
+void gpui_wasm128_blit_mono_sprite_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT src_row,
+    size_t atlas_stride,
+    size_t span_len,
+    size_t rows,
+    uint32_t color);
 #endif
 
 #endif /* GPUI_SIMD_INTERNAL_H */

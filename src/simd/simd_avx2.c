@@ -321,6 +321,91 @@ int32_t gpui_avx2_shadow_span_rgba8(
     return x;
 }
 
+GPUI_INLINE uint32_t avx2_div255_u32(uint32_t x) {
+    uint32_t t = x + 128U;
+    return (t + (t >> 8U)) >> 8U;
+}
+
+GPUI_INLINE uint32_t avx2_blend_sprite_tail_px(uint32_t dst, uint32_t color, uint32_t eff_a) {
+    if (eff_a == 0U) { return dst; }
+    if (eff_a == 255U) { return (color & 0x00FFFFFFU) | 0xFF000000U; }
+    uint32_t inv_a = 255U - eff_a;
+    uint32_t r = avx2_div255_u32((color & 0xFFU) * eff_a) + avx2_div255_u32((dst & 0xFFU) * inv_a);
+    uint32_t g = avx2_div255_u32(((color >> 8U) & 0xFFU) * eff_a) + avx2_div255_u32(((dst >> 8U) & 0xFFU) * inv_a);
+    uint32_t b = avx2_div255_u32(((color >> 16U) & 0xFFU) * eff_a) + avx2_div255_u32(((dst >> 16U) & 0xFFU) * inv_a);
+    uint32_t a = eff_a + avx2_div255_u32(((dst >> 24U) & 0xFFU) * inv_a);
+    if (r > 255U) { r = 255U; }
+    if (g > 255U) { g = 255U; }
+    if (b > 255U) { b = 255U; }
+    if (a > 255U) { a = 255U; }
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+/* OPT-13: 4-wide AVX2 monochrome glyph blitter (bit-exact div255 + empty-quad skip) */
+void gpui_avx2_blit_mono_sprite_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT src_row,
+    size_t atlas_stride,
+    size_t span_len,
+    size_t rows,
+    uint32_t color) {
+    const uint32_t sa = (color >> 24U) & 0xFFU;
+    if (sa == 0U || span_len == 0U || rows == 0U) {
+        return;
+    }
+    const short sr = (short)(color & 0xFFU);
+    const short sg = (short)((color >> 8U) & 0xFFU);
+    const short sb = (short)((color >> 16U) & 0xFFU);
+    const __m128i vcol_px = _mm_set_epi16(255, sb, sg, sr, 255, sb, sg, sr);
+    const __m256i vcol16 = _mm256_broadcastsi128_si256(vcol_px);
+    const __m256i v128 = _mm256_set1_epi16(128);
+    const __m256i v255 = _mm256_set1_epi16(255);
+    const __m128i v128_128 = _mm_set1_epi16(128);
+    const __m128i vsa16 = _mm_set1_epi16((short)sa);
+    const __m128i shuf_lo = _mm_set_epi8(3, 2, 3, 2, 3, 2, 3, 2, 1, 0, 1, 0, 1, 0, 1, 0);
+    const __m128i shuf_hi = _mm_set_epi8(7, 6, 7, 6, 7, 6, 7, 6, 5, 4, 5, 4, 5, 4, 5, 4);
+
+    for (size_t y = 0U; y < rows; ++y) {
+        size_t x = 0U;
+        for (; x + 4U <= span_len; x += 4U) {
+            uint32_t c4 = (uint32_t)src_row[x] | ((uint32_t)src_row[x + 1U] << 8U) |
+                          ((uint32_t)src_row[x + 2U] << 16U) | ((uint32_t)src_row[x + 3U] << 24U);
+            if (c4 == 0U) {
+                continue;
+            }
+            __m128i veff = _mm_cvtepu8_epi16(_mm_cvtsi32_si128((int)c4));
+            if (sa != 255U) {
+                veff = _mm_add_epi16(_mm_mullo_epi16(veff, vsa16), v128_128);
+                veff = _mm_srli_epi16(_mm_add_epi16(veff, _mm_srli_epi16(veff, 8)), 8);
+                if (_mm_testz_si128(veff, veff)) {
+                    continue;
+                }
+            }
+            __m256i va = _mm256_set_m128i(_mm_shuffle_epi8(veff, shuf_hi), _mm_shuffle_epi8(veff, shuf_lo));
+            __m128i vd8 = _mm_loadu_si128((const __m128i *)(const void *)(dst_row + x));
+            __m256i vd16 = _mm256_cvtepu8_epi16(vd8);
+            __m256i ts = _mm256_add_epi16(_mm256_mullo_epi16(vcol16, va), v128);
+            __m256i spm = _mm256_srli_epi16(_mm256_add_epi16(ts, _mm256_srli_epi16(ts, 8)), 8);
+            __m256i td = _mm256_add_epi16(_mm256_mullo_epi16(vd16, _mm256_sub_epi16(v255, va)), v128);
+            __m256i dsc = _mm256_srli_epi16(_mm256_add_epi16(td, _mm256_srli_epi16(td, 8)), 8);
+            __m256i out16 = _mm256_add_epi16(spm, dsc);
+            __m128i out8 = _mm_packus_epi16(_mm256_castsi256_si128(out16), _mm256_extracti128_si256(out16, 1));
+            _mm_storeu_si128((__m128i *)(void *)(dst_row + x), out8);
+        }
+        for (; x < span_len; ++x) {
+            uint8_t cov = src_row[x];
+            if (cov == 0U) { continue; }
+            uint32_t eff_a = (sa == 255U) ? (uint32_t)cov : avx2_div255_u32(sa * (uint32_t)cov);
+            if (eff_a != 0U) {
+                dst_row[x] = avx2_blend_sprite_tail_px(dst_row[x], color, eff_a);
+            }
+        }
+        dst_row += fb_stride;
+        src_row += atlas_stride;
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx2 = {
     .level = GPUI_SIMD_LEVEL_AVX2,
     .name = "x86_64 AVX2 + FMA (256-bit)",

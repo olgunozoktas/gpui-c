@@ -309,6 +309,95 @@ int32_t gpui_wasm128_shadow_span_rgba8(
     return x;
 }
 
+GPUI_INLINE uint32_t wasm_div255_u32(uint32_t x) {
+    uint32_t t = x + 128U;
+    return (t + (t >> 8U)) >> 8U;
+}
+
+GPUI_INLINE uint32_t wasm_blend_sprite_tail_px(uint32_t dst, uint32_t color, uint32_t eff_a) {
+    if (eff_a == 0U) { return dst; }
+    if (eff_a == 255U) { return (color & 0x00FFFFFFU) | 0xFF000000U; }
+    uint32_t inv_a = 255U - eff_a;
+    uint32_t r = wasm_div255_u32((color & 0xFFU) * eff_a) + wasm_div255_u32((dst & 0xFFU) * inv_a);
+    uint32_t g = wasm_div255_u32(((color >> 8U) & 0xFFU) * eff_a) + wasm_div255_u32(((dst >> 8U) & 0xFFU) * inv_a);
+    uint32_t b = wasm_div255_u32(((color >> 16U) & 0xFFU) * eff_a) + wasm_div255_u32(((dst >> 16U) & 0xFFU) * inv_a);
+    uint32_t a = eff_a + wasm_div255_u32(((dst >> 24U) & 0xFFU) * inv_a);
+    if (r > 255U) { r = 255U; }
+    if (g > 255U) { g = 255U; }
+    if (b > 255U) { b = 255U; }
+    if (a > 255U) { a = 255U; }
+    return r | (g << 8U) | (b << 16U) | (a << 24U);
+}
+
+/* OPT-13: 4-wide WebAssembly SIMD128 monochrome glyph blitter (bit-exact div255 + empty-quad skip) */
+void gpui_wasm128_blit_mono_sprite_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT src_row,
+    size_t atlas_stride,
+    size_t span_len,
+    size_t rows,
+    uint32_t color) {
+    const uint32_t sa = (color >> 24U) & 0xFFU;
+    if (sa == 0U || span_len == 0U || rows == 0U) {
+        return;
+    }
+    const int16_t sr = (int16_t)(color & 0xFFU);
+    const int16_t sg = (int16_t)((color >> 8U) & 0xFFU);
+    const int16_t sb = (int16_t)((color >> 16U) & 0xFFU);
+    const v128_t vcol16 = wasm_i16x8_make(sr, sg, sb, 255, sr, sg, sb, 255);
+    const v128_t v128 = wasm_i16x8_splat(128);
+    const v128_t v255 = wasm_i16x8_splat(255);
+    const v128_t vsa16 = wasm_i16x8_splat((int16_t)sa);
+
+    for (size_t y = 0U; y < rows; ++y) {
+        size_t x = 0U;
+        for (; x + 4U <= span_len; x += 4U) {
+            uint32_t c4 = (uint32_t)src_row[x] | ((uint32_t)src_row[x + 1U] << 8U) |
+                          ((uint32_t)src_row[x + 2U] << 16U) | ((uint32_t)src_row[x + 3U] << 24U);
+            if (c4 == 0U) {
+                continue;
+            }
+            v128_t veff = wasm_u16x8_extend_low_u8x16(wasm_i32x4_make((int32_t)c4, 0, 0, 0));
+            if (sa != 255U) {
+                veff = wasm_i16x8_add(wasm_i16x8_mul(veff, vsa16), v128);
+                veff = wasm_u16x8_shr(wasm_i16x8_add(veff, wasm_u16x8_shr(veff, 8)), 8);
+                if (!wasm_v128_any_true(veff)) {
+                    continue;
+                }
+            }
+            v128_t va_lo = wasm_i8x16_shuffle(veff, veff, 0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3, 2, 3, 2, 3);
+            v128_t va_hi = wasm_i8x16_shuffle(veff, veff, 4, 5, 4, 5, 4, 5, 4, 5, 6, 7, 6, 7, 6, 7, 6, 7);
+            v128_t vd8 = wasm_v128_load(dst_row + x);
+            v128_t d_lo = wasm_u16x8_extend_low_u8x16(vd8);
+            v128_t d_hi = wasm_u16x8_extend_high_u8x16(vd8);
+
+            v128_t ts_lo = wasm_i16x8_add(wasm_i16x8_mul(vcol16, va_lo), v128);
+            v128_t sp_lo = wasm_u16x8_shr(wasm_i16x8_add(ts_lo, wasm_u16x8_shr(ts_lo, 8)), 8);
+            v128_t td_lo = wasm_i16x8_add(wasm_i16x8_mul(d_lo, wasm_i16x8_sub(v255, va_lo)), v128);
+            v128_t ds_lo = wasm_u16x8_shr(wasm_i16x8_add(td_lo, wasm_u16x8_shr(td_lo, 8)), 8);
+
+            v128_t ts_hi = wasm_i16x8_add(wasm_i16x8_mul(vcol16, va_hi), v128);
+            v128_t sp_hi = wasm_u16x8_shr(wasm_i16x8_add(ts_hi, wasm_u16x8_shr(ts_hi, 8)), 8);
+            v128_t td_hi = wasm_i16x8_add(wasm_i16x8_mul(d_hi, wasm_i16x8_sub(v255, va_hi)), v128);
+            v128_t ds_hi = wasm_u16x8_shr(wasm_i16x8_add(td_hi, wasm_u16x8_shr(td_hi, 8)), 8);
+
+            v128_t out8 = wasm_u8x16_narrow_i16x8(wasm_i16x8_add(sp_lo, ds_lo), wasm_i16x8_add(sp_hi, ds_hi));
+            wasm_v128_store(dst_row + x, out8);
+        }
+        for (; x < span_len; ++x) {
+            uint8_t cov = src_row[x];
+            if (cov == 0U) { continue; }
+            uint32_t eff_a = (sa == 255U) ? (uint32_t)cov : wasm_div255_u32(sa * (uint32_t)cov);
+            if (eff_a != 0U) {
+                dst_row[x] = wasm_blend_sprite_tail_px(dst_row[x], color, eff_a);
+            }
+        }
+        dst_row += fb_stride;
+        src_row += atlas_stride;
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_wasm128 = {
     .level = GPUI_SIMD_LEVEL_WASM128,
     .name = "WebAssembly SIMD128 (128-bit)",
