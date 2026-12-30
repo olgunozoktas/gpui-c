@@ -1094,7 +1094,20 @@ renderer merge isolates the focus and menu changes in 81254df against
 8855ac2. Both parked medians fell and both header medians rose. All
 intervals through paint included zero in that experiment. See the
 <a href="accordion-matrix.json">samples, redirect checks and historical intervals</a>
-or <a href="../components/accordion/">try both headers</a>.</p><h2 id="dialog-cpu">Dialog layout and CPU time</h2>
+or <a href="../components/accordion/">try both headers</a>.</p>
+<details data-gpui-scope="accordion-replay" class="matrix-replay"><summary data-gpui-id="accordion-replay-toggle">Reproduce the focus check</summary>
+<p>During the check, the first header immediately redirects focus to the second.
+The earliest adapter moved browser focus but left the first header focused in
+the C snapshot. The later adapter kept both in sync. The replay expects this
+difference only for the two combinations using the original adapter.</p>
+<pre><code>work=$(mktemp -d)
+python3 scripts/prepare_accordion_matrix.py "$work/original" --historical-pair
+python3 scripts/bench_accordion_matrix.py "$work/original" --smoke
+python3 scripts/prepare_accordion_matrix.py "$work/merged" --merged
+python3 scripts/bench_accordion_matrix.py "$work/merged" --smoke</code></pre>
+<p>Use a full checkout with Pages history. Each short run checks six local
+sites at two widths, with and without tracing. Keep these sites local.
+The historical timings above come from longer runs.</p></details><h2 id="dialog-cpu">Dialog layout and CPU time</h2>
 <p>The overlay now reads the scroll position alongside the canvas bounds
 before changing the document. Four open and cancel pairs run synchronously
 in each sample. Each experiment uses eight Chromium sessions and
@@ -1188,7 +1201,17 @@ contrasts and their interaction. Native show, close and focus are nested inside 
 work. Timings exclude display latency. The updated JS host adds 1,217 bytes.
 The WASM binaries are unchanged from da6e8c3.</p></details>
 <p><a href="dialog-matrix.json">Timing samples and paired estimates</a> ·
-<a href="../components/dialog/">Try the dialog</a></p><h2 id="dialog-stages">Dialog rendering and focus costs</h2>
+<a href="../components/dialog/">Try the dialog</a></p>
+<details data-gpui-scope="dialog-replay" class="matrix-replay"><summary data-gpui-id="dialog-replay-toggle">Replay the original comparison</summary>
+<p>Use a checkout with the full source and Pages histories. These commands build
+six local sites and check the two historical releases at 390 and 1360 px.</p>
+<pre><code>work=$(mktemp -d)
+python3 scripts/prepare_dialog_matrix.py "$work/dialog" --historical-pair
+python3 scripts/bench_dialog_matrix.py "$work/dialog" --smoke
+python3 scripts/test_shadow_parity.py "$work/dialog"</code></pre>
+<p>The Chromium 156 replay matched all 84 scalar and 84 SIMD128 frames between
+the releases. The short run checks behavior. The timing chart uses the original
+eight sessions. Keep the experimental sites local.</p></details><h2 id="dialog-stages">Dialog rendering and focus costs</h2>
 <p>How much of a confirmation is spent drawing, and how much is spent moving focus?
 Compare the same visible controls in Chromium. The candidate blends flat shadow spans
 together and reads page offsets only for the open modal.</p>
@@ -1842,12 +1865,12 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 420f5b102cf2 · Apache-2.0
+        GPUI-C v0.2.0 · 7be11404a3ef · Apache-2.0
       </footer>
     </main>
   </div>
 
   
-  <script type="module" src="../assets/docs-app.js?v=adbc33ebd38d3039dcc85a06" integrity="sha384-rbwz69ONMDncyFoGbtlFzbm+KklWwEi+2adzae2g+WrIP5kuMUAJI/dhC2SKOo0v"></script>
+  <script type="module" src="../assets/docs-app.js?v=75bc27f5ca74dc7133622e50" integrity="sha384-dbwn9cp03HEzYi5QTAEQb7RW3xin4Bk5y4FErzc3UWXz/+G3gEjBLPbzr6XFDZAO"></script>
 </body>
 </html>
