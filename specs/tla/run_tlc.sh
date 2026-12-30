@@ -28,6 +28,7 @@ SPECS=(
     FieldViews
     DashboardOrder
     DashboardLifecycle
+    ExplicitMount
     ViewerPairs
     ViewerWait
     KitModuleCache

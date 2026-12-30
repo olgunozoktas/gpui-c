@@ -22,7 +22,7 @@ WIDTH, HEIGHT = 760, 320
 
 # Like gpui-c.js _present(), copy the actual RGBA framebuffer to an opaque
 # canvas. No host fonts, browser layout, user state or wall-clock animation.
-CAPTURE = """async ({encoded, width, height, scenes, gsap}) => {
+CAPTURE = """async ({encoded, width, height, scenes, gsap, direct}) => {
     let now = 0;
     const bytes = Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0));
     const {instance} = await WebAssembly.instantiate(bytes, {env:{now_ms:() => now}});
@@ -36,10 +36,14 @@ CAPTURE = """async ({encoded, width, height, scenes, gsap}) => {
     const images = {};
     for (const {id, scene, props} of scenes) {
         now = 0;
-        const h = ex.gpui_web_create(width, height, 1);
+        const h = direct ? ex.gpui_web_create_scene(width, height, 1, scene)
+                         : ex.gpui_web_create(width, height, 1);
         if (!h) throw Error("Cannot create " + id);
         try {
-            if (ex.gpui_web_select_scene(h, scene)) throw Error("Unknown scene " + id);
+            if (direct && (ex.gpui_web_frame_count(h) || ex.gpui_web_fb_ptr(h) ||
+                           ex.gpui_web_fb_hash_lo(h) || ex.gpui_web_fb_width(h) || ex.gpui_web_fb_height(h)))
+                throw Error("Premature frame for " + id);
+            if (!direct && ex.gpui_web_select_scene(h, scene)) throw Error("Unknown scene " + id);
             for (const [kind, key, value] of props) {
                 if (ex["gpui_web_set_prop_" + kind](h, key, value))
                     throw Error("Invalid property " + key + " for " + id);
@@ -49,6 +53,8 @@ CAPTURE = """async ({encoded, width, height, scenes, gsap}) => {
             for (let frame = 1; frame <= (animated ? 9 : 1); frame++) {
                 now = frame * 1000 / 60;
                 const result = ex.gpui_web_step(h, now);
+                if (direct && (ex.gpui_web_frame_count(h) !== frame || ex.gpui_web_last_frame_allocs(h)))
+                    throw Error("Unexpected paint count or allocation for " + id);
                 if (result < 0 || !(result & 1)) throw Error("Missing frame for " + id);
             }
             const ptr = ex.gpui_web_fb_ptr(h);
@@ -98,7 +104,7 @@ def inputs():
     return scenes, digest(json.dumps([scenes, hashes], sort_keys=True).encode())
 
 
-def render(directory, scenes, module=MODULE, *, gsap=True):
+def render(directory, scenes, module=MODULE, *, gsap=True, direct=False):
     from playwright.sync_api import sync_playwright
 
     wasm = (directory / module).read_bytes()
@@ -109,7 +115,7 @@ def render(directory, scenes, module=MODULE, *, gsap=True):
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page()
         frames = page.evaluate(CAPTURE, dict(encoded=base64.b64encode(wasm).decode(),
-                                             width=WIDTH, height=HEIGHT, scenes=scenes, gsap=gsap))
+                                             width=WIDTH, height=HEIGHT, scenes=scenes, gsap=gsap, direct=direct))
         source = dict(module=module, sha256=digest(wasm), chromium=browser.version)
         browser.close()
     return source, {slug: base64.b64decode(data, validate=True) for slug, data in frames.items()}

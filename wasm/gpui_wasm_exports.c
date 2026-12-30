@@ -7,6 +7,7 @@
  * - Zero Node.js, Zero Emscripten, single import (env.now_ms)
  */
 #include "gpui/gpui.h"
+#include "app/web_internal.h"
 #include "animated_dashboard_scene.h"
 
 #include <math.h>
@@ -1110,6 +1111,8 @@ static void web_render_cb(gpui_window_t *win, void *user_ctx) {
 WASM_EXPORT uint32_t gpui_web_abi_version(void);
 WASM_EXPORT uint32_t gpui_web_has_simd128(void);
 WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr);
+WASM_EXPORT uint32_t gpui_web_create_scene(uint32_t width, uint32_t height, float dpr, uint32_t scene_id);
+WASM_EXPORT uint32_t gpui_web_frame_count(uint32_t handle);
 WASM_EXPORT void gpui_web_destroy(uint32_t handle);
 WASM_EXPORT int32_t gpui_web_resize(uint32_t handle, uint32_t width, uint32_t height, float dpr);
 WASM_EXPORT int32_t gpui_web_select_scene(uint32_t handle, uint32_t scene_id);
@@ -1199,7 +1202,7 @@ static void destroy_inst_fields(web_instance_t *st) {
     st->generation = gen;
 }
 
-WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr) {
+static uint32_t create_instance(uint32_t width, uint32_t height, float dpr, bool explicit_scene, uint32_t scene_id) {
     if (width < 240U) { width = 800U; }
     if (height < 160U) { height = 500U; }
     if (width > 2560U) { width = 2560U; }
@@ -1301,10 +1304,37 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
     gpui_window_set_animation_cb(st->win, web_anim_cb, st);
     st->in_use = true;
 
-    /* Initial frame */
-    bool rendered = false, needs = false;
-    (void)gpui_window_step_frame_timed(st->win, 0.0, st->theme_dark.bg_canvas, &rendered, &needs);
-    return (next_gen << 16U) | (slot + 1U);
+    const uint32_t handle = (next_gen << 16U) | (slot + 1U);
+    if (explicit_scene && scene_id != SCENE_DIAGNOSTICS) {
+        /* Preserve the animation clock and reactive epoch before selecting the scene.
+         * The host's synchronous first step is the only paint on this path. */
+        if (gpui_window_prime_web(st->win) != GPUI_OK) {
+            destroy_inst_fields(st);
+            return 0U;
+        }
+    } else {
+        /* Legacy callers and diagnostics both read the previous gallery frame. */
+        bool rendered = false, needs = false;
+        (void)gpui_window_step_frame_timed(st->win, 0.0, st->theme_dark.bg_canvas, &rendered, &needs);
+    }
+    if (explicit_scene && gpui_web_select_scene(handle, scene_id) != 0) {
+        destroy_inst_fields(st);
+        return 0U;
+    }
+    return handle;
+}
+
+WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr) {
+    return create_instance(width, height, dpr, false, SCENE_GALLERY);
+}
+
+WASM_EXPORT uint32_t gpui_web_create_scene(uint32_t width, uint32_t height, float dpr, uint32_t scene_id) {
+    return create_instance(width, height, dpr, true, scene_id);
+}
+
+WASM_EXPORT uint32_t gpui_web_frame_count(uint32_t handle) {
+    web_instance_t *st = lookup_inst(handle);
+    return st != nullptr ? (uint32_t)gpui_window_frame_count(st->win) : 0U;
 }
 
 WASM_EXPORT void gpui_web_destroy(uint32_t handle) {
@@ -1666,28 +1696,28 @@ WASM_EXPORT int32_t gpui_web_step(uint32_t handle, double now_ms) {
 
 WASM_EXPORT uint32_t gpui_web_fb_ptr(uint32_t handle) {
     web_instance_t *st = lookup_inst(handle);
-    if (st == nullptr) { return 0U; }
+    if (st == nullptr || gpui_window_frame_count(st->win) == 0U) { return 0U; }
     uint32_t w = 0U, h = 0U;
     const uint32_t *fb = gpui_renderer_framebuffer(gpui_window_renderer(st->win), &w, &h);
     return (uint32_t)(uintptr_t)fb;
 }
 WASM_EXPORT uint32_t gpui_web_fb_width(uint32_t handle) {
     web_instance_t *st = lookup_inst(handle);
-    if (st == nullptr) { return 0U; }
+    if (st == nullptr || gpui_window_frame_count(st->win) == 0U) { return 0U; }
     uint32_t w = 0U, h = 0U;
     (void)gpui_renderer_framebuffer(gpui_window_renderer(st->win), &w, &h);
     return w;
 }
 WASM_EXPORT uint32_t gpui_web_fb_height(uint32_t handle) {
     web_instance_t *st = lookup_inst(handle);
-    if (st == nullptr) { return 0U; }
+    if (st == nullptr || gpui_window_frame_count(st->win) == 0U) { return 0U; }
     uint32_t w = 0U, h = 0U;
     (void)gpui_renderer_framebuffer(gpui_window_renderer(st->win), &w, &h);
     return h;
 }
 WASM_EXPORT uint32_t gpui_web_fb_hash_lo(uint32_t handle) {
     web_instance_t *st = lookup_inst(handle);
-    return st != nullptr ? (uint32_t)gpui_renderer_framebuffer_hash(gpui_window_renderer(st->win)) : 0U;
+    return st != nullptr && gpui_window_frame_count(st->win) != 0U ? (uint32_t)gpui_renderer_framebuffer_hash(gpui_window_renderer(st->win)) : 0U;
 }
 WASM_EXPORT double gpui_web_last_frame_ms(uint32_t handle) {
     web_instance_t *st = lookup_inst(handle);

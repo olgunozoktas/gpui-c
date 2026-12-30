@@ -1,6 +1,8 @@
 #include "gpui/app.h"
 #ifndef GPUI_WEB_BUILD
 #include "agent_internal.h"
+#else
+#include "web_internal.h"
 #endif
 
 #include <math.h>
@@ -305,6 +307,7 @@ gpui_status_t gpui_window_inject_event(gpui_window_t *win, const gpui_event_t *e
 
 static gpui_status_t window_step_impl(
     gpui_window_t *win,
+    bool paint,
     bool has_timestamp,
     double now_sec,
     uint32_t clear_rgba,
@@ -395,7 +398,7 @@ static gpui_status_t window_step_impl(
     }
 
     /* Idle skip or suspended surface: zero unnecessary rendering when clean or surface lost */
-    if (!win->dirty || win->surface_lost) {
+    if (!paint || !win->dirty || win->surface_lost) {
         return GPUI_OK;
     }
 
@@ -454,8 +457,14 @@ static gpui_status_t window_step_impl(
     return GPUI_OK;
 }
 
+#ifdef GPUI_WEB_BUILD
+gpui_status_t gpui_window_prime_web(gpui_window_t *win) {
+    return window_step_impl(win, false, true, 0.0, 0U, nullptr, nullptr);
+}
+#endif
+
 gpui_status_t gpui_window_step_frame(gpui_window_t *win, uint32_t clear_rgba, bool *out_rendered) {
-    return window_step_impl(win, false, 0.0, clear_rgba, out_rendered, nullptr);
+    return window_step_impl(win, true, false, 0.0, clear_rgba, out_rendered, nullptr);
 }
 
 gpui_status_t gpui_window_step_frame_timed(
@@ -464,7 +473,7 @@ gpui_status_t gpui_window_step_frame_timed(
     uint32_t clear_rgba,
     bool *out_rendered,
     bool *out_needs_next_frame) {
-    return window_step_impl(win, true, now_sec, clear_rgba, out_rendered, out_needs_next_frame);
+    return window_step_impl(win, true, true, now_sec, clear_rgba, out_rendered, out_needs_next_frame);
 }
 
 gpui_arena_t *gpui_window_frame_arena(gpui_window_t *win) { return win != nullptr ? gpui_frame_arena_current(&win->frame_arena) : nullptr; }
