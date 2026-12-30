@@ -193,6 +193,11 @@
 <div class="plot-key">Median time · Shorter bars are faster</div>
 <div class="plot-group"><div class="plot-name">Total time per trace · 3.05× scalar / SIMD128</div><div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>105.35 ms</span></div><div class="plot-row"><span>SIMD128</span><svg aria-hidden="true" width="100%" height="10"><rect width="32.748%" height="10" rx="3"/></svg><span>34.50 ms</span></div></div>
 <p>Four sessions measured four alternating pairs each after one warmup per build. All 120 animation values and the final 32-bit hash matched across runs. The timer includes setup of the dashboard and final hashing, excluding display time. These medians pool all 16 pairs from one machine. <a href="#bench-live">Compare builds on your device</a> · <a href="dashboard-pairs.json">Raw samples (JSON)</a></p>
+</figure><figure class="wasm-plot">
+<figcaption><strong>Dashboard redraw across revisions</strong><span>Linux Chromium 156 · SIMD128 · 760 × 320</span></figcaption>
+<div class="plot-key">Median time · Shorter bars are faster</div>
+<div class="plot-group"><div class="plot-name">Median CPU time per redraw</div><div class="plot-row"><span>8de8ef5</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>352.34 µs</span></div><div class="plot-row"><span>203fef4</span><svg aria-hidden="true" width="100%" height="10"><rect width="75.831%" height="10" rx="3"/></svg><span>267.19 µs</span></div></div>
+<p>Both builds use SIMD128. Each of ten browser visits alternated the two revisions over 16 blocks of 96 redraws after four warmups. Bars show the median of visit medians. Idle steps took 160.22 and 165.56 ns respectively. This repeat excluded concurrent guide tests and does not measure display latency. <a href="dashboard-opt15-repeat.json">Raw samples (JSON)</a></p>
 </figure>
 <h2 id="seek-clock">Why repeat the same list movements?</h2>
 <figure class="wasm-plot">
@@ -1726,7 +1731,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 <a class="perf-return" data-gpui-id="bench-return-kit" href="#bench-kit">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-live" aria-labelledby="perf-tab-live">
 <header class="perf-intro" id="bench-live"><h2>Measure this browser</h2><p>Run a local check of pixel blending, layout, list lookup and 40 dashboard frames. The two blend rows compare scalar code with the active module. In scalar mode both use scalar code.</p>
 <p class="perf-tip"><strong>Reading the results</strong> Compare builds measures four pairs. Run benchmarks keeps up to 12 manual runs. Compare the same browser and power settings. Results stay on this page unless you save them.</p></header>
-<template id="lab-controls"><script type="module" src="./live.js?v=1d3a795a03376a6e2feb019b" integrity="sha384-HTp5WgM3am4v6wGb3t4NjrZiRHujZbaX5ltB8sC7KrNk4nudYIrXAcNVm5i9rrt/"></script></template>
+<template id="lab-controls"><script type="module" src="./live.js?v=fb9bb85071d6d9ad19a9c77d" integrity="sha384-+5u4UHHW2a0Zqcd90pfeNsuTptW7wsyQdBDohe7e5UgM6fQZYH2a7zUJnM2J5hmz"></script></template>
 <noscript>Enable JavaScript to run local measurements.</noscript>
 <section class="demo-card" id="dashboard-pairs" data-gpui-scope="dashboard-pairs">
   <div class="demo-toolbar">
@@ -1786,11 +1791,11 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 8de8ef53eb75 · Apache-2.0
+        GPUI-C v0.2.0 · 39369c434c99 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=d3983087e7e054cf41364cd1" integrity="sha384-05gwh+fgVM9BNkzRupwwYAd+HGx42OU+k4lfjnlWT7TGiNLrVJ02VAXL0nVsYTGW"></script>
+  <script type="module" src="../assets/docs-app.js?v=5a49b8c38d605164a817b0ee" integrity="sha384-Wkm4w41gUWSoF7DuuOD3fOukPuFjqTK7+pGcEYGq1jG9xFUNB24FueMLZOEAweT9"></script>
 </body>
 </html>

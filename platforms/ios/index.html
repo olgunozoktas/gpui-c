@@ -11,7 +11,7 @@
   <script src="../../assets/theme.js?v=51da7d5287a4c19786cd4050" integrity="sha384-Udp9UoekwZeGzUBQbB6SqbeXYZoEQph9liWlf1lMaPeLxclK23pfcR4tCXFWQtZG"></script>
   <link rel="stylesheet" href="../../assets/styles.css?v=c1418353cae5076fc89b77fb" integrity="sha384-wUGDU8rlB2/Im3f7ElKcb7ZMh5zEkARpr5mhefeMler3O2MV/WMRVHsO7sFIcBex">
   
-  <link rel="stylesheet" href="../catalog.css?v=2221994f4303253a7d44e0c1" integrity="sha384-IiGZT0MDJTp9RODBHgsXh+EnrxCGDtldMJl4iBfJuN7era3GeA0Bs1jpNVMPONBR">
+  <link rel="stylesheet" href="../catalog.css?v=9f0d94755b1d7adafe827845" integrity="sha384-nw2UdVsdetr+gnhFX4dHJ40sJOvWGmtGE9FhgnPcaeP58BuC6Y2O4vdMWuFhvLDB">
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1,&quot;native_catalog&quot;:true}">
   <header class="topbar">
@@ -94,7 +94,7 @@
 <h1>iOS &amp; iPadOS</h1><p>Choose the dashboard or try the offline sign-in form. The account example shares its C controls and validation rules with Android.</p><dl><div><dt>Target</dt><dd>iPhone · iPad</dd></div><div><dt>Architecture</dt><dd>arm64 · Simulator x86_64 / arm64</dd></div><div><dt>Backend</dt><dd>UIKit · XCFramework</dd></div></dl></div>
 <figure><a href="platform-tablet.png"><img width="1024" height="768" src="platform-tablet.png" alt="Light dashboard with navigation, chart and rows in a tablet layout"></a>
 <figcaption>Tablet layout · 1024 × 768</figcaption></figure></section>
-<p class="native-proof">Shared C dashboard rendered headlessly on Linux. UIKit capture pending. Select the image to view it at full size.</p>
+<p class="native-proof">Shared C dashboard rendered headlessly on Linux. Dashboard capture pending. See the account views below. Select the image to view it at full size.</p>
 <h2>Build the XCFramework</h2><p>Use a Mac with Xcode, the iOS and Simulator SDKs, CMake and Ninja. The script builds separate device and simulator slices and checks the Objective-C sample with ARC.</p><div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="platform-build">Copy</button></div>
 <pre id="platform-build"><code>GPUI_ENABLE_GSAP=OFF bash ports/ios/build_xcframework.sh</code></pre>
 <h2>Run the sample</h2><p>Start an iPhone or iPad simulator in Xcode. The first command launches the account sample. The second runs synthetic input checks in a separate bundle. For the dashboard, use <code>GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> instead.</p><div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="platform-run">Copy</button></div>
@@ -104,15 +104,27 @@ bash ports/ios/run_account.sh booted smoke</code></pre>
 <section><h2>Still to verify</h2><p>Test VoiceOver, keyboard changes, split view and rotation on physical devices. The host uses logical points and supports editing at the end of a field.</p></section></div>
 <section id="account" data-gpui-scope="ios-account" data-gpui-component="example">
 <h2>Offline account form</h2>
+<p>Switch the site theme to compare the light and dark forms. Select a preview to see it at full size.</p>
 <div class="ios-example">
-<img loading="lazy" width="390" height="640" src="../../components/field/portable.png" alt="Email and password validation in the compact C form">
-<div><h3>Try an empty submission</h3>
+<figure>
+<a data-gpui-id="ios-preview-phone" data-light="iPhone-light.png?v=57e07492a5de" data-dark="iPhone-dark.png?v=b338599d834b" href="iPhone-dark.png?v=b338599d834b">
+<img loading="lazy" width="402" height="778" src="iPhone-dark.png?v=b338599d834b" alt="Open full-size iPhone sign-in form"></a>
+<figcaption><strong>iPhone</strong> · 402 × 778</figcaption>
+</figure>
+<figure>
+<a data-gpui-id="ios-preview-tablet" data-light="iPad-light.png?v=9fe7dc4e1ec9" data-dark="iPad-dark.png?v=0fd6257e8500" href="iPad-dark.png?v=0fd6257e8500">
+<img loading="lazy" width="834" height="1161" src="iPad-dark.png?v=0fd6257e8500" alt="Open full-size iPad sign-in form"></a>
+<figcaption><strong>iPad</strong> · 834 × 1161</figcaption>
+</figure>
+</div>
+<p class="native-proof">iPhone 16 Pro and iPad Pro 11-inch (M4) · iOS 18.5 Simulator · Xcode 16.4.
+Run 52741544108 captured the empty UIKit views at one pixel per logical point.
+Views exclude the keyboard and system bars. They cannot establish Retina sharpness.</p>
+<h3>Try an empty submission</h3>
 <p>Choose Sign in to reveal both validation messages. Use a sample address, choose Next,
 enter eight sample characters and choose Done. The demo never contacts an authentication service.</p>
 <p>Agents can activate email, password and submit with IDs 8301–8303. The snapshot omits
 entered text. The C model keeps only a character count for the password.</p>
-<img loading="lazy" width="720" height="280" src="../../components/field/landscape.png" alt="Validation in a short landscape window">
-<p class="native-proof">Shared C renders on Linux at 390 × 640 and 720 × 280. UIKit captures are pending.</p></div></div>
 <h3>Simulator results</h3>
 <p>Run 52723112263 · Revision <code>5b4924f</code> · GSAP off</p>
 <div class="ios-runs">
@@ -148,11 +160,11 @@ The images below come from the shared WebAssembly renderer. See the host tests a
 <h2>Explore other platforms</h2><nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
 <p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 8de8ef53eb75 · Apache-2.0
+        GPUI-C v0.2.0 · 39369c434c99 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js?v=d3983087e7e054cf41364cd1" integrity="sha384-05gwh+fgVM9BNkzRupwwYAd+HGx42OU+k4lfjnlWT7TGiNLrVJ02VAXL0nVsYTGW"></script>
+  <script type="module" src="../../assets/docs-app.js?v=5a49b8c38d605164a817b0ee" integrity="sha384-Wkm4w41gUWSoF7DuuOD3fOukPuFjqTK7+pGcEYGq1jG9xFUNB24FueMLZOEAweT9"></script>
 </body>
 </html>

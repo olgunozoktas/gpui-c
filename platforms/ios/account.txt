@@ -106,3 +106,36 @@ inputs through the success frame. Only a byte-for-byte match with the
 current launch marker signals completion. These checks exercise programmatic
 callbacks. Device keyboards, taps, VoiceOver and rendering quality require
 separate testing.
+
+## Capture the empty account view
+
+On a disposable Mac, request the four reference frames when checking both
+simulators. Use a new output directory for each run. Inspect all four images
+before publication and retain the exact source revision and runtime.
+
+```sh
+GPUI_CAPTURE_DIR="$(mktemp -d)"
+export GPUI_CAPTURE_DIR
+bash ports/ios/check_simulators.sh
+printf '%s\n' "$GPUI_CAPTURE_DIR"
+```
+
+For a single booted simulator after building the framework, use
+`bash ports/ios/run_account.sh booted light /tmp/account-light.png` or the
+dark equivalent. Use one launcher at a time on a given simulator. The
+capture bundle shares a container between launches and terminates the
+previous capture instance. The caller supplies the output path and any
+existing file there is replaced on success.
+
+The separate capture bundle disables touch input and checks that the
+fields are empty before drawing the app view into a UIKit image renderer
+at one pixel per point. It omits the rest of the screen, status bar and
+keyboard. The smoke bundle runs independently with synthetic data. The
+ordinary app does not write frames. Do not use Simulator reference frames
+to assess physical display sharpness or OS keyboard behavior.
+
+[Reference run 52741544108](https://github.com/olgunozoktas/gpui-c/actions/runs/52741544108)
+used b569797, Xcode 16.4 and Intel Simulator 18.5 with GSAP off. The four
+reviewed PNGs in docs/ios show iPhone 16 Pro (402 × 778) and iPad Pro
+11-inch M4 (834 × 1161) in both appearances. The PNG data was losslessly
+recompressed for transfer. These captures predate OPT-15.

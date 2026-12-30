@@ -244,7 +244,7 @@ function writeHashConfig(values) {
 
 async function loadDemoRuntime(forceScalar) {
   const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "2078fc346a7e4d4c83749fd52fe1b2017495e784f6cc35adedfbeaded387c40c", "simd128": "06fd3ea8114bd8877dc5cf819caea36def3096d7440db90ac6b0ff0aeabd0fa2"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "176d2d93c8442ef66e078fbf262a2bc6b9eaa0eeecea55d8a9f94d4bc181c855", "simd128": "b5415b043a361810a5189530e1ced9d48afc5eb617229705efeeddeb3c24d6a0"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
@@ -599,7 +599,23 @@ document.addEventListener("DOMContentLoaded", () => {
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
     const account = document.querySelector('[data-gpui-scope="ios-account"]');
-    if (account) connectControls(account);
+    if (account) {
+      const previews = account.querySelectorAll("a[data-dark][data-light]");
+      function syncCaptureTheme() {
+        const mode = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        for (const link of previews) {
+          const src = link.dataset[mode];
+          if (link.getAttribute("href") !== src) {
+            link.setAttribute("href", src);
+            link.querySelector("img").src = src;
+          }
+          link.dataset.gpuiTheme = mode;
+        }
+      }
+      syncCaptureTheme();
+      window.addEventListener("gpui-theme", syncCaptureTheme);
+      connectControls(account);
+    }
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
