@@ -252,10 +252,11 @@ function firstError() {
     "split-layout": {
         "title": "Split layout",
         "category": "Layout",
-        "description": "Pair an illustrated introduction with a content panel that stacks on small screens.",
+        "description": "Drag the divider or focus it and use the arrow keys. Double-click to reset. On narrow screens the panels stack automatically.",
         "code": """import { mountSplitLayout, createButton } from './src/shell.js';
 
 const layout = mountSplitLayout(document.querySelector('#preview'), {
+  resizable: true,
   title: 'Design review',
   description: 'A short checklist for your next release.'
 });
@@ -278,11 +279,15 @@ panel.append(tip, next);
 layout.main.append(panel);""",
         "api": [
             ("title / description", "Set the heading and supporting text. Pass an empty description to omit it."),
+            ("resizable", "Set true to enable the divider in hosts with at least 42rem of content width. The default layout stays fixed."),
+            ("layout.setRatio(percent)", "Set the first panel width as a percentage. Values round to whole numbers between 30 and 60. Returns false when unavailable."),
+            ("layout.reset()", "Restore the original 44 percent width. Narrow hosts remember the last setting while stacked."),
+            ("layout.inspect(id, options)", "Read the ratio and focus state. Request bounds or colors with true. A hidden divider returns null."),
             ("layout.main", "Append content to the panel opposite layout.aside."),
             ("createButton(options)", "Set a label and choose a primary, secondary, quiet or danger variant."),
             ("layout.destroy()", "Remove the layout after tearing down any nested components."),
         ],
-        "agents": "Scope queries to the layout root. Activate the visible, enabled button by its data-gpui-id and read the updated output.",
+        "agents": "Find the separator by its resize action. Read aria-valuenow or inspect its ID. Use Left or Right to move one point, Shift for five, Home for 30 and End for 60. Arrow direction follows the screen in right-to-left layouts.",
     },
     "otp-input": {
         "title": "One-time code",

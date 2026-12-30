@@ -190,6 +190,18 @@ def check_detail(page, slug):
             assert field.evaluate("(el, label) => el.value === label", city)
             expect(field).to_have_attribute("aria-expanded", "false")
             page.locator("#theme").click()
+    elif slug == "split-layout":
+        divider = component.locator('[role="separator"]')
+        if component.evaluate("el => el.clientWidth >= 42 * parseFloat(getComputedStyle(document.documentElement).fontSize)"):
+            expect(divider).to_be_visible()
+            divider.press("Shift+ArrowRight")
+            expect(divider).to_have_attribute("aria-valuenow", "49")
+            divider.dblclick()
+            expect(divider).to_have_attribute("aria-valuenow", "44")
+        else:
+            expect(divider).to_be_hidden()
+        component.get_by_role("button", name="Next tip").click()
+        expect(component.locator("output")).to_contain_text("keyboard")
     elif slug == "otp-input":
         field = component.locator('input[data-gpui-part="input"]')
         expect(field).to_have_attribute("type", "password")

@@ -2977,3 +2977,17 @@ contracts. The browser tests cover the actual listener ordering. AnTT
 checks existing C kernels. See BENCHMARKS.md for measurement scope.
 Next test physical mobile Enter keys, software keyboard dismissal and
 screen reader feedback. No device results are inferred from Chromium.
+
+### #153 · Responsive split panels
+
+The web kit now offers `mountSplitLayout(host, {resizable: true})`.
+Existing account pages retain the static 44/56 layout. The interactive
+example supports 30–60% with arrows, Shift, Home, End, drag and double
+click. Below 42rem the panels stack and retain the last ratio for the
+mount lifetime. Agents use inspect, setRatio and reset on opted-in mounts.
+Check scripts/check_split.py for keyboard takeover during pointer capture,
+scaled coordinates, RTL, accessible names and inactive handles.
+SplitResize.tla explored 2,318 distinct states covering the abstract
+lifecycle. Browser tests cover event delivery. AnTT checks C kernels.
+See BENCHMARKS.md for timing scope. Next verify physical touch dragging
+and screen reader announcements on devices. Rotated hosts remain untested.

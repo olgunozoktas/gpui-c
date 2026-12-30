@@ -3802,3 +3802,16 @@ layout, paint or hardware keyboard timing. Treat the small median
 differences as inconclusive. The new implementation avoids rescanning
 the input on every edit after the capture listener updated it. The
 uncompressed module grew from 5,208 to 6,229 bytes with lifecycle guards.
+
+### Split panel resizing (#153)
+
+Run `python3 scripts/bench_split.py _site` on a fresh build. See
+[raw samples](reports/benchmarks/split-resize.json). On Linux x86-64
+with headless Chromium 156, the 900 CSS px host ran four warmups then
+40 paired batches in alternating order. Each batch times 62 calls to
+`setRatio` with an immediate panel width read. Cycling 30–60% twice
+took 544.27 µs median and 626.05 µs p95 per call across batch means.
+Repeating 45% took 4.72 µs and 7.74 µs respectively. A separate audit
+found five DOM mutations per change and zero for repeated values.
+These workloads have different effects. The numbers include synchronous
+layout and exclude deferred observers, painting and device input latency.

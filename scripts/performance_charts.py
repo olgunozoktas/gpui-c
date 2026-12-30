@@ -1065,3 +1065,18 @@ def otp_edits(report):
             'The test assigns a value, dispatches input and waits for microtasks. '
             'It excludes keyboard latency and paint.', "otp-edits")
     return out + '<p><a href="../ui/otp-input.html">Check a sample format offline</a></p>'
+
+
+def split_resize(report):
+    summary = report["summary_us"]
+    change, same = summary["change"], summary["same"]
+    return '<h2 id="split-resize">Resizing two panels</h2>' + _figure(
+        "Changing the first panel’s width",
+        f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} batches · 900 px host',
+        "Time per call including layout",
+        [("New width", change["median"]), ("Same width", same["median"])], "µs",
+        f'The first sequence sweeps from 30% to 60% twice. The second repeats 45%. '
+        f'The p95 of batch averages was {change["p95"]:.2f} µs and {same["p95"]:.2f} µs respectively. '
+        f'An unchanged call produced {report["audit"]["same"]["mutations_per_call"]:g} DOM mutations. '
+        'The test reads the panel width after each call. It excludes pointer delivery, deferred observers and paint.',
+        "split-resize") + '<p><a href="../ui/split-layout.html">Try the adjustable layout</a></p>'

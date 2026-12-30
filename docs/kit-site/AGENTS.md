@@ -48,3 +48,8 @@ For #151 preserve the shared code editor dependency in the otp-input
 group. Use sample data only. Verify that the isolated ZIP works without
 the gallery and that inspection never returns digits. Run the upstream
 test_kit_export.py and test_kit_docs.py.
+
+For #153 keep the default split static. Expose resize controls and
+agent methods only for resizable mounts. Verify keyboard and pointer
+control in the extracted split-layout example, including RTL and stacked
+layouts. Run the upstream test_kit_export.py and test_kit_docs.py.

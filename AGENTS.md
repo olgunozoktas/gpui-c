@@ -1063,3 +1063,9 @@ Do not submit masked drafts or advertise format acceptance as authentication.
 Check native reset callbacks before and after the default action, disabled
 fieldsets, read-only blur, reassignment and disposal during Clear focus.
 Preserve synchronous metadata after a validity transition or normalization.
+
+For #153 keep split resizing opt-in. Verify the static account layout,
+RTL, scaled pointer motion, keyboard takeover, stacking and disposal via
+scripts/test_kit_export.py. Check immediate agent state alongside ARIA.
+Rebuild the site before recording scripts/bench_split.py and again after
+updating the report. Keep forced layout timings separate from paint.

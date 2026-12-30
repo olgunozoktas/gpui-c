@@ -25,6 +25,8 @@ def check_registry_mounts(page, registry):
         entry = components[slug]
         assert (entry["module"], entry["mount"]) == (module, mount), slug
         conditional = {"reload": "source"} if slug == "inbox" else {}
+        if slug == "split-layout":
+            conditional = {"inspect":"resizable", "setRatio":"resizable", "reset":"resizable"}
         assert entry.get("conditionalMethods", {}) == conditional, slug
         required = {"app-shell":["items"], "combobox":["options"], "projects":["onOpen"]}.get(slug, [])
         assert entry["requiredOptions"] == required, slug
@@ -76,6 +78,7 @@ def check_registry_mounts(page, registry):
             const local = probe(options[slug] || {});
             if (slug === "inbox")
                 local.remote = probe({source:async () => ({total:0, unread:0, items:[]})});
+            if (slug === "split-layout") local.remote = probe({resizable:true});
             return local;
         }""", [slug, module, mount])
         views = ["login", "forgot-password"] if slug == "account" else [slug]

@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
+from check_split import check_split
 from check_otp import check_otp
 from check_otp_form import check_otp_form
 from check_registry_forms import check_registry_forms
@@ -161,6 +162,7 @@ def check(tmp):
             page.locator('[data-gpui-part="previous"]').press("Enter")
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
+            check_split(page)
             check_otp(page)
             check_otp_form(page)
             check_registry_forms(page, registry)

@@ -34,7 +34,8 @@ COMPONENTS = {
         "login": {"email": ["required", "malformed"], "password": ["required"]},
         "forgot-password": {"email": ["required", "malformed"]},
     }),
-    "split-layout": component("split-layout", "mountSplitLayout", module="shell.js"),
+    "split-layout": component("split-layout", "mountSplitLayout", module="shell.js",
+        conditional={"inspect":"resizable", "setRatio":"resizable", "reset":"resizable"}),
     "combobox": component("combobox", "mountCombobox", "inspect", "errors", "reset", required=("options",), views={
         "combobox": {"input": ["required"]},
     }),
@@ -64,7 +65,7 @@ def agent_registry(groups, components=COMPONENTS):
             raise ValueError(f"Invalid local mount for {slug}")
         if (not names(methods) or "destroy" not in methods or not names(spec["requiredOptions"])
                 or not isinstance(optional, dict) or not names([*methods, *optional])
-                or not names(list(optional.values())) or not isinstance(views, dict)
+                or not all(names([option]) for option in optional.values()) or not isinstance(views, dict)
                 or not views or not names(list(views), "[a-z][a-z-]*")):
             raise ValueError(f"Invalid handle declaration for {slug}")
         for view, contract in views.items():
