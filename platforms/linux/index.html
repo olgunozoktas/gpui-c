@@ -11,7 +11,7 @@
   <script src="../../assets/theme.js?v=51da7d5287a4c19786cd4050" integrity="sha384-Udp9UoekwZeGzUBQbB6SqbeXYZoEQph9liWlf1lMaPeLxclK23pfcR4tCXFWQtZG"></script>
   <link rel="stylesheet" href="../../assets/styles.css?v=c1418353cae5076fc89b77fb" integrity="sha384-wUGDU8rlB2/Im3f7ElKcb7ZMh5zEkARpr5mhefeMler3O2MV/WMRVHsO7sFIcBex">
   
-  <link rel="stylesheet" href="../catalog.css?v=0cf7aa80c07ecec5a46797b5" integrity="sha384-DPeqgMB+zsWkZ5e14RzsaP6Vey0beDf2TFIcItnGU5QKY9gKr07OpoJmd88NcepB">
+  <link rel="stylesheet" href="../catalog.css?v=f57d05d54ebd6ced0146cff8" integrity="sha384-9X0F1U69bO0BRs/4spbO1EaynYGkLv9x3LeIbue58+0c0VJxlKItMmBHoQweru1p">
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1,&quot;native_catalog&quot;:true}">
   <header class="topbar">
@@ -103,7 +103,40 @@ cmake --build --preset release-gsap --target account_app</code></pre>
 ./build/release-gsap/account_app --wayland</code></pre>
 <div class="native-evidence"><section><h2>What we tested</h2><p>X11 ran under Xvfb and Wayland under Sway with pixman. Median launch through first frame submission and teardown was 32.91 ms on Wayland. <a href="../../components/field/wayland.json">21 launch samples</a>.</p></section>
 <section><h2>Still to verify</h2><p>Check physical display latency and GPU behavior separately. ARM64 rendering was exercised under QEMU. Full input method composition remains unverified.</p></section></div>
-
+<section id="account" data-gpui-scope="linux-account" data-gpui-component="example">
+<h2>Keyboard focus on X11</h2>
+<p>Follow the focus ring through an empty sign-in form. Switch themes to compare the two palettes.
+Select a frame to inspect it at full size.</p>
+<div class="account-views x11-views">
+<figure>
+<a data-gpui-id="linux-preview-email" data-light="email-light.png?v=afc6bdae2018" data-dark="email-dark.png?v=5998560c7a97" href="email-dark.png?v=5998560c7a97">
+<img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size X11 form with email focus"><noscript><img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size X11 form with email focus" src="email-dark.png?v=5998560c7a97"></noscript></a>
+<figcaption><strong>Email focus</strong><br>Open the form</figcaption>
+</figure>
+<figure>
+<a data-gpui-id="linux-preview-password" data-light="password-light.png?v=64874c6b420d" data-dark="password-dark.png?v=221081c7ff52" href="password-dark.png?v=221081c7ff52">
+<img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size X11 form with password focus"><noscript><img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size X11 form with password focus" src="password-dark.png?v=221081c7ff52"></noscript></a>
+<figcaption><strong>Password focus</strong><br>Press Tab</figcaption>
+</figure>
+<figure>
+<a data-gpui-id="linux-preview-errors" data-light="errors-light.png?v=48cf03439507" data-dark="errors-dark.png?v=d6fd223c93d1" href="errors-dark.png?v=d6fd223c93d1">
+<img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size X11 form with validation errors"><noscript><img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size X11 form with validation errors" src="errors-dark.png?v=d6fd223c93d1"></noscript></a>
+<figcaption><strong>Validation errors</strong><br>Press Enter</figcaption>
+</figure>
+</div>
+<p>Enter returns focus to the first invalid field. The controls use agent IDs 8301–8303 for email,
+password and submit. The two error messages use 8304 and 8305.</p>
+<p class="native-proof">Linux x86-64 · Xvfb · 390 × 640 · 1× scale. Each saved software frame
+matched all 249,600 RGB pixels read back from the mapped X11 window.</p>
+<h3>How long does a focus change take?</h3>
+<p>We sent Tab and Shift+Tab alternately and timed each change until the test confirmed every pixel on
+the X server. The median is the middle time. The 95th percentile shows how long slower changes took.</p>
+<table><thead><tr><th scope="col">Theme</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
+<tbody><tr><th scope="row">Dark</th><td>7.02 ms</td><td>38.99 ms</td></tr><tr><th scope="row">Light</th><td>4.82 ms</td><td>20.33 ms</td></tr></tbody></table>
+<p>96 samples per theme across three sessions. Timings include synchronization, drawing, polling
+and full image comparison. They exclude the physical keyboard and monitor. Dark ran first each time,
+so these results cannot isolate the cost of the palette.
+<a href="account-x11.json" data-gpui-id="linux-x11-timings">Raw X11 measurements</a></p></section>
 <section class="native-catalog" id="components" data-gpui-scope="native-linux" data-gpui-component="catalog">
 <h2>Component reference</h2>
 <p>Explore all 23 GPUI-C entries. Filter by name, category or C symbol. Open a card for examples.
@@ -115,12 +148,12 @@ Switch the site theme to view the light or dark version of each WebAssembly prev
 <h2>Explore other platforms</h2><nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
 <p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 6bfa7e4606cf · Apache-2.0
+        GPUI-C v0.2.0 · 4bf6e7d4d6a7 · Apache-2.0
       </footer>
     </main>
   </div>
 
   <script src="../previews.js?v=c7b73f63ab6002e9f408a082" integrity="sha384-x7c/Y6tgAun0CKCCH8w/Slzlq26DIItKswHn9piUI+5862Z4fPfUFdwEYSxzGRRd"></script>
-  <script type="module" src="../../assets/docs-app.js?v=ffd569df33a9103d5471db85" integrity="sha384-/9Vp3zOpED1UcduFjqyoHHqUB6i5Y2K7xwMKGxsdbU6UbkKi+q/hvnlbgLbGn6q3"></script>
+  <script type="module" src="../../assets/docs-app.js?v=7ae5b60a8e161467ffad953b" integrity="sha384-euW2Co4WFGf/rZU7q6GAS/d80VhB1vVG2ZpT+98Upflp5utmAy3VNeTPbziLUX7l"></script>
 </body>
 </html>
