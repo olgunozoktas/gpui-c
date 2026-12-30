@@ -33,6 +33,12 @@
       return value === "light" || value === "dark" ? value : "invalid";
     } catch { return "blocked"; }
   }
+  function session() {
+    try {
+      const value = sessionStorage.getItem(key);
+      return value && value.length > 16 ? null : value;
+    } catch { return undefined; }
+  }
   function clearFallback() {
     memory = undefined;
     try { sessionStorage.removeItem(key); }
@@ -42,10 +48,11 @@
   }
   function restore(notified = false) {
     const saved = persistent();
-    let temporary = memory;
-    if (!temporary) {
-      try { temporary = sessionStorage.getItem(key); } catch {}
-    }
+    const record = session();
+    // A different document may have saved a newer choice while this one
+    // was frozen. Unreadable storage is not evidence of a change.
+    if (memory && record !== undefined && record !== memory.observed) memory = undefined;
+    const temporary = memory ? memory.choice : record;
     if (temporary) {
       // Older releases stored a plain theme. Without a readable baseline
       // only a live notification can supersede that choice.
@@ -72,7 +79,7 @@
       try {
         sessionStorage.setItem(key, choice);
         memory = undefined;
-      } catch { memory = choice; }
+      } catch { memory = {choice, observed:session() ?? null}; }
     }
   }
   function bind() {
