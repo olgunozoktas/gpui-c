@@ -148,7 +148,7 @@ def catalog(slug, components, versions):
 <p>Search by name, category or C symbol. Expand a preview and use the arrow keys to browse matches. Choose 1:1 to pan at full size.</p>
 <header hidden><label><span class="sr-only">Filter components</span>
 <input type="search" id="native-filter" data-gpui-id="native-{slug}-filter" placeholder="Name or C symbol" maxlength="100" autocomplete="off"></label>
-<span role="status" data-gpui-id="native-{slug}-count"></span>
+<span role="status" data-gpui-id="native-{slug}-count">{len(components)} entries</span>
 <div class="native-sources" role="group" aria-label="Reference type">{filters}</div></header>
 {content}</section>
 <dialog id="native-viewer" aria-labelledby="viewer-title" data-gpui-scope="native-{slug}-viewer" data-gpui-component="dialog">
@@ -172,9 +172,10 @@ def account_sequence(platform, captures):
         w, h, light, dark = captures[key]
         if (w, h) != (390, 640):
             raise ValueError(f"Unexpected desktop dimensions for {key}")
+        label = f"Open full-size {platform.title()} form with {title.lower()}"
         return f'''<figure>
-<a data-gpui-id="{platform}-preview-{key}" data-light="{light}" data-dark="{dark}" href="{dark}">
-{themed_image(w, h, dark, f"Open full-size {platform.title()} form with {title.lower()}")}</a>
+<a aria-label="{escape(label)}" data-gpui-id="{platform}-preview-{key}" data-capture-size="{w}x{h}" data-light="{light}" data-dark="{dark}" href="{dark}">
+{themed_image(w, h, dark, escape(label))}</a>
 <figcaption><strong>{title}</strong><br>{action}</figcaption>
 </figure>'''
 
@@ -280,9 +281,10 @@ def ios_example(report, captures):
     def preview(device):
         w, h, light, dark = captures[device]
         family = {"iPhone": "phone", "iPad": "tablet"}.get(device, device)
+        label = f"Open full-size {device} sign-in form"
         return f'''<figure>
-<a data-gpui-id="ios-preview-{family}" data-light="{light}" data-dark="{dark}" href="{dark}">
-{themed_image(w, h, dark, f"Open full-size {device} sign-in form")}</a>
+<a aria-label="{escape(label)}" data-gpui-id="ios-preview-{family}" data-capture-size="{w}x{h}" data-light="{light}" data-dark="{dark}" href="{dark}">
+{themed_image(w, h, dark, escape(label))}</a>
 <figcaption><strong>{escape(device)}</strong> · {w} × {h}</figcaption>
 </figure>'''
 

@@ -1,4 +1,6 @@
 """Exercise Pages project paths when a previous release is still cached."""
+from base64 import b64encode
+from hashlib import sha384
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import shutil
@@ -7,7 +9,7 @@ import threading
 
 from playwright.sync_api import sync_playwright
 
-site = Path(__file__).resolve().parents[1] / "_site"
+site = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[1] / "_site"
 entries = ("platforms/previews.js", "platforms/catalog.css", "performance/finder.css", "performance/finder.js", "performance/pairs.js", "performance/live.js", "ui/theme.js", "ui/docs.js", "ui/docs.css", "assets/styles.css", "assets/docs-app.js", "assets/theme.js",
            "wasm/gpui-c.js", "wasm/manifest.json", "wasm/gpui-c-scalar.wasm",
            "wasm/gpui-c-simd128.wasm")
@@ -46,6 +48,17 @@ def check(browser, base):
         theme = page.locator("html").get_attribute("data-theme")
         page.locator("#theme-toggle").click()
         assert page.locator("html").get_attribute("data-theme") != theme
+        if route == "platforms/android/":
+            for path in ("platforms/catalog.css", "platforms/previews.js", "assets/docs-app.js"):
+                raw = sha384((site / path).read_bytes()).digest()
+                target = base + path + "?v=" + raw.hex()[:24]
+                assert page.evaluate("""url => [...document.querySelectorAll('script[src],link[rel=stylesheet]')]
+                    .find(el => (el.src || el.href) === url)?.integrity""", target) == "sha384-" + b64encode(raw).decode()
+            page.locator("#native-filter").fill("gpui_kit_button")
+            assert page.locator("#components [data-native-id]:visible").count() == 1
+            card = page.locator('[data-native-id="button"]')
+            assert card.get_attribute("data-gpui-theme") == page.locator("html").get_attribute("data-theme")
+            assert card.locator("img").evaluate("async img => {await img.decode(); return img.naturalWidth}") == 760
         if route == "ui-kit/":
             page.wait_for_selector("#kit-demo canvas", timeout=15000)
         elif not route or route.startswith(("components/", "performance/")):

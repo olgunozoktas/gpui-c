@@ -151,6 +151,25 @@ class NativeCatalog(unittest.TestCase):
                         "revisit_gets": 0,
                     })
 
+    def test_guide_startup(self):
+        from performance_charts import guide_startup
+        data = json.loads((ROOT / "reports/benchmarks/guide-startup.json").read_text())
+        html = guide_startup(data)
+        self.assertIn(">12 of 12<", html)
+        self.assertIn(">3 of 12<", html)
+        self.assertEqual(html.count(">0 of 12<"), 2)
+        for mutation in (
+            lambda r: r["baseline"]["samples"].pop(),
+            lambda r: r["candidate"]["samples"][0]["stages"][0]["boxes"][3].__setitem__(0, 1),
+            lambda r: r["candidate"]["samples"][1]["stages"][0].update(target=42),
+            lambda r: r["candidate"]["samples"][0].update(cls=1.0),
+            lambda r: r["candidate"]["hashes"].update({"platforms/catalog.css": "missing"}),
+        ):
+            bad = copy.deepcopy(data)
+            mutation(bad)
+            with self.assertRaises(ValueError):
+                guide_startup(bad)
+
     def test_touch_trace(self):
         report = json.loads((ROOT / "reports/benchmarks/catalog-startup.json").read_text())
         self.assertIn("27 CSS pixels", catalog_startup(report))

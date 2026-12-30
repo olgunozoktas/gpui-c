@@ -4829,3 +4829,74 @@ and anchor metadata from the same generated document reduced its size by
 12,575 bytes raw and 980 bytes with Python gzip level 9. This estimates
 markup cost, excluding response headers and transport compression settings.
 No script or additional asset downloads are required to expose the metadata.
+
+### Native guide startup (#199)
+
+[Chart](https://olgunozoktas.github.io/gpui-c/performance/#guide-startup) ·
+[Raw stage geometry, attributed shifts and asset hashes](reports/benchmarks/guide-startup.json)
+
+Chromium 156 on Linux visited the direct #components fragment on five
+guides. We tested Linux at two widths. Each combination used light with
+reduced motion and dark with default motion, each cold then warm. Each
+warm navigation used a new page in the same context with cached preview
+JavaScript confirmed by Resource Timing. We ran A then B. These are
+controlled cases, not independent estimates of theme or motion effects.
+
+| First card document position change | Before (CSS px) | Reserved (CSS px) |
+| --- | ---: | ---: |
+| Android, 320 | 190 | 0 |
+| iOS, 390 | 1,136 | 0 |
+| macOS, 1360 | 146 | 0 |
+| Windows, 390 | 1,602 | 0 |
+| Linux, 320 | 1,429 | 0 |
+| Linux, 1360 | 632 | 0 |
+
+Both theme cases at each width yielded the same cold movement. The table
+compares first and final document coordinates. On Linux at 320, the hero
+changed that coordinate by 38 px and preview initialization by another
+1,391 px. Offscreen movement and intentional fragment scrolling are
+distinct from the layout shift score. In the recorded window, positive
+scores occurred in 12/12 cold and 3/12 warm baseline visits versus 0/12
+cold and 0/12 warm with reserved boxes. The largest observed score fell
+from 0.982 to zero. No user input occurred during this probe.
+
+The server delayed catalog CSS by 80 ms and docs JavaScript by 120 ms.
+On cold visits it held back images and the preview controller, measured
+before the hero loaded, after hero decode and after controller startup.
+Each snapshot waited for system fonts and two frame callbacks. The
+observer started at document creation and stopped after the last snapshot.
+These results cover a142b1b and the #199 layout patch on that base, before
+adding explicit link names and refreshing the renderer package in #201.
+The system uses no network fonts. Later shifts and other engines remain
+untested by this comparison.
+
+The Linux guide preview budget check for #199 decoded 20 thumbnails in
+each theme, 359,372 light and 368,659 dark PNG bytes. No wrong-theme
+thumbnail was requested. The fully loaded guide grew by 1,543 decoded
+body bytes for each theme against a142b1b. Initial completion counts
+varied, so the comparison uses the complete set. The warm #198 source
+switch smoke check on the layout patch measured a Native only → All
+median of 1.5 ms at 320 px and 1.7 ms at 1360 px across 31 cycles.
+This single run checks functionality. It cannot establish a speedup.
+
+### Renderer package refresh (#201)
+
+| WASM variant | 9fa3507 bytes | 27a32e2 bytes | Delta |
+| --- | ---: | ---: | ---: |
+| Scalar, GSAP | 306,700 | 307,918 | +1,218 |
+| SIMD128, GSAP | 320,225 | 321,509 | +1,284 |
+| Scalar, plain | 250,777 | 251,995 | +1,218 |
+| SIMD128, plain | 263,511 | 264,795 | +1,284 |
+
+All 40 regenerated catalog PNG files were byte-identical. The package
+sizes are uncompressed. They do not measure renderer throughput. The
+historical scene mount chart remains pinned to its original modules.
+
+### Live benchmark bar precision (#202)
+
+For a maximum of 10.243, multiplying by 100 before dividing can produce
+99.99999999999999 percent. Normalizing first produces exactly 100 percent
+for equal positive inputs and avoids intermediate overflow for a single
+finite maximum. A controlled Chromium test checks both ties, a 50 percent
+bar and a 25 percent bar against Number.MAX_VALUE. Only SVG widths
+changed. Input samples, units, summary statistics and downloads are unchanged.

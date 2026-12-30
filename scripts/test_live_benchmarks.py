@@ -64,7 +64,7 @@ def controlled(browser, base):
     page.add_init_script("""document.addEventListener("gpui-benchmark-ready", event => {
       const state = window.fixture = {n:0, hash:12, value:1, destroyed:0, order:[]};
       event.detail.exports = {
-        gpui_wasm_bench_blend_us(p, flag) { state.order.push(flag); return state.n + 1 + flag; },
+        gpui_wasm_bench_blend_us(p, flag) { state.order.push(flag); return state.blends?.[flag] ?? (state.n + 1 + flag); },
         gpui_wasm_bench_layout_us() { return ++state.n; },
         gpui_wasm_bench_vlist_us() { return state.value; },
         gpui_web_create() { return 1; },
@@ -101,6 +101,14 @@ def controlled(browser, base):
     run.click()
     reset = report(page)
     assert reset["accepted"] == 1 and reset["rejected"] == 0
+    for case, widths in (("[10.243, 10.243]", ["100%", "100%"]),
+                         ("[5.1215, 10.243]", ["50%", "100%"]),
+                         ("[Number.MAX_VALUE, Number.MAX_VALUE / 4]", ["100%", "25%"])):
+        page.locator("#bench-clear").press("Enter")
+        page.evaluate("fixture.blends = " + case)
+        run.click()
+        assert page.locator("#local-blend rect").evaluate_all(
+            "els => els.map(el => el.getAttribute('width'))") == widths
     page.close()
     print("Rollover, median, rejection, teardown and clear OK")
 

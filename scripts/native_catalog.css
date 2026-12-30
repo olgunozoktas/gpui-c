@@ -145,3 +145,16 @@ html:has(#native-viewer[open]) { overflow:hidden; }
   .native-catalog section[hidden] .native-card[hidden] { display:block; }
   .native-catalog section[hidden] .native-card a[hidden] { display:flex; }
 }
+
+/* Reserve the final boxes before previews.js selects local themed images.
+   With scripting disabled only the noscript image participates in layout. */
+@media (scripting:enabled) {
+  .native-catalog header[hidden] { display:flex; visibility:hidden; }
+  .account-views a:not([data-gpui-theme]) { visibility:hidden; }
+  .native-guide img:not([src]) {
+    display:block; visibility:hidden; aspect-ratio:var(--capture-ratio, 760 / 320);
+  }
+}
+
+/* Let the grid track set the image width before intrinsic pixels arrive. */
+.native-hero figure { grid-template-columns:minmax(0, 1fr); }

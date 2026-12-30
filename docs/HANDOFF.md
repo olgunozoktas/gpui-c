@@ -3853,3 +3853,45 @@ generated markup, including during startup and with script disabled.
 The ID uses the source and an optional series, such as theme or window
 width. Keep series stable when adding variants. See #198 for the related
 filter experiment and BENCHMARKS.md for the markup cost.
+
+## Issue 199 • Stable native guide startup
+
+A Linux guide trace showed the account captures could add 1,232 CSS
+pixels above the catalog at 320 px. Hero grid sizing also depended on the
+decoded image width. The catalog initially lacked the filter header and
+all themed preview boxes. Reserve space in catalog.css before JavaScript,
+using the real validated portrait dimensions, a full-width hero track,
+the static count and the thumbnail aspect ratio. Keep only one image
+visible with scripting disabled. The first no-script test found unnamed
+iOS links, so account anchors now have explicit accessible names.
+
+If previews.js fails, the docs module restores static themed images and
+links and removes the inactive filter. If both scripts fail with browser
+scripting enabled, themed images can stay blank. Reference links remain
+available. The no-script fallback is separate. Preserve the strict CSP
+and test the actual SHA-384 cache key and SRI together.
+
+The startup trace, benchmark and controls are in BENCHMARKS.md and TESTING.md.
+TLC passed CatalogStartup (24 distinct states), CatalogSource (192) and
+PreviewViewer (464). They check abstract input and visibility rules.
+Use browser tests for actual dimensions, shifts and touch targets. Further
+measurements should cover WebKit and Gecko and longer page lifetimes.
+
+## Issue 201 • Integrate upstream OPT-19
+
+During the guide work, main advanced to 27a32e2. The local renderer
+input check reported stale catalog previews and native catalog CI run
+52782253187 had failed. Fast-forwarded and built all four web variants
+from the new renderer sources. Refreshed provenance and SBOMs from clean
+27a32e2 package roots. Regenerating the gallery changed the source and
+renderer hashes only. Do not replace the historical performance data with
+a new binary size. Retest throughput separately before attributing native
+speed differences to the new WASM builds.
+
+## Issue 202 • Live chart arithmetic
+
+The 1360 px performance suite once failed the exact full-width assertion.
+That run did not preserve raw inputs. A controlled decimal case reproduces
+the arithmetic failure independently. The local chart and paired worker
+display now use the same ratio-first helper. Keep the strict assertion and
+the separate controlled test even if normal timings happen to pass.

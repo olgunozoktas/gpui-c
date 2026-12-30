@@ -1162,6 +1162,24 @@ function initDocs() {
   if (document.getElementById("field-views")) connectControls(document.getElementById("main-content"));
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
+    // If the preceding classic preview script failed, keep static links
+    // and themed images usable without exposing nonfunctional controls.
+    const filter = catalog.querySelector("header");
+    if (filter.hidden) {
+      filter.remove();
+      const restore = () => {
+        const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        for (const node of document.querySelectorAll(".native-guide [data-light][data-dark]")) {
+          const src = node.dataset[theme];
+          const link = node.closest("a");
+          if (node === link) link.href = src;
+          link.querySelector("img").src = src;
+          link.dataset.gpuiTheme = theme;
+        }
+      };
+      restore();
+      window.addEventListener("gpui-theme", restore);
+    }
     connectControls(catalog);
     connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
@@ -1602,7 +1620,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
     preview_versions = {}
     previews = Path(out_dir) / "platforms/previews"
     previews.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(Path(root) / "scripts/native_catalog.css", previews.parent / "catalog.css")
+    capture_sizes = set()
     shutil.copyfile(Path(root) / "scripts/native_previews.js", previews.parent / "previews.js")
     (previews / "light").mkdir(exist_ok=True)
     for item in components:
@@ -1648,6 +1666,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 example = platforms.linux_example(json.loads(report.read_text()), captures, parity)
             if slug in ("linux", "windows", "ios"):
                 field_captures[slug] = captures
+                capture_sizes.update((w, h) for w, h, *_ in captures.values())
             body = platforms.guide(slug, data, components, preview_versions, example)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":
@@ -1664,6 +1683,13 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         write_file(folder / "index.html", page_shell(name, summary, route, base_path, components,
                                                      rev, version, body, {"scene_id": -1, "native_catalog": bool(data)}))
         all_urls.append(f"https://olgunozoktas.github.io{base_path}{route}")
+
+    # Share the validated PNG dimensions with the render-blocking stylesheet.
+    catalog_css = (Path(root) / "scripts/native_catalog.css").read_text(encoding="utf-8")
+    ratios = "".join(
+        f'.account-views [data-capture-size="{w}x{h}"] {{ --capture-ratio:calc({w} / {h}); }}\n'
+        for w, h in sorted(capture_sizes))
+    write_file(previews.parent / "catalog.css", catalog_css + ratios)
 
     choices = "".join(f'<option value="{c["scene_id"]}"{" selected" if c["id"] == "slider" else ""}>{html.escape(c["name"])}</option>'
                       for c in components if c["browser_capable"])
@@ -2327,6 +2353,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.docs_search(table_report_data("docs-search-layout"), table_report_data("docs-search"))
     perf_body += performance_charts.core_drawer(table_report_data("core-drawer"))
     perf_body += performance_charts.catalog_startup(table_report_data("catalog-startup"))
+    perf_body += performance_charts.guide_startup(table_report_data("guide-startup"))
     perf_body += performance_charts.catalog_restore(table_report_data("catalog-restore"))
     perf_body += performance_charts.viewer_wait(table_report_data("viewer-wait"))
     perf_body += performance_charts.viewer_pairs(

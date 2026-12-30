@@ -1145,3 +1145,46 @@ The catalog-restore visit in test_performance_tabs.py also checks the shared
 chart inventory across all panels. Keep the benchmark scope stable, check
 each link's globally unique ID and navigation contract, and verify each
 JSON target exists under the generated performance directory.
+
+### Native guide startup (#199)
+
+Run against complete generated roots. A is the a142b1b release and B is
+the candidate. Use the same local browser and no parallel browser jobs
+for the comparison. The docs use system fonts, with no external font
+resource to delay. The probe waits for document.fonts.ready.
+
+```sh
+python3 scripts/bench_guide_startup.py "$A" "$B" > /tmp/guide-startup.json
+python3 scripts/test_catalog_startup.py "$B"
+python3 scripts/bench_native_previews.py "$A" "$B"
+python3 scripts/test_platform_guides.py
+python3 scripts/test_docs_cache.py "$A"
+python3 scripts/test_performance_tabs.py
+python3 -BS scripts/test_native_catalog.py
+```
+
+The last four tests use _site. Block the preview controller with normal
+scripting, disable JavaScript entirely and delay the docs module as separate
+cases. Check names, source identity, keyboard focus and theme restoration.
+The recorded boxes are document Y and height in CSS pixels, in order of
+hero image, catalog, filter header, first card and first preview. The target
+is the distance from the sticky header bottom to the catalog at the fragment.
+Never equate a zero CLS score with unchanged offscreen geometry.
+
+### Renderer refresh (#201)
+
+Run the publication runbook for both GSAP profiles. Rebuild and verify all
+four WASM variants at the same clean source revision. Then run
+`python3 scripts/render_catalog.py --wasm-dir "$GSAP_PACKAGE"`, inspect the
+PNG diff and run `python3 scripts/render_catalog.py --check`. Exercise
+test_catalog_wasm.py on each package with and without --direct, adding
+--plain only for the package without GSAP. Test the loader matrix against
+ABI 2 before create_scene, then run mount cycles and canvas growth checks.
+
+### Chart scaling (#202)
+
+Run `python3 scripts/test_live_benchmarks.py --site "$B"` and
+`python3 scripts/test_performance_tabs.py --site "$B"`. Both accept a
+built site directory. Run `python3 scripts/test_docs_cache.py "$A" "$B"`
+with old and new roots to exercise worker comparisons with stale cache
+entries. The controlled test injects values only in a disposable test page.

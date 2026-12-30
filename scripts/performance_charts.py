@@ -1711,3 +1711,46 @@ def catalog_restore(report):
         "The first switch, identical-build controls and next animation frame waits appear separately in "
         "the raw data. Screen presentation and initial page load are outside this measurement.",
         "catalog-restore")
+
+
+def guide_startup(report):
+    """Validate the historical comparison before counting affected navigations."""
+    from math import isfinite
+
+    expected = [(host, width, theme, cached)
+                for host, width in (("linux", 320), ("linux", 1360), ("ios", 390), ("android", 320),
+                                    ("macos", 1360), ("windows", 390))
+                for theme in ("light", "dark") for cached in (False, True)]
+    bars = []
+    final = []
+    for key, label, digest in (
+        ("baseline", "Original", "ae70ef44348fadffc65e716e6ab1a86eaf89e42ede5e10d8246f273421bd230e"),
+        ("candidate", "Reserved", "71f93eafd2e6b597f2e2cf140c86d9b40b2d055ebcf03036439e4a73bf9a5917"),
+    ):
+        samples = report[key]["samples"]
+        if (report[key]["hashes"]["platforms/catalog.css"] != digest
+                or [(s["host"], s["width"], s["theme"], s["cached"]) for s in samples] != expected):
+            raise ValueError("Unexpected platform startup comparison")
+        for i, sample in enumerate(samples):
+            stages = sample["stages"]
+            if (len(stages) != (1 if sample["cached"] else 3)
+                    or any(len(stage["boxes"]) != 5 for stage in stages)
+                    or not isfinite(sample["cls"]) or sample["cls"] < 0
+                    or bool(sample["cls"]) != any(e[1] > 0 and not e[2] for e in sample["events"])):
+                raise ValueError("Invalid guide startup sample")
+            if key == "baseline":
+                final.append(stages[-1]["boxes"])
+            elif (any(stage["boxes"] != final[i] for stage in stages)
+                  or abs(stages[-1]["target"] - 18) > 1):
+                raise ValueError("Preview geometry or anchor moved")
+        for cached, mode in ((False, "Cold"), (True, "Warm")):
+            bars.append((f"{label} · {mode}", sum(s["cls"] > 0 for s in samples if s["cached"] == cached)))
+    return '<h2 id="guide-startup">Does the catalog move while loading?</h2>' + _figure(
+        "Keeping the first card in place", "Chromium 156 · Five platform guides",
+        "Visits with a positive layout shift score", bars, "of 12",
+        "The revised guides reserve space for the header, previews and account images before scripts run. "
+        "Cold visits stagger the stylesheet, hero image and scripts. Warm visits reuse the browser cache. "
+        "We observed each visit through two animation frames after load and filter readiness. "
+        "Each group covers six guide and width combinations in both themes. These are controlled "
+        "browser visits, not device measurements or field rates.",
+        "guide-startup", digits=0, key="Fewer affected visits are better")

@@ -1439,3 +1439,25 @@ When using performance_charts._figure, give charts sharing a source distinct
 series keys from stable workload identifiers. Preserve IDs across copy and
 timing changes. Keep the agent attributes on the actual link in static HTML.
 Check link identity across hidden panels as well as the active panel.
+
+### Native guide first paint and renderer refresh (#199, #201)
+
+Reserve source-less themed previews, the initially hidden filter row and
+hero tracks before the preview controller runs. Derive account dimensions
+from validated equal-sized PNG pairs. Keep the no-script fallback single,
+named and usable. Do not make an unavailable control focusable. Verify
+missing previews.js independently of a delayed docs-app.js. Measure
+document-relative geometry separately from viewport shifts and scroll.
+Keep scripts under the existing CSP and integrity pins.
+
+After integrating renderer commits, check scripts/render_catalog.py --check
+again. A changed source fingerprint requires a genuine rebuild, even when
+every reference pixel is identical. Reconcile both GSAP profiles, all
+package hashes and provenance before publishing. Preserve the measured
+version in historical reports and document subsequent build changes.
+
+### Live chart scaling (#202)
+
+Normalize positive measurements against the maximum before multiplying
+by 100. Keep exact full-width assertions. Exercise ties, extreme finite
+inputs and non-binary decimal values without changing downloaded results.

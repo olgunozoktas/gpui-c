@@ -502,6 +502,24 @@ def check_startup(browser, base):
             "href", re.compile(r"^iPhone-dark\.png\?v="))
         page.locator("#components img").evaluate_all("imgs => Promise.all(imgs.map(img => img.decode()))")
         check_gallery_sources(page, base, "dark")
+    with browser.new_context() as context:
+        page = context.new_page()
+        page.route("**/platforms/previews.js*", lambda route: route.abort())
+        page.goto(route)
+        expect(page.locator("#components header")).to_have_count(0)
+        expect(page.locator("[data-native-zoom]:visible")).to_have_count(0)
+        expect(page.locator("#components a[data-native-id]:visible")).to_have_count(len(COMPONENTS))
+        for theme in ("dark", "light"):
+            if theme == "light":
+                page.locator("#theme-toggle").click()
+            page.locator("#components img, #account img").evaluate_all("""images =>
+                Promise.all(images.map(img => {img.loading = 'eager'; return img.decode();}))""")
+            check_gallery_sources(page, base, theme)
+            for link in page.locator(".account-views a").all():
+                expect(link).to_have_accessible_name(re.compile(r"\S"))
+                expect(link).to_have_attribute("data-gpui-action", "navigate")
+                expect(link).to_have_attribute("data-gpui-theme", theme)
+                assert link.evaluate("a => a.href === a.querySelector('img').currentSrc")
     with browser.new_context(java_script_enabled=False) as context:
         page = context.new_page()
         page.goto(route)
@@ -509,6 +527,9 @@ def check_startup(browser, base):
             sum(item["browser_capable"] for item in COMPONENTS))
         expect(page.locator("[data-native-zoom]:visible")).to_have_count(0)
         expect(page.locator("#account img:visible")).to_have_count(2)
+        expect(page.locator("#components header")).to_be_hidden()
+        for link in page.locator(".account-views a").all():
+            expect(link).to_have_accessible_name(re.compile(r"\S"))
         expect(page.locator("#components a[data-native-id]")).to_have_count(len(COMPONENTS))
 
 
