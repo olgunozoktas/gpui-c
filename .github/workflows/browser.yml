@@ -11,6 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         engine: [firefox, webkit]
+        suite: [test_saved_edits, test_report_combo, test_saved_reports]
     container:
       image: mcr.microsoft.com/playwright/python@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59
     steps:
@@ -22,7 +23,7 @@ jobs:
           python -m pip install --no-deps --require-hashes --only-binary=:all: -r requirements.txt
       - name: Exercise saved report edits
         run: |
-          if HOME="$(mktemp -d)" python scripts/test_saved_edits.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
+          if HOME="$(mktemp -d)" python scripts/${{ matrix.suite }}.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
             echo "::notice::$(head -1 /tmp/report) $(tail -1 /tmp/report)"
           else
             echo "::error::$(head -1 /tmp/report) $(tail -48 /tmp/report | cut -c1-240 | tr '\n' ' ')"
