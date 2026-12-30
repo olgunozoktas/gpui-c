@@ -1,4 +1,4 @@
-"""Measure presented table updates and DOM churn in an isolated local Chromium tab."""
+"""Measure synchronous table updates and DOM churn in an isolated local Chromium tab."""
 import argparse
 from hashlib import sha256
 from http.server import ThreadingHTTPServer
@@ -15,26 +15,47 @@ PROBE = """() => {
   const canvas = api.canvas, ex = api.ex;
   const step = offset => {
     api.setPropF32(23,offset);
-    if (!(api.stepNow(performance.now()) & 1)) throw Error("missing frame");
+    const rc = api.stepNow(performance.now());
+    if (rc < 0 || !(rc & 1)) throw Error("missing frame");
   };
   const cells = () => canvas.querySelectorAll('[role=cell]').length;
   const result = {variant:runtime.meta.variant, memory:ex.memory.buffer.byteLength,
     width:canvas.width, height:canvas.height, cells:cells(), samples:{}};
   const observer = new MutationObserver(()=>{});
-  observer.observe(canvas, {childList:true,subtree:true});
-  for (const [key,stride] of [["pixel",1],["row",24],["jump",7919*24]]) {
+  const patterns = [["pixel",1],["row",24],["jump",7919*24]];
+  for (const [key,stride] of patterns) {
     for (let i=1;i<=8;i++) step(i*stride % 2399000);
-    observer.takeRecords();
+
     const times = [];
     for (let block=0; block<12; ++block) {
       const start = performance.now();
       for (let j=0; j<8; j++) step(((block*8+j+9)*stride) % 2399000);
       times.push(Math.round(1000*(performance.now()-start)/8));
     }
-    const mutations = observer.takeRecords().length;
-    result.samples[key] = {times,mutations,hash:ex.gpui_web_fb_hash_lo(api.handle)>>>0};
+    result.samples[key] = {times,hash:ex.gpui_web_fb_hash_lo(api.handle)>>>0};
   }
-  observer.disconnect();
+  // Count structural edits in a separate pass, outside the timed region.
+  for (const [key,stride] of patterns) {
+    for (let i=1;i<=8;i++) step(i*stride % 2399000);
+    observer.observe(canvas, {childList:true,subtree:true,characterData:true,attributes:true});
+    let mutations=0, added=0, removed=0, textWrites=0, attributes=0;
+    for (let i=9;i<=104;i++) {
+      step(i*stride % 2399000);
+      for (const record of observer.takeRecords()) {
+        if (record.type === "attributes") ++attributes;
+        else if (record.type === "characterData") ++textWrites;
+        else {
+          ++mutations;
+          added += record.addedNodes.length;
+          removed += record.removedNodes.length;
+        }
+      }
+    }
+    observer.disconnect();
+    if (result.samples[key].hash !== (ex.gpui_web_fb_hash_lo(api.handle)>>>0))
+      throw Error("replay mismatch");
+    Object.assign(result.samples[key], {mutations,added,removed,textWrites,attributes});
+  }
   return result;
 }"""
 

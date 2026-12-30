@@ -26,10 +26,17 @@ def tree(page, cdp):
     return actual
 
 
-CHECK = """() => {
+CHECK = """offset => {
   const api = window.__gpuiDocs.instance, root = api.canvas;
   const assert = (ok, what) => { if (!ok) throw Error(what); };
   const table = root.querySelector('[role=table]');
+  const before = new Map();
+  if (offset != null) {
+    for (const el of table.querySelectorAll('[data-gpui-id]'))
+      before.set(el.dataset.gpuiId, el);
+    api.setPropF32(23, offset);
+    api.stepNow(performance.now());
+  }
   const state = JSON.parse(root.dataset.gpuiState), rows = [...table.children];
   const count = rows[0].children.length;
   assert(table.ariaRowCount === "100001" && table.ariaColCount === String(count), "counts");
@@ -50,23 +57,45 @@ CHECK = """() => {
   }
   const bodyTop = api.sceneId === 3 ? 47 : 99;
   const bodyHeight = root.height - (api.sceneId === 3 ? 64 : 134);
+  if (offset != null) {
+    assert(state.scroll === offset && state.firstRow === Math.floor(offset / 24) &&
+      state.endRow === Math.ceil((offset + bodyHeight) / 24), "range at " + offset + JSON.stringify(state));
+    const current = new Map(all.map(el => [el.dataset.gpuiId, el]));
+    for (const [id, el] of before) {
+      if (current.has(id)) assert(current.get(id) === el, "lost overlapping node " + id);
+      else {
+        assert(!api.inspect(id), "stale ID " + id);
+        if (el.isConnected) assert(current.get(el.dataset.gpuiId) === el &&
+          el.dataset.gpuiId !== id, "invalid recycled slot " + id);
+      }
+    }
+  }
+  const names = ["Layout", "Virtual list", "Editor", "Rendering", "Text", "Storage"];
+  const algorithms = ["Flexbox", "Fenwick tree", "Piece table", "Scanline fill", "Glyph atlas", "Hash map"];
   let previous = bodyTop;
   rows.forEach((row,i) => {
     const index = i ? state.firstRow+i-1 : -1;
     assert(row.ariaRowIndex === String(index+2) && row.children.length === count, "row index");
     const meta = api.inspect(row.dataset.gpuiId);
-    assert(meta.state.index === index, "row state");
+    const rowId = (BigInt(api.sceneId) << 32n) | (BigInt(index + 2) << 3n);
+    const labels = i ? ["Row #" + index, names[index % 6], algorithms[index % 6],
+                        index % 7 === 3 ? "In review" : "Verified"]
+                     : ["Record", "Subsystem", "Algorithm", "Status"];
+    assert(meta.id === String(rowId) && meta.state.index === index &&
+      meta.label === (i ? labels[0] : "Column headings"), "row state " + index);
     if (i) {
-      assert(row.firstChild.textContent === "Row #"+index && meta.bounds.y === previous, "row geometry");
+      assert(row.firstChild.textContent === "Row #"+index && Math.abs(meta.bounds.y - previous) < 0.0001, "row geometry");
       previous += meta.bounds.h;
     }
     [...row.children].forEach((el,j) => {
       const cell = api.inspect(el.dataset.gpuiId);
+      assert(cell.id === String(rowId + BigInt(j+1)) && cell.label === labels[j] &&
+        el.textContent === labels[j], "cell " + index + "/" + j);
       assert(cell.state.column === j && el.ariaColIndex === String(j+1), "column");
       assert(cell.bounds.y === meta.bounds.y && cell.bounds.h === meta.bounds.h, "cell clip");
     });
   });
-  assert(previous === bodyTop+bodyHeight, "missing bottom");
+  assert(Math.abs(previous - bodyTop - bodyHeight) < 0.0001, "missing bottom");
   return all.length;
 }"""
 
@@ -102,6 +131,10 @@ def test(browser, base, variant):
         page.wait_for_function("()=>document.querySelector('canvas [role=table]').textContent.includes('Row #99999')")
         assert tree(page, cdp)[-1][0] == "Row #99999"
         page.evaluate(CHECK)
+        # Distant jumps, sub-row shifts, forward/backward overlap and revisited IDs.
+        for offset in (6 + 2**-21, 24 - 2**-19, 24, 24 + 2**-19, 2400, 4800, 731219, 731220, 731244, 731199, 2193781, 12347, 731219, 0):
+            page.evaluate(CHECK, offset)
+            tree(page, cdp)
         if path.startswith("showcase"):
             page.evaluate("""() => {
               const api = window.__gpuiDocs.instance;
@@ -123,6 +156,20 @@ def test(browser, base, variant):
                   throw Error("compact mapping");
                 if (w === 600 && (s || a.label !== "Flexbox")) throw Error("middle mapping");
                 if (w === 800 && (s.label !== "Verified" || s.state.column !== 3)) throw Error("wide mapping");
+              }
+              for (const w of [390,600,800]) {
+                testApi.resize(w,500);
+                testApi.setPropF32(23,0);
+                testApi.stepNow(performance.now());
+                const row = extra.querySelectorAll('[role=row]')[1], first = row.firstChild;
+                const oldId = first.dataset.gpuiId;
+                testApi.setPropF32(23,2400);
+                testApi.stepNow(performance.now());
+                const last = testApi.inspect(row.lastChild.dataset.gpuiId);
+                if (!first.isConnected || testApi.inspect(oldId) || first.textContent !== "Row #100" ||
+                    last.parentId !== row.dataset.gpuiId ||
+                    last.label !== (w === 390 ? "OK" : w === 600 ? "Glyph atlas" : "Verified"))
+                  throw Error("stale rebound row at " + w);
               }
               testApi.destroy();
               if (extra.querySelector('[data-gpui-mirror]')) throw Error("destroy");

@@ -423,10 +423,14 @@ static void paint_inventory(web_instance_t *st, gpui_widget_ctx_t *ctx, gpui_rec
         const char *algorithms[] = {"Flexbox",       "Fenwick tree", "Piece table",
                                     "Scanline fill", "Glyph atlas",  "Hash map"};
         gpui_visible_range_t vr = gpui_vlist_visible_range(&view.vlist);
-        float y = body.y + (float)vr.first_item_y;
+        /* Preserve a partial leading row even one float step before a
+         * row boundary. Round only after calculating its clipped height. */
+        const double start = (double)body.y, bottom = start + (double)body.h;
+        double position = start + vr.first_item_y;
         for (size_t i = vr.start_index; i < vr.end_index; ++i) {
-            const float top = y < body.y ? body.y : y;
-            const float end = y + 24 < body.y + body.h ? y + 24 : body.y + body.h;
+            const double top = position < start ? start : position;
+            const double end = position + 24 < bottom ? position + 24 : bottom;
+            const float y = (float)position;
             if (end <= top) break; /* Exact bottom boundary, no overscan. */
             const bool review = i % 7U == 3U;
             const char *status = compact ? (review ? "Check" : "OK") : (review ? "In review" : "Verified");
@@ -434,7 +438,7 @@ static void paint_inventory(web_instance_t *st, gpui_widget_ctx_t *ctx, gpui_rec
             snprintf(record, sizeof(record), "Row #%zu", i);
             const char *labels[] = {record, names[i % 6U], algorithms[i % 6U], status};
             inventory_row(ctx->a11y, root, (uint32_t)i + 1U,
-                          (gpui_rect_f_t){body.x, top, body.w, end - top}, &view, compact, labels);
+                          (gpui_rect_f_t){body.x, (float)top, body.w, (float)(end - top)}, &view, compact, labels);
             demo_text(ctx, frame.x + 8 + columns[0].width, y + 4, labels[1], th->font_size_sm, th->text_primary);
             if (!compact && view.col_count >= 3U)
                 demo_text(ctx, frame.x + 310, y + 4, labels[2], th->font_size_sm, th->text_secondary);
@@ -449,7 +453,7 @@ static void paint_inventory(web_instance_t *st, gpui_widget_ctx_t *ctx, gpui_rec
                               th->font_size_sm, th->text_primary);
                 }
             }
-            y += (float)gpui_fenwick_get(&view.vlist.heights, i);
+            position += gpui_fenwick_get(&view.vlist.heights, i);
         }
         gpui_scene_pop_clip(scene);
     }

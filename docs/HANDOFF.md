@@ -2482,3 +2482,22 @@ data cells at 800 × 500 on Showcase and 32 at 760 × 320 on DataTable.
 TableCells.tla checks bounded ID and visibility examples. See BENCHMARKS.md
 for scroll costs. Next profile distant jumps, check actual screen readers
 on mobile and desktop and test mutable records before reusing this cache.
+
+## #127 · Distant inventory jumps and fractional scrolling
+
+The host keeps a bounded array in C traversal order. For disjoint windows
+of the same size and width, _rebindTable rebuilds the lookup map, replaces
+IDs, row state, parent references and labels, and keeps column positions.
+Save data-gpui-id as a string before scrolling. A connected element may
+now represent a different record. Overlapping windows still preserve
+surviving nodes by ID. Revisit this strategy before adding actions, focus
+or editing to rows. Exercise compact State and medium Algorithm separately.
+
+A float step below 24 px used to blank the body. Keep double precision
+through clipping in paint_inventory. Avoid rounding scroll to six decimal
+places in _readState, which can drop a partially visible final row.
+Run test_table_cells.py and TableCells.tla. TLC explored 61 distinct
+states including disjoint rebinding on four logical rows. AnTT Polyglot
+checked the existing verified C kernels only. Chromium AX checks do not
+cover physical screen readers. Next profile small SIMD128 row steps and
+verify virtual cursor behavior on a real device. See BENCHMARKS.md.

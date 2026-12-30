@@ -889,3 +889,10 @@ WEB_A11Y_CAPACITY when changing viewport limits, row height or columns.
 If inventory data becomes mutable, invalidate _tableRange on data changes.
 Run scripts/test_table_cells.py with inspectors closed and measure both
 DOM churn and latency with scripts/bench_table_cells.py OLD_SITE _site.
+
+Treat inventory DOM nodes as reusable display slots. Save the ID string
+before scrolling, then call inspect again. Never infer record identity from
+an element reference. Limit in-place rebinding to disjoint windows of equal
+size at unchanged width with read-only cells. Test float neighbors of row
+boundaries in both scenes. Time scrolls without a MutationObserver, then
+replay to count structural, text and attribute changes separately.

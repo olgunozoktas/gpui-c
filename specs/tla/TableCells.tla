@@ -27,14 +27,27 @@ Init == /\ layout = "off"
         /\ cells = {}
 
 \* Reconcile by ID. A surviving cell can change its displayed slot.
-Publish(w, a, b) ==
+Reconcile(w, a, b) ==
     LET next == Frame(w, a, b)
         kept == {[old EXCEPT !.slot = fresh.slot] :
                   <<old, fresh>> \in {p \in cells \X next : p[1].id = p[2].id}}
         added == {n \in next : n.id \notin {o.id : o \in cells}}
+    IN kept \cup added
+
+\* On a disjoint jump each physical row offset and display slot stays
+\* occupied. Replace the row and ID while retaining the old column.
+RebindCell(old, w, a) ==
+    LET r == a + (old.row - first)
+    IN [old EXCEPT !.row = r, !.id = Id(r, Slots(w)[old.slot])]
+
+Publish(w, a, b) ==
+    LET reuse == /\ layout = w
+                 /\ limit - first = b - a
+                 /\ (a >= limit \/ b <= first)
     IN /\ layout' = w
        /\ first' = a /\ limit' = b
-       /\ cells' = kept \cup added
+       /\ cells' = IF reuse THEN {RebindCell(old, w, a) : old \in cells}
+                            ELSE Reconcile(w, a, b)
 
 Next == \/ \E w \in Layouts, a \in 0..Rows :
                \E b \in a..Rows : Publish(w, a, b)

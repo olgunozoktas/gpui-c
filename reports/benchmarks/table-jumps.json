@@ -1,0 +1,1223 @@
+{
+  "chromium": "156.0.8078.79",
+  "before": {
+    "files": {
+      "gpui-c.js": "549a388425a2e4fea00e9329cb304219ccf7cd02da765528a1f4872f02088e2f",
+      "gpui-c.d.ts": "d1a7fd40e10d339b0da56ea6cb93ceb4fe31ffb2534998e4855d31efc0b029f6",
+      "gpui-c-simd128.wasm": "49712d8b634487e78a648d47133697efa456842951d7da9f11871994244afcad",
+      "gpui-c-scalar.wasm": "f2b8a19c44b8eaf26c6f63d873ea7fb2efd13c7f314bfc453f1546dd7920c23b"
+    },
+    "runs": [
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              425,
+              575,
+              412,
+              450,
+              462,
+              413,
+              450,
+              425,
+              512,
+              525,
+              512,
+              475
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1625,
+              1287,
+              600,
+              662,
+              725,
+              837,
+              550,
+              787,
+              938,
+              625,
+              738,
+              662
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1237,
+              1600,
+              1550,
+              1213,
+              1363,
+              1450,
+              1200,
+              1775,
+              1688,
+              1225,
+              1175,
+              1287
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              1938,
+              1263,
+              1237,
+              7713,
+              4625,
+              1662,
+              662,
+              625,
+              725,
+              525,
+              1063,
+              625
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              2412,
+              800,
+              625,
+              575,
+              650,
+              725,
+              563,
+              612,
+              600,
+              500,
+              563,
+              712
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1500,
+              2550,
+              1550,
+              1563,
+              1625,
+              2162,
+              2137,
+              2000,
+              3350,
+              2375,
+              2300,
+              1988
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              1063,
+              1175,
+              575,
+              575,
+              638,
+              550,
+              588,
+              613,
+              537,
+              1112,
+              1213,
+              550
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1213,
+              1525,
+              875,
+              825,
+              988,
+              1625,
+              3825,
+              9325,
+              1300,
+              850,
+              1275,
+              1713
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              2050,
+              1675,
+              2588,
+              2138,
+              1525,
+              1588,
+              2912,
+              3000,
+              3138,
+              1850,
+              1825,
+              2150
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              700,
+              863,
+              600,
+              625,
+              675,
+              788,
+              587,
+              688,
+              638,
+              537,
+              662,
+              537
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1563,
+              638,
+              537,
+              637,
+              588,
+              750,
+              513,
+              463,
+              575,
+              488,
+              712,
+              588
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1813,
+              2238,
+              1537,
+              1250,
+              1262,
+              1150,
+              1162,
+              1713,
+              2412,
+              2188,
+              1975,
+              1938
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              725,
+              613,
+              563,
+              612,
+              575,
+              512,
+              575,
+              600,
+              525,
+              525,
+              613,
+              512
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1163,
+              962,
+              663,
+              737,
+              662,
+              838,
+              612,
+              625,
+              688,
+              700,
+              637,
+              738
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1650,
+              2087,
+              1825,
+              1650,
+              1550,
+              1425,
+              1088,
+              1400,
+              1250,
+              1100,
+              1175,
+              1612
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              525,
+              713,
+              488,
+              400,
+              500,
+              475,
+              487,
+              537,
+              525,
+              662,
+              538,
+              450
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              987,
+              563,
+              513,
+              587,
+              500,
+              675,
+              537,
+              588,
+              537,
+              537,
+              588,
+              488
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1537,
+              1613,
+              1662,
+              1162,
+              1375,
+              1500,
+              1125,
+              1287,
+              1250,
+              1438,
+              1262,
+              1400
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              488,
+              588,
+              500,
+              475,
+              463,
+              488,
+              575,
+              550,
+              487,
+              488,
+              650,
+              463
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1088,
+              813,
+              825,
+              762,
+              775,
+              862,
+              613,
+              650,
+              662,
+              637,
+              600,
+              537
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1363,
+              1725,
+              1363,
+              1375,
+              1612,
+              1388,
+              1688,
+              2125,
+              1863,
+              2012,
+              1738,
+              1813
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              500,
+              550,
+              475,
+              488,
+              537,
+              500,
+              475,
+              537,
+              488,
+              488,
+              512,
+              488
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1213,
+              688,
+              600,
+              625,
+              588,
+              513,
+              387,
+              450,
+              450,
+              412,
+              512,
+              488
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1375,
+              1188,
+              1012,
+              1100,
+              1175,
+              1412,
+              1663,
+              2150,
+              2775,
+              1675,
+              1537,
+              1425
+            ],
+            "hash": 91519031,
+            "mutations": 1920,
+            "added": 1824,
+            "removed": 1824,
+            "textWrites": 0,
+            "attributes": 96
+          }
+        }
+      }
+    ]
+  },
+  "after": {
+    "files": {
+      "gpui-c.js": "d84adb6fe918db2391d3decf301cb7092f559eb70dd290a89f299aac213878ad",
+      "gpui-c.d.ts": "d1a7fd40e10d339b0da56ea6cb93ceb4fe31ffb2534998e4855d31efc0b029f6",
+      "gpui-c-simd128.wasm": "d107285b450addafe97d8c85b07b1e2df24b53e9f0ae8a70e5c4e2c4bd3ee71f",
+      "gpui-c-scalar.wasm": "05c0b67d6a029ed58ba1e08333653f6b5d9161c57c8ee68681e6e7f1219931b8"
+    },
+    "runs": [
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              575,
+              725,
+              613,
+              525,
+              612,
+              538,
+              563,
+              650,
+              575,
+              512,
+              638,
+              537
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1037,
+              688,
+              662,
+              675,
+              688,
+              975,
+              1200,
+              875,
+              662,
+              588,
+              563,
+              1138
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              938,
+              938,
+              725,
+              950,
+              787,
+              713,
+              925,
+              850,
+              1213,
+              900,
+              713,
+              688
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              675,
+              637,
+              488,
+              400,
+              525,
+              388,
+              362,
+              388,
+              512,
+              438,
+              600,
+              537
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              888,
+              525,
+              888,
+              637,
+              563,
+              575,
+              500,
+              500,
+              475,
+              475,
+              588,
+              612
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              675,
+              750,
+              762,
+              775,
+              625,
+              688,
+              700,
+              663,
+              775,
+              725,
+              712,
+              788
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              575,
+              662,
+              525,
+              412,
+              550,
+              387,
+              375,
+              488,
+              487,
+              488,
+              550,
+              412
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1037,
+              488,
+              537,
+              625,
+              550,
+              700,
+              512,
+              500,
+              488,
+              525,
+              575,
+              613
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1513,
+              887,
+              713,
+              925,
+              737,
+              688,
+              662,
+              700,
+              762,
+              925,
+              725,
+              688
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "scalar",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              637,
+              850,
+              725,
+              600,
+              662,
+              563,
+              1400,
+              975,
+              1075,
+              2150,
+              850,
+              800
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1463,
+              700,
+              800,
+              613,
+              750,
+              675,
+              500,
+              475,
+              587,
+              613,
+              675,
+              750
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              838,
+              900,
+              850,
+              1163,
+              975,
+              1150,
+              1050,
+              1025,
+              1262,
+              913,
+              850,
+              1050
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              338,
+              438,
+              387,
+              412,
+              413,
+              412,
+              425,
+              588,
+              488,
+              450,
+              575,
+              475
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1775,
+              537,
+              713,
+              588,
+              550,
+              2112,
+              1263,
+              1212,
+              612,
+              625,
+              613,
+              675
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              925,
+              1063,
+              925,
+              762,
+              613,
+              613,
+              650,
+              588,
+              750,
+              725,
+              613,
+              675
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              788,
+              575,
+              425,
+              488,
+              537,
+              512,
+              500,
+              563,
+              463,
+              1000,
+              600,
+              488
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1475,
+              825,
+              612,
+              725,
+              688,
+              1462,
+              650,
+              588,
+              662,
+              638,
+              575,
+              825
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1488,
+              1387,
+              1000,
+              1125,
+              938,
+              1100,
+              925,
+              713,
+              1100,
+              988,
+              987,
+              850
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              400,
+              512,
+              512,
+              500,
+              563,
+              488,
+              500,
+              525,
+              487,
+              475,
+              512,
+              588
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              912,
+              563,
+              575,
+              488,
+              575,
+              738,
+              537,
+              662,
+              713,
+              550,
+              588,
+              637
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              950,
+              900,
+              850,
+              713,
+              762,
+              713,
+              662,
+              600,
+              738,
+              600,
+              613,
+              625
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      },
+      {
+        "variant": "simd128",
+        "memory": 78905344,
+        "width": 800,
+        "height": 500,
+        "cells": 76,
+        "samples": {
+          "pixel": {
+            "times": [
+              375,
+              537,
+              388,
+              400,
+              425,
+              500,
+              463,
+              563,
+              475,
+              363,
+              462,
+              350
+            ],
+            "hash": 2667830354,
+            "mutations": 8,
+            "added": 4,
+            "removed": 4,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "row": {
+            "times": [
+              1275,
+              700,
+              537,
+              600,
+              988,
+              1200,
+              550,
+              613,
+              625,
+              675,
+              650,
+              1075
+            ],
+            "hash": 730662598,
+            "mutations": 192,
+            "added": 96,
+            "removed": 96,
+            "textWrites": 0,
+            "attributes": 96
+          },
+          "jump": {
+            "times": [
+              1087,
+              1563,
+              938,
+              1025,
+              1100,
+              1012,
+              863,
+              725,
+              1313,
+              725,
+              738,
+              787
+            ],
+            "hash": 91519031,
+            "mutations": 0,
+            "added": 0,
+            "removed": 0,
+            "textWrites": 5879,
+            "attributes": 27863
+          }
+        }
+      }
+    ]
+  }
+}

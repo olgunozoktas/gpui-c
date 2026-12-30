@@ -3294,3 +3294,27 @@ and [215,482,368](reports/benchmarks/table-cells-mounts-after.json) bytes
 (+192 KiB). Plain peaks changed from 212,205,568 to 211,353,600 bytes.
 The per-instance C reserve grew by 203 nodes. Linear memory includes
 allocator rounding and excludes DOM and process memory.
+
+## #127 · Disjoint inventory ranges
+
+Run `python3 scripts/bench_table_cells.py OLD_SITE _site` against the
+02c1888 Pages build. [Raw data](reports/benchmarks/table-jumps.json)
+uses the #126 viewport, browser, trace and alternating session design.
+Both builds expose 76 data cells initially. Times now exclude observation.
+A separate replay counts mutations and verifies final framebuffer hashes.
+Compare within this run. Each median and nearest-rank jump p95 below uses
+48 batch averages in µs. No browser paint, speech or GPU timing is included.
+
+| Build | Pixel | One row | Jump | Jump p95 |
+|---|---:|---:|---:|---:|
+| Scalar rebuild | 619 | 718.5 | 1744 | 3000 |
+| Scalar reuse | 563 | 613 | 787.5 | 1213 |
+| SIMD128 rebuild | 512 | 625 | 1431.5 | 2125 |
+| SIMD128 reuse | 488 | 650 | 850 | 1387 |
+
+Jump medians fell in all four session pairs per variant. SIMD128 single-row
+time rose 4% in this sample. Across 96 jumps, 1,920 child-list records
+(1,824 nodes added and 1,824 removed) fell to zero. In-place writes produced
+5,879 character-data and 27,863 attribute records, including canvas state.
+Detached subtree initialization in the baseline is outside observer scope.
+Linear memory at startup remained 78,905,344 bytes, excluding DOM and JS.

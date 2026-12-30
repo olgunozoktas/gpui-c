@@ -411,14 +411,14 @@ def table_cells(report):
                       f'<svg width="100%" height="10" aria-hidden="true">'
                       f'<rect width="{count/20:.3f}%" height="10" rx="3"/></svg>'
                       f'<span>{count:,}</span></div></div>')
-    return f"""<h2 id="table-cells">What does cell accessibility cost?</h2>
+    return f"""<h2 id="table-cells">Initial cost of cell accessibility</h2>
 <figure class="wasm-plot">
 <figcaption><span>Chromium 156 · 800 × 500 · 100,000 rows</span>
 <strong>Changes to the accessible table during 96 scroll steps</strong></figcaption>
 <div class="plot-key">Child list mutation records · 0 to 2,000 per trial</div>
 <div class="trace-grid">{"".join(groups)}</div>
 <p>The <a href="../showcase/#scene=table">table</a> starts with 76 visible data cells.
-Small scrolls keep overlapping rows. A distant jump replaces the visible rows.
+Small scrolls keep overlapping rows. In this earlier build a distant jump replaced the visible rows.
 The previous build exposed no cells, so its zero mutations are not a performance target.</p>
 <details><summary>Compare frame times with and without cell data</summary>
 <div class="table-wrap"><table><caption>Median batch average in milliseconds per update</caption>
@@ -429,3 +429,51 @@ and 12 batches of eight updates per pattern. The jump stride was 7,919 rows with
 Times cover the property write, WASM step, canvas pixel upload and synchronous DOM updates.
 They exclude browser paint and screen reader speech. Final frame hashes matched.</p>
 <a href="table-cells.json">Inspect timings, mutations and linear memory</a></details></figure>"""
+
+
+def table_jumps(report):
+    """Compare two builds that expose the same inventory cells."""
+    from statistics import median
+
+    rows, bars = [], []
+    for variant in ("scalar", "simd128"):
+        for phase, label in (("before", "Rebuild"), ("after", "Reuse")):
+            runs = [r for r in report[phase]["runs"] if r["variant"] == variant]
+            if len(runs) != 4 or any((r["cells"], r["width"], r["height"]) != (76, 800, 500)
+                                     for r in runs):
+                raise ValueError("Unexpected accessible inventory workload")
+            times = []
+            for kind in ("pixel", "row", "jump"):
+                batches = [v for r in runs for v in r["samples"][kind]["times"]]
+                if len(batches) != 48 or min(batches) <= 0:
+                    raise ValueError("Invalid timing series")
+                times.append(median(batches))
+            bars.append((variant.upper(), label, times[-1]))
+            rows.append(f'<tr><th scope="row">{variant.upper()} · {label}</th>'
+                        + ''.join(f'<td>{v:,.1f}</td>' for v in times) + '</tr>')
+    maximum = max(v for _, _, v in bars)
+    groups = []
+    for i in (0, 2):
+        pair = ''.join(f'<div class="plot-row"><span>{label}</span>'
+                       f'<svg aria-hidden="true" width="100%" height="10">'
+                       f'<rect width="{100*v/maximum:.3f}%" height="10" rx="3"/></svg>'
+                       f'<span>{v:,.1f}</span></div>' for _, label, v in bars[i:i+2])
+        groups.append(f'<div class="plot-group"><div class="plot-name">{bars[i][0]}</div>{pair}</div>')
+    return f"""<h2 id="table-jumps">Jumping across 100,000 rows</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 800 × 500 · 76 visible data cells</span>
+<strong>Time to jump 7,919 rows in the accessible inventory</strong></figcaption>
+<div class="plot-key">Microseconds per update · lower is faster · shared scale</div>
+<div class="trace-grid">{''.join(groups)}</div>
+<p>Both versions expose the same cells. When the new rows have no overlap and the
+layout and row count stay fixed, GPUI-C updates IDs, text and attributes in place.
+Smaller moves keep any rows still in view. <a href="../showcase/#scene=table">Try the table</a>.</p>
+<details><summary>Compare small scrolls and jumps</summary>
+<div class="table-wrap"><table><caption>Median of 48 batch averages in microseconds</caption>
+<thead><tr><th>Strategy</th><th>Pixel</th><th>Row</th><th>Jump</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>
+<p>Four alternating pairs per variant against 02c1888. After eight warmups, each session
+timed 12 batches of eight updates including WASM, pixel upload and DOM work.
+The jump wraps around. Browser paint and speech are excluded. Frame hashes matched.
+We counted mutations in a separate replay. Earlier tests timed with an observer active.</p>
+<a href="table-jumps.json">Download timings and DOM write counts</a></details></figure>"""
