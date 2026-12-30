@@ -119,6 +119,7 @@ def check_split(page):
         ratio(51)
         host.evaluate("el => el.style.width = '40rem'")
         expect(split.locator('[role="separator"]')).to_be_hidden()
+        expect(split).to_be_focused()
         assert fixture.evaluate("""({app, divider}) =>
             app.inspect(divider.dataset.gpuiId) === null && !app.reset() && !app.setRatio(32) && app.setRatio(30) === false &&
             app.main.getBoundingClientRect().top >= app.aside.getBoundingClientRect().bottom - 1
@@ -126,6 +127,25 @@ def check_split(page):
         host.evaluate("el => el.style.width = '44rem'")
         ratio(51)
 
+        expect(split).to_be_focused()
+        # A later resize must not reclaim focus from another instance.
+        other_root = host.locator('[data-gpui-scope="split-layout"]').last
+        other_root.get_by_role("separator").focus()
+        host.evaluate("el => el.style.width = '40rem'")
+        expect(other_root).to_be_focused()
+        host.evaluate("el => el.style.width = '44rem'")
+        ratio(51)
+        divider.focus()
+        host.evaluate("""el => {
+            const button = el.appendChild(document.createElement("button"));
+            el.style.width = "40rem";
+            button.focus();
+        }""")
+        expect(split.locator('[role="separator"]')).to_be_hidden()
+        host.evaluate("el => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
+        expect(host.get_by_role("button")).to_be_focused()
+        host.evaluate("el => el.style.width = '44rem'")
+        ratio(51)
         assert fixture.evaluate("""({app, divider, other}) => {
             const id = divider.dataset.gpuiId;
             const clone = divider.cloneNode(true);

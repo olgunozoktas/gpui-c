@@ -2991,3 +2991,30 @@ SplitResize.tla explored 2,318 distinct states covering the abstract
 lifecycle. Browser tests cover event delivery. AnTT checks C kernels.
 See BENCHMARKS.md for timing scope. Next verify physical touch dragging
 and screen reader announcements on devices. Rotated hosts remain untested.
+
+### #154 and #155 · Touch gestures and focus
+
+At a414cee a swipe on the full-height divider blocked native scrolling.
+A focused separator could also disappear during stacking and leave the
+keyboard on the document body. The optional split now reserves horizontal
+dragging after 8 CSS px of touch motion. Vertical pans and pinch zoom
+belong to the browser. A system-color grip remains visible in forced
+colors. Only the focused disappearing divider transfers focus to the
+named layout region. The region is outside sequential Tab order.
+
+SplitResize.tla models gesture intent as categories, including keyboard
+takeover and cancellation. TLC visited 3,652 distinct states. It does
+not model the DOM or the browser's pixel threshold. See check_split.py
+for focus behavior and test_split_touch.py for trusted Chromium input
+at 820 × 760. The latter checks geometry, ARIA, agent state, native page
+scroll, actual viewport zoom, edge drags and zero ratio writes for jitter.
+AnTT Polyglot covers existing C kernels. Next check Safari and Android
+hardware with assistive technology, especially focus after rotation.
+No physical device timings are claimed.
+
+The gallery range-slider drag missed its expected value once during
+the combined run. check_scales.py now centers the track, checks pointer
+actionability and verifies the drag target before pressing. Twenty
+isolated drags then passed across 390 and 1360 CSS px. The original
+cause remains unconfirmed. Keep the ±1 tolerance and inspect the logged
+geometry if it recurs.

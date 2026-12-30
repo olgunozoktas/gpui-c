@@ -21,14 +21,20 @@ def check_scales(page):
     high.press("Home")
     assert state(slider)["upper"] == state(high)["value"] == 75
     rail = slider.locator('[data-gpui-part="track"]')
-    rail.scroll_into_view_if_needed()
+    # Keep the drag origin clear of the sticky gallery toolbar after keyboard focus.
+    rail.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+    rail.hover(trial=True)
     box = rail.bounding_box()
     y = box["y"] + box["height"] / 2
     page.mouse.move(box["x"] + box["width"] * .75, y)
+    assert rail.evaluate("""el => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width * .75, box.y + box.height / 2));
+    }"""), "Slider drag origin is covered"
     page.mouse.down()
     page.mouse.move(box["x"] + box["width"] * .25, y, steps=10)
     page.mouse.up()
-    assert abs(state(slider)["lower"] - 25) <= 1
+    assert abs(state(slider)["lower"] - 25) <= 1, (box, rail.bounding_box(), state(slider))
     high.press("End")
     assert state(slider)["upper"] == 100
     high.fill("75")

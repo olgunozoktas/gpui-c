@@ -1,32 +1,43 @@
 ---------------------------- MODULE SplitResize ----------------------------
 EXTENDS Naturals
 
-\* One settled event per transition. Pointer coordinates are rounded
-\* percentages from the left edge. Include both sides of each clamp.
+\* One settled event per transition. Abstract the gesture threshold into
+\* jitter, vertical pan and horizontal motion. Only the captured pointer's
+\* events are modeled. Mouse down starts a drag immediately.
 Default == 44
 Clamp(n) == IF n < 30 THEN 30 ELSE IF n > 60 THEN 60 ELSE n
 Keys == {"left", "right", "home", "end"}
-Events == Keys \cup {"down", "move", "cancel", "resize", "reset", "destroy"}
+Stops == Keys \cup {"cancel", "resize", "reset", "destroy", "release"}
+Events == Stops \cup {"down", "touch", "jitter", "pan", "horizontal"}
 
-VARIABLES enabled, rtl, wide, live, visible, dragging, aside, published, last
-vars == <<enabled, rtl, wide, live, visible, dragging, aside, published, last>>
+VARIABLES enabled, rtl, wide, live, visible, phase, aside, published, last
+vars == <<enabled, rtl, wide, live, visible, phase, aside, published, last>>
 
 Init ==
     /\ enabled \in BOOLEAN /\ rtl \in BOOLEAN /\ wide \in BOOLEAN
-    /\ live = TRUE /\ visible = (enabled /\ wide) /\ dragging = FALSE
+    /\ live = TRUE /\ visible = (enabled /\ wide) /\ phase = "idle"
     /\ aside = Default /\ published = Default /\ last = "init"
 
-\* "cancel" also covers pointer release and lost capture.
-\* Only a visible separator accepts a reset or keyboard adjustment.
+\* Cancel includes lost capture. Release follows any final position update.
+\* Once horizontal intent wins, additional motion uses the drag path.
+Gesture(e) ==
+    CASE ~visible \/ e \in Stops -> "idle"
+      [] OTHER -> CASE phase = "idle" /\ e = "down" -> "drag"
+                    [] phase = "idle" /\ e = "touch" -> "pending"
+                    [] phase = "pending" /\ e = "pan" -> "idle"
+                    [] phase = "pending" /\ e = "horizontal" -> "drag"
+                    [] OTHER -> phase
+
 Step(e) ==
     /\ last' = e
     /\ UNCHANGED <<enabled, rtl>>
     /\ live' = (live /\ e # "destroy")
     /\ wide' = IF live /\ e = "resize" THEN ~wide ELSE wide
     /\ visible' = (enabled /\ live' /\ wide')
-    /\ dragging' = (visible' /\ e \notin (Keys \cup {"cancel", "reset"}) /\ (dragging \/ e = "down"))
+    /\ phase' = Gesture(e)
     /\ CASE e = "reset" /\ visible -> aside' = Default
-         [] e = "move" /\ dragging ->
+         [] e = "horizontal" /\ phase' = "drag" ->
+                \* Rounded target from the left edge, including both clamps.
                 \E x \in 29..71 : aside' = Clamp(IF rtl THEN 100 - x ELSE x)
          [] e \in Keys /\ visible ->
                 aside' = CASE e = "home" -> 30
@@ -41,16 +52,16 @@ Next == \E e \in Events : Step(e)
 Consistent ==
     /\ aside \in 30..60 /\ published = aside
     /\ visible = (live /\ enabled /\ wide)
-    /\ (dragging => visible)
+    /\ phase \in {"idle", "pending", "drag"}
+    /\ (phase # "idle" => visible)
     /\ (~enabled => aside = Default)
-    /\ (last \in (Keys \cup {"cancel", "resize", "reset", "destroy"}) => ~dragging)
+    /\ (last \in Stops => phase = "idle")
     /\ (last = "reset" /\ visible => aside = Default)
 
 CheckStep ==
-    /\ (~live => UNCHANGED <<live, wide, visible, dragging, aside, published>>)
-    /\ (last' = "move" /\ ~dragging => UNCHANGED aside)
-    /\ (last' \in (Keys \cup {"reset"}) /\ ~visible => UNCHANGED aside)
-    /\ (last' \in {"resize", "cancel", "down", "destroy"} => UNCHANGED aside)
+    /\ (~live => UNCHANGED <<live, wide, visible, phase, aside, published>>)
+    /\ (~visible => UNCHANGED aside)
+    /\ (last' \notin (Keys \cup {"horizontal", "reset"}) => UNCHANGED aside)
     /\ (visible /\ last' = "home" => aside' = 30)
     /\ (visible /\ last' = "end" => aside' = 60)
     /\ (visible /\ last' \in {"left", "right"} =>
@@ -58,5 +69,17 @@ CheckStep ==
         THEN aside' = (IF aside = 60 THEN 60 ELSE aside + 1)
         ELSE aside' = (IF aside = 30 THEN 30 ELSE aside - 1))
 
+\* A canceled pointer cannot restart by moving, even when a key took
+\* ownership without a numerical change at a clamp.
+CheckGesture ==
+    /\ (phase = "idle" /\ visible /\ last' = "touch" => phase' = "pending")
+    /\ (phase = "pending" /\ last' = "jitter" => phase' = "pending")
+    /\ (phase = "pending" /\ last' = "pan" => phase' = "idle")
+    /\ (phase = "pending" /\ last' = "horizontal" => phase' = "drag")
+    /\ (phase = "idle" /\ last' \in {"horizontal", "jitter", "pan"} =>
+        UNCHANGED <<phase, aside>>)
+    /\ (last' \in Keys => phase' = "idle")
+
 SafeEvents == [][CheckStep]_vars
+GestureSafety == [][CheckGesture]_vars
 =============================================================================

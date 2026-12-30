@@ -53,3 +53,8 @@ For #153 keep the default split static. Expose resize controls and
 agent methods only for resizable mounts. Verify keyboard and pointer
 control in the extracted split-layout example, including RTL and stacked
 layouts. Run the upstream test_kit_export.py and test_kit_docs.py.
+
+For #154 and #155 retain a 44 CSS px hit area with native vertical
+scrolling and pinch zoom. Run upstream scripts/test_split_touch.py with
+--site pointing at docs. On stacking, transfer divider focus only within
+its own layout. Confirm other controls keep focus with test_kit_export.py.

@@ -292,3 +292,24 @@ Compare incremental publication against a full snapshot on one mounted
 form with missing, mismatched and valid email and optional password.
 The model includes submit, settlement and delivered reset. It abstracts
 focus, DOM events, scheduling, disabled synthetic input and teardown.
+
+### Split layout touch and keyboard checks
+
+From a freshly built site, run these checks with Chromium and Playwright.
+
+```sh
+python3 scripts/test_split_touch.py
+tmp=$(mktemp -d)
+python3 scripts/export_kit.py "$tmp/kit"
+python3 scripts/test_split_touch.py --site "$tmp/kit/docs"
+python3 scripts/test_kit_export.py
+```
+
+In the tablet viewport, verify a drag 21 CSS px from the center,
+a canceled drag followed by another drag, a tap with jitter, a vertical
+pan and two-contact zoom. Check ARIA, agent metadata and measured panel
+width together. Forced-colors assertions inspect the grip and keyboard
+outline. The export suite checks stacking with two independent mounts,
+RTL, a scaled host, detached controls and keyboard takeover. On a real
+tablet, repeat with a screen reader and an external keyboard, rotating
+while focused. Record OS, browser and assistive technology versions.

@@ -1069,3 +1069,12 @@ RTL, scaled pointer motion, keyboard takeover, stacking and disposal via
 scripts/test_kit_export.py. Check immediate agent state alongside ARIA.
 Rebuild the site before recording scripts/bench_split.py and again after
 updating the report. Keep forced layout timings separate from paint.
+
+For #154 and #155 run scripts/test_split_touch.py on both _site/ui
+and the standalone export with --site <export>/docs. Use trusted input.
+Check vertical scrolling, pinch zoom, jitter, release, cancellation,
+forced colors, and agent state. Keep scripts/check_split.py in the export
+suite to catch focus loss on stacking and interference between instances.
+Run SplitResize.tla with both temporal properties. Record benchmarks
+without simultaneous browser suites and distinguish touch emulation
+from measurements on physical devices.

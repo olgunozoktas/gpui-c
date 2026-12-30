@@ -3810,8 +3810,15 @@ Run `python3 scripts/bench_split.py _site` on a fresh build. See
 with headless Chromium 156, the 900 CSS px host ran four warmups then
 40 paired batches in alternating order. Each batch times 62 calls to
 `setRatio` with an immediate panel width read. Cycling 30–60% twice
-took 544.27 µs median and 626.05 µs p95 per call across batch means.
-Repeating 45% took 4.72 µs and 7.74 µs respectively. A separate audit
+took 535.24 µs median and 797.18 µs p95 per call across batch means.
+Repeating 45% took 4.64 µs and 10.65 µs respectively. A separate audit
 found five DOM mutations per change and zero for repeated values.
 These workloads have different effects. The numbers include synchronous
 layout and exclude deferred observers, painting and device input latency.
+
+For #154 and #155 the published run was taken after the other suites
+finished. A concurrent run produced 631.01 µs median and 1,205.16 µs
+p95 for changes. At a414cee the recorded figures were 544.27 µs and
+626.05 µs. The new isolated run has a higher p95. These single runs do
+not establish a speedup or a regression. The functional touch check uses
+Chromium emulation and reports no latency estimate.

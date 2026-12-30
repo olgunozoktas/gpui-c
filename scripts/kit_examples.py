@@ -252,7 +252,7 @@ function firstError() {
     "split-layout": {
         "title": "Split layout",
         "category": "Layout",
-        "description": "Drag the divider or focus it and use the arrow keys. Double-click to reset. On narrow screens the panels stack automatically.",
+        "description": "Drag sideways to resize or use the arrow keys. Swipe vertically to scroll. Double-click to reset. On narrow screens the panels stack automatically.",
         "code": """import { mountSplitLayout, createButton } from './src/shell.js';
 
 const layout = mountSplitLayout(document.querySelector('#preview'), {
