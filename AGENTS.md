@@ -66,7 +66,7 @@ via test_ui_kit.py and the trusted test_range_touch.py on the gallery.
 
 For #157 preserve the price histogram and result count in the range-slider
 example. Verify the empty state and reset after keyboard edits in both
-themes. Include kit.css, agent.js, scales.css, scales.js and LICENSE in
+themes. Include kit.css, agent.js, scales.css, scale-base.js, range-slider.js and LICENSE in
 the download. Run the upstream range owner and agent checks and the
 portable docs suite before publishing.
 
@@ -78,3 +78,8 @@ ratings and one editable rating. Verify the average and meter counts.
 For #159 verify the rating's live checked metadata at click, input and
 change, plus the next task after a canceled click. Keep the sibling Reset
 control synchronized and check module hashes for every copyable group.
+
+For #160 preserve scales.js in full installs and keep it out of portable
+groups. Import rating.js or range-slider.js directly. Include scale-base.js
+in both archives and test both together with the compatibility entry.
+Verify agent IDs, callbacks, form reset and independent teardown.

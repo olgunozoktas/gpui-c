@@ -369,13 +369,16 @@ controls and require no WASM runtime.
 |---|---|---|
 | choices.js | mountTagInput | label, initial value array, onChange |
 | choices.js | mountMultiSelect | label, options, selected value array, onChange |
-| scales.js | mountRangeSlider | min, max, lower, upper, scope, onChange |
-| scales.js | mountRating | value from 1 to 5, scope, onChange |
+| range-slider.js | mountRangeSlider | min, max, lower, upper, scope, onChange |
+| rating.js | mountRating | value from 1 to 5, scope, onChange |
 | steps.js | mountSegmentedControl | title, labels, index, onChange |
 | steps.js | mountStepper | title, steps, index, onChange |
 
+Full installs still expose both mounts and mountScales through scales.js.
+Keep both entry modules and scale-base.js next to that compatibility file.
+
 ```js
-import { mountRangeSlider } from "./scales.js"
+import { mountRangeSlider } from "./range-slider.js"
 const price = mountRangeSlider(host, {
   scope: "price", min: 10, max: 500, lower: 50, upper: 180,
   onChange: ({lower, upper}) => filterProducts(lower, upper)
@@ -890,7 +893,7 @@ Tab order. Expanding the layout never forces focus back to the divider.
 ## [Range slider](https://olgunozoktas.github.io/gpui-c/ui/range-slider.html)
 
 Copy the range-slider group with its license. Load kit.css then scales.css
-and keep agent.js beside scales.js. The example filters sample stays by
+and keep agent.js and scale-base.js beside range-slider.js. The example filters sample stays by
 nightly price. Assign each mounted range a unique scope.
 
 ```js
@@ -910,12 +913,12 @@ the default action, as shown in the downloadable example.
 
 ## [Star rating](https://olgunozoktas.github.io/gpui-c/ui/rating.html)
 
-The rating group uses kit.css, scales.css, agent.js and scales.js.
+The rating group uses kit.css, scales.css, agent.js, scale-base.js and rating.js.
 Keep the license with those files. Mount with a unique scope per group.
 Read the selected score from the root and address individual radio IDs.
 
 ```js
-import { mountRating } from "./scales.js"
+import { mountRating } from "./rating.js"
 const review = mountRating(host, {scope:"delivery", label:"Delivery", value:4})
 const id = review.root.querySelector('[data-gpui-key="star-5"]').dataset.gpuiId
 if (review.select(id)) console.log(review.inspect(id).checked)

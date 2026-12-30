@@ -1,4 +1,4 @@
-import {connectControls} from "./modules/agent.js?v=d1d33a00f79d5803a8d877bb";
+import {connectControls} from "./modules/agent.js?v=77c2a9074bcdbf2d1fadafaa";
 
 const byId = id => document.getElementById(id);
 const menu = byId("menu");
