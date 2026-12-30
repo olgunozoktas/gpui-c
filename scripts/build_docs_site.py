@@ -2976,6 +2976,7 @@ and some cases were slower. <a href="inbox-cursor.json">Paired samples and sourc
 <p>Chromium 156 at 1360 × 900, 760 px host, three warmups and 15 rounds.
 Includes forced layout. Excludes sample generation, deferred observers and presentation.
 <a href="inbox.json">Raw samples and source hashes</a></p>"""
+    kit_metrics += performance_charts.period_months(table_report_data("period-months"))
     kit_metrics += performance_charts.period_keys(table_report_data("period-keys"))
     kit_metrics += performance_charts.field_codes(table_report_data("field-codes"))
     kit_metrics += performance_charts.task_errors(table_report_data("task-errors"))

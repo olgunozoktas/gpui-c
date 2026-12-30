@@ -111,6 +111,40 @@ def check_period_inspect(page):
                 reject(leap);
             } finally { modal.remove(); }
 
+            const lower = document.body.appendChild(document.createElement("dialog"));
+            const upper = document.body.appendChild(document.createElement("dialog"));
+            try {
+                lower.append(host);
+                const top = mountDateRangePicker(upper, {month:"2024-02"});
+                try {
+                    const first = upper.querySelector("[data-date]");
+                    lower.showModal();
+                    upper.showModal();
+                    first.focus();
+                    missing(leapId);
+                    check(top.inspect(id(first))?.focused, "missing top modal focus");
+                    first.blur();
+                    check(document.activeElement === document.body, "expected modal focus loss");
+                    missing(leapId);
+                    reject(leap);
+                    check(top.inspect(id(first)) === null, "guessed modal order");
+                    first.focus();
+                    check(top.inspect(id(first))?.focused, "refocused modal unavailable");
+                    first.dispatchEvent(new KeyboardEvent("keydown", {key:"PageDown", bubbles:true}));
+                    const changed = upper.querySelector("[data-date]");
+                    check(changed.dataset.date === "2024-03-01" && top.inspect(id(changed))?.focused,
+                        "lost top modal focus during paging");
+                    upper.close();
+                    leap.focus();
+                    leap.blur();
+                    snapshot(leap, "start", false);
+                } finally { top.destroy(); }
+            } finally {
+                document.body.append(host);
+                upper.remove();
+                lower.remove();
+            }
+
             const before = day("2024-02-28");
             before.focus();
             check(!arrow(before), "arrow key ignored");
@@ -144,6 +178,25 @@ def check_period_inspect(page):
             part("reset").click();
             focused(day("2024-02-02"));
             snapshot(current, "start", false);
+            // Programmatic focus can differ from the roving cursor. Page from the focused date.
+            function pageFrom(date, key, expected) {
+                const source = day(date);
+                const oldId = id(source);
+                check(source.tabIndex === -1, "paging fixture already at cursor");
+                source.focus();
+                check(document.activeElement === source, "programmatic focus failed");
+                check(!source.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles:true, cancelable:true})),
+                    "paging key ignored");
+                missing(oldId);
+                check(!source.isConnected, "previous month retained");
+                focused(day(expected));
+            }
+            const count = changes.length;
+            pageFrom("2024-02-17", "PageUp", "2024-01-17");
+            missing(leapId);
+            pageFrom("2024-01-31", "PageDown", "2024-02-29");
+            check(changes.length === count, "paging changed selection");
+            snapshot(day("2024-02-29"), "start", false);
             const altered = day("2024-02-15"), real = day("2024-02-16");
             altered.dataset.date = real.dataset.date;
             real.focus();

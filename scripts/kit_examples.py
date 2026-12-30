@@ -338,6 +338,6 @@ const picker = mountDateRangePicker(document.querySelector('#preview'), {
             ("picker.inspect(id, options)", "Read a live button by data-gpui-id. Returns action, disabled, focused and phase. Day buttons include pressed. Pass {bounds:true, colors:true} to measure the control. Off-month IDs return null."),
             ("picker.reset()", "Clear both dates. Call picker.destroy() to unmount."),
         ],
-        "agents": "Find a day by data-date. Resolve its button again after a month change, even when the date ID is reused. Check aria-pressed and the root phase after selection. Arrow keys move by day or week and Page Up or Page Down changes months.",
+        "agents": "Find a day by data-date. Resolve its button again after a month change, even when the date ID is reused. Check aria-pressed and the root phase after selection. Arrow keys move by day or week. Page Up and Page Down keep the focused day number when possible. January 31 moves to February 28 or 29. Paging leaves the selection unchanged.",
     },
 }

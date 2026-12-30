@@ -2713,3 +2713,27 @@ boundary requests. It does not model DOM events or date arithmetic.
 TLC explored 118 distinct states. See BENCHMARKS.md for timings. Next
 measure month replacement separately and test real assistive technology
 before extending the keyboard contract to localized calendars.
+
+## #139 and #140 — Paging from a focused day and stacked dialogs
+
+At e1d4164 an agent focusing February 17 while the cursor was on the
+second would land on January 2 after PageUp. Pass the keyboard source to
+page and leave the header controls on the stored cursor. Clamp January 31
+to February 29 in 2024. Clone only a private template with static attributes.
+Generate fresh IDs from the date and format the label from UTC midnight
+plus a day offset. The control registry still refreshes synchronously.
+
+Independent review reproduced a second bug. Blurring the upper dialog
+sent focus to body and allowed clicks on the first calendar in DOM order.
+Shared availability now rejects ambiguous document modals. A second
+review caught focus loss when paging inside the active dialog because
+removing the old day also sends focus to body. A previously accepted
+key may restore native focus within that same modal, subject to browser
+inertness. It grants no extra inspection or selection privileges. A
+directed Chromium test reproduces both failures and checks recovery.
+
+Run check_period_inspect through test_ui_kit and test_kit_export. TLC
+covers the resolved cursor and tab stops only. The document dialog
+collection excludes shadow trees. Next test cross-root modal blur and
+native focus behavior on WebKit and Firefox before broadening claims.
+See BENCHMARKS.md for the year traversal and limits.

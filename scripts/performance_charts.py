@@ -856,10 +856,27 @@ def period_keys(report):
         "How quickly does focus move between days?",
         f'Chromium {report["chromium"].split(".")[0]} · {batches} batches of {report["keys_per_batch"]} keys per build',
         "Time per arrow key through layout",
-        [(report["baseline"], old["median"] * 1000), ("Current", new["median"] * 1000)], "µs",
+        [(report["baseline"], old["median"] * 1000), ("#138", new["median"] * 1000)], "µs",
         f'In February 2024, each arrow used to rewrite tab order on all {before["writes_per_key"]:g} days. '
         f'Now it updates just {after["writes_per_key"]:g} buttons, the previous day and the new one. '
         f'The median fell, but the 95th percentile rose from {old["p95"]*1000:g} to {new["p95"]*1000:g} µs. '
         'Both statistics use batch averages. Synthetic keys stay within one month and exclude paint, '
         'deferred observers and device input latency. <a href="../ui/date-range-picker.html">Try the picker</a> ·',
         "period-keys")
+
+
+def period_months(report):
+    old, new = (report["results"][key]["summary_ms_per_key"] for key in ("before", "after"))
+    batches = report["sessions"] * report["samples"]
+    retired = sum(report["results"]["after"]["retired_ids_checked"])
+    return '<h2 id="period-months">Changing months with the keyboard</h2>' + _figure(
+        "How long does it take to replace a month?",
+        f'Chromium {report["chromium"].split(".")[0]} · {batches} batches of {report["keys_per_batch"]} keys per build',
+        "Time per Page Down or Page Up through layout",
+        [(report["baseline"], old["median"]), ("#139", new["median"])], "ms",
+        'Each batch moves from January to December 2024 and back. New buttons start from a template '
+        'and receive fresh date labels and IDs. '
+        f'The 95th percentile of batch averages was {old["p95"]:.3f} ms before and {new["p95"]:.3f} ms after. '
+        f'Separate checks confirmed focus and rejected {retired:,} lookups for days from the previous month. '
+        'Synthetic keys exclude device latency, deferred observers and paint. '
+        '<a href="../ui/date-range-picker.html">Try the picker</a> ·', "period-months")

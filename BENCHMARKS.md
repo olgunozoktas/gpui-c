@@ -3572,3 +3572,24 @@ this run while p95 rose slightly. Separate 40-key audits per session
 count writes including unchanged values and check focus and the sole
 day tab stop after every step. The write reduction applies to this
 29-day calendar. Other month lengths change the baseline.
+
+## Calendar month changes (#139 and #140)
+
+Run `python3 scripts/bench_period_months.py` with e1d4164 available.
+[Raw batch timings, audits and source hashes](reports/benchmarks/period-months.json)
+cover Chromium 156 on Linux x86-64 at 1360 × 900. Begin on January 1, 2024.
+Page down through December and back up through January. Each batch includes
+22 synthetic keyboard events, replacement of day buttons, focus and forced
+layout. Exclude device input, deferred observers and paint.
+
+| Build | Median per key | p95 per key |
+| --- | ---: | ---: |
+| e1d4164 | 1.795 ms | 3.109 ms |
+| #139 and #140 | 1.627 ms | 2.936 ms |
+
+Four sessions alternate build order, each with four warmups and 20 timed
+batches per build. The median and nearest-rank p95 of 80 batch averages
+fell by 9.4% and 5.6% respectively in this run. Separate audits per build
+checked focus, tab order and 2,680 rejected lookups of previous month IDs.
+The timed path uses the first day in a regular document. End-of-month
+clamping and modal focus recovery have separate functional tests.

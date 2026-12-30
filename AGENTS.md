@@ -972,3 +972,9 @@ button identity and original date for selection and inspection. Retire
 old month slots, reject unavailable controls and handle teardown during
 blur. Run check_period_inspect.py through both kit suites and PeriodCursor
 through TLC. Measure DOM writes separately from forced layout timing.
+
+For PageUp and PageDown use the source day of the keyboard event, even
+when the stored tab stop differs. Clamp only at the target month end.
+Never use DOM order to choose between multiple unfocused modal dialogs.
+Test ambiguity and focus restoration during month replacement together.
+Do not cache or reuse a day node that a host could have modified.
