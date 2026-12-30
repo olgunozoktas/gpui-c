@@ -4425,3 +4425,34 @@ account captures with unchanged byte totals.
 [Transfer counts](reports/benchmarks/native-viewer-transfer.json).
 See TESTING.md for commands. The timing file hashes the measured working
 build. Publishing changes the HTML revision label.
+
+### Preview rotation (#186)
+
+In Chromium 156 on the Android guide, five of ten viewport observations
+in be21c92 clipped the toolbar. The largest overflow was 121 CSS pixels
+at 844 × 390. Four observations lost focus inside the modal after resizing.
+The new build had zero clipped toolbars and zero focus losses. All 100
+landscape checks (20 previews on each of five guides) fit at 568 × 320.
+These results cover browser geometry only.
+
+The Linux guide initially transferred 1,157 more decoded body bytes
+per theme. Both builds made 11 initial requests and zero initial gallery
+requests at 1280 × 800. Reopening a decoded Button incurred no additional
+PNG GETs. Using the #184 method, the candidate ran first and the previous
+build ran second, each with one first open and 40 repeats per theme.
+
+| Build | Theme | First decode ms | Repeat median ms | Repeat p95 ms |
+| --- | --- | ---: | ---: | ---: |
+| be21c92 | Light | 41.6 | 15.25 | 35.4 |
+| Updated | Light | 49.8 | 12.30 | 24.5 |
+| be21c92 | Dark | 28.7 | 14.15 | 21.4 |
+| Updated | Dark | 53.9 | 14.60 | 30.6 |
+
+The light median improved while both first opens and the dark tail were
+slower in this run. Single sequential sessions cannot separate scheduling
+effects from the code change. Follow up with interleaved fresh contexts.
+
+[Viewport sequence](reports/benchmarks/viewer-resize.json) ·
+[Body sizes](reports/benchmarks/viewer-resize-transfer.json) ·
+[Previous timings](reports/benchmarks/viewer-resize-baseline.json) ·
+[Updated timings](reports/benchmarks/viewer-resize-warm.json)

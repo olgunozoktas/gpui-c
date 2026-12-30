@@ -3611,3 +3611,22 @@ GSAP-enabled scalar and SIMD128 modules each reproduced all 40 checked-in
 frames in Chromium 156. The older Pages package used Clang 18.1.3.
 Avoid attributing byte or speed differences to the renderer change alone.
 Keep the package and page revision distinct during the next upgrade.
+
+## #186 · Rotation with an open preview
+
+Independent review reproduced toolbar clipping, a hidden focused size
+control and the delayed close handler stealing focus from the search box.
+The viewer now gives its two bars intrinsic height and the frame the
+remaining space. The contained image fits both dimensions. Actual pixels
+pan inside the frame, with a ResizeObserver connected only in that mode.
+Instant keyboard steps avoid a previous smooth pan finishing on the next
+image. Keep the focused or pressed size button visible through resizes.
+Focus the opener before showModal and leave any newer focus alone when
+the queued close event arrives.
+
+The TLC model covers compact and roomy views, actual size and size focus
+in 464 distinct states. Its ordinary return-to-opener assumption excludes
+an intervening focus request, covered in Chromium instead. AnTT Polyglot
+ran against the existing core kernels. Browser tests cover CSS viewports
+and synthetic touch. Repeat on physical Safari and Android with browser
+chrome, zoom and safe areas when available. No native renderer change.

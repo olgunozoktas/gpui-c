@@ -1,0 +1,200 @@
+{
+  "chromium": "156.0.8078.79",
+  "baseline": {
+    "sizes": [
+      {
+        "width": 568,
+        "height": 320,
+        "overflow": 73,
+        "bar_visible": false,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 667,
+        "height": 375,
+        "overflow": 69,
+        "bar_visible": false,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "overflow": 121,
+        "bar_visible": false,
+        "focused": true,
+        "size_visible": false,
+        "usable": true
+      },
+      {
+        "width": 915,
+        "height": 412,
+        "overflow": 105,
+        "bar_visible": false,
+        "focused": true,
+        "size_visible": false,
+        "usable": true
+      },
+      {
+        "width": 320,
+        "height": 568,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 1360,
+        "height": 900,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": false,
+        "size_visible": false,
+        "usable": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": false,
+        "size_visible": true,
+        "usable": false
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "overflow": 121,
+        "bar_visible": false,
+        "focused": false,
+        "size_visible": false,
+        "usable": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": false,
+        "size_visible": true,
+        "usable": false
+      }
+    ],
+    "kept_focus": false
+  },
+  "candidate": {
+    "sizes": [
+      {
+        "width": 568,
+        "height": 320,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 667,
+        "height": 375,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 915,
+        "height": 412,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 320,
+        "height": 568,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 1360,
+        "height": 900,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "overflow": 0,
+        "bar_visible": true,
+        "focused": true,
+        "size_visible": true,
+        "usable": true
+      }
+    ],
+    "kept_focus": true
+  },
+  "landscape_568x320": {
+    "android": 20,
+    "ios": 20,
+    "linux": 20,
+    "macos": 20,
+    "windows": 20
+  }
+}

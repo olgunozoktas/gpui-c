@@ -32,6 +32,12 @@
     viewer.dataset.gpuiTheme = selected.dataset.gpuiTheme;
     image.src = selected.querySelector("img").getAttribute("src");
   }
+  function center() {
+    if (!frame.classList.contains("actual")) return;
+    frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2;
+    frame.scrollTop = (frame.scrollHeight - frame.clientHeight) / 2;
+  }
+  const resize = new ResizeObserver(center);
   function step(delta) {
     index = (index + delta + list.length) % list.length;
     selected = list[index].previousElementSibling;
@@ -42,7 +48,7 @@
     viewer.querySelector("a").href = selected.href;
     image.alt = name + " rendered with GPUI-C";
     updateImage();
-    frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2;
+    center();
   }
   for (const button of buttons) {
     button.hidden = false;
@@ -56,22 +62,36 @@
       frame.classList.remove("actual");
       frame.append(image);
       step(0);
+      button.focus({preventScroll:true});
       viewer.showModal();
     };
   }
   previous.onclick = () => step(-1);
   next.onclick = () => step(1);
   size.onclick = () => {
-    size.setAttribute("aria-pressed", String(frame.classList.toggle("actual")));
-    frame.scrollLeft = (frame.scrollWidth - frame.clientWidth) / 2;
+    const actual = frame.classList.toggle("actual");
+    size.setAttribute("aria-pressed", String(actual));
+    if (actual) {
+      center();
+      resize.observe(frame);
+    } else {
+      resize.disconnect();
+    }
   };
   viewer.querySelector("[data-viewer-close]").onclick = () => viewer.close();
   viewer.onkeydown = event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || previous.disabled ||
-        (event.target === frame && frame.scrollWidth > frame.clientWidth)) return;
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const dx = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    const dy = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+    if (!dx && !dy) return;
+    if (event.target === frame && frame.classList.contains("actual") &&
+        (dx ? frame.scrollWidth > frame.clientWidth : frame.scrollHeight > frame.clientHeight)) {
+      // Finish panning before a quick Next click can center the next image.
       event.preventDefault();
-      step(event.key === "ArrowLeft" ? -1 : 1);
+      frame.scrollBy({left:40 * dx, top:40 * dy, behavior:"instant"});
+    } else if (dx && !previous.disabled) {
+      event.preventDefault();
+      step(dx);
     }
   };
   viewer.onclick = event => {
@@ -82,10 +102,12 @@
   };
   viewer.onclose = () => {
     if (viewer.open) return;
+    resize.disconnect();
     image.remove();
     image.removeAttribute("src");
     delete viewer.dataset.nativeCurrent;
     delete viewer.dataset.gpuiTheme;
-    opener.focus({preventScroll:true});
+    if (document.activeElement === document.body && opener.isConnected && !opener.parentElement.hidden)
+      opener.focus({preventScroll:true});
   };
 })();

@@ -1307,3 +1307,14 @@ suite and both preview benchmarks when changing this interaction. Verify
 all light and dark frames against both packaged WASM variants before
 publishing a renderer upgrade. Keep measured transfer and decode costs
 separate from host rendering or display latency.
+
+### Viewer rotation and focus (#186)
+
+Include short landscape heights in layout checks. Keep both toolbars on
+screen while the image alone pans. Preserve focus on a size control that
+would otherwise disappear after resizing. A queued close event must not
+undo a newer explicit focus choice. Center actual size on both axes after
+a resize or image change. Keep ordinary fit mode free of geometry reads
+for centering. Exercise keyboard panning followed immediately by Next.
+Run scripts/test_viewer_resize.py and PreviewViewer alongside the guide
+checks when editing dialog, toolbar, frame or focus behavior.

@@ -807,3 +807,19 @@ second tab. Keep the fallback when scripts are unavailable. Simulate
 clipboard completion in reverse order and verify both status resets.
 Run timing measurements without concurrent test jobs. Inspect the first
 open separately and require zero extra PNG requests for a decoded card.
+
+### Rotate an open preview (#186)
+
+```sh
+python3 scripts/test_viewer_resize.py _site --baseline "$PREVIOUS_SITE"
+```
+
+The previous tree is optional and is measured without applying candidate
+checks. Use the #184 release for the recorded comparison. A touch-enabled
+Chromium page moves through ten sizes in sequence. At the sixth size the
+test enables actual pixels. It checks the active control, centered scroll
+offsets, both keyboard axes, navigation, switching back to fit and newer
+focus after closing. The follow-up at 568 × 320 taps the launcher and
+close button on each platform and decodes every available preview. Width
+and height are CSS pixels. This does not simulate a physical rotation
+sensor, browser chrome or device safe-area insets.
