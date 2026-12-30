@@ -60,7 +60,7 @@ mountMedia(gallery.querySelector("#media"));
 
 import { mountChoices } from "./modules/choices.js?v=f1a1ffe4d898f4f0b11027e0";
 mountChoices(gallery.querySelector("#choices"));
-import { mountScales } from "./modules/scales.js?v=bf2605031391720bedee1b51";
+import { mountScales } from "./modules/scales.js?v=84c65b39e9b20da4a5c72c7b";
 mountScales(gallery.querySelector("#scales"));
 import { mountSteps } from "./modules/steps.js?v=f680365c5b5fb9191e6f79f4";
 mountSteps(gallery.querySelector("#steps"));
