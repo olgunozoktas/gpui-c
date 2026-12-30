@@ -2240,3 +2240,13 @@ unchanged. Map new catalog categories in build_sidebar. The verifier checks
 each active link in the generated markup. Chromium tests check keyboard
 and touch, agent state, mobile focus on reopening and navigation by search.
 Revert the sidebar commit as a unit to restore the previous flat list.
+
+## #106 Documentation search
+
+Search indexes load on focus. Rank normalized titles, keys and C symbols
+before substrings. The 110 gallery titles present in fb13206 returned their
+own route first 102 times before and 110 times after, replayed as browser
+input events against the two builds. This measures ranking only. The
+standalone picker benchmark was also run against the verified export.
+Run scripts/test_docs_search.py and retain arrow, Escape, Enter and Tab
+semantics, short-screen scrolling and privacy of typed queries.

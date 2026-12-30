@@ -163,7 +163,8 @@ def page_shell(
     <div class="topbar-right">
       <div class="search-wrap" role="search">
         <label class="sr-only" for="site-search">Search documentation</label>
-        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <input id="site-search" type="search" maxlength="160" data-gpui-id="docs-search" aria-controls="search-results" placeholder="Search docs" autocomplete="off">
+        <span id="search-status" role="status" class="sr-only"></span>
         <div id="search-results" class="search-results" hidden></div>
       </div>
       {variant_button}
@@ -248,12 +249,13 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
   border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.85rem;
 }
 .search-results {
-  position: absolute; top: calc(100% + 6px); right: 0; width: 320px; max-height: 360px; overflow-y: auto;
+  position: absolute; top: calc(100% + 6px); right: 0; width: 340px; max-height: min(360px, 100dvh - 110px); overflow-y: auto; overscroll-behavior: contain; overflow-wrap:anywhere;
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
   box-shadow: 0 16px 36px rgba(0,0,0,0.4); z-index: 40; padding: 6px;
 }
 .search-item { display: block; padding: 8px 10px; border-radius: 6px; text-decoration: none; color: var(--text); font-size: 0.86rem; }
 .search-item:hover, .search-item:focus { background: var(--elevated); outline: none; }
+.search-item:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .search-item small { display: block; color: var(--text-muted); font-size: 0.75rem; }
 
 .btn-primary, .btn-ghost, .btn-icon {
@@ -547,66 +549,138 @@ function setTheme(mode) {
   }
 }
 
-async function initSearch() {
+function initSearch() {
   const input = document.getElementById("site-search");
   const box = document.getElementById("search-results");
-  if (!input || !box) return;
-  let index = [];
-  try {
-    const file = document.getElementById("kit-gallery") ? "gallery-search.json" : "search-index.json";
-    const resp = await fetch(`${rootPrefix}assets/${file}`, { credentials: "same-origin" });
-    if (resp.ok) index = await resp.json();
-  } catch {
-    return;
+  const status = document.getElementById("search-status");
+  if (!input || !box || !status) return;
+  const host = input.parentElement;
+  connectControls(host);
+  const normalize = text => text.trim().toLowerCase().replace(/[-_ ]+/g, " ");
+  let index;
+  let loading = false;
+  let dismissed = false;
+
+  function hide() {
+    box.hidden = true;
+    status.textContent = "";
   }
 
-  function renderMatches(q) {
-    const term = q.trim().toLowerCase();
-    if (!term) {
-      box.hidden = true;
-      box.replaceChildren();
-      return;
-    }
-    const hits = index
-      .filter((item) => item.search.includes(term))
-      .slice(0, 10);
-    const frag = document.createDocumentFragment();
-    if (hits.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "search-item";
-      empty.textContent = "No matches";
-      frag.appendChild(empty);
-    } else {
-      for (const h of hits) {
-        const a = document.createElement("a");
-        a.className = "search-item";
-        a.href = `${rootPrefix}${h.route}`;
-        a.textContent = h.name;
-        const sm = document.createElement("small");
-        sm.textContent = [h.category, h.symbols.join(", ")].filter(Boolean).join(" · ");
-        a.appendChild(sm);
-        frag.appendChild(a);
-      }
-    }
-    box.replaceChildren(frag);
+  function message(text) {
+    const row = document.createElement("div");
+    row.className = "search-item";
+    row.textContent = text;
+    box.replaceChildren(row);
+    status.textContent = text;
     box.hidden = false;
   }
 
-  if (input.value) renderMatches(input.value);
-  input.addEventListener("input", () => renderMatches(input.value));
-  input.addEventListener("focus", () => renderMatches(input.value));
-  input.parentElement.addEventListener("keydown", (event) => {
+  function link(item) {
+    if (item.link) return item.link;
+    const a = document.createElement("a");
+    a.className = "search-item";
+    a.dataset.gpuiId = "search-hit-" + encodeURIComponent(item.id);
+    a.href = rootPrefix + item.route;
+    a.textContent = item.name;
+    const sm = document.createElement("small");
+    sm.textContent = [item.category, item.symbols.join(", ")].filter(Boolean).join(" · ");
+    a.appendChild(sm);
+    item.link = a;
+    return a;
+  }
+
+  function render() {
+    const term = normalize(input.value);
+    if (!term || dismissed) {
+      hide();
+      box.replaceChildren();
+      return;
+    }
+    if (!index) {
+      message("Loading results…");
+      load();
+      return;
+    }
+    // Stable ordering within each rank. Only materialize visible links.
+    const ranks = [[], [], [], [], []];
+    for (const item of index) {
+      const rank = item.title === term ? 0 :
+        item.keys.includes(term) ? 1 :
+        item.title.startsWith(term) ? 2 :
+        item.title.includes(term) ? 3 :
+        item.words.includes(term) ? 4 : -1;
+      if (rank >= 0 && ranks[rank].length < 10) ranks[rank].push(item);
+    }
+    const hits = ranks.flat().slice(0, 10);
+    if (!hits.length) return message("No matches");
+    box.replaceChildren(...hits.map(link));
+    box.scrollTop = 0;
+    box.hidden = false;
+    status.textContent = hits.length + (hits.length === 1 ? " result" : " results") +
+      " shown. Use the arrow keys to navigate.";
+  }
+
+  async function load() {
+    if (loading || index) return;
+    loading = true;
+    try {
+      const file = document.getElementById("kit-gallery") ? "gallery-search.json" : "search-index.json";
+      const resp = await fetch(rootPrefix + "assets/" + file, {credentials:"same-origin"});
+      if (!resp.ok) throw Error("Search index unavailable");
+      const rows = await resp.json();
+      index = rows.map(item => ({
+        ...item, title:normalize(item.name), words:normalize(item.search),
+        keys:[normalize(item.id), ...item.symbols.filter(s => s.startsWith("gpui_") || s.startsWith("GPUI_")).map(normalize)]
+      }));
+      if (document.activeElement === input) render();
+    } catch {
+      if (!dismissed && document.activeElement === input && input.value.trim()) {
+        message("Search unavailable. Edit your search to retry.");
+      }
+    } finally {
+      loading = false;
+    }
+  }
+
+  input.addEventListener("input", () => { dismissed = false; render(); });
+  input.addEventListener("focus", event => {
+    if (box.contains(event.relatedTarget)) return;
+    dismissed = false;
+    load();
+    if (input.value) render();
+  });
+  if (document.activeElement === input) load();
+  host.addEventListener("keydown", event => {
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Escape" && !box.hidden) {
+      event.preventDefault();
+      dismissed = true;
       input.focus();
-      box.hidden = true;
+      hide();
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (box.hidden && input.value.trim()) { dismissed = false; render(); }
+      const first = box.querySelector("a");
+      if (!first) return;
+      event.preventDefault();
+      const next = event.key === "ArrowDown"
+        ? (event.target === input ? first : event.target.nextElementSibling)
+        : (event.target === input ? box.lastElementChild : event.target.previousElementSibling);
+      (next || input).focus();
+    } else if (event.key === "Enter" && event.target === input && !box.hidden) {
+      event.preventDefault();
+      box.querySelector("a")?.click();
     }
   });
-  input.parentElement.addEventListener("focusout", event => {
-    if (!input.parentElement.contains(event.relatedTarget)) box.hidden = true;
+  host.addEventListener("focusout", event => {
+    if (!host.contains(event.relatedTarget)) hide();
   });
-  box.addEventListener("click", () => { box.hidden = true; });
-  document.addEventListener("click", (ev) => {
-    if (!box.contains(ev.target) && ev.target !== input) box.hidden = true;
+  box.addEventListener("click", event => {
+    if (event.target.closest("a")) hide();
+  });
+  document.addEventListener("click", event => {
+    if (!host.contains(event.target)) hide();
   });
 }
 
@@ -1292,6 +1366,8 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
          "search": f"{name} {keywords}".lower()}
         for route, name, keywords in GUIDES
     ]
+    search_index.append({"id":"ui-kit-docs", "name":"UI Kit docs", "category":"Guide",
+                         "route":"ui/", "symbols":[], "search":"ui kit docs forms templates login dashboard"})
     for c in components:
         blob = " ".join([c["name"], c["id"], c["category"], c["summary"]] + c["aliases"] + c["symbols"]).lower()
         search_index.append({
