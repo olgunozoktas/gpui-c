@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>Native ID Index — GPUI-C Documentation</title>
+  <meta name="description" content="Reusable C and C++ ID lookup and native window metadata">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/agent-id/">
+  <script src="../assets/theme.js?v=510aa76513f85124075237fd" integrity="sha384-UQqnZRP4USQHUjf9bnZooSkBJbvNkIvc0yzFWkNHHo6Brl+lstfVPxTSqU0ZwYMk"></script>
+  <link rel="stylesheet" href="../assets/styles.css?v=c1418353cae5076fc89b77fb" integrity="sha384-wUGDU8rlB2/Im3f7ElKcb7ZMh5zEkARpr5mhefeMler3O2MV/WMRVHsO7sFIcBex">
+  
+  
+</head>
+<body data-root="../" data-base-path="/gpui-c/" data-page-config="{}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" data-gpui-id="docs-menu" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+      <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" maxlength="160" data-gpui-id="docs-search" data-gpui-component="search" data-gpui-part="control" data-gpui-action="set" data-gpui-actions='["set"]' aria-controls="search-results" placeholder="Search docs" autocomplete="off">
+        <span id="search-status" role="status" class="sr-only"></span>
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      
+      <button type="button" class="btn-ghost" id="theme-toggle" data-gpui-id="docs-theme" data-gpui-action="activate" data-gpui-actions="[&quot;activate&quot;]" data-gpui-state="{&quot;disabled&quot;:false}" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <button type="button" id="menu-dismiss" hidden tabindex="-1" aria-controls="sidebar" aria-label="Close navigation"
+            data-gpui-id="docs-menu-dismiss" data-gpui-action="dismiss"></button>
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link nav-icon" data-gpui-id="nav-start" href="../index.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1z M12 6v14"/></svg>Get started</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-api" href="../api/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16"/></svg>C API &amp; web ABI</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-web" href="../showcase/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M3 9h18 M6 6.5h1"/></svg>Web examples</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-matrix" href="../index.html#platforms"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5l8-3 8 3-8 4z M4 11l8 4 8-4 M4 17l8 4 8-4"/></svg>Platform support</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-perf" href="../performance/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17l6-7 4 4 8-10 M15 4h6v6"/></svg>Performance</a>
+<a class="nav-link kit-link" data-gpui-id="nav-ui-kit" href="../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
+<nav class="nav-group" aria-label="Native platforms"><div class="nav-title">Native platforms</div>
+<a class="nav-link nav-icon" data-gpui-id="nav-android" href="../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-ios" href="../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-macos" href="../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-windows" href="../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-linux" href="../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a>
+<a class="nav-link nav-icon" data-gpui-id="nav-design" href="../platforms/design/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M12 4v16 M7 10l-2 2 2 2 M17 10l2 2-2 2"/></svg>Design comparison</a>
+</nav>
+<nav class="references" aria-label="Reference"><div class="nav-title">Reference</div>
+<details class="ref-group"><summary data-gpui-id="nav-group-controls"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h4 M11 7h10 M3 17h10 M17 17h4 M7 4h4v6H7z M13 14h4v6h-4z"/></svg>UI controls</summary>
+<a class="nav-link" data-gpui-id="nav-page-button" href="../components/button/">Button</a>
+<a class="nav-link" data-gpui-id="nav-page-checkbox" href="../components/checkbox/">Checkbox</a>
+<a class="nav-link" data-gpui-id="nav-page-switch" href="../components/switch/">Switch</a>
+<a class="nav-link" data-gpui-id="nav-page-slider" href="../components/slider/">Slider</a>
+<a class="nav-link" data-gpui-id="nav-page-progress" href="../components/progress/">Progress</a>
+<a class="nav-link" data-gpui-id="nav-page-badge" href="../components/badge/">Badge</a>
+<a class="nav-link" data-gpui-id="nav-page-tabs" href="../components/tabs/">Tabs</a>
+<a class="nav-link" data-gpui-id="nav-page-accordion" href="../components/accordion/">Accordion</a>
+<a class="nav-link" data-gpui-id="nav-page-dialog" href="../components/dialog/">Dialog</a>
+<a class="nav-link" data-gpui-id="nav-page-toast" href="../components/toast/">Toast</a>
+</details>
+<details class="ref-group"><summary data-gpui-id="nav-group-workspace"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M3 10h18 M10 10v10"/></svg>Data & workspace</summary>
+<a class="nav-link" data-gpui-id="nav-page-virtual-list" href="../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" data-gpui-id="nav-page-data-table" href="../components/data-table/">DataTable</a>
+<a class="nav-link" data-gpui-id="nav-page-code-editor" href="../components/code-editor/">CodeEditor</a>
+<a class="nav-link" data-gpui-id="nav-page-dock" href="../components/dock/">Dock &amp; Split Tree</a>
+</details>
+<details class="ref-group"><summary data-gpui-id="nav-group-engine"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5l8-3 8 3-8 4z M4 11l8 4 8-4 M4 17l8 4 8-4"/></svg>Engine & rendering</summary>
+<a class="nav-link" data-gpui-id="nav-page-layout" href="../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" data-gpui-id="nav-page-text-engine" href="../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" data-gpui-id="nav-page-reactive" href="../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" data-gpui-id="nav-page-theme" href="../components/theme/">Theme Tokens</a>
+<a class="nav-link" data-gpui-id="nav-page-accessibility" href="../components/accessibility/">Accessibility Tree</a>
+<a class="nav-link" data-gpui-id="nav-page-gsap-adapter" href="../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</details>
+<details class="ref-group"><summary data-gpui-id="nav-group-native"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Native APIs</summary>
+<a class="nav-link" data-gpui-id="nav-page-field" href="../components/field/">Text field</a>
+<a class="nav-link" data-gpui-id="nav-page-x11-platform" href="../components/x11-platform/">Linux X11 Platform</a>
+<a class="nav-link" data-gpui-id="nav-page-vulkan-renderer" href="../components/vulkan-renderer/">Vulkan GPU Backend</a>
+</details>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      
+<h1>Native ID Index</h1>
+<p>Find a control by its 64-bit ID. Use the standalone header in C99 or C++11, or query the last frame presented by a GPUI-C window.</p>
+<p><a class="btn-primary" href="id_map.h" download>Download id_map.h</a>
+<a class="btn-ghost" href="agent_ui.h" download>Portable adapter</a> <a href="test_ui.c" download>Adapter test</a> <a href="bench.c" download>Benchmark</a></p>
+<h2>Lookup at scale</h2>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>IDs</th><th>Map ns</th><th>Binary search ns</th><th>Speedup</th><th>Map bytes</th></tr></thead><tbody><tr><td>512</td><td>12.94</td><td>56.89</td><td>4.39×</td><td>8,192</td></tr><tr><td>1,000,000</td><td>49.52</td><td>465.87</td><td>9.41×</td><td>16,388,608</td></tr><tr><td>5,000,000</td><td>139.29</td><td>1414.30</td><td>10.15×</td><td>73,554,432</td></tr><tr><td>10,000,000</td><td>104.22</td><td>1201.74</td><td>11.53×</td><td>147,108,864</td></tr></tbody></table></div>
+<p>AMD EPYC 9V74, one CPU thread. Median of seven batches of 262,144 mixed queries with 25% misses. Memory counts retained index arrays. <a href="agent-map.json">Raw data</a></p>
+<pre><code>gpui_id_map_t ids = {0};
+if (gpui_id_map_reserve(&amp;ids, 1000000) == 0) {
+    int pos = gpui_id_map_insert(&amp;ids, gpui_map_key(1, 104));
+    /* A nonnegative position indexes your application records. */
+    (void)pos;
+}
+gpui_id_map_destroy(&amp;ids);</code></pre>
+<p>One headless GPUI-C window with 1,000,000 semantic nodes measured 58.08 ns per mixed query. First publication took 566.5 ms. Updating 1,000 nodes while emitting the full tree took 110.6 ms. This single run excludes drawing individual widgets. Virtualize large views. <a href="agent-scale.json">Window data</a></p>
+<h2 id="patch">One million custom nodes</h2>
+<p>Four paired runs on one EPYC 9V74 CPU thread. Each path contributed 24 warm frames per workload. The caller already knows which records changed.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Headless frame</th><th>Full p50 / p95 ms</th><th>Patch p50 / p95 ms</th></tr></thead><tbody><tr><td>Unchanged</td><td>112.393 / 157.136</td><td>0.609 / 0.874</td></tr><tr><td>1,000 value changes</td><td>131.987 / 170.519</td><td>0.795 / 1.524</td></tr></tbody></table></div>
+<p>Median peak RSS before structural changes was 280,790 KiB with full emission and 159,872 KiB with patches. Both reserve the same virtual space. In that earlier release, removing 10,000 rows required full emission and took 147.6 ms after full updates and 288.6 ms after patches. The spare buffer can incur first-touch costs. No per-node drawing or platform delivery is timed.</p><h2 id="truncate">Removing 10,000 of one million rows</h2>
+<p>After sparse updates, keeping the first 990,000 records in place avoided rebuilding their
+index and touching most of the spare buffer. The last row measures a different task,
+removing 10,000 records from the middle. Only an unchanged prefix qualifies for truncation.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>History → operation</th><th>p50 / p95 ms</th><th>Peak MiB before → after</th>
+<th>Minor faults</th><th>Next patch ms</th></tr></thead><tbody><tr><td>Full → rebuild</td><td>151.0175 / 233.273</td><td>274.2 → 274.4</td><td>20.0</td><td>1.246</td></tr><tr><td>Sparse → rebuild</td><td>241.2905 / 579.457</td><td>156.1 → 273.1</td><td>29,965.0</td><td>1.335</td></tr><tr><td>Sparse → truncate</td><td>0.7145 / 2.484</td><td>156.1 → 156.3</td><td>20.0</td><td>0.522</td></tr><tr><td>Sparse → middle deletion</td><td>248.4420 / 400.325</td><td>156.2 → 275.0</td><td>30,442.0</td><td>1.292</td></tr></tbody></table></div>
+<p>Eight processes per path on one EPYC 9V74 thread. The p95 is the maximum with this sample size.
+Other columns show medians. Linux peak RSS is a process high-water mark. Headless frames include
+presentation to the software backend, without per-node drawing or device transport.</p>
+<p>Call <code>gpui_window_agent_truncate(win, revision, keep)</code> once during paint to retain
+the first <code>keep</code> custom nodes unchanged. Keep their parents too. Use full emission for
+reflow, reordering, widgets or recovery. Prefer visible rows when offscreen records are unnecessary.
+<a href="../agent-id/agent-truncate.json">Raw trials and index measurements</a></p><h2 id="append">Adding 10,000 rows to 990,000</h2>
+<p>After shrinking a million custom labels, restore the removed IDs or add fresh ones.
+Both paths check every final record and lookup outside the timer. Full emission rebuilds
+the complete list. Append keeps the prefix in place.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>IDs</th><th>Operation</th><th>p50 / p95 ms</th><th>Peak MiB before → after</th>
+<th>Minor faults</th><th>Next patch ms</th></tr></thead><tbody><tr><td>Reused</td><td>Full</td><td>198.786 / 766.349</td><td>156.2 → 274.3</td><td>30,254.0</td><td>1.161</td></tr><tr><td>Reused</td><td>Append</td><td>1.566 / 1.964</td><td>156.2 → 157.2</td><td>264.0</td><td>0.732</td></tr><tr><td>Fresh</td><td>Full</td><td>179.540 / 394.407</td><td>156.1 → 274.3</td><td>30,254.0</td><td>1.259</td></tr><tr><td>Fresh</td><td>Append</td><td>1.816 / 3.594</td><td>156.2 → 157.2</td><td>264.0</td><td>0.533</td></tr></tbody></table></div>
+<p>Eight headless Linux processes per case, one EPYC 9V74 thread. P95 is the maximum at this
+sample size. Other measurements are medians. Peak RSS includes caller storage. Timing covers
+batch construction and software frames without per-node drawing, GPU or device delivery.</p>
+<p>Reserve the final count outside paint. Call <code>gpui_window_agent_append(win, revision, nodes, count)</code>
+once in paint, with unique IDs and an unchanged custom prefix. Use full emission for recovery or
+insertion in the middle. <a href="../agent-id/agent-append.json">Raw append trials</a></p><h2 id="range">Removing 10,000 rows from one million</h2>
+<p>Where you delete matters. Removing the first rows shifts 990,000 records.
+Removing the last rows leaves every surviving index intact. Compare the same
+custom labels and update history with and without full re-emission.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr>
+<th>Position</th><th>Rows shifted</th><th>Full p50 / p95 ms</th>
+<th>Range p50 / p95 ms</th><th>Median paired speedup</th></tr></thead><tbody><tr><td>Front</td><td>990,000</td><td>290.144 / 580.543</td><td>46.359 / 60.993</td><td>6.9×</td></tr><tr><td>Middle</td><td>490,000</td><td>293.404 / 656.146</td><td>40.096 / 45.135</td><td>7.4×</td></tr><tr><td>Near end</td><td>1,000</td><td>224.909 / 540.863</td><td>0.939 / 3.174</td><td>253.4×</td></tr><tr><td>End</td><td>0</td><td>262.488 / 392.233</td><td>0.867 / 2.022</td><td>302.0×</td></tr></tbody></table></div>
+<p>Eight pairs per position on one Linux EPYC 9V74 thread. P95 is the slowest sample.
+Headless software frames exclude layout, per-row drawing, GPU and device latency.</p>
+<p>Use <code>gpui_window_agent_remove_range(win, revision, first, count)</code> only
+when survivors keep their bounds, parents and values. Re-emit the tree when rows
+move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and peak RSS</a></p>
+<p>Call <code>gpui_window_agent_patch(win, revision, updates, count)</code> once during paint for a stable custom tree. Sort complete replacement records by previous position. Use zero updates for unchanged frames. Keep the original revision with delayed edits. Emit a full tree for built-in controls, structural changes other than tail removal or append, or recovery on the next frame.</p>
+<p><a href="agent-patch.json">Paired samples</a> · Reproduce with <code>taskset -c 2 python3 scripts/bench_agent_patch.py</code> after a release build.</p>
+<h2>Inspect and operate a control</h2>
+<p>Read <code>gpui_window_agent_properties</code> and <code>gpui_window_agent_actions</code>. Queue one supported click, focus, checked state, expansion, slider value or tab selection on a clean window. Step the frame and inspect again. Use <code>gpui_window_agent_pixel</code> for composited pixels.</p>
+<h3>Opening a native dialog</h3>
+<p>Declare the topmost dialog before drawing background controls and whenever it changes.
+Use its nonzero overlay ID throughout the opening and closing animation. Use zero
+when the background becomes interactive again. A change cancels queued agent input.</p>
+<pre><code>gpui_window_agent_set_modal(win, blocking ? 900ULL : 0ULL);</code></pre>
+<p>While waiting for the matching overlay the agent snapshot is empty after presentation.
+Covered native kit controls ignore pointer hits. Custom hit tests remain host-owned.
+A late overlay cannot reverse a callback.</p>
+<h3 id="dialog-actions">Confirm an action by ID</h3>
+<p>Scene 108 starts closed. Activate Archive project (1030), then wait for the rendered frame.
+The dialog (1031) describes the action. Its children are Cancel (1032) and Archive (1033).
+Cancel receives native autofocus. If your host immediately moves focus to Archive,
+the next paint reflects that choice. Escape and either choice return focus to the opener.
+This preview does not change any project data.</p>
+<pre><code>if (api.activate("1030")) {
+  api.stepNow(performance.now());
+  const cancel = api.inspect("1032");
+  if (cancel?.parentId === "1031" &amp;&amp; cancel.state.focused) api.activate(cancel.id);
+}</code></pre>
+<p>Use the current instance and query again after every transition. A new dialog can reuse
+the same numbers. <a href="../components/dialog/">Try the dialog</a> ·
+<a href="../performance/#dialog-cpu">See timings</a></p>
+<p>For a canvas overlay, pass <code>dialogOverlay: true</code> with a separate
+<code>a11yRoot</code> aligned to the unscaled canvas. Give buttons absolute positioning.
+The top-layer dialog needs absolute positioning with auto insets, no border, padding or
+margin, and no maximum size. The host now positions controls before the first focus
+event. Leave the option off for a standalone semantic mirror.</p>
+<h3 id="accordion-actions">Open an answer by ID</h3>
+<p>Use Tab to move between questions. Enter or Space toggles just the focused answer.
+The <code>expanded</code> and <code>undo_expanded</code> properties are independent.
+Each button exposes its state through <code>aria-expanded</code> and its answer
+through <code>aria-controls</code>.</p>
+<pre><code>// Scene 107, using the second header’s local ID
+if (instance.setExpanded("1021", true)) {
+    instance.stepNow(performance.now());
+    const open = instance.inspect("1021").state.expanded;
+}</code></pre>
+<p>Repeated writes of the same value preserve focus. Multiple changes can share a
+paint. Read the new bounds after presentation if the first answer changed.
+If a host blur handler redirects focus outside the group before a header
+can receive it, the toggle still commits. After paint both headers report
+that they are unfocused.
+<a href="../components/accordion/">Try the accordion</a> · <a href="../performance/#accordion-matrix">Compare individual calls</a> · <a href="../performance/#accordion-events">Event traces</a></p>
+<h3 id="accordion-batch">Toggle several headers with one focus change</h3>
+<p>Read <code>instance.describe()?.batchActions</code> or the JSON in
+<code>data-gpui-batch-actions</code> on the canvas and header buttons.
+Only Accordion (107) advertises this command. IDs belong to this mount.</p>
+<pre><code>if (instance.describe()?.batchActions?.includes("activateMany")) {
+    const committed = instance.activateMany(["1020", "1021"]);
+    if (committed) instance.stepNow(performance.now());
+}</code></pre>
+<p>Pass a dense, nonempty array of the exact strings above. Each occurrence
+toggles its answer. Even repetitions cancel but still require a valid target.
+Only the final header receives a focus request. Use individual
+<code>activate</code> calls when intermediate focus events matter.</p>
+<p>Unsupported scenes, stale mounts, invalid IDs, unavailable controls and
+pending pointer presses or clicks return false before any batch writes.
+A true result commits both properties before focus. There is no subsequent
+cancellation or replay. Effects of caller getters and focus handlers, including
+redirects or nested commands, remain in effect. Read pending properties with
+<code>getProp</code> and inspect the mirror after the frame if still mounted.
+<a href="../performance/#accordion-batch">Compare eight toggles</a></p>
+<h3 id="tab-actions">Navigate a tab group</h3>
+<p>Tab enters the selected tab and leaves the group on the next press.
+Left and Right wrap. Home and End activate the endpoints. Each button
+names its own panel through <code>aria-controls</code>. Read stable IDs
+from <code>data-gpui-id</code> within the mounted instance.</p>
+<pre><code>// Use a tab ID from the current instance
+instance.select(id);
+instance.stepNow(performance.now());
+const active = instance.inspect(id)?.state.selected;</code></pre>
+<p>Use <code>focus(id)</code> to move focus independently. Repeated selections
+can share one paint. Inspection reads the last presented state.
+<a href="../components/tabs/">Try the controls</a> · <a href="../performance/#tab-keys">View timings</a></p>
+<h3 id="keyboard-order">Keep keyboard focus when controls move</h3>
+<p>Use one focus ring per active group of up to 256 controls. Rebuild it in
+keyboard order with stable, unique IDs. Skip disabled and hidden controls.</p>
+<pre><code>gpui_focus_ring_begin_frame(&amp;ring);
+for (uint32_t i = 0; i &lt; visible_count; ++i) {
+    gpui_status_t status = gpui_focus_ring_register(&amp;ring, visible_ids[i]);
+    if (status != GPUI_OK) return status;
+}
+uint64_t selected = gpui_focus_ring_current(&amp;ring);</code></pre>
+<p>Initialize the ring once with <code>gpui_focus_ring_init</code>. If the previous ID is
+missing, current returns zero. Next starts at the first entry and previous at
+the last. The host applies its choice to the window after declaring the layer.
+<a href="../performance/#focus-ring">See rebuild measurements</a>.</p>
+<h3 id="modal-focus">Return keyboard focus after dismissal</h3>
+<p>Save the active opener for each level. Declare the new layer before setting focus,
+even if its button uses the same numeric ID. Replacement keeps the parent opener.
+The raw window ID can belong to a covered layer. Read the published node’s
+<code>focused</code> property for visible focus.</p>
+<pre><code>// Once the final blocking frame has passed
+gpui_window_agent_set_modal(win, parent_dialog_id);
+gpui_window_set_focus(win, opener_enabled_and_mounted ? opener_id : GPUI_FOCUS_NONE);</code></pre>
+<p>Respect explicit host focus changes, including blur. Clear caller-owned mirrors
+when changing layers after emission. Honor the next-frame request on instant close.</p>
+<h3>Browser controls</h3>
+<pre><code>const node = instance.inspect("104");
+if (node?.actions.includes("setChecked")) instance.setChecked(node.id, true);</code></pre>
+<p>Browser controls expose their own <code>data-gpui-id</code>, state and supported actions. Use decimal strings. Inspection includes bounds and a center pixel that may include text. The portable adapter also routes text, scrolling and dragging when the host implements them. See docs/HANDOFF.md in the source tree for platform coverage.</p>
+<p>For a visible inventory cell, call <code>instance.inspectTableCell(0, "status")</code>
+after paint. See the <a href="../components/data-table/#cell-inspection">DataTable example</a>.</p>
+<h2>Fixed storage for up to 512 IDs</h2>
+<p><a class="btn-ghost" href="id_index.h" download>Download id_index.h</a>
+<a class="btn-ghost" href="id_index.c" download>Example</a>
+<a class="btn-ghost" href="LICENSE" download>Apache 2.0</a></p>
+<h2>One header, no runtime dependencies</h2>
+<p>Assign a persistent 32-bit domain and local key. Keep the same pair across platforms. An ID is a lookup key, never authorization. Use decimal strings when passing 64-bit IDs through JSON.</p>
+<pre><code>/* A standalone C99 or C++11 example. Only id_index.h is needed. */
+#include &quot;id_index.h&quot;
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    gpui_id_index_t index;
+    const char *names[] = {&quot;Save&quot;, &quot;Cancel&quot;};
+    const uint64_t save = gpui_id_make(7, 42);
+    gpui_id_index_reset(&amp;index);
+    if (gpui_id_index_insert(&amp;index, save) != 0) return 1;
+    if (gpui_id_index_insert(&amp;index, gpui_id_make(7, 43)) != 1) return 2;
+    if (gpui_id_index_insert(&amp;index, save) != GPUI_ID_DUPLICATE) return 3;
+    if (gpui_id_index_find(&amp;index, gpui_id_make(8, 42)) != GPUI_ID_MISSING) return 4;
+    int pos = gpui_id_index_find(&amp;index, save);
+    if (pos != 0) return 5;
+    puts(names[pos]);
+    return 0;
+}
+</code></pre>
+<p>Save both files in a directory and compile with <code>cc -std=c99 -O2 id_index.c -o lookup</code>. The index returns insertion positions. Store your own records in that order. Duplicate and full errors are negative. Reset invalidates all positions.</p>
+<h2>Lookup and construction</h2>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Nodes</th><th>Scan ns</th><th>Window ns</th><th>Scan / window</th><th>Header ns</th><th>Rebuild ns</th></tr></thead>
+<tbody><tr><td>8</td><td>14.18</td><td>5.47</td><td>2.59×</td><td>1.88</td><td>31.7</td></tr><tr><td>64</td><td>35.64</td><td>5.25</td><td>6.79×</td><td>1.73</td><td>76.1</td></tr><tr><td>256</td><td>81.11</td><td>5.18</td><td>15.67×</td><td>1.77</td><td>234.0</td></tr><tr><td>512</td><td>152.43</td><td>6.99</td><td>21.81×</td><td>2.91</td><td>658.0</td></tr></tbody></table></div>
+<p>Eight paired rounds on one AMD EPYC 9V74 CPU thread, GCC 14.2 release build. Each sample queries 65,536 shuffled IDs, including 8,192 misses. Odd IDs hit, adjacent even IDs miss. Scan and window order alternates. Median lookup excludes paint, indexing, IPC and OS accessibility delivery. The standalone header returns a position. The window API returns a node. Rebuild measures reset, insertion of all keys and one verification query, averaged over 1,024 builds per sample.</p>
+<p>Run <code>bench_agent</code> from the release build. <a href="agent-index.json" download>Download measurements</a>. A scan can cost less for a single query. Expected constant-time lookup depends on key distribution. Clustered keys can take linear time.</p>
+<h2>Follow a native window</h2>
+<pre><code>gpui_agent_snapshot_t view;
+if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
+    const gpui_a11y_node_t *node = gpui_window_agent_find(win, 104);
+    if (node) inspect(node-&gt;label, node-&gt;checked);
+}</code></pre>
+<p>Read on the UI thread. Skip a revision you already hold. If your previous revision matches <code>view.previous_revision</code>, remove <code>removed_ids</code>, apply <code>changed_indices</code> by position and resize to <code>count</code>. Otherwise copy the complete view. Borrowed pointers expire at the next reserve, render or teardown.</p>
+<p>Built-in controls publish automatically. Call <code>gpui_window_agent_emit</code> during paint for custom nodes. Use stable IDs and public labels. The top 2³² IDs are reserved for anonymous parts whose positions may change. A modal hides earlier controls. Duplicate IDs or overflow make that frame unavailable.</p>
+<p>The standalone index occupies 6,152 bytes here. Native windows start with two 32-node buffers. They grow automatically. Call gpui_window_agent_reserve before painting to avoid growth during a frame.</p>
+<h2>Platform scope</h2>
+<p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
+
+      <footer class="site-footer">
+        GPUI-C v0.2.0 · 49dfc1ef4427 · Apache-2.0
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../assets/docs-app.js?v=ab784133cd4e09e0c8dadc4a" integrity="sha384-q3hBM81OCeDI2txKczKWpQoNmGreRfFtZq+ulWf28Dy6Fa+ECEjROVQsPHeC9P/h"></script>
+</body>
+</html>

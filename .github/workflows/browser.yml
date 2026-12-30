@@ -1,0 +1,27 @@
+name: Browser history checks
+on:
+  push:
+    branches: [checks/browser-history-162]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    container:
+      image: mcr.microsoft.com/playwright/python@sha256:51d31fdfacb0cff99a1a724152e34ae408d2bd4e7da310ff157450f49261cc59
+    steps:
+      - name: Fetch exact public preview revision
+        run: |
+          git init .
+          git -c safe.directory="$PWD" fetch --depth=1 https://github.com/olgunozoktas/gpui-c.git "$GITHUB_SHA"
+          git -c safe.directory="$PWD" checkout --detach FETCH_HEAD
+          python -m pip install --no-deps --require-hashes --only-binary=:all: -r requirements.txt
+      - name: Exercise history
+        run: python scripts/test_scale_history.py --site-dir site --browser ${{ matrix.engine }}
+      - name: Exercise theme
+        if: success() || failure()
+        run: python scripts/test_docs_theme.py --site-dir site --browser ${{ matrix.engine }}
