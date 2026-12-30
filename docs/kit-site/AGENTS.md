@@ -39,3 +39,7 @@ behind the open reference finder. Verify both with test_kit_docs.py.
 For the reference drawer, check the visible current link, dismiss action,
 keyboard return, rotation and short landscape search. Run the upstream
 scripts/test_kit_drawer.py against this distribution with --site docs.
+
+For #148 keep the saved theme shared with the core site. Validate legacy
+and bounded fallback records, changed preferences after missed events,
+failed writes on cached return and modal exclusion in the upstream tests.

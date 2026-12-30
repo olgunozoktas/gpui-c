@@ -17,7 +17,7 @@ from playwright.sync_api import sync_playwright
 from bench_tasks import Handler, VIEWPORT
 
 
-BASE = "8f04777"
+BASE = "a8c0a63"
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = "docs/kit-site/theme.js"
 WORKLOAD = dict(sessions=4, warmups=4, samples=20, restores_per_batch=250)

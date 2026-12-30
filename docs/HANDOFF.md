@@ -2865,3 +2865,26 @@ navigation and live startup. Browser tests cover actual focus, metadata,
 detached activation and scroll position. AnTT checks C kernels only.
 Next measure cold search memory and test phone keyboards that resize only
 the visual viewport. Layout viewport emulation cannot establish either.
+
+## #148 • Theme choices after missed storage events
+
+Reproduced stale light in the UI Kit after another tab saved dark while
+the first tab was away. The shared script now stores a temporary mode and
+its observed baseline in one session write, for example light@missing.
+Only the two modes and five baseline categories are accepted. Legacy
+plain modes still work. No timestamps or raw invalid values are retained.
+If both writes fail, a cached document remembers its choice in memory.
+A modal also blocks scripted activation of the background theme control.
+
+Run test_docs_theme.py, test_theme_loading.py, test_theme_scenes.py,
+test_kit_docs.py, test_kit_export.py and test_docs_cache.py with the
+previous site. See BENCHMARKS.md for unchanged restore costs. TLC checked
+1,822 distinct ThemeSync states with readable persistent storage and a
+working session fallback. AnTT covers only C kernels. Browser tests cover
+denied writes and synthetic persisted pageshow.
+
+A change away and back to the same stored value is indistinguishable
+from no change after missed notifications. A legacy or unreadable
+baseline needs a live notification or a successful write to supersede it.
+A full navigation cannot retain memory-only choices. Next verify actual
+cache restoration on Safari and Android under storage restrictions.

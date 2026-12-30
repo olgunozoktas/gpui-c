@@ -32,7 +32,66 @@ def check_reference(page, mode):
         .dataset.gpuiState || "{}").pressed === dark""", arg=dark)
 
 
+def verify_reconciliation(browser, url):
+    context = browser.new_context(viewport={"width": 390, "height": 790})
+    page, writer = context.new_page(), context.new_page()
+    page.add_init_script("""(() => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+            if (this === localStorage && key === "gk-docs-theme")
+                throw new DOMException("Full", "QuotaExceededError");
+            write.call(this, key, value);
+        };
+    })()""")
+    try:
+        writer.goto(url + "api/")
+        page.goto(url + "ui/account.html")
+        page.locator("#theme").click()
+        check_reference(page, "light")
+        page.goto(url + "platforms/linux/")
+        check(page, "light")
+        # No theme listener runs in this tab while the other tab saves dark.
+        page.goto("about:blank")
+        writer.evaluate("localStorage.setItem('gk-docs-theme', 'dark')")
+        page.goto(url + "ui/account.html")
+        check_reference(page, "dark")
+        assert page.evaluate("sessionStorage.getItem('gk-docs-theme')") is None
+        page.locator("#theme").click()
+        # A delayed notification for the value already observed must not
+        # undo the more recent failed write.
+        page.evaluate("""window.dispatchEvent(new StorageEvent('storage', {
+            key:'gk-docs-theme', newValue:'dark', storageArea:localStorage
+        }))""")
+        check_reference(page, "light")
+        page.goto(url + "ui-kit/")
+        check(page, "light")
+        page.locator("#example-alert-dialog button").first.click()
+        expect(page.locator("dialog:modal")).to_be_visible()
+        page.locator("#theme-toggle").evaluate("button => button.click()")
+        check(page, "light")
+        page.keyboard.press("Escape")
+        page.locator("#theme-toggle").click()
+        check(page, "dark")
+        page.evaluate("sessionStorage.setItem('gk-docs-theme','light')")
+        page.reload()
+        check(page, "light")
+        # Successful local writes should invalidate a legacy session choice
+        # even when removal alone fails.
+        writer.evaluate("""() => {
+            sessionStorage.setItem("gk-docs-theme", "light");
+            Storage.prototype.removeItem = () => { throw Error("blocked"); };
+            window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
+        }""")
+        check(writer, "light")
+        writer.locator("#theme-toggle").click()
+        writer.reload()
+        check(writer, "dark")
+    finally:
+        context.close()
+
+
 def verify(browser, url):
+    verify_reconciliation(browser, url)
     context = browser.new_context(viewport={"width": 1360, "height": 850})
     page = context.new_page()
     errors = []

@@ -892,13 +892,14 @@ def theme_restore(report):
         out += _figure(
             label, f'Chromium {report["chromium"].split(".")[0]} · {count:,} synthetic events per build',
             "Time per unchanged theme restore",
-            [(report["baseline"], x["median"] * 1000), ("#141", y["median"] * 1000)], "µs",
+            [(report["baseline"], x["median"] * 1000), ("#148", y["median"] * 1000)], "µs",
             f'DOM mutations per event went from {a["mutations_per_restore"]:g} to {b["mutations_per_restore"]:g}. '
             f'The 95th percentile of batch averages was {x["p95"]*1000:g} µs before and {y["p95"]*1000:g} µs after. '
             'The isolated header receives a persisted pageshow with the same dark preference. '
-            'Timing excludes navigation, layout and paint.', "theme-restore")
+            'Timing excludes navigation, layout and paint.', "theme-reconcile")
     return out + (f'<p>The shared script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes before compression. '
-                  'It now accepts clicks as soon as the header appears during loading.</p>')
+                  'When a theme cannot be saved permanently, the tab keeps a temporary choice. '
+                  'On return, a changed saved preference takes priority. This test measures the common path without a temporary choice.</p>')
 
 
 def kit_drawer(report):

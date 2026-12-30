@@ -78,6 +78,8 @@ def verify(browser, site, relative, selector, blocked=False):
             finish.set()
             page.wait_for_load_state("load")
             loaded = state()
+            page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}))")
+            assert state() == loaded, "Cached document lost its early choice"
             preview = page.locator("#preview") if selector == "#theme" else None
             if preview is not None:
                 assert preview.get_attribute("data-mode") == loaded[1]

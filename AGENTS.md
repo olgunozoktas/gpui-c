@@ -932,8 +932,11 @@ history on copy. Run test_report_share.py, bench_report_share.py OLD_SITE
 _site and the bounded ReportShare model after changing this behavior.
 
 For #132 preserve same-tab navigation on failed persistent theme writes.
-Accept only light or dark in sessionStorage. Clear the temporary choice on
-successful persistence or a received local preference change. Test quota,
+Accept only light or dark with the optional #148 baseline in sessionStorage.
+Clear on successful persistence or a changed readable baseline. Recheck
+on navigation, storage delivery and persisted pageshow. Never trust queued
+payloads over the current value. Keep a memory choice for the document
+when both writes fail. Block background activation behind modal dialogs. Test quota,
 blocked stores and recovery with scripts/test_docs_theme.py on both sites.
 
 For #133 keep task inspection read-only. A reveal must resolve a public

@@ -3596,7 +3596,7 @@ clamping and modal focus recovery have separate functional tests.
 
 ## Unchanged theme restores (#141)
 
-Run `python3 scripts/bench_theme_restore.py` with 8f04777 available.
+Run `python3 scripts/bench_theme_restore.py` from a8c0a63 with 8f04777 available.
 [Raw samples and script hashes](reports/benchmarks/theme-restore.json)
 cover Linux x86-64 and Chromium 156. Isolated headers receive synthetic
 persisted pageshow events with the saved dark preference unchanged. Four
@@ -3706,3 +3706,20 @@ They exclude paint, network and hardware events. The separate creation
 audit compares ordered results and control state. New reports still
 allocate on first match. Retention is bounded by report count for the
 page lifetime. Uncompressed finder.js grew from 6,851 to 8,673 bytes.
+
+## Theme reconciliation (#148)
+
+Run `python3 scripts/bench_theme_restore.py` with a8c0a63 available.
+[Samples and hashes](reports/benchmarks/theme-reconcile.json) use the #141
+protocol on Chromium 156. Each build received 20,000 synthetic persisted
+pageshow events per header. No DOM mutations occurred in either build.
+
+| Header | Median µs per restore | p95 µs per restore |
+| --- | ---: | ---: |
+| Core | 4.8 → 4.8 | 16.8 → 19.2 |
+| UI Kit | 5.2 → 4.8 | 12.8 → 10.4 |
+
+The shared script grew from 3,384 to 4,427 bytes before compression.
+The run overlapped browser tests. Treat the timings as a regression check
+for an unchanged preference. They exclude storage failure handling,
+network transfer, navigation, layout and paint.
