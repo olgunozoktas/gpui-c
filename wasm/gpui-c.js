@@ -74,9 +74,14 @@ export async function loadGpuiWasmModule(options = {}) {
   const simdSupported = !forceScalar && detectWasmSimd128();
   const variant = simdSupported ? "simd128" : "scalar";
 
+  const pin = options.trustedSha256?.[variant];
+  if (options.trustedSha256 !== undefined && !/^[0-9a-f]{64}$/.test(pin || ""))
+    throw new Error("Expected pinned lowercase SHA-256 for the selected variant");
+  // Keep pinned entry points and their cached resources in the same release.
+  const version = pin ? "?v=" + pin : "";
   let manifest = null;
   if (options.verifyManifest !== false) {
-    const mResp = await fetch(`${baseDir}/manifest.json`, { credentials: "same-origin" });
+    const mResp = await fetch(`${baseDir}/manifest.json${version}`, { credentials: "same-origin" });
     if (!mResp.ok) {
       throw new Error(`GPUI-C manifest fetch failed (HTTP ${mResp.status})`);
     }
@@ -92,10 +97,7 @@ export async function loadGpuiWasmModule(options = {}) {
 
   const wasmFile = simdSupported ? "gpui-c-simd128.wasm" : "gpui-c-scalar.wasm";
   if (manifest && manifest[variant].file !== wasmFile) throw new Error("Unexpected GPUI-C variant filename");
-  const pin = options.trustedSha256?.[variant];
-  if (options.trustedSha256 !== undefined && !/^[0-9a-f]{64}$/.test(pin || ""))
-    throw new Error("Expected pinned lowercase SHA-256 for the selected variant");
-  const resp = await fetch(`${baseDir}/${wasmFile}`, { credentials: "same-origin" });
+  const resp = await fetch(`${baseDir}/${wasmFile}${version}`, { credentials: "same-origin" });
   if (!resp.ok) {
     throw new Error(`GPUI-C WASM fetch failed for ${wasmFile} (HTTP ${resp.status})`);
   }

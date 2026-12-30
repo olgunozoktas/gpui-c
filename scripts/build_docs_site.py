@@ -3475,8 +3475,10 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     import re
     site = Path(out_dir)
     pins = {kind:web_man[kind]["sha256"] for kind in ("scalar", "simd128")}
+    loader_version = web_man["files"]["gpui-c.js"]["sha256"][:24]
     for js in [site / "assets/docs-app.js", site / "ui-kit/demo.js"]:
-        js.write_text(js.read_text().replace("await loadGpuiWasmModule({", "await loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) + ","))
+        source = js.read_text().replace("../wasm/gpui-c.js", f"../wasm/gpui-c.js?v={loader_version}")
+        js.write_text(source.replace("await loadGpuiWasmModule({", "await loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) + ","))
     public_hashes = {name:hashlib.sha256((site / "ui-kit" / name).read_bytes()).hexdigest() for name in kit_public}
     write_file(os.path.join(out_dir, "ui-kit", "sha256.json"), json.dumps(public_hashes, indent=2))
     for page in site.rglob("*.html"):

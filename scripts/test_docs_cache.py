@@ -8,7 +8,9 @@ import threading
 from playwright.sync_api import sync_playwright
 
 site = Path(__file__).resolve().parents[1] / "_site"
-entries = ("assets/styles.css", "assets/docs-app.js", "assets/theme.js")
+entries = ("assets/styles.css", "assets/docs-app.js", "assets/theme.js",
+           "wasm/gpui-c.js", "wasm/manifest.json", "wasm/gpui-c-scalar.wasm",
+           "wasm/gpui-c-simd128.wasm")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -36,7 +38,7 @@ def check(browser, base):
     errors = []
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
     page.on("pageerror", lambda err: errors.append(str(err)))
-    for route in ("", "platforms/android/", "platforms/design/", "components/button/"):
+    for route in ("", "platforms/android/", "platforms/design/", "components/button/?variant=scalar", "performance/#bench-live", "ui-kit/"):
         page.goto(base + route)
         pos = page.locator(".sidebar").evaluate("el => getComputedStyle(el).position")
         print(route or "home", pos, errors, flush=True)
@@ -44,8 +46,10 @@ def check(browser, base):
         theme = page.locator("html").get_attribute("data-theme")
         page.locator("#theme-toggle").click()
         assert page.locator("html").get_attribute("data-theme") != theme
-        if not route:
-            page.wait_for_selector("canvas[data-capture-wheel]", timeout=10000)
+        if route == "ui-kit/":
+            page.wait_for_selector("#kit-demo canvas", timeout=15000)
+        elif not route or route.startswith(("components/", "performance/")):
+            page.wait_for_function("window.__gpuiDocs?.instance", timeout=15000)
         assert not errors, errors
     page.close()
 
