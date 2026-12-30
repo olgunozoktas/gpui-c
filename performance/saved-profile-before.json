@@ -1,0 +1,165 @@
+{
+  "chromium": "156.0.8078.79",
+  "finder_sha256": "cfe67a95c8f8d9e5aa98622e0751eb20b23c7700e5db6e12ff7bb2153a06b7e6",
+  "ids": [
+    "worker-pairs",
+    "seek-clock",
+    "inventory-profile",
+    "table-scroll",
+    "table-jumps",
+    "table-cells",
+    "table-seek",
+    "showcase-work",
+    "docs-scripts",
+    "report-updates",
+    "docs-search",
+    "components"
+  ],
+  "scope": "Instrumented first click after loading, 2 warmups. Phase medians are not additive.",
+  "median_ms": {
+    "dispatch_and_target": 0.65,
+    "selection": 0.1,
+    "rows": 0.3,
+    "metadata_and_note": 0.5,
+    "disclosure": 0.0,
+    "unhide": 0.0,
+    "scroll_and_return": 4.9,
+    "microtasks": 0.45,
+    "remaining_layout": 0.0
+  },
+  "samples_ms": [
+    {
+      "dispatch_and_target": 1.699999988079071,
+      "selection": 0.30000001192092896,
+      "rows": 0.3999999910593033,
+      "metadata_and_note": 0.6000000089406967,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 4.699999988079071,
+      "microtasks": 0.20000000298023224,
+      "remaining_layout": 0.10000000894069672
+    },
+    {
+      "dispatch_and_target": 0.7999999970197678,
+      "selection": 0.7000000029802322,
+      "rows": 1,
+      "metadata_and_note": 0.29999999701976776,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 7.5999999940395355,
+      "microtasks": 2.2000000029802322,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 1,
+      "selection": 0.29999999701976776,
+      "rows": 0.7000000029802322,
+      "metadata_and_note": 5.299999997019768,
+      "disclosure": 0.20000000298023224,
+      "unhide": 0,
+      "scroll_and_return": 5.899999991059303,
+      "microtasks": 1.9000000059604645,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 0.30000001192092896,
+      "selection": 0.09999999403953552,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0.20000000298023224,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 1.7999999970197678,
+      "microtasks": 0.3999999910593033,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0.10000000894069672,
+      "rows": 0.19999998807907104,
+      "metadata_and_note": 0.20000000298023224,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 2.6000000089406967,
+      "microtasks": 0.29999999701976776,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 2.3999999910593033,
+      "selection": 0.10000000894069672,
+      "rows": 0.19999998807907104,
+      "metadata_and_note": 0.9000000059604645,
+      "disclosure": 0.09999999403953552,
+      "unhide": 0,
+      "scroll_and_return": 4.300000011920929,
+      "microtasks": 0.3999999910593033,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 9.199999988079071,
+      "selection": 1.1000000089406967,
+      "rows": 0.8999999910593033,
+      "metadata_and_note": 0.6000000089406967,
+      "disclosure": 0.20000000298023224,
+      "unhide": 0,
+      "scroll_and_return": 7.699999988079071,
+      "microtasks": 1.5,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 0.29999999701976776,
+      "selection": 0.10000000894069672,
+      "rows": 0.19999998807907104,
+      "metadata_and_note": 0.30000001192092896,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 4.299999997019768,
+      "microtasks": 0.8999999910593033,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0.09999999403953552,
+      "rows": 0.30000001192092896,
+      "metadata_and_note": 0.5,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 2.5999999940395355,
+      "microtasks": 0.29999999701976776,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 0.8999999910593033,
+      "selection": 0.10000000894069672,
+      "rows": 0.29999999701976776,
+      "metadata_and_note": 0.5,
+      "disclosure": 0.09999999403953552,
+      "unhide": 0,
+      "scroll_and_return": 5.100000008940697,
+      "microtasks": 0.5,
+      "remaining_layout": 0
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0.09999999403953552,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0.20000000298023224,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 27,
+      "microtasks": 0.699999988079071,
+      "remaining_layout": 0.10000000894069672
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0.09999999403953552,
+      "rows": 0.30000001192092896,
+      "metadata_and_note": 0.5,
+      "disclosure": 0,
+      "unhide": 0,
+      "scroll_and_return": 7.199999988079071,
+      "microtasks": 0.4000000059604645,
+      "remaining_layout": 0
+    }
+  ],
+  "css_sha256": "f94e90e03ee84d97b756b17a70c3a7e3cd9a8f52760a72fec081c83a09ba16cf"
+}

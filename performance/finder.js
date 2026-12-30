@@ -348,7 +348,7 @@ function focusSaved(target) {
   target.focus({preventScroll:true});
   if (panel.contains(target)) target.scrollIntoView({block:"nearest", behavior:"instant"});
 }
-function showSaved() {
+function showSaved(firstOpen = false) {
   if (!dirty && shown === current) return;
   shown = current;
   const pinned = saved.includes(current);
@@ -370,6 +370,8 @@ function showSaved() {
   const message = temporary ? "Storage unavailable. Changes last until this page closes." :
     saved.length ? "Saved in this browser." : "Save reports from different topics to compare them here.";
   if (note.textContent !== message) note.textContent = message;
+  // First opening publishes the completed controls together, after aria-expanded.
+  if (firstOpen) return;
   controls.refreshSubtree(toggle);
   if (fresh.length && fresh.length === saved.length) controls.refreshSubtree(savedList);
   else for (const row of fresh) controls.refreshSubtree(row);
@@ -414,11 +416,15 @@ savedButton.addEventListener("click", () => {
   // Freeze the displayed selection while the user browses the list.
   const id = readingTarget().target.id;
   current = catalog.has(id) ? id : null;
-  showSaved();
+  const firstOpen = shown === undefined;
+  showSaved(firstOpen);
   savedButton.setAttribute("aria-expanded", "true");
-  controls.refreshSubtree(savedButton);
+  // One scan also drains queued insertion records for the new controls.
+  if (firstOpen) controls.refresh();
+  else controls.refreshSubtree(savedButton);
   panel.hidden = false;
-  panel.scrollTop = 0;
+  // A new scroller already starts at zero. Avoid forcing layout on first use.
+  if (!firstOpen) panel.scrollTop = 0;
   alignToolbar();
 });
 toggle.addEventListener("click", () => {

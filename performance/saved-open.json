@@ -1,0 +1,215 @@
+{
+  "chromium": "156.0.8078.79",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "viewport": {
+    "width": 1360,
+    "height": 900
+  },
+  "ids": [
+    "worker-pairs",
+    "seek-clock",
+    "inventory-profile",
+    "table-scroll",
+    "table-jumps",
+    "table-cells",
+    "table-seek",
+    "showcase-work",
+    "docs-scripts",
+    "report-updates",
+    "docs-search",
+    "components"
+  ],
+  "current": "components",
+  "warmups": 4,
+  "samples": 30,
+  "order": "Paired by index, baseline first on even indices, candidate first on odd indices. Empty fixture first on indices 0 and 1 of each four, twelve first on 2 and 3.",
+  "scope": "Headless Chromium, reduced motion. First synthetic Saved click in each fresh document through a microtask checkpoint and forced layout, in ms. Nearest-rank p95. Synchronous agent checks on separate untimed documents and settled checks after timing. Excludes navigation, setup, paint, physical input and live benchmarks.",
+  "results": {
+    "baseline": {
+      "html_sha256": "1929e8485cb0123e29a664f9a0e4efd497954e2833351d5cc9bb06e43b2d9a0d",
+      "finder_sha256": "cfe67a95c8f8d9e5aa98622e0751eb20b23c7700e5db6e12ff7bb2153a06b7e6",
+      "empty": {
+        "samples_ms": [
+          2,
+          4.3,
+          23.7,
+          3,
+          8.1,
+          2.6,
+          5,
+          6.9,
+          3.5,
+          2.2,
+          3.5,
+          3.9,
+          3.4,
+          2,
+          11.2,
+          1.6,
+          4.2,
+          3.4,
+          2.3,
+          2.3,
+          12,
+          5.3,
+          1.8,
+          18.1,
+          11,
+          2.3,
+          14.8,
+          2.1,
+          2.3,
+          3.8
+        ],
+        "median_ms": 3.5,
+        "p95_ms": 18.1,
+        "baseline_first": {
+          "median_ms": 4.2,
+          "p95_ms": 23.7
+        },
+        "candidate_first": {
+          "median_ms": 3,
+          "p95_ms": 18.1
+        }
+      },
+      "twelve": {
+        "samples_ms": [
+          7.9,
+          3.5,
+          10.9,
+          4.1,
+          10.3,
+          10.4,
+          7.1,
+          5.5,
+          7.8,
+          7.2,
+          10.6,
+          6,
+          4,
+          5.3,
+          6.7,
+          5.7,
+          9.2,
+          5.3,
+          4.3,
+          15.7,
+          3.2,
+          4.2,
+          5.4,
+          3,
+          3.8,
+          3.5,
+          5.1,
+          5.1,
+          16.3,
+          11.2
+        ],
+        "median_ms": 5.6,
+        "p95_ms": 15.7,
+        "baseline_first": {
+          "median_ms": 7.1,
+          "p95_ms": 16.3
+        },
+        "candidate_first": {
+          "median_ms": 5.3,
+          "p95_ms": 15.7
+        }
+      },
+      "css_sha256": "f94e90e03ee84d97b756b17a70c3a7e3cd9a8f52760a72fec081c83a09ba16cf"
+    },
+    "candidate": {
+      "html_sha256": "9e82c45c1a810c9088b2e7ac94eb6e03ab55b5600c1e88f220f3b645fc125fa3",
+      "finder_sha256": "31cb3d85a8e9286418fa8be03833e0d90153cb01c93939d1faf729571fd53a70",
+      "empty": {
+        "samples_ms": [
+          3,
+          2.9,
+          3.6,
+          2.2,
+          6.6,
+          5.3,
+          7.6,
+          17.7,
+          6,
+          2.9,
+          2.7,
+          5.4,
+          5,
+          1.8,
+          3.8,
+          2.2,
+          2,
+          3.3,
+          3.4,
+          3.7,
+          4.6,
+          2.2,
+          7,
+          2.7,
+          6,
+          9.1,
+          2.5,
+          1.7,
+          1.3,
+          4.6
+        ],
+        "median_ms": 3.5,
+        "p95_ms": 9.1,
+        "baseline_first": {
+          "median_ms": 3.8,
+          "p95_ms": 7.6
+        },
+        "candidate_first": {
+          "median_ms": 2.9,
+          "p95_ms": 17.7
+        }
+      },
+      "twelve": {
+        "samples_ms": [
+          7.7,
+          20.7,
+          15.2,
+          17.9,
+          3.3,
+          3.7,
+          9.9,
+          9.9,
+          12.5,
+          7.2,
+          7.1,
+          5,
+          10.4,
+          3.9,
+          7.7,
+          5.4,
+          3.1,
+          4.9,
+          4.4,
+          3.5,
+          6.9,
+          3.2,
+          3.1,
+          2.9,
+          11,
+          4.6,
+          8.1,
+          5.1,
+          3.1,
+          4.2
+        ],
+        "median_ms": 5.25,
+        "p95_ms": 17.9,
+        "baseline_first": {
+          "median_ms": 7.7,
+          "p95_ms": 15.2
+        },
+        "candidate_first": {
+          "median_ms": 4.9,
+          "p95_ms": 20.7
+        }
+      },
+      "css_sha256": "de819a477b2d0abcf0c671f5b51264546edccb278c4ab868df3ef8f8be3e0c7a"
+    }
+  }
+}
