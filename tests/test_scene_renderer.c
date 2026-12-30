@@ -530,6 +530,100 @@ static void test_rounded_quad_and_shadow_bit_exact_reference(void) {
     gpui_arena_destroy(&arena);
 }
 
+static void test_opt11_extreme_radii_and_nan_cover(void) {
+    /* Regression test for Audit HIGH-4 (clamp_f_to_i32 +Inf / max_d2 overflow),
+       MEDIUM-1 (rad + 0.5f float32 precision absorption), and LOW-2 (NaN cover bounds). */
+    const uint32_t W = 64U, H = 64U;
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 256U * 1024U) == GPUI_OK);
+
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+
+    /* Case 1 (HIGH-4): shadow with blur_radius = 1e20f overflows max_d2 to +Inf.
+       Must draw shadow pixels (0x80000000 over clear 0), not drop the tile! */
+    gpui_scene_t scene1;
+    TEST_ASSERT(gpui_scene_begin(&scene1, &arena, (float)W, (float)H, 8U, 4U) == GPUI_OK);
+    gpui_shadow_t sh_huge = {
+        .bounds = { 16.0f, 16.0f, 32.0f, 32.0f },
+        .color_rgba = 0x80000000U,
+        .corner_radius = 4.0f,
+        .blur_radius = 1e20f,
+        .offset_x = 0.0f,
+        .offset_y = 0.0f,
+    };
+    TEST_ASSERT(gpui_scene_push_shadow(&scene1, &sh_huge) == GPUI_OK);
+    gpui_scene_finish(&scene1);
+    TEST_ASSERT(gpui_renderer_render(r, &scene1, 0x00000000U, nullptr, 0U, 0U) == GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    TEST_ASSERT_EQ_U64(fb[32U * W + 32U], 0x80000000U);
+    TEST_ASSERT_EQ_U64(fb[0U], 0x80000000U);
+
+    /* Case 2 (HIGH-4): huge rounded quad with rad = 1e20f overflows rad_out2 to +Inf.
+       Center of viewport is well inside the quad -> must fill solid color. */
+    gpui_scene_t scene2;
+    TEST_ASSERT(gpui_scene_begin(&scene2, &arena, (float)W, (float)H, 8U, 4U) == GPUI_OK);
+    gpui_quad_t q_huge = {
+        .bounds = { -1e20f, -1e20f, 2e20f, 2e20f },
+        .bg_rgba = 0xFFCC4411U,
+        .border_rgba = 0x00000000U,
+        .corner_radius = 1e20f,
+        .border_width = 0.0f,
+    };
+    TEST_ASSERT(gpui_scene_push_quad(&scene2, &q_huge) == GPUI_OK);
+    gpui_scene_finish(&scene2);
+    TEST_ASSERT(gpui_renderer_render(r, &scene2, 0x00000000U, nullptr, 0U, 0U) == GPUI_OK);
+    fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    TEST_ASSERT_EQ_U64(fb[32U * W + 32U], 0xFFCC4411U);
+
+    /* Case 3 (MEDIUM-1): rad = 2^24 where float32 (rad + 0.5f == rad) precision absorption occurs. */
+    gpui_scene_t scene3;
+    TEST_ASSERT(gpui_scene_begin(&scene3, &arena, (float)W, (float)H, 8U, 4U) == GPUI_OK);
+    const float big_r = 16777216.0f;
+    gpui_quad_t q_bigr = {
+        .bounds = { 32.0f - big_r, 32.0f - big_r, big_r * 2.0f, big_r * 2.0f },
+        .bg_rgba = 0xFF22AA55U,
+        .border_rgba = 0x00000000U,
+        .corner_radius = big_r,
+        .border_width = 0.0f,
+    };
+    TEST_ASSERT(gpui_scene_push_quad(&scene3, &q_bigr) == GPUI_OK);
+    gpui_scene_finish(&scene3);
+    TEST_ASSERT(gpui_renderer_render(r, &scene3, 0x00000000U, nullptr, 0U, 0U) == GPUI_OK);
+    fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    TEST_ASSERT_EQ_U64(fb[32U * W + 32U], 0xFF22AA55U);
+    TEST_ASSERT_EQ_U64(fb[0U], 0xFF22AA55U);
+
+    /* Case 4 (LOW-2): opaque cover quad with NaN bounds immediately following a shadow
+       must NOT suppress shadow pixels via IEEE-754 fmaxf(NaN, clip.x). */
+    gpui_scene_t scene4;
+    TEST_ASSERT(gpui_scene_begin(&scene4, &arena, (float)W, (float)H, 8U, 4U) == GPUI_OK);
+    gpui_shadow_t sh_norm = {
+        .bounds = { 16.0f, 16.0f, 32.0f, 32.0f },
+        .color_rgba = 0x80000000U,
+        .corner_radius = 4.0f,
+        .blur_radius = 8.0f,
+        .offset_x = 0.0f,
+        .offset_y = 0.0f,
+    };
+    gpui_quad_t q_nan = {
+        .bounds = { NAN, NAN, 32.0f, 32.0f },
+        .bg_rgba = 0xFFFFFFFFU,
+        .border_rgba = 0x00000000U,
+        .corner_radius = 0.0f,
+        .border_width = 0.0f,
+    };
+    TEST_ASSERT(gpui_scene_push_shadow(&scene4, &sh_norm) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&scene4, &q_nan) == GPUI_OK);
+    gpui_scene_finish(&scene4);
+    TEST_ASSERT(gpui_renderer_render(r, &scene4, 0x00000000U, nullptr, 0U, 0U) == GPUI_OK);
+    fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    TEST_ASSERT_EQ_U64(fb[32U * W + 32U], 0x80000000U);
+
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
@@ -540,5 +634,6 @@ int main(void) {
     RUN_TEST(test_mono_sprite_swar_bit_exact_and_clipping);
     RUN_TEST(test_rounded_quad_and_shadow_bit_exact_reference);
     RUN_TEST(test_rounded_quad_clipped_tiles_bit_exact);
+    RUN_TEST(test_opt11_extreme_radii_and_nan_cover);
     TEST_SUMMARY();
 }
