@@ -189,6 +189,9 @@ The embedded font covers a limited set of characters. Keep the default for broad
 <a data-gpui-id="windows-linux-reference" href="../linux/#account">Compare Linux frames</a></p>
 </section>
 <h3>Tab to GDI submission</h3>
+<p>The <a data-gpui-id="windows-tab-pairs" href="../../performance/#win32-tabs">paired Win32 benchmark</a>
+compares sending the full frame with sending only the rows between changes. The table below
+shows an earlier full-frame run with GSAP enabled.</p>
 <table><thead><tr><th scope="col">Window</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table>
 <p>102 Tab presses per size after 12 warmups. These times cover synthetic input through GDI

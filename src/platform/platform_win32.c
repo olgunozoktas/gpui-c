@@ -7,6 +7,7 @@
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
+#  include "bgra_rows.h"
 #  include <windows.h>
 #  include <windowsx.h>
 
@@ -18,6 +19,7 @@ typedef struct win32_window_impl {
     float scale;
     uint32_t *bgra_scratch;
     size_t bgra_cap_pixels;
+    uint32_t cached_width, cached_height; /* Zero until a successful full blit. */
     wchar_t high_surrogate;
     bool minimized, input_lost, close_pending, captured;
     gpui_event_t pending_evs[512];
@@ -76,6 +78,21 @@ static void win32_char(win32_window_impl_t *w, wchar_t wc, unsigned repeats) {
     for (unsigned i = 0; i < repeats && !w->input_lost; ++i) win32_enqueue(w, &ev);
 }
 
+/* Use a top-down subimage so the source origin is always zero. Scaled
+ * frames must use the complete source to preserve the sampling grid. */
+static bool win32_blit(HDC dc, const uint32_t *bgra, uint32_t width, uint32_t rows,
+                       uint32_t y, uint32_t dst_width, uint32_t dst_height) {
+    BITMAPINFO bmi = {0};
+    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth = (LONG)width;
+    bmi.bmiHeader.biHeight = -(LONG)rows;
+    bmi.bmiHeader.biPlanes = 1U;
+    bmi.bmiHeader.biBitCount = 32U;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    return StretchDIBits(dc, 0, (int)y, (int)dst_width, (int)dst_height,
+                         0, 0, (int)width, (int)rows, bgra, &bmi, DIB_RGB_COLORS, SRCCOPY) > 0;
+}
+
 static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     win32_window_impl_t *w = (win32_window_impl_t *)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
     if (w == nullptr) {
@@ -83,6 +100,21 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
     }
     gpui_event_t ev = {0};
     switch (msg) {
+        case WM_PAINT: {
+            PAINTSTRUCT paint = {0};
+            HDC dc = BeginPaint(hwnd, &paint);
+            /* BeginPaint clips the full cached DIB to the exposed region.
+             * On failure request one fresh frame outside the paint loop. */
+            if (w->cached_width && !w->minimized &&
+                (!dc || (!IsRectEmpty(&paint.rcPaint) &&
+                         !win32_blit(dc, w->bgra_scratch, w->cached_width, w->cached_height,
+                                     0, w->width, w->height)))) {
+                w->cached_width = 0;
+                win32_enqueue(w, &(gpui_event_t){.kind = GPUI_EVENT_SURFACE_RECREATED});
+            }
+            if (dc) EndPaint(hwnd, &paint);
+            return 0;
+        }
         case WM_CLOSE:
             w->high_surrogate = 0;
             w->close_pending = true;
@@ -91,6 +123,7 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
             uint32_t nw = (uint32_t)LOWORD(lp);
             uint32_t nh = (uint32_t)HIWORD(lp);
             if (wp == SIZE_MINIMIZED) {
+                w->cached_width = 0;
                 w->minimized = true;
                 w->high_surrogate = 0;
                 ev.kind = GPUI_EVENT_APP_SUSPEND;
@@ -100,6 +133,7 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
                     w->minimized = false;
                     win32_enqueue(w, &(gpui_event_t){.kind = GPUI_EVENT_APP_RESUME});
                 }
+                if (nw != w->width || nh != w->height) w->cached_width = 0;
                 w->width = nw;
                 w->height = nh;
                 ev.kind = GPUI_EVENT_WINDOW_RESIZE;
@@ -110,6 +144,7 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
             return 0;
         }
         case WM_DPICHANGED: {
+            /* Only a resulting WM_SIZE changes the cached pixel mapping. */
             uint32_t dpi = (uint32_t)HIWORD(wp);
             if (dpi >= 96U) {
                 w->scale = (float)dpi / 96.0f;
@@ -321,6 +356,8 @@ static gpui_status_t win32_present(gpui_platform_window_t *win, const uint32_t *
     }
     win32_window_impl_t *w = (win32_window_impl_t *)win;
     size_t n = 0U, bytes = 0U;
+    if (width > INT32_MAX / 4U || height > INT32_MAX || w->width > INT32_MAX ||
+        w->height > INT32_MAX) return GPUI_ERR_OVERFLOW;
     if (gpui_ckd_mul_size(&n, (size_t)width, (size_t)height) ||
         gpui_ckd_mul_size(&bytes, n, sizeof(uint32_t))) {
         return GPUI_ERR_OVERFLOW;
@@ -336,25 +373,22 @@ static gpui_status_t win32_present(gpui_platform_window_t *win, const uint32_t *
         w->bgra_scratch = fresh;
         w->bgra_cap_pixels = n;
     }
-    for (size_t i = 0U; i < n; ++i) {
-        uint32_t p = pixels[i];
-        w->bgra_scratch[i] = ((p & 0x000000FFU) << 16U) |
-                             (p & 0x0000FF00U) |
-                             ((p & 0x00FF0000U) >> 16U) |
-                             (p & 0xFF000000U);
+    uint32_t first = 0, end = height;
+    const bool unscaled = width == w->width && height == w->height;
+    if (unscaled && width == w->cached_width && height == w->cached_height) {
+        gpui_bgra_changed_rows(w->bgra_scratch, pixels, width, height, &first, &end);
+        if (first == end) return GPUI_OK;
     }
-    BITMAPINFO bmi = {0};
-    bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth = (LONG)width;
-    bmi.bmiHeader.biHeight = -(LONG)height; /* Top-down DIB matching GPUI-C origin */
-    bmi.bmiHeader.biPlanes = 1U;
-    bmi.bmiHeader.biBitCount = 32U;
-    bmi.bmiHeader.biCompression = BI_RGB;
-    int lines = StretchDIBits(
-        w->hdc, 0, 0, (int)w->width, (int)w->height,
-        0, 0, (int)width, (int)height,
-        w->bgra_scratch, &bmi, DIB_RGB_COLORS, SRCCOPY);
-    return lines > 0 ? GPUI_OK : GPUI_ERR_IO;
+    const size_t offset = (size_t)first * width;
+    for (size_t i = offset; i < (size_t)end * width; ++i) {
+        w->bgra_scratch[i] = gpui_bgra_pixel(pixels[i]);
+    }
+    w->cached_width = 0;
+    if (!win32_blit(w->hdc, w->bgra_scratch + offset, width, end - first, first,
+                    w->width, unscaled ? end - first : w->height)) return GPUI_ERR_IO;
+    w->cached_width = width;
+    w->cached_height = height;
+    return GPUI_OK;
 }
 
 static void win32_get_size(const gpui_platform_window_t *win, uint32_t *out_w, uint32_t *out_h, float *out_scale) {

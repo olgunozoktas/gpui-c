@@ -1,4 +1,5 @@
 #include "gpui/simd.h"
+#include "../src/platform/bgra_rows.h"
 #include "test_framework.h"
 
 /*
@@ -111,9 +112,37 @@ static void test_utf8_simd_validation(void) {
     }
 }
 
+/* Compare against explicit channels, including alpha-only updates,
+ * both unaligned tails and the one-pixel case. */
+static void test_bgra_rows(void) {
+    uint32_t src[67 * 5], dst[67 * 5];
+    for (uint32_t w = 1; w <= 67; ++w) {
+        for (uint32_t i = 0; i < 5 * w; ++i) {
+            const uint32_t p = i * 0x1234567U + 0x8abcde00U;
+            src[i] = p;
+            dst[i] = (p & 0xff00ff00U) | ((p & 255U) << 16) | ((p >> 16) & 255U);
+            TEST_ASSERT(gpui_bgra_pixel(p) == dst[i]);
+        }
+        uint32_t lo, hi;
+        gpui_bgra_changed_rows(dst, src, w, 5, &lo, &hi);
+        TEST_ASSERT(lo == hi);
+        for (uint32_t first = 0; first < 5; ++first) {
+            for (uint32_t last = first; last < 5; ++last) {
+                src[first*w] ^= 0x80000000U;
+                src[(last+1)*w-1] ^= 0x10U;
+                gpui_bgra_changed_rows(dst, src, w, 5, &lo, &hi);
+                TEST_ASSERT(lo == first && hi == last + 1);
+                src[first*w] ^= 0x80000000U;
+                src[(last+1)*w-1] ^= 0x10U;
+            }
+        }
+    }
+}
+
 int main(void) {
     printf("=== test_simd ===\n");
     RUN_TEST(test_simd_differential_all_levels);
     RUN_TEST(test_utf8_simd_validation);
+    RUN_TEST(test_bgra_rows);
     TEST_SUMMARY();
 }

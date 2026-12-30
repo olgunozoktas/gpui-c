@@ -7,6 +7,7 @@
 void gpui_x11_set_close_handler(gpui_platform_window_t *win, bool enabled);
 
 #if GPUI_HAS_X11
+#  include "bgra_rows.h"
 #  include <X11/Xlib.h>
 #  include <X11/Xutil.h>
 #  define XK_PUBLISHING
@@ -263,22 +264,6 @@ static gpui_status_t x11_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
     return GPUI_OK;
 }
 
-static inline uint32_t x11_bgra(uint32_t p) {
-    /* Flip only the bits where red and blue differ. Keeping this a single
-     * unsigned expression lets the portable GCC build vectorize both loops. */
-    const uint32_t flip = (p ^ (p >> 16U)) & 0xffU;
-    return p ^ flip ^ (flip << 16U);
-}
-
-/* Check only the outer rows. Fail fast for a changed first pixel on
- * dense frames, then allow the compiler to vectorize the reduction. */
-static bool x11_same_row(const uint32_t *dst, const uint32_t *src, uint32_t width) {
-    if (x11_bgra(src[0]) != dst[0]) return false;
-    uint32_t changed = 0;
-    for (uint32_t x = 1; x < width; ++x) changed |= x11_bgra(src[x]) ^ dst[x];
-    return changed == 0;
-}
-
 static gpui_status_t x11_present(gpui_platform_window_t *win, const uint32_t *pixels, uint32_t width, uint32_t height) {
     if (win == nullptr || pixels == nullptr || width == 0U || height == 0U) {
         return GPUI_ERR_INVALID_ARG;
@@ -315,22 +300,13 @@ static gpui_status_t x11_present(gpui_platform_window_t *win, const uint32_t *pi
     uint32_t *bgra = (uint32_t *)(void *)w->image->data;
     uint32_t first = 0, end = height;
     if (!fresh) {
-        while (first < height) {
-            const size_t offset = (size_t)first * width;
-            if (!x11_same_row(bgra + offset, pixels + offset, width)) break;
-            ++first;
-        }
-        if (first == height) return GPUI_OK;
-        while (end > first + 1U) {
-            const size_t offset = (size_t)(end - 1U) * width;
-            if (!x11_same_row(bgra + offset, pixels + offset, width)) break;
-            --end;
-        }
+        gpui_bgra_changed_rows(bgra, pixels, width, height, &first, &end);
+        if (first == end) return GPUI_OK;
         /* X11 destination coordinates are signed 16-bit values. */
         if (first > INT16_MAX) first = 0;
     }
     for (size_t i = (size_t)first * width; i < (size_t)end * width; ++i) {
-        bgra[i] = x11_bgra(pixels[i]);
+        bgra[i] = gpui_bgra_pixel(pixels[i]);
     }
     XPutImage(w->display, w->window, w->gc, w->image, 0, (int)first, 0, (int)first, width, end - first);
     XFlush(w->display);

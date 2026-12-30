@@ -60,6 +60,34 @@ static bool focused(gpui_window_t *win, uint64_t id) {
     return node && node->focused && gpui_window_focused_id(win) == id;
 }
 
+/* Read only the fixture client on a private, unobscured desktop. */
+static bool client_matches(HWND hwnd, const uint32_t *src, int width, int height) {
+    HDC client = GetDC(hwnd);
+    if (!client) return false;
+    HDC copy = CreateCompatibleDC(client);
+    BITMAPINFO info = {0};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void *bits = nullptr;
+    HBITMAP bitmap = CreateDIBSection(client, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    HGDIOBJ old = copy && bitmap ? SelectObject(copy, bitmap) : nullptr;
+    bool match = old && bits && BitBlt(copy, 0, 0, width, height, client, 0, 0, SRCCOPY) && GdiFlush();
+    const uint8_t *bgr = bits;
+    for (size_t i = 0; match && i < (size_t)width * (size_t)height; ++i) {
+        match = bgr[4*i] == (uint8_t)(src[i] >> 16) && bgr[4*i+1] == (uint8_t)(src[i] >> 8) &&
+                bgr[4*i+2] == (uint8_t)src[i] && (src[i] >> 24) == 255U;
+    }
+    if (old) SelectObject(copy, old);
+    if (bitmap) DeleteObject(bitmap);
+    if (copy) DeleteDC(copy);
+    ReleaseDC(hwnd, client);
+    return match;
+}
+
 /* Opt-in on an unobscured, private desktop. Save only our empty software
  * frame, never unverified screen contents. GDI ignores the fourth byte. */
 static bool capture(HWND hwnd, gpui_window_t *win, const account_t *account, const char *state) {
@@ -70,30 +98,7 @@ static bool capture(HWND hwnd, gpui_window_t *win, const account_t *account, con
         !IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetClientRect(hwnd, &rect) ||
         rect.right != 390 || rect.bottom != 640) return false;
 
-    HDC client = GetDC(hwnd);
-    if (!client) return false;
-    HDC copy = CreateCompatibleDC(client);
-    BITMAPINFO info = {0};
-    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    info.bmiHeader.biWidth = 390;
-    info.bmiHeader.biHeight = -640;
-    info.bmiHeader.biPlanes = 1;
-    info.bmiHeader.biBitCount = 32;
-    info.bmiHeader.biCompression = BI_RGB;
-    void *bits = nullptr;
-    HBITMAP bitmap = CreateDIBSection(client, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
-    HGDIOBJ old = copy && bitmap ? SelectObject(copy, bitmap) : nullptr;
-    bool match = old && bits && BitBlt(copy, 0, 0, 390, 640, client, 0, 0, SRCCOPY) && GdiFlush();
-    const uint8_t *bgr = bits;
-    for (size_t i = 0; match && i < 390U * 640U; ++i) {
-        match = bgr[4*i] == (uint8_t)(src[i] >> 16) && bgr[4*i+1] == (uint8_t)(src[i] >> 8) &&
-                bgr[4*i+2] == (uint8_t)src[i] && (src[i] >> 24) == 255U;
-    }
-    if (old) SelectObject(copy, old);
-    if (bitmap) DeleteObject(bitmap);
-    if (copy) DeleteDC(copy);
-    ReleaseDC(hwnd, client);
-    if (!match) return false;
+    if (!client_matches(hwnd, src, 390, 640)) return false;
 
     char path[64];
     int n = snprintf(path, sizeof(path), "%s-%s.rgba", state, account->dark ? "dark" : "light");
@@ -136,6 +141,94 @@ static void capture_account(void) {
         gpui_window_set_event_handler(win, handle, &f);
         capture_states(hwnd, win, &f, true);
         capture_states(hwnd, win, &f, false);
+    }
+    if (win) gpui_window_destroy(win);
+    gpui_app_destroy(app);
+    TEST_ASSERT(ready);
+}
+
+typedef struct stripes {
+    uint32_t top, bottom;
+    unsigned paints;
+} stripes_t;
+
+static void paint_stripes(gpui_window_t *win, void *ctx) {
+    stripes_t *s = ctx;
+    ++s->paints;
+    uint32_t w, h;
+    gpui_window_get_size(win, &w, &h, nullptr);
+    gpui_scene_t *scene = gpui_window_scene(win);
+    gpui_quad_t q = {.bounds = {0, 0, (float)w, (float)h}, .bg_rgba = gpui_rgba8(29, 93, 157, 255)};
+    TEST_ASSERT(gpui_scene_push_quad(scene, &q) == GPUI_OK);
+    q.bounds.h = 1;
+    q.bg_rgba = s->top;
+    TEST_ASSERT(gpui_scene_push_quad(scene, &q) == GPUI_OK);
+    q.bounds.y = (float)h - 1;
+    q.bg_rgba = s->bottom;
+    TEST_ASSERT(gpui_scene_push_quad(scene, &q) == GPUI_OK);
+}
+
+static bool stripes_match(HWND hwnd, gpui_window_t *win, const stripes_t *s, int width, int height) {
+    RECT rect;
+    uint32_t w, h;
+    const uint32_t *src = gpui_renderer_framebuffer(gpui_window_renderer(win), &w, &h);
+    return src && w == (uint32_t)width && h == (uint32_t)height &&
+           GetClientRect(hwnd, &rect) && rect.right == width && rect.bottom == height &&
+           src[0] == s->top && src[(size_t)w * h - 1] == s->bottom &&
+           client_matches(hwnd, src, width, height);
+}
+
+static void check_repaint(HWND hwnd, gpui_window_t *win, stripes_t *s, int width, int height) {
+    TEST_ASSERT(stripes_match(hwnd, win, s, width, height));
+    unsigned paints = s->paints;
+    RECT rect = {0, 0, width, height};
+    HDC dc = GetDC(hwnd);
+    TEST_ASSERT(dc);
+    bool damaged = FillRect(dc, &rect, (HBRUSH)GetStockObject(BLACK_BRUSH)) &&
+                   GetPixel(dc, 0, 0) == RGB(0, 0, 0) &&
+                   GetPixel(dc, width - 1, height - 1) == RGB(0, 0, 0);
+    ReleaseDC(hwnd, dc);
+    TEST_ASSERT(damaged);
+    /* No frame step here. WM_PAINT alone must restore the latest image. */
+    TEST_ASSERT(InvalidateRect(hwnd, &rect, FALSE) && UpdateWindow(hwnd));
+    TEST_ASSERT(s->paints == paints && stripes_match(hwnd, win, s, width, height));
+}
+
+static void exercise_repaint(HWND hwnd, gpui_window_t *win, stripes_t *s) {
+    TEST_ASSERT(frame(win) && stripes_match(hwnd, win, s, 391, 641));
+    s->top = gpui_rgba8(199, 37, 51, 255);
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win) && stripes_match(hwnd, win, s, 391, 641));
+    s->bottom = gpui_rgba8(43, 107, 211, 255);
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win));
+    check_repaint(hwnd, win, s, 391, 641);
+
+    RECT outer;
+    TEST_ASSERT(GetWindowRect(hwnd, &outer));
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win)); /* Identical frame must leave a valid cache. */
+    SendMessageW(hwnd, WM_DPICHANGED, MAKELONG(96, 96), (LPARAM)&outer);
+    check_repaint(hwnd, win, s, 391, 641);
+    TEST_ASSERT(SetWindowPos(hwnd, nullptr, 0, 0, outer.right - outer.left + 2,
+                             outer.bottom - outer.top + 2, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE));
+    TEST_ASSERT(frame(win));
+    check_repaint(hwnd, win, s, 393, 643);
+}
+
+static void repaint_win32(void) {
+    gpui_app_t *app = gpui_app_create(nullptr);
+    TEST_ASSERT(app);
+    gpui_window_t *win = gpui_window_create(app, &(gpui_window_desc_t){
+        .title = title, .width = 391, .height = 641, .scale_factor = 1,
+        .target_hz = 60, .platform = GPUI_PLATFORM_WIN32});
+    HWND hwnd = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), find_window, (LPARAM)&hwnd);
+    bool ready = hwnd && win && gpui_window_platform_kind(win) == GPUI_PLATFORM_WIN32;
+    stripes_t stripes = {.top = gpui_rgba8(83, 197, 57, 255), .bottom = gpui_rgba8(251, 153, 27, 255)};
+    if (ready) {
+        gpui_window_set_render_cb(win, paint_stripes, &stripes);
+        exercise_repaint(hwnd, win, &stripes);
     }
     if (win) gpui_window_destroy(win);
     gpui_app_destroy(app);
@@ -326,6 +419,8 @@ int main(int argc, char **argv) {
     }
     if (argc == 2 && !strcmp(argv[1], "--capture")) {
         RUN_TEST(capture_account);
+    } else if (argc == 2 && !strcmp(argv[1], "--repaint")) {
+        RUN_TEST(repaint_win32);
     } else {
         RUN_TEST(account_win32);
     }

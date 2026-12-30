@@ -2270,6 +2270,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         shutil.copyfile(path, Path(out_dir) / "performance" / path.name)
         return json.loads(path.read_text())
 
+    sections["desktop"] += performance_charts.win32_tabs(
+        table_report_data("win32-history"), table_report_data("win32-pilot"), table_report_data("win32-paired"))
     perf_body += performance_charts.table_lookup(table_report_data("table-lookup"))
     sections["agents"] = perf_body
     perf_body = """<h2 id="components">Historical component redraws</h2>

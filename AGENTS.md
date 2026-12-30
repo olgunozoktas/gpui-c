@@ -1251,3 +1251,11 @@ and hardware claims separate. Preserve system text by default on Linux.
 When changing the embedded atlas or either reference set, test the
 default and embedded builds and regenerate the comparison from a fresh
 successful run. A stale PNG hash must fail CI. Preserve the font notice.
+
+### Win32 presentation (#179)
+
+Keep the BGRA cache valid only after a successful blit. Compare all channels,
+reuse rows only at 1:1 with matching dimensions and restore idle exposure from
+the last successful frame. Rerun the private desktop repaint test, six captures,
+Win32Paint and paired timings after changes. Separate CPU conversion, Wine GDI
+submission and physical display results.

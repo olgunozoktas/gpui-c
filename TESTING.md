@@ -682,3 +682,24 @@ matching PNGs and the JSON before updating docs/windows and
 reports/benchmarks/account-gdi.json. Use the #175 system-font reference
 set in docs/linux. The offline job checks stored evidence and hashes.
 Run the browser suite and keep the opt-in GDI test separate from timing.
+
+## Changed rows and idle Win32 paint (#179)
+
+Build test_account_win32 with the win64-mingw and win64-mingw-gsap presets.
+Use an isolated, initialized Wine prefix and point WINELOADER at the Wine
+executable. Use a private display for each readback. Run the six #177 captures
+and compare decoded pixels to the previous release. In both builds run
+
+```sh
+xvfb-run -a -s "-screen 0 1360x900x24" "$WINELOADER" build/win64-mingw/test_account_win32.exe --repaint
+taskset -c 3 xvfb-run -a -s "-screen 0 1360x900x24" python3 scripts/bench_win32_pairs.py /absolute/baseline.exe /absolute/candidate.exe --cpu 2 > pairs.json
+gcc-14 -std=c23 -O3 -Wall -Wextra -Werror benchmarks/bench_bgra_rows.c -o build/profile-rows
+taskset -c 2 build/profile-rows > build/rows.csv
+```
+
+Substitute the second build directory for GSAP. Compare like builds only.
+Use available processor IDs on other hosts. Keep the server warm for the
+paired run. The repaint probe changes boundary rows, repeats a frame, damages
+the client area, requests paint and checks DPI and resize behavior. Keep
+readback outside timings. Run TLC on specs/tla/Win32Paint.tla with its
+matching cfg and run test_simd for channel and band boundary coverage.

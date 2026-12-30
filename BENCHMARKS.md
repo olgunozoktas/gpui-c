@@ -4282,3 +4282,43 @@ or password frame and 7,578 per validation frame. Total 38,524 across
 The Linux release-gsap account executable measured 250,280 bytes by
 default and 244,424 bytes with system fonts disabled, excluding shared
 libraries. Glyph coverage changes with the build option.
+
+## Win32 focus and pixel conversion (#179)
+
+[Historical pairs](reports/benchmarks/win32-history.json) compare a9162ca
+with a70af99. The newer build won 7/8 and 8/8 pairs at the sizes below.
+The slowdown suggested by #177 under different load with GSAP enabled did
+not recur in this GSAP-off control. The cause remains uncertain.
+The [pilot](reports/benchmarks/win32-pilot.json) predates the final paint
+recovery changes. Use the [final pairs](reports/benchmarks/win32-paired.json)
+for the comparison against a70af99.
+
+MinGW-w64 GCC 14 POSIX Release, Wine 10, shared Linux EPYC 9V74, Xvfb
+1360 × 900 × 24 on CPU 3, executable on CPU 2. Eight alternating process
+pairs with 12 warmups and 102 measured synthetic Tab transitions per size
+per process. Timing starts before PostMessageW and ends on return from
+the frame step. Focus checks follow the timer. Pooled medians and nearest
+rank p95 cover 816 samples per build per size.
+
+| Client | Median ms before → after | p95 ms before → after | Range of paired median savings, ms |
+|---|---:|---:|---:|
+| 390 × 640 | 0.9987 → 0.6405 | 4.9208 → 1.8470 | 0.028–0.918 |
+| 1120 × 760 | 2.5559 → 1.2922 | 8.8043 → 3.3617 | 0.586–2.272 |
+
+The ranges describe eight observations each. Host contention can move
+individual pairs considerably. These figures end at GDI submission and
+cannot predict physical input latency, scanout or native Windows performance.
+
+[Linux CPU control](reports/benchmarks/win32-rows.csv) uses GCC 14 at -O3
+on CPU 2. Each case alternates order over 12 warmups and 102 measured
+pairs and compares every output byte. Median microseconds for the previous
+full conversion and the new comparison plus conversion follow.
+
+| Client | Identical | Middle 80 rows changed | All rows changed |
+|---|---:|---:|---:|
+| 390 × 640 | 109.3 → 41.4 | 102.3 → 50.2 | 125.6 → 34.2 |
+| 1120 × 760 | 542.6 → 229.4 | 450.4 → 237.6 | 440.0 → 150.8 |
+
+Dense input exits the boundary scans immediately. Identical input scans every
+pixel but saves a GDI call. This synthetic loop excludes drawing and GDI.
+See [TESTING.md](TESTING.md) for commands.

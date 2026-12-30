@@ -3493,3 +3493,20 @@ Wine scope. Rebuilt web modules kept identical hashes. Next rerun on a
 native Windows desktop at multiple DPI settings and measure Tab timing
 under paired load before attributing any performance change. #86 remains
 open for host keyboard and accessibility checks.
+
+## #179 · Win32 focus and idle paint
+
+Follow-up to #177 and #95. Reused the X11 channel swap and row comparison
+in a private header. The existing scratch buffer now doubles as the last
+successful Win32 frame. Send one contiguous band at 1:1, keep full sampling
+for scaling and invalidate on size changes, minimize or failure. Independent
+review highlighted idle exposure and same-size DPI transitions. WM_PAINT
+now restores through the clipped paint DC and requests a new frame on failure.
+The opt-in private desktop probe and Win32Paint model cover recovery at
+different levels. TLC checks an abstract four-row cache, without modeling GDI.
+
+See [paired results](../BENCHMARKS.md#win32-focus-and-pixel-conversion-179)
+and the Desktop report at performance/#win32-tabs. All six #177 captures
+remained identical in both builds. Next repeat with native Windows, mixed
+DPI monitors, occlusion and sustained animation. Keep the Wine results
+separate from hardware evidence. Check the X11 shared helper on future edits.

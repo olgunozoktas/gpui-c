@@ -1375,3 +1375,54 @@ def renderer_repeat(report):
         f"Idle steps took {idle_a:.2f} and {idle_b:.2f} ns respectively. "
         "This repeat excluded concurrent guide tests and does not measure display latency.",
         "dashboard-opt15-repeat")
+
+
+def win32_tabs(history, pilot, paired):
+    from bench_win32_pairs import LABELS, SIZES, summarize, validate
+
+    for trial in (history, pilot, paired):
+        runs = trial["runs"]
+        if trial["pairs"] != len(runs) or len(runs) != 8 or trial["cpu"] != 2:
+            raise ValueError("Expected eight Win32 pairs on CPU 2")
+        for i, run in enumerate(runs):
+            if tuple(run["order"]) != (LABELS if i % 2 == 0 else LABELS[::-1]):
+                raise ValueError("Win32 process order did not alternate")
+            for label in LABELS:
+                validate(run[label])
+        for i, (w, h) in enumerate(SIZES):
+            if trial["summary"][f"{w}x{h}"] != summarize(runs, i):
+                raise ValueError("Stale Win32 summary")
+    if not (history["binary_sha256"]["candidate"] == pilot["binary_sha256"]["baseline"]
+            == paired["binary_sha256"]["baseline"]):
+        raise ValueError("Expected a shared Win32 baseline")
+
+    parts = ['''<h2 id="win32-tabs">Moving focus in a Win32 window</h2>
+<p>Pressing Tab changes the focus outline and caret. The previous build sent every row
+to GDI. The new build compares the top and bottom rows with the last image and sends
+the band between the first and last changes. It also restores exposed pixels from the
+cache while the application is idle.</p>
+<p>Wine 10 on Linux with Xvfb, MinGW GCC 14, release build without GSAP.
+Each of eight pairs alternated which executable ran first. Each process made 12 warmup
+and 102 measured transitions per size on CPU 2. The clock starts before posting Tab
+and stops when the frame step returns. The test checks focus after every press.
+It excludes monitor refresh and physical keyboard latency.</p>''']
+    for width, height in SIZES:
+        key = f"{width}x{height}"
+        row = paired["summary"][key]
+        before, after = [row[label] for label in LABELS]
+        reduction = 100 * (1 - after["median_ns"] / before["median_ns"])
+        wins = row["paired_median_wins"]["candidate"]
+        parts.append(_figure(
+            f"{width} × {height} window", f'{before["count"]} transitions per build · {wins} of 8 pairs faster',
+            "Tab to GDI submission",
+            [("Full frame", before["median_ns"] / 1e6), ("Changed rows", after["median_ns"] / 1e6)],
+            "ms", f'Median time fell {reduction:.1f}%. The p95 went from {before["p95_ns"]/1e6:.2f} ms '
+            f'to {after["p95_ns"]/1e6:.2f} ms.', "win32-paired"))
+    parts.append('''<p>We also repeated the earlier comparison between a9162ca and a70af99.
+The previous slowdown did not recur in that paired run. The charts compare a70af99
+with the changed-row build in a separate run. Shared CPU load can affect both series.
+The six <a href="../platforms/windows/#account">account images</a> matched before and after.
+Native Windows and dense animation workloads need separate measurements.</p>
+<p><a href="win32-history.json">Historical repeat</a> ·
+<a href="win32-pilot.json">Initial trial before the repaint fixes</a></p>''')
+    return "".join(parts)
