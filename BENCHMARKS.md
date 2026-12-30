@@ -4322,3 +4322,39 @@ full conversion and the new comparison plus conversion follow.
 Dense input exits the boundary scans immediately. Identical input scans every
 pixel but saves a GDI call. This synthetic loop excludes drawing and GDI.
 See [TESTING.md](TESTING.md) for commands.
+
+## Saved panel ownership and confirmation (#168, #180, #181)
+
+[Long repeat](reports/benchmarks/saved-long.json) used the archived #165 and
+#168 sites on a shared host. In 120 pairs p95 went from 22.3 to 15.8 ms for
+twelve reports and from 10.1 to 11.7 ms when empty. This run included other
+host activity and compares archived sites with different report content.
+
+[Matched toolbar trial](reports/benchmarks/saved-wall.json) used Chromium
+156 on Linux at 1360 × 900, reduced motion, CPU affinity 1–4, 40 pairs per
+fixture after four warmups. The 9968aef HTML differed only in version and
+integrity pins for the two finder assets. Both arms start closed and empty
+of row nodes. Each fresh document times one synthetic click until layout.
+Tests check every agent action, link and current target outside the timer.
+
+| Saved reports | Median ms before → after | Nearest-rank p95 ms before → after |
+|---|---:|---:|
+| 0 | 3.05 → 3.30 | 7.10 → 6.30 |
+| 12 | 6.15 → 4.60 | 13.70 → 9.80 |
+
+Twelve-row p95 with baseline first was 13.7 → 7.8 ms, with candidate first
+12.4 → 13.1 ms. Twenty samples per order give little tail precision.
+These observations cannot establish a stable reduction under load.
+
+[Edit trial](reports/benchmarks/saved-guard-edits.json) measured 30 pairs
+with ten remove/restore cycles per sample. First-open median fell 4.50 →
+4.05 ms but p95 rose 10.10 → 14.00 ms. Edit median rose 1.60 → 2.05 ms
+and p95 rose 3.92 → 6.45 ms. Retain the correctness checks. Isolate the
+CSS and ownership changes in another paired study before attributing cost.
+
+[Separate Chromium trace](reports/benchmarks/saved-thread.json) recorded
+30 pairs per fixture. The twelve-row renderer thread median went 4.868 →
+5.161 ms and traced elapsed median 4.880 → 5.301 ms. Across the 120 traced
+intervals, 15 renderer durations exceeded elapsed durations. Independent
+clock readings and marker overhead limit interpretation. Do not subtract
+these readings to infer scheduling costs or use them to claim CPU savings.

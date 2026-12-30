@@ -1259,3 +1259,14 @@ reuse rows only at 1:1 with matching dimensions and restore idle exposure from
 the last successful frame. Rerun the private desktop repaint test, six captures,
 Win32Paint and paired timings after changes. Separate CPU conversion, Wine GDI
 submission and physical display results.
+
+### Saved toolbar ownership and feedback (#180, #181)
+
+Validate the whole connected finder → panel → list path before accepting a
+Saved action. A valid row and its original parent can both be detached.
+Exercise retained links, removals and the selection button after movement.
+Keep copied-link feedback clear of the sticky controls. Check its actual
+viewport bounds, including landscape. When comparing renderer CPU and
+elapsed time use a separate profile_saved_thread.py trace and keep normal
+first-click samples available. Do not compare trace and ordinary timings
+as if they came from the same run.

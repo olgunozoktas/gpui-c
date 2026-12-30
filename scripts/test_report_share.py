@@ -8,9 +8,9 @@ from playwright.sync_api import expect, sync_playwright
 from test_performance_tabs import Handler, SITE, check_selection
 
 
-def check(browser, url, touch):
-    width = 320 if touch else 1360
-    page = browser.new_page(viewport={"width": width, "height": 800}, has_touch=touch,
+def check(browser, url, width, height):
+    touch = width < 900
+    page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
                             reduced_motion="reduce", permissions=["clipboard-read", "clipboard-write"])
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -47,6 +47,11 @@ def check(browser, url, touch):
             else:
                 expect(page.locator("#report-status")).to_have_text("Link copied · " + heading.inner_text())
                 expect(page.locator("#report-status")).to_have_attribute("data-copied", fragment[1:])
+                toast = page.locator("#report-status").bounding_box()
+                toolbar = page.locator("#report-finder").bounding_box()
+                assert toast["y"] >= toolbar["y"] + toolbar["height"], (toast, toolbar)
+                assert abs(toast["y"] + toast["height"] - (height - 16)) <= 1, toast
+                assert 0 <= toast["x"] and toast["x"] + toast["width"] <= width, toast
                 copied = page.evaluate("navigator.clipboard.readText()")
                 assert copied == expected, (width, copied, expected)
             expect(page).to_have_url(start)
@@ -83,7 +88,7 @@ if __name__ == "__main__":
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         url = f"http://127.0.0.1:{server.server_port}/performance/"
-        for touch in (False, True):
-            check(browser, url, touch)
+        for width, height in ((1360, 800), (320, 800), (390, 760), (640, 360)):
+            check(browser, url, width, height)
         browser.close()
         server.shutdown()

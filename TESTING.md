@@ -703,3 +703,28 @@ paired run. The repaint probe changes boundary rows, repeats a frame, damages
 the client area, requests paint and checks DPI and resize behavior. Keep
 readback outside timings. Run TLC on specs/tla/Win32Paint.tla with its
 matching cfg and run test_simd for channel and band boundary coverage.
+
+### Saved toolbar ownership, feedback and renderer CPU (#180, #181)
+
+Run scripts/test_saved_edits.py on all three engines. Retained controls
+must leave both tabs, storage and navigation unchanged while detached or
+outside the toolbar. Run scripts/test_report_share.py in Chromium to check
+the copy confirmation against actual toolbar and viewport rectangles at
+320, 390, 640 and 1360 pixels. The browser also tests manual link selection.
+
+Build both sites from 9968aef with the same content, changing only
+scripts/report_finder.js and scripts/report_finder.css in the candidate.
+Keep both sites immutable during each run.
+
+```sh
+python3 scripts/bench_saved_open.py --baseline "$BASE_SITE" --candidate _site --samples 40 > wall.json
+python3 scripts/profile_saved_thread.py "$BASE_SITE" _site --samples 30 > thread.json
+python3 scripts/bench_saved_edits.py --baseline "$BASE_SITE" --candidate _site --samples 30 > edit.json
+```
+
+The profiler uses Chromium tracing with blink.user_timing only. It discards
+warmups, checks mark order and renderer thread identity, and retains only
+durations and benchmark metadata. The trace brackets a synthetic click,
+one promise continuation and forced layout. The tts clock counts CPU on
+that thread and ts measures elapsed time. Both include marker overhead.
+Neither measures display latency. Use the ordinary run for release comparisons.

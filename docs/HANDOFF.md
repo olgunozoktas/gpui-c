@@ -3510,3 +3510,37 @@ and the Desktop report at performance/#win32-tabs. All six #177 captures
 remained identical in both builds. Next repeat with native Windows, mixed
 DPI monitors, occlusion and sustained animation. Keep the Wine results
 separate from hardware evidence. Check the X11 shared helper on future edits.
+
+## Saved toolbar follow-up (#168, #180, #181)
+
+Four independent reviews covered measurement, JavaScript, layout and
+browser regressions. Retained buttons still had valid local parents when
+the entire list left its owner. On 9968aef a detached remove reduced the
+count from 12 to 11. Validate the original connected ownership path and
+reject hidden or inactive actions. Publish count metadata once per size.
+The fixed copy status also overlapped the 64px toolbar at desktop width.
+Disable layout containment during confirmation. Browsers lacking :has keep
+style containment only. Check the actual rectangles when changing its CSS.
+
+Run 52753451818 passed all six Firefox and WebKit suites. Chromium covers
+clipboard, manual fallback, storage failure, stale handles and keyboard edits.
+TLC rechecked SavedRows, SavedReports and ReportShare. These models abstract
+browser geometry and DOM ownership. AnTT checked the C kernels separately.
+See TESTING.md and BENCHMARKS.md for the two timing protocols. Retain the
+historical samples even if they disagree with a shorter trial.
+
+Upstream 4c8915f landed during the trials. The measured pair kept the
+9968aef page and changed only finder assets. Live WASM was never loaded.
+Release packaging includes OPT-16. Reconfigure every cached web build
+directory before packaging until #182 is resolved. On this host Clang 19
+and Chromium 156 reproduced all 40 preview image hashes. Compiler and
+binary hashes differ from the upstream Clang 18 package. The published
+site retains the exact upstream d68462b WASM tree after comparing checksums,
+provenance and SBOM. The local Clang 19 builds were verification controls.
+
+#168 remains open. The 40-pair ordinary comparison improved twelve-row
+median and p95, yet the 30-pair edit run showed worse p95 and slower
+remove/restore cycles. Trace clocks sometimes disagree. Next isolate CSS
+invalidation from the ownership checks with crossed builds, keep both
+negative controls, and repeat on an otherwise idle machine. Never use
+difference of clock readings as a direct measurement of scheduler delay.

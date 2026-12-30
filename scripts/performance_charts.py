@@ -1426,3 +1426,67 @@ Native Windows and dense animation workloads need separate measurements.</p>
 <p><a href="win32-history.json">Historical repeat</a> ·
 <a href="win32-pilot.json">Initial trial before the repaint fixes</a></p>''')
     return "".join(parts)
+
+
+def saved_thread(history, wall, trace, edits):
+    """Keep traced renderer intervals distinct from ordinary first clicks."""
+    from math import ceil, isfinite
+    from statistics import median
+
+    def validate(row, values, count):
+        if (len(values) != count or not all(isfinite(v) and v > 0 for v in values)
+                or round(row["median_ms"], 6) != round(median(values), 6)
+                or row["p95_ms"] != sorted(values)[ceil(count * .95) - 1]):
+            raise ValueError("Invalid Saved timing distribution")
+
+    for name in ("baseline", "candidate"):
+        arm = wall["results"][name]
+        traced = trace["results"][name]
+        edit = edits["results"][name]
+        if (any(arm[k] != traced[k] for k in ("finder_sha256", "css_sha256", "html_sha256"))
+                or arm["html_sha256"] != edit["html_sha256"]):
+            raise ValueError("Saved traces and edit trials used different builds")
+        for fixture in ("empty", "twelve"):
+            for trial in (history, wall, trace):
+                result = trial["results"][name][fixture]
+                validate(result, result["samples_ms"], trial["samples"])
+            row = traced[fixture]
+            for clock in ("thread", "wall"):
+                validate(row[clock], row[clock + "_ms"], trace["samples"])
+        for key in ("first_open", "edit_cycle"):
+            validate(edit[key], edit[key]["samples_ms"], edits["samples"])
+
+    def tails(data, key):
+        a, b = (data["results"][name][key]["p95_ms"] for name in ("baseline", "candidate"))
+        return f"{a:.2f} to {b:.2f} ms"
+
+    before, after = (edits["results"][name]["edit_cycle"] for name in ("baseline", "candidate"))
+    inversions = sum(cpu > elapsed for arm in trace["results"].values()
+                     for key in ("empty", "twelve")
+                     for cpu, elapsed in zip(arm[key]["thread_ms"], arm[key]["wall_ms"]))
+    parts = [f"""<h3>How much of the wait uses the CPU?</h3>
+<p>After fixing detached Saved controls and the copy confirmation, we repeated the
+first-click test against 9968aef. The panel still builds its rows on demand.
+In <a href="saved-wall.json">{wall["samples"]} alternating pairs</a> the p95 changed
+from {tails(wall, "empty")} with no rows and from {tails(wall, "twelve")} with twelve.
+A <a href="saved-guard-edits.json">separate edit test</a> recorded
+{tails(edits, "first_open")} on opening a full list. Removing and restoring a report
+took a median {before["median_ms"]:.2f} ms before and {after["median_ms"]:.2f} ms after.
+That edit cost increased. These runs do not show a consistent speedup.</p>"""]
+    for name, title in (("baseline", "Previous toolbar"), ("candidate", "Updated toolbar")):
+        row = trace["results"][name]["twelve"]
+        parts.append(_figure(title, f'{trace["samples"]} traced openings · twelve reports',
+                             "Median click through layout",
+                             [("Thread CPU", row["thread"]["median_ms"]), ("Elapsed", row["wall"]["median_ms"])],
+                             "ms", f'At p95, renderer CPU took {row["thread"]["p95_ms"]:.2f} ms '
+                             f'and elapsed time was {row["wall"]["p95_ms"]:.2f} ms.', "saved-thread"))
+    parts.append(f"""<p>Chromium trace marks bracket the same click and layout. Thread CPU
+counts execution on the renderer thread. Elapsed time also includes waiting. The probes
+add work. In {inversions} of {4 * trace["samples"]} intervals the thread clock even exceeded
+the elapsed clock. Treat these as separate clock readings and avoid subtracting them
+to estimate waiting. Paint is excluded.</p>
+<p>A <a href="saved-long.json">longer historical repeat</a> of the earlier releases
+({history["samples"]} pairs) measured a twelve-row p95 change from {tails(history, "twelve")}.
+Other tests shared the host during that repeat. These runs cannot establish a stable
+worst-case latency on a dedicated device.</p>""")
+    return "".join(parts)

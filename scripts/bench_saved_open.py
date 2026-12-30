@@ -70,7 +70,7 @@ def stats(samples):
                 p95_ms=sorted(samples)[math.ceil(.95 * len(samples)) - 1])
 
 
-def measure(browser, sites, args):
+def measure(browser, sites, args, trial=OPEN):
     results, pages, errors = {}, {}, []
     with ExitStack() as stack:
         for name, site in sites.items():
@@ -102,7 +102,7 @@ def measure(browser, sites, args):
                         page.reload()
                     expect(page.locator("#report-saved")).to_be_visible()
                     expect(page.locator("#" + IDS[-1])).to_be_visible()
-                    elapsed = page.evaluate(OPEN, dict(ids=FIXTURES[fixture], current=IDS[-1],
+                    elapsed = page.evaluate(trial, dict(ids=FIXTURES[fixture], current=IDS[-1],
                                                        key=KEY, url=url, verifySync=verify))
                     if errors:
                         raise RuntimeError(errors)
