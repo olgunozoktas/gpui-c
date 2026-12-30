@@ -112,7 +112,7 @@ def main():
 
     # 2. Required GitHub Pages structural files
     for req in (".nojekyll", "404.html", "sitemap.xml", "index.html", "showcase/index.html",
-                "animation-lab/index.html", "performance/index.html", "api/index.html",
+                "animation-lab/index.html", "performance/index.html", "performance/live.js", "api/index.html",
                 "assets/styles.css", "assets/theme.js", "assets/docs-app.js", "assets/search-index.json",
                 "wasm/manifest.json", "wasm/gpui-c.js", "wasm/gpui-c-scalar.wasm", "wasm/gpui-c-simd128.wasm"):
         if not os.path.isfile(os.path.join(site_dir, req)):
@@ -220,7 +220,7 @@ def main():
         actual = sha256_file(kit / name)
         if hashes.get(name) != actual or (name != "demo.js" and reviewed[name] != actual):
             errors.append(f"Published UI kit digest mismatch: {name}")
-    for js_rel in ("assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
+    for js_rel in ("performance/live.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):

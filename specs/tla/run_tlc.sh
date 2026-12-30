@@ -18,6 +18,7 @@ SPECS=(
     AppKitClose
     AndroidAccount
     AndroidIme
+    BenchSeries
     WaylandInput
     Win32Text
     FontFallback

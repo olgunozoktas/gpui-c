@@ -2271,3 +2271,16 @@ override its own preview. Do not store it as a site preference. Storage
 denial keeps toggling usable for the current document. Test navigation,
 reload, UI Kit return, missing module and storage denial with test_docs_theme.
 See BENCHMARKS.md for the combined initial resource change.
+
+## #109 Browser measurement history
+
+A single dashboard time varied substantially across repeated activations.
+performance/live.js is an integrity-pinned module built from scripts/live_benchmarks.js
+only on the performance route. It waits for the verified WASM runtime, alternates
+blend order and shows the latest, median and range of up to 12 accepted runs.
+Downloads include the module digest and no typed or device identifiers.
+Reload, variant changes and Clear start fresh. The new test uses real exports
+and a separate controlled fixture for rollover, hash and timer failures,
+teardown and clearing. BenchSeries TLC checked 466 distinct states with a
+12-sample limit and 15 attempts per sequence. AnTT Polyglot covers only
+the verified C kernels. See BENCHMARKS.md for measured examples and caveats.

@@ -803,3 +803,8 @@ Preserve gk-docs-theme across same-origin documentation and UI Kit pages.
 Read the saved choice before paint with a versioned, integrity-pinned asset.
 Only persist an explicit global theme choice. Keep per-example overrides
 local and keep controls usable if storage fails. Run scripts/test_docs_theme.py.
+
+Keep local lab results in memory and export only on explicit user action.
+Do not combine incompatible frame hashes or count failed samples. Run
+scripts/test_live_benchmarks.py and BenchSeries TLC after series changes.
+Keep the median, retained sample count, units and measurement limits visible.

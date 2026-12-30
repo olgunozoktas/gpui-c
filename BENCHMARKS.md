@@ -3057,3 +3057,26 @@ HTML, scripts and CSS. The live module now loads on demand. Compression,
 wire overhead, cached loads, transfer time and paint latency are outside
 the measurement. Run scripts/test_performance_tabs.py to check that static
 navigation makes no WASM request and that the local benchmark still runs.
+
+### Browser benchmark series (#109)
+
+The [local lab](https://olgunozoktas.github.io/gpui-c/performance/#bench-live)
+retains the latest 12 successful measurements in memory. Start a fresh series
+when changing power settings or browser conditions. Save JSON before a reload.
+
+As a functional check on Linux x86-64, Chromium 156.0.8078.79 completed six
+keyboard activations in each of two browser contexts. The 40-step dashboard
+trace used an 800 × 500 offscreen window and returned the same low 32 bits
+of the image hash in both contexts. The timer includes resetting the scene,
+window setup, idle work, hashing and teardown. It excludes browser display.
+
+| Browser configuration | Median | Minimum | Maximum | Excluded |
+| --- | ---: | ---: | ---: | ---: |
+| [Auto, SIMD128, 1360 px](reports/benchmarks/live-browser-simd128.json) | 35.95 ms | 27.50 ms | 50.80 ms | 0 |
+| [Forced scalar, 320 px](reports/benchmarks/live-browser-scalar.json) | 106.75 ms | 91.90 ms | 150.70 ms | 0 |
+
+These are separate smoke tests under shared host load and different viewport
+sizes. Do not infer a speedup or tail latency from these samples. During
+development some seek batches fell below clock resolution. A failed measurement
+excludes the entire run. The UI reports the exclusion and preserves prior data.
+Reproduce with scripts/test_live_benchmarks.py --output /tmp/gpui-local.

@@ -973,55 +973,8 @@ async function mountInteractiveDemo() {
     });
   }
 
-  /* Performance Lab live benchmarks */
-  const benchBtn = document.getElementById("btn-run-benchmarks");
-  const benchOut = document.getElementById("bench-output");
-  if (benchBtn && benchOut) {
-    benchBtn.disabled = false;
-    connectControls(benchBtn.closest(".demo-toolbar"));
-    const chart = document.getElementById("local-blend");
-    benchBtn.addEventListener("click", () => {
-      const ex = activeRuntime.exports;
-      chart.hidden = true;
-      const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
-      const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
-      const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
-      const vlUs = ex.gpui_wasm_bench_vlist_us(200000);
-      if (![scBlend, simdBlend, layUs, vlUs].every(t => Number.isFinite(t) && t > 0)) {
-        benchOut.textContent = "A benchmark failed or ran below clock resolution. Try again.";
-        return;
-      }
-      const handle = ex.gpui_web_create(640, 360, 1);
-      if (!handle) {
-        benchOut.textContent = "Could not create a separate dashboard for the trace.";
-        return;
-      }
-      try {
-        const start = performance.now();
-        const rc = ex.gpui_web_run_parity_trace(handle);
-        const elapsed = performance.now() - start;
-        if (rc !== 0 || ex.gpui_web_parity_trace_len(handle) !== 40) {
-          benchOut.textContent = "Dashboard trace failed. No timing recorded.";
-          return;
-        }
-        const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
-        const rows = chart.querySelectorAll(".plot-row");
-        [scBlend, simdBlend].forEach((time, i) => {
-          rows[i].querySelector("rect").setAttribute("width", (100*time/Math.max(scBlend,simdBlend))+"%");
-          rows[i].lastElementChild.textContent = time.toFixed(1) + " µs";
-        });
-        chart.hidden = false;
-        benchOut.textContent =
-          `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):\n` +
-          `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us\n` +
-          `  Alpha Blend 518,400 px Active : ${simdBlend.toFixed(1)} us (${(scBlend / simdBlend).toFixed(2)}x)\n` +
-          `  SoA Layout 1,051 nodes        : ${layUs.toFixed(1)} us\n` +
-          `  Fenwick VirtualList 200K seek : ${vlUs.toFixed(2)} us\n` +
-          `  Dashboard 40 frames, one run  : ${elapsed.toFixed(2)} ms · hash ${hash}`;
-      } finally {
-        ex.gpui_web_destroy(handle);
-      }
-    });
+  if (document.getElementById("btn-run-benchmarks")) {
+    document.dispatchEvent(new CustomEvent("gpui-benchmark-ready", {detail:activeRuntime}));
   }
 
   /* Expose clean test hook for automated Node-free browser verification */
@@ -3240,25 +3193,39 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p><a href="switch-profile.json" download>Download timings, startup costs, build hashes and run order</a></p>
 """
     sections["web"] = perf_body
-    sections["live"] = """<noscript>Enable JavaScript to run local measurements.</noscript>
+    shutil.copyfile(Path(root) / "scripts/live_benchmarks.js", Path(out_dir) / "performance/live.js")
+    sections["live"] = """<script type="module" src="./live.js"></script>
+<noscript>Enable JavaScript to run local measurements.</noscript>
 <section class="demo-card">
   <div class="demo-toolbar">
-    <strong id="demo-status">Loading WASM runtime...</strong>
-    <button type="button" class="btn-primary" id="btn-run-benchmarks" data-gpui-id="bench-run" disabled>Run benchmarks</button>
+    <strong id="demo-status" role="status">Loading WASM runtime...</strong>
+    <div class="bench-actions">
+      <button type="button" class="btn-primary" id="btn-run-benchmarks" data-gpui-id="bench-run" disabled>Run benchmarks</button>
+      <button type="button" class="btn-ghost" id="bench-download" data-gpui-id="bench-download" disabled>Save JSON</button>
+      <button type="button" class="btn-ghost" id="bench-clear" data-gpui-id="bench-clear" disabled>Clear</button>
+    </div>
   </div>
-  <figure class="wasm-plot" id="local-blend" hidden>
-    <figcaption><strong>Alpha blending · 518,400 pixels</strong><span>Local run · microseconds</span></figcaption>
-    <div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
-    <div class="plot-row"><span>Active</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
-  </figure>
+  <p id="bench-output" role="status">Run several times to compare the median with the latest result.</p>
+  <div id="bench-series" hidden>
+    <figure class="wasm-plot" id="local-blend">
+      <figcaption><span id="bench-count"></span><strong>Median blend time · 518,400 pixels</strong></figcaption>
+      <div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
+      <div class="plot-row"><span id="bench-variant">Active</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
+    </figure>
+    <table class="bench-stats">
+      <caption>Time per workload · lower is faster</caption>
+      <thead><tr><th scope="col">Workload</th><th scope="col">Latest</th><th scope="col">Median</th><th scope="col">Min – max</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
   <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="220" tabindex="0" aria-label="Renderer diagnostics canvas"></canvas>
-  <div id="demo-error" class="canvas-error" hidden></div>
+  <div id="demo-error" class="canvas-error" role="alert" hidden></div>
   <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-  <h3>Device-Dependent Browser Observation</h3>
-  <pre id="bench-output" role="status">Select Run benchmarks to measure this device.</pre>
   <details><summary>What does one run include?</summary>
+    <p>The two blend paths alternate starting order after each successful run. Scalar B repeats the scalar path when SIMD128 is off. Each bar shows the median of the last 12 valid runs or all available runs if fewer. For even counts the middle two values are averaged.</p>
+    <p>Failed timings and different final frame hashes are excluded. Save JSON exports the retained samples and summary locally. Reloading or changing modules clears the series.</p>
     <p>Blending averages ten passes over 518,400 pixels after a warmup. Layout resizes a tree of 1,051 nodes between two widths. The list test averages 4,000 seeks across 200,000 rows.</p>
-    <p>The dashboard time covers 40 frames together. The hash identifies the final image for comparison across runs. These timings exclude presenting the image on a display.</p>
+    <p>The dashboard timer includes reset, creating an 800 × 500 window, 40 frame steps including idle work, hashing the final image and destroying the window. The 32-bit hash helps detect output changes. These timings exclude presenting the image on a display.</p>
   </details>
 </section>
 

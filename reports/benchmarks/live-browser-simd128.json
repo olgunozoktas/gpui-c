@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "variant": "simd128",
+  "wasmBytes": 285441,
+  "wasmSha256": "495f10294221f54f84908f0a93866493e236a9b566b4bd5c5da63f4106b4f0e3",
+  "workload": {
+    "blendPixels": 518400,
+    "layoutNodes": 1051,
+    "listRows": 200000,
+    "dashboardFrames": 40
+  },
+  "limit": 12,
+  "accepted": 6,
+  "rejected": 0,
+  "samples": [
+    {
+      "activeFirst": false,
+      "scalar_us": 450,
+      "active_us": 220,
+      "layout_us": 3.259726603575184,
+      "seek_us": 0.025,
+      "dashboard_ms": 33.100000001490116,
+      "hash": "d5952527"
+    },
+    {
+      "activeFirst": true,
+      "scalar_us": 600,
+      "active_us": 169.9999,
+      "layout_us": 0.736068349106204,
+      "seek_us": 0.05,
+      "dashboard_ms": 37.5,
+      "hash": "d5952527"
+    },
+    {
+      "activeFirst": false,
+      "scalar_us": 520,
+      "active_us": 240,
+      "layout_us": 0.7360672975814931,
+      "seek_us": 0.05000025,
+      "dashboard_ms": 34.399999998509884,
+      "hash": "d5952527"
+    },
+    {
+      "activeFirst": true,
+      "scalar_us": 869.9999,
+      "active_us": 410.0001,
+      "layout_us": 4.100946372239748,
+      "seek_us": 0.05000025,
+      "dashboard_ms": 50.80000000447035,
+      "hash": "d5952527"
+    },
+    {
+      "activeFirst": false,
+      "scalar_us": 569.9999,
+      "active_us": 240,
+      "layout_us": 1.6824395373291272,
+      "seek_us": 0.075,
+      "dashboard_ms": 39,
+      "hash": "d5952527"
+    },
+    {
+      "activeFirst": true,
+      "scalar_us": 450,
+      "active_us": 280,
+      "layout_us": 1.2618307045215562,
+      "seek_us": 0.025,
+      "dashboard_ms": 27.5,
+      "hash": "d5952527"
+    }
+  ],
+  "summary": {
+    "scalar_us": {
+      "median": 544.99995,
+      "min": 450,
+      "max": 869.9999
+    },
+    "active_us": {
+      "median": 240,
+      "min": 169.9999,
+      "max": 410.0001
+    },
+    "layout_us": {
+      "median": 1.4721351209253417,
+      "min": 0.7360672975814931,
+      "max": 4.100946372239748
+    },
+    "seek_us": {
+      "median": 0.050000125000000006,
+      "min": 0.025,
+      "max": 0.075
+    },
+    "dashboard_ms": {
+      "median": 35.94999999925494,
+      "min": 27.5,
+      "max": 50.80000000447035
+    }
+  }
+}

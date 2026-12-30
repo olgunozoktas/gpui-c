@@ -20,7 +20,7 @@ TOPICS = {
             "Lower elapsed times are faster. Handler time covers immediate work. A frame callback may also include scheduling delays. Neither measures when pixels reach the display."),
     "live": ("Run locally", "Measure this browser",
              "Run a local check of pixel blending, layout, list lookup and 40 dashboard frames. The two blend rows compare scalar code with the active module. In scalar mode both use scalar code.",
-             "The shorter bar is faster. This is a single run on your device. Repeat with the same browser and power settings before comparing results. No results are uploaded."),
+             "The chart and table summarize up to 12 recent runs. Compare the same browser and power settings. Results stay on this page unless you save them."),
 }
 
 
@@ -47,6 +47,24 @@ def render(sections, charts):
 
 
 STYLE = """
+.bench-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.bench-actions button { min-height:40px; }
+.bench-actions button:disabled { opacity:.55; cursor:default; }
+#bench-output { margin:0; font-size:.9rem; color:var(--text-muted); }
+#local-blend { margin:0 0 14px; padding:16px; }
+#local-blend figcaption { margin-bottom:12px; }
+#bench-series { margin-bottom:18px; }
+.bench-stats { width:100%; border-collapse:collapse; font-size:.875rem; font-variant-numeric:tabular-nums; }
+.bench-stats caption { padding-bottom:10px; text-align:left; font-weight:650; }
+.bench-stats th,.bench-stats td { text-align:right; padding:10px 6px; border-top:1px solid var(--border); }
+.bench-stats th:first-child { text-align:left; }
+.bench-stats td:nth-child(3) { color:var(--accent); font-weight:650; }
+@media (max-width:600px) {
+  .bench-stats { font-size:.76rem; }
+  .bench-stats th,.bench-stats td { padding:9px 2px; overflow-wrap:normal; }
+  .bench-stats td:last-child { max-width:6em; }
+  .bench-actions button { min-height:44px; font-size:.76rem; padding:6px 8px; }
+}
 #variant-toggle[hidden] { display:none; }
 #perf-tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); padding:4px; border-radius:14px; gap:3px; background:var(--surface); border:1px solid var(--border); scroll-margin-top:110px; }
 .main-content #perf-tabs a { display:grid; place-items:center; text-align:center; padding:7px 1px; min-height:44px; border-radius:10px; font-size:.875rem; font-weight:600; color:var(--text-muted); text-decoration:none; }
