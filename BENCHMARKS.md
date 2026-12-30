@@ -3492,3 +3492,23 @@ Four warmups and twelve alternating pairs gave median mount through layout
 of 32.89 and 24.81 ms. No mount algorithm change. Four alternating pairs
 after forced GC gave 7,123,156 and 7,124,408 bytes of added V8 heap.
 These figures exclude prebuilt inputs and process peak memory.
+
+### Focused task transfers (#135)
+
+Run `python3 scripts/bench_task_focus.py` for the [paired samples](reports/benchmarks/task-focus.json).
+Linux x86-64 Chromium 156 headless, 1360 × 900. Move the focused last
+selector from a five-card column into an empty column and back, six per
+page. Four browser sessions alternate launch order. Each has five warmups
+and 30 measured round trips per build with alternating execution order.
+
+| Synchronous action | 159d558 median / p95 ms | #135 median / p95 ms |
+| --- | ---: | ---: |
+| Move | 1.90 / 4.00 | 1.30 / 3.00 |
+| Return | 1.50 / 3.40 | 0.90 / 2.00 |
+
+Across 240 transfers per build, blur and refocus each fell from 240 to
+zero. Synchronous mutation records fell from 30 to 13 per move. Timing
+includes instrumented change dispatch through forced layout. Setup, checks,
+deferred observer work and paint are excluded. This measures the combined
+change to DOM movement and metadata writes. The older browser fallback
+still refocuses. The workload differs from #134 in size and starting focus.

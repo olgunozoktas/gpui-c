@@ -524,7 +524,10 @@ instance and clears its draft.
 
 Use Add task in any column or select a title to edit. Enter saves, Escape
 cancels. Other tasks are disabled while editing. Move via the native
-status selector. Undo restores the latest deletion to its previous column,
+status selector. Browsers with Element.moveBefore keep the focused selector
+active across columns. Older browsers can emit blur and focus as the card
+moves. Read the final lane and focus after the change event returns.
+Undo restores the latest deletion to its previous column,
 before its former successor when available, otherwise at the end.
 Other edits and moves preserve Undo. A new deletion replaces it.
 During one mount, new cards receive increasing local-N keys. They skip

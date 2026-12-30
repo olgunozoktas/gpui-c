@@ -2635,3 +2635,22 @@ focus and order. TaskPosition.tla models bounded object positions and
 survivor order, excluding DOM events. AnTT applies to existing C kernels.
 See #134 for release evidence. Next isolate focus and style costs during
 moves across empty lanes before changing the DOM reconciliation path.
+
+## #135 • Task keyboard continuity from 159d558
+
+A keyboard move detached the selector, briefly sent focus to the body
+and made inspection unavailable in blur handlers. ui-kit/tasks.js uses
+moveBefore for connected cards and scrolls preserved focus into view.
+The insertBefore fallback can emit blur and refocus. A blur handler may
+destroy the board, so revalidate the mount before source reconciliation.
+Check destination availability before splicing. Avoid redundant progress,
+summary and pagination writes. Comparing progress.value alone missed a
+stale value attribute after lowering max, so compare explicit attributes.
+
+Run scripts/test_kit_docs.py for ArrowDown and ArrowUp in the generated UI,
+test_ui_kit.py and test_kit_export.py for check_task_focus.py, including
+forced fallback, teardown and narrow scrollers. See BENCHMARKS.md and
+issue #135 for timing and release evidence. TaskPages and TaskPosition
+cover ordering and pagination only. AnTT checks existing C kernels.
+Follow up with physical keyboard and screen reader tests on Safari and
+Firefox before claiming continuous focus across all browser engines.

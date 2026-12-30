@@ -947,3 +947,8 @@ Preserve a complete fallback after arbitrary earlier edits. Never pass a
 missing index to splice. Test both shift directions, page boundaries and
 the exact order after undo. Alternate browser launch order when comparing
 builds and record tail latency alongside medians.
+
+For #135 keep a focused task selector mounted across columns when
+moveBefore is available. Test fallback teardown during blur, disconnected
+and inert destinations, explicit progress attributes and keyboard scrolling
+on stacked lanes. Check both immediate agent metadata and actual focus.

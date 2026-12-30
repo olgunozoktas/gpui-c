@@ -149,7 +149,22 @@ def check_detail(page, slug):
     page.locator("#show-preview").press("Enter")
     expect(source).to_be_hidden()
     expect(component).to_be_visible()
-    if slug == "combobox":
+    if slug == "tasks":
+        move = component.locator('[data-gpui-id="sprint:move:t1"]')
+        move.focus()
+        move.evaluate("""el => {
+            window.taskBlurs = 0;
+            el.addEventListener("blur", () => window.taskBlurs++);
+        }""")
+        for key, status in (("ArrowDown", "doing"), ("ArrowDown", "done"),
+                            ("ArrowUp", "doing"), ("ArrowUp", "todo")):
+            page.keyboard.press(key)
+            expect(move).to_have_value(status)
+            expect(move).to_be_focused()
+            expect(move).to_be_in_viewport()
+            if page.evaluate("typeof Element.prototype.moveBefore === 'function'"):
+                assert page.evaluate("window.taskBlurs") == 0
+    elif slug == "combobox":
         field = component.get_by_role("combobox")
         assert field.evaluate("(el, label) => el.value === label", "Lisbon")
         for city in ("Porto", "Vienna"):

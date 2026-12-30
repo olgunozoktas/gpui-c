@@ -515,6 +515,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .plot-name b { font-size: 13px; color: var(--text); }
 .plot-row { display: grid; align-items: center; grid-template-columns: 64px minmax(0, 1fr) 82px; gap: 8px; font-size: 13px; line-height: 2; }
 .plot-row svg { display: block; background: var(--elevated); border-radius: 3px; fill: var(--text-muted); }
+#task-focus + figure .plot-row:nth-child(3) svg,
 .plot-row:last-child svg { fill: var(--accent); }
 .mount-plot .plot-row { grid-template-columns: 100px minmax(0,1fr) 50px; }
 #dashboard-idle + figure .plot-row { grid-template-columns: 110px minmax(0,1fr) 62px; }
@@ -2975,6 +2976,7 @@ and some cases were slower. <a href="inbox-cursor.json">Paired samples and sourc
 <p>Chromium 156 at 1360 × 900, 760 px host, three warmups and 15 rounds.
 Includes forced layout. Excludes sample generation, deferred observers and presentation.
 <a href="inbox.json">Raw samples and source hashes</a></p>"""
+    kit_metrics += performance_charts.task_focus(table_report_data("task-focus"))
     kit_metrics += performance_charts.task_mutation(
         table_report_data("task-mutation"), table_report_data("task-mutation-setup"))
     kit_metrics += performance_charts.task_reveal(

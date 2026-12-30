@@ -752,3 +752,30 @@ can still require a scan. Array edits can still move later rows.</p>
 mounting was {heap["base"]:,.0f} bytes in the previous build and {heap["after"]:,.0f} bytes
 in the current build. <a href="task-mutation-setup.json">Setup samples</a></p>
 </details><a href="task-mutation.json">Download all timings</a></figure>"""
+
+
+def task_focus(report):
+    old, new = (report["results"][v] for v in ("before", "after"))
+    n = report["samples"] * report["sessions"]
+    rows = []
+    for direction, label in (("move", "Move"), ("return", "Return")):
+        for build, name in ((old, "old"), (new, "new")):
+            if len(build["samples_ms"][direction]) != n:
+                raise ValueError("Incomplete task focus samples")
+            rows.append((label + " · " + name, build["summary_ms"][direction]["median"]))
+
+    def total(build, metric):
+        return sum(build["totals"][metric].values())
+
+    return '<h2 id="task-focus">Keyboard focus across columns</h2>' + _figure(
+        "Does the selector stay focused when the card moves?",
+        f"Chromium 156 · five tasks · {n} round trips per build",
+        "Change event through layout",
+        rows, "ms",
+        f'Focus losses fell from {total(old, "blur")} to {total(new, "blur")} across '
+        f'{2*n} transfers. The board produced {total(new, "mutations")/(2*n):.0f} DOM mutation '
+        f'records per transfer, down from {total(old, "mutations")/(2*n):.0f}. '
+        'The last card moves into an empty column and back. Compared with 159d558, '
+        'the new board uses <code>moveBefore</code> and skips unchanged writes. '
+        'Older browsers may briefly lose focus. Times exclude paint and deferred observers. '
+        '<a href="../ui/tasks.html">Try the board</a> ·', "task-focus")
