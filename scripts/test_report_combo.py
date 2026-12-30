@@ -116,6 +116,28 @@ def check_topic(page, url, key, activate):
     landed(target)
 
 
+def check_rotation(browser, url):
+    page = browser.new_page(viewport={"width": 320, "height": 568}, reduced_motion="reduce")
+    try:
+        page.goto(url + "#bench-web")
+        field = page.locator("#jump-web")
+        field.press("ArrowUp")
+        for width, height in ((568, 320), (480, 280), (390, 760)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_function("""([w,h]) => {
+              if (innerWidth !== w || innerHeight !== h) return false;
+              const field = document.getElementById("jump-web");
+              const row = document.getElementById(field.getAttribute("aria-activedescendant"));
+              return [field, row].every(el => {
+                if (!el) return false;
+                const r = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+              });
+            }""", arg=[width, height], timeout=5000)
+    finally:
+        page.close()
+
+
 def check_fallback(browser, url):
     page = browser.new_page(reduced_motion="reduce")
     try:
@@ -177,6 +199,7 @@ if __name__ == "__main__":
             browser = getattr(pw, args.browser).launch(executable_path=exe)
             print(args.browser, browser.version, flush=True)
             url = f"http://127.0.0.1:{server.server_port}/performance/"
+            check_rotation(browser, url)
             check_fallback(browser, url)
             for width, height in ((1360, 900), (320, 800), (568, 320)):
                 check(browser, url, width, height)

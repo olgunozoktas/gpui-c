@@ -162,3 +162,7 @@
 .measure-popup [role=listbox]:not(:empty) + [role=status] {
   margin-top:4px; border-top:1px solid var(--border);
 }
+/* Leave room for a result and its status on short landscape displays. */
+@media (max-height:360px) {
+  body:has(.measure-field [aria-expanded=true]) #report-finder { position:static; }
+}

@@ -412,7 +412,8 @@ function measurementPicker(select) {
   let rows = [], all = [], active = -1, composing = false, promoted = null;
   function positionMenu() {
     if (popup.hidden) return;
-    const top = parseFloat(getComputedStyle(finder).top) + finder.offsetHeight + 10;
+    const sticky = getComputedStyle(finder).position === "sticky";
+    const top = document.querySelector(".topbar").offsetHeight + (sticky ? finder.offsetHeight : 0) + 10;
     const rect = box.getBoundingClientRect();
     const viewport = window.visualViewport;
     const height = viewport?.height || innerHeight;
