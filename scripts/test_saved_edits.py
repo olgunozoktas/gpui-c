@@ -87,6 +87,47 @@ def check_private_edits(browser, url):
         context.close()
 
 
+def check_reopening(page, writer, ids):
+    toggle = page.locator("#report-saved")
+    panel = page.locator("#saved-panel")
+    rows = page.locator("#saved-list")
+    writer.evaluate("ids => localStorage.setItem('gpui-c.saved-reports.v1', JSON.stringify(ids))", ids)
+    expect(page.locator("#saved-count")).to_have_text(str(len(ids)))
+    expect(panel).to_be_hidden()
+    expect(rows.locator(":scope > *")).to_have_count(0)
+
+    # A single script runs before the metadata observer can repair any missing updates.
+    toggle.evaluate("""button => {
+        const state = el => JSON.parse(el.dataset.gpuiState);
+        const save = document.getElementById("save-current");
+        const list = document.getElementById("saved-list");
+        button.click();
+        if (!state(button).expanded || state(save).disabled || state(save).pressed)
+            throw Error("Stale Saved controls on open");
+        save.click();
+        const [link, remove] = list.lastElementChild.children;
+        if (!state(save).pressed || state(link).current !== "location" ||
+            !link.dataset.gpuiAction || !remove.dataset.gpuiAction || state(remove).disabled !== false)
+            throw Error("New Saved controls not ready on click");
+        remove.click();
+        if (state(save).pressed !== false || link.isConnected || remove.isConnected)
+            throw Error("Stale controls after removal");
+    }""")
+    expect(rows.locator("a")).to_have_count(len(ids))
+    for key in ("Enter", "Space"):
+        rows.locator("a").last.focus()
+        assert panel.evaluate("el => el.scrollTop > 0"), "Last link should scroll the short panel"
+        page.keyboard.press("Escape")
+        expect(toggle).to_be_focused()
+        expect(panel).to_be_hidden()
+        page.keyboard.press(key)
+        expect(panel).to_be_visible()
+        expect(panel).to_have_js_property("scrollTop", 0)
+        check_hit(page.locator("#save-current"))
+    page.keyboard.press("Escape")
+    expect(panel).to_be_hidden()
+
+
 def check(browser, url, landscape):
     viewport = {"width": 568, "height": 320} if landscape else {"width": 1360, "height": 900}
     context = browser.new_context(viewport=viewport, has_touch=landscape, reduced_motion="reduce",
@@ -156,6 +197,8 @@ def check(browser, url, landscape):
         page.goto(start)
         page.bring_to_front()
         history_length = page.evaluate("history.length")
+        expect(page.locator("#saved-count")).to_have_text("12")
+        expect(rows.locator(":scope > *")).to_have_count(0)
         if landscape:
             page.route("**/zoom.css", lambda route: route.fulfill(
                 content_type="text/css", body="html {font-size:150% !important}"))
@@ -207,6 +250,8 @@ def check(browser, url, landscape):
         page.keyboard.press("Escape")
         expect(panel).to_be_hidden()
         expect(toggle).to_be_focused()
+        if landscape:
+            check_reopening(page, writer, initial[:-1])
         expect(page).to_have_url(start)
         check_selection(page, "web")
         assert not [r for r in requests if "/wasm/" in r or ".wasm" in r or "/performance/live.js" in r]
