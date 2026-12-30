@@ -153,6 +153,24 @@ def check(browser, url, mobile, blocked=False):
         page.close()
 
 
+def check_landscape(browser, url):
+    page = browser.new_page(viewport={"width": 640, "height": 360})
+    try:
+        page.goto(url + "#theme-paths")
+        page.locator("#theme-toggle").click()
+        page.locator("#report-saved").click()
+        save = page.locator("#save-current")
+        expect(save).to_contain_text(page.locator("#theme-paths").inner_text())
+        expect(save).to_be_in_viewport()
+        save.click()
+        expect(page.locator("#saved-list a")).to_have_attribute("href", "#theme-paths")
+        save.press("Escape")
+        expect(page.locator("#theme-paths")).to_be_in_viewport()
+        check_layout(page)
+    finally:
+        page.close()
+
+
 def check_limits(browser, url):
     context = browser.new_context(viewport={"width": 390, "height": 720})
     page = context.new_page()
@@ -218,6 +236,7 @@ if __name__ == "__main__":
             for mobile in (False, True):
                 check(browser, url, mobile)
             check(browser, url, False, blocked=True)
+            check_landscape(browser, url)
             check_limits(browser, url)
             browser.close()
         finally:

@@ -727,6 +727,12 @@ function initPerformance() {
     }
   }
   activate(0);
+  // The first fragment can be positioned before the header ResizeObserver
+  // runs. Use its real height for compact, single-line toolbars as well.
+  if (location.hash && matchMedia("(max-width:900px)").matches) {
+    const header = document.querySelector(".topbar");
+    if (header) document.documentElement.style.setProperty("--compact-header", header.offsetHeight + "px");
+  }
   reveal();
   connectControls(bar);
   window.addEventListener("hashchange", reveal);
