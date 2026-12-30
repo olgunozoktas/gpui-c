@@ -3886,3 +3886,38 @@ audit observed 200 callbacks and 1,520 mutation records on each build.
 The rating ZIP is 14,600 bytes. The shared scales module also increased
 the range example ZIP to 14,788 bytes. The platform registry now lists
 14 portable groups and 15 views at 6,864 bytes compressed with gzip -9.
+
+### Browser-delivered rating selections (#159)
+
+```sh
+tmp=$(mktemp -d)
+git archive 17dd4b2 ui-kit | tar -xf - -C "$tmp"
+python3 scripts/bench_rating_delivery.py "$tmp/ui-kit"
+```
+
+[Main run](reports/benchmarks/rating-delivery.json) and
+[pilot](reports/benchmarks/rating-delivery-pilot.json) include source
+hashes. Headless Chromium 156 on Linux x86-64 used isolated contexts.
+The main run warmed up each method for 20 selections and recorded 300
+per build. Order alternates and reverses at each ten-selection cycle,
+so each destination receives both orders equally often.
+
+| Interaction | 17dd4b2 median | #159 median | 17dd4b2 p95 | #159 p95 |
+|---|---:|---:|---:|---:|
+| Mouse | 455 µs | 365 µs | 1,420 µs | 945 µs |
+| Arrow keys | 452.5 µs | 317.5 µs | 2,335 µs | 1,915 µs |
+
+Each sample sums document capture-to-bubble intervals for three trusted
+radio events, click, input and change. Each selection fired one callback.
+The p95 uses nearest rank across individual sums. The fixture checks focus,
+selected metadata, IDs and output outside timing. It excludes physical input
+latency, pointer and key dispatch, event gaps, deferred work, the public
+example histogram and paint. The #158 synthetic benchmark has a different
+workload and should be reproduced from 17dd4b2.
+
+In the 100-selection pilot with ten warmups, mouse median moved from
+410 to 335 µs but p95 rose from 950 to 1,230 µs. Keyboard median moved
+from 397.5 to 352.5 µs and p95 from 900 to 825 µs. Tail improvements
+were not consistent. Uncompressed agent.js grew from 10,555 to 13,160
+bytes. The rating ZIP grew from 14,600 to 15,388 bytes. All portable
+groups include agent.js.

@@ -1100,3 +1100,10 @@ test_kit_docs.py. Verify checked radios, captions, group index and agent
 state after canceled click, form reset and ownership changes. Run the
 Rating TLC model. Use the pinned 55d16f9 scales.js baseline for
 bench_rating.py and publish the raw event samples with the chart.
+
+For #159 keep radio group tracking opt-in. A structural change invalidates
+the sibling list. Never skip synchronous capture on a repeated choice.
+Run check_rating_delivery.py via test_kit_export.py and RatingDelivery
+with TLC. Measure both trusted input paths against pinned 17dd4b2 files,
+including the pilot when discussing tail variability. Changes to agent.js
+require checking all module hashes, portable ZIPs and cached site updates.

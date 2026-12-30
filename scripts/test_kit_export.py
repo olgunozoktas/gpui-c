@@ -16,6 +16,7 @@ from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
 from check_split import check_split
 from check_rating import check_rating
+from check_rating_delivery import check_rating_delivery
 from check_range_owner import check_range_owner
 from check_range_agent import check_range_agent
 from playwright.sync_api import expect
@@ -190,6 +191,7 @@ def check(tmp):
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
             check_rating(page)
+            check_rating_delivery(page)
             check_range_agent(page)
             check_range_owner(page)
             check_split(page)

@@ -345,3 +345,15 @@ that five stars shows 4.36, one star shows 4.20 and Reset restores 4.32.
 Test the rating before and after changing forms, canceled clicks,
 separated form owners, immediate selection after reset and disposal.
 Use Rating.tla with its cfg to verify the abstract selection lifecycle.
+
+### Browser-delivered rating changes (#159)
+
+Run `python3 scripts/test_kit_export.py` for check_rating_delivery.py
+and `python3 scripts/test_kit_docs.py` for the public example. Require
+trusted Chromium mouse and arrow events. Inspect at the event target,
+inside the change callback and after a canceled click. Cover a repeated
+choice, disabled sibling, changed ARIA, nested selection in the callback
+and an injected button. The first interaction discovers siblings once.
+A repeat and an arrow selection should introduce no additional root
+queries. Adding a button should introduce one. Check RatingDelivery.tla
+and its cfg for cancellation and subsequent timer behavior.

@@ -3077,3 +3077,20 @@ and cleanup. AnTT checks the existing C kernels. See TESTING.md and
 BENCHMARKS.md for scope. Next check physical touch with screen readers,
 and profile native click and keyboard delivery separately from synthetic
 change events. Remount when crossing document or shadow tree boundaries.
+
+### #159 · Rating event delivery
+
+At 17dd4b2 each trusted radio choice caused three full visits of the
+rating card. The opted-in binding now reads live inputs, serializes the
+four ordinary radio states once per module, and rechecks ARIA overrides
+at every capture. Element insertion or removal invalidates cached siblings.
+The first prototype missed synchronous updates to an appended button.
+check_rating_delivery.py preserves that case and measures root queries
+independently from timing. Generic bindings retain their original route.
+
+RatingDelivery.tla covered 500 distinct states for one enabled group with
+eventual timer delivery. Rating.tla separately covers ownership and
+disposal. AnTT checks existing C kernels. See BENCHMARKS.md for both
+runs and TESTING.md for validation. Next compare the added shared module
+size with a rating-specific module and test a physical browser's input
+to presentation latency independently of event processing time.

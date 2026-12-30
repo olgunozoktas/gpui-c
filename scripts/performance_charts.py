@@ -1115,3 +1115,22 @@ def rating_input(report):
         'The test sets the checked radio and dispatches a synthetic change. '
         'It excludes pointer delivery, the example histogram, forced layout and paint.',
         "rating-input") + '<p><a href="../ui/rating.html">Try the rating control</a></p>'
+
+
+def rating_delivery(report):
+    out = '<h2 id="rating-delivery">Mouse and keyboard rating changes</h2>'
+    for method, title in (("mouse", "Clicking a star"), ("keyboard", "Selecting with arrow keys")):
+        a, b = [report["results"][v]["summary_us"][method] for v in ("before", "after")]
+        out += _figure(
+            title, f'Chromium {report["chromium"].split(".")[0]} · {report["samples"]} selections per build',
+            "Combined event handler time per selection",
+            [(report["baseline"], a["median"]), ("#159", b["median"])], "µs",
+            f'The p95 changed from {a["p95"]:.2f} to {b["p95"]:.2f} µs. '
+            'The browser delivers a click, input and change on the radio. '
+            'We sum the time from document capture to bubbling for these three events. '
+            'This excludes time between events, physical input latency, deferred work and paint.',
+            "rating-delivery")
+    out += ('<p>The 100-selection <a href="rating-delivery-pilot.json">pilot run</a> '
+            'had a higher mouse p95 on the new build (1,230 vs 950 µs). '
+            'Tail timings varied between runs. These results describe one browser on a shared host.</p>')
+    return out + '<p><a href="../ui/rating.html">Try the rating</a> · <a href="#rating-input">Compare the synthetic change test</a></p>'

@@ -74,3 +74,7 @@ For #158 preserve five native radio choices and one stable ID per star.
 Check selection, canceled clicks, form ownership, resets, keyboard and
 touch in the upstream export and docs suites. The example uses 24 fixed
 ratings and one editable rating. Verify the average and meter counts.
+
+For #159 verify the rating's live checked metadata at click, input and
+change, plus the next task after a canceled click. Keep the sibling Reset
+control synchronized and check module hashes for every copyable group.
