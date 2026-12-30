@@ -3113,3 +3113,35 @@ builds. The old pair is from d72d1ed. Vary the outer pass count in the
 benchmark and its normalization together. Each clock uses eight warmups
 and 64 rotating samples per build. Record host and compiler metadata with
 the JSON before publication.
+
+### Scalar and SIMD128 dashboard pairs in Chromium (#115)
+
+[Recorded comparison](https://olgunozoktas.github.io/gpui-c/performance/#worker-pairs) ·
+[Run locally](https://olgunozoktas.github.io/gpui-c/performance/#bench-live) ·
+[Samples and module hashes](reports/benchmarks/dashboard-pairs.json)
+
+Chromium 156.0.8078.79 on Linux x86-64, both GSAP builds from ffae9af.
+The four sessions in the JSON follow the first test matrix in order,
+320 px auto, 320 px forced scalar, 1360 px auto and 1360 px forced scalar.
+The selection affects the main page only. The separate worker always loads
+both modules and uses the same 800 × 500 dashboard. For each session one
+SIMD128-first warmup pair precedes four timed pairs alternating the first
+build, starting with scalar. All 16 measured pairs are included.
+
+| Build | Minimum | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Scalar | 87.90 ms | 105.35 ms | 121.30 ms |
+| SIMD128 | 28.90 ms | 34.50 ms | 52.30 ms |
+
+The ratio of pooled medians was 3.05× on this machine. Timers enclose
+gpui_web_run_parity_trace, including reset, window setup and teardown,
+40 simulated frame steps, idle work and final hashing. Module loading,
+self-test, handle allocation, JS output comparisons and physical display
+are excluded. All ten calls in each worker matched in sidebar width,
+dialog opacity and first bar height at each step, plus the low 32 bits
+of the final framebuffer hash (d5952527). These checks do not establish
+pixel equality at every step. Browser scheduling and CPU frequency vary.
+
+Run `python3 scripts/test_dashboard_pairs.py --output build/pairs` after
+generating the docs. Keep the four real downloads. Exclude the synthetic
+failure cases from published data. The live view shows one session at a time.

@@ -822,3 +822,10 @@ Synchronize a saved choice on storage events and restored pages. Include
 the UI Kit preview and theme button state. Initialize demo agent metadata
 after restoring global and shared URL control values. Recheck DOM, WASM
 and agent agreement after a variant switch, sharing, reload and reset.
+
+Keep the paired dashboard worker opt-in, same-origin and versioned with
+pinned module hashes. Use fresh modules, one excluded warmup per variant
+and four alternating measured pairs. Reject incomplete or unequal traces,
+invalid intervals and mismatched profiles. Keep manual and worker results
+separate. Test cancellation, failure, release pins and JSON with
+scripts/test_dashboard_pairs.py. Run DashboardPairs and BenchSeries TLC.

@@ -58,6 +58,7 @@ SPECS=(
     InboxRequest
     PointerIdle
     DashboardMirror
+    DashboardPairs
     FlatTile
     TileStores
     GenerationalHandle

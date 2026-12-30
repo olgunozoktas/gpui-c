@@ -120,3 +120,29 @@ Each build ran eight warmups and 64 timed batches in rotating order. The table s
 The extra work improves the measurement. It does not speed up the list itself.</p></details>
 <p><a href="seek-clock.json">Raw timings and build hashes</a> · <a href="#bench-live">Measure this browser</a></p>
 </figure>"""
+
+
+def dashboard_pairs(report):
+    """Pool all timed pairs from the four local comparison sessions."""
+    from statistics import median
+    from math import isfinite
+
+    sessions = report["sessions"]
+    if len(sessions) != 4 or any([row["first"] for row in group] != ["scalar", "simd128"] * 2
+                                 for group in sessions):
+        raise ValueError("Missing or unbalanced dashboard pairs")
+    rows = []
+    for label in ("Scalar", "SIMD128"):
+        times = [sample[label.lower() + "_ms"] for group in sessions for sample in group]
+        if not all(isfinite(t) and t > 0 for t in times):
+            raise ValueError("Invalid paired dashboard timing")
+        rows.append((label, median(times)))
+    ratio = rows[0][1] / rows[1][1]
+    return '<h2 id="worker-pairs">Scalar and SIMD128 in one browser</h2>' + _figure(
+        "40 dashboard frames", "Chromium 156 · Linux x86-64 · 16 pairs",
+        f"Total time per trace · {ratio:.2f}× scalar / SIMD128", rows, "ms",
+        'Four sessions measured four alternating pairs each after one warmup per build. '
+        'All 120 animation values and the final 32-bit hash matched across runs. '
+        'The timer includes setup of the dashboard and final hashing, excluding display time. '
+        'These medians pool all 16 pairs from one machine. '
+        '<a href="#bench-live">Compare builds on your device</a> ·', "dashboard-pairs")

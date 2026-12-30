@@ -2017,6 +2017,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
     perf_body += """</tbody></table></div>
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
+    pairs = Path(root) / "reports/benchmarks/dashboard-pairs.json"
+    shutil.copyfile(pairs, Path(out_dir) / "performance/dashboard-pairs.json")
+    perf_body += performance_charts.dashboard_pairs(json.loads(pairs.read_text()))
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
@@ -3192,8 +3195,31 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 """
     sections["web"] = perf_body
     shutil.copyfile(Path(root) / "scripts/live_benchmarks.js", Path(out_dir) / "performance/live.js")
+    shutil.copyfile(Path(root) / "scripts/dashboard_pairs.js", Path(out_dir) / "performance/pairs.js")
     sections["live"] = """<script type="module" src="./live.js"></script>
 <noscript>Enable JavaScript to run local measurements.</noscript>
+<section class="demo-card" id="dashboard-pairs" data-gpui-scope="dashboard-pairs">
+  <div class="demo-toolbar">
+    <strong>Scalar vs SIMD128 · 40 dashboard frames</strong>
+    <div class="bench-actions">
+      <button type="button" class="btn-primary" id="pair-run" data-gpui-id="pair-run" disabled>Compare builds</button>
+      <button type="button" class="btn-ghost" id="pair-save" data-gpui-id="pair-save" disabled>Save comparison</button>
+      <button type="button" class="btn-ghost" id="pair-clear" data-gpui-id="pair-clear" disabled>Clear comparison</button>
+    </div>
+  </div>
+  <p id="pair-output" role="status">Run both builds in a fresh worker, independent of the selected module below.</p>
+  <figure class="wasm-plot" id="pair-result" hidden>
+    <figcaption><span>Median time · lower is faster</span><strong></strong></figcaption>
+    <div><div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect height="10" rx="3"/></svg><span></span></div><div class="pair-range"></div></div>
+    <div><div class="plot-row"><span>SIMD128</span><svg aria-hidden="true" width="100%" height="10"><rect height="10" rx="3"/></svg><span></span></div><div class="pair-range"></div></div>
+    <p>A ratio above 1 means SIMD128 took less time. Small differences can be noise.</p>
+  </figure>
+  <details><summary>How are the builds compared?</summary>
+    <p>After one warmup per build, four pairs alternate which build runs first. The bars share a scale. The ratio divides the scalar median by the SIMD128 median. Save comparison downloads the raw times, shared trace and module hashes.</p>
+    <p>Each timed call resets an 800 × 500 dashboard, steps through 40 frames, hashes the final image and tears down the window. We check sidebar width, dialog opacity and first bar height at every step plus the final 32-bit hash. Any mismatch discards the comparison.</p>
+    <p>Loading, validation and screen presentation are outside the timer. These are local CPU timings. Keep this tab visible and close busy apps for a more consistent result.</p>
+  </details>
+</section>
 <section class="demo-card">
   <div class="demo-toolbar">
     <strong id="demo-status" role="status">Loading WASM runtime...</strong>
@@ -3474,9 +3500,12 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     site = Path(out_dir)
     pins = {kind:web_man[kind]["sha256"] for kind in ("scalar", "simd128")}
     loader_version = web_man["files"]["gpui-c.js"]["sha256"][:24]
-    for js in [site / "assets/docs-app.js", site / "ui-kit/demo.js"]:
+    for js in [site / "assets/docs-app.js", site / "ui-kit/demo.js", site / "performance/pairs.js"]:
         source = js.read_text().replace("../wasm/gpui-c.js", f"../wasm/gpui-c.js?v={loader_version}")
         js.write_text(source.replace("await loadGpuiWasmModule({", "await loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) + ","))
+    live = site / "performance/live.js"
+    worker_version = hashlib.sha256((site / "performance/pairs.js").read_bytes()).hexdigest()[:24]
+    live.write_text(live.read_text().replace("./pairs.js", f"./pairs.js?v={worker_version}"))
     public_hashes = {name:hashlib.sha256((site / "ui-kit" / name).read_bytes()).hexdigest() for name in kit_public}
     write_file(os.path.join(out_dir, "ui-kit", "sha256.json"), json.dumps(public_hashes, indent=2))
     for page in site.rglob("*.html"):

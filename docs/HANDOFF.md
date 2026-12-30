@@ -2325,3 +2325,23 @@ navigation and a synthetic persisted pageshow. Physical Safari and Android
 back-forward caching still need verification. Run test_docs_cache.py with
 the previous site, test_kit_docs.py and test_kit_export.py before publishing.
 The component archives and C/WASM binaries are unchanged.
+
+### Separate paired dashboard worker (#115)
+
+The manual blend test compares two paths inside one module. Keep that
+series intact when running the new comparison. The paired action creates
+two fresh verified modules in a short-lived same-origin worker. Loading
+begins only on request. The worker excludes warmups and returns a report
+only after validating every call. Cancel and pagehide terminate the
+worker. Callbacks check worker identity to avoid publishing stale results.
+The build inserts the trusted module digests before computing the worker
+URL version and the live script integrity attribute. Verify the generated
+site after any loader or worker change.
+
+See BENCHMARKS.md for exact workload and publication rules. Chromium tests
+cover narrow and wide views, both page variants, agent state, export,
+cancellation, missing SIMD, unavailable module, output drift and invalid
+timers. DashboardPairs TLC explored 82 distinct states for a two-worker
+abstraction. BenchSeries covered 466 states. AnTT Polyglot checks the
+verified C kernels only. Physical phone memory pressure with both modules
+resident and non-Chromium module worker behavior remain open checks.

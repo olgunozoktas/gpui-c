@@ -20,7 +20,7 @@ TOPICS = {
             "Lower elapsed times are faster. Handler time covers immediate work. A frame callback may also include scheduling delays. Neither measures when pixels reach the display."),
     "live": ("Run locally", "Measure this browser",
              "Run a local check of pixel blending, layout, list lookup and 40 dashboard frames. The two blend rows compare scalar code with the active module. In scalar mode both use scalar code.",
-             "The chart and table summarize up to 12 recent runs. Compare the same browser and power settings. Results stay on this page unless you save them."),
+             "Compare builds measures four pairs. Run benchmarks keeps up to 12 manual runs. Compare the same browser and power settings. Results stay on this page unless you save them."),
 }
 
 
@@ -50,7 +50,12 @@ STYLE = """
 .bench-actions { display:flex; gap:6px; flex-wrap:wrap; }
 .bench-actions button { min-height:40px; }
 .bench-actions button:disabled { opacity:.55; cursor:default; }
-#bench-output { margin:0; font-size:.9rem; color:var(--text-muted); }
+#dashboard-pairs { margin-bottom:20px; }
+#pair-result { margin:16px 0; padding:16px; font-variant-numeric:tabular-nums; }
+#pair-result > div:last-of-type svg { fill:var(--accent); }
+#pair-result p { margin:10px 0 0; font-size:.85rem; }
+.pair-range { text-align:right; font-size:.8rem; color:var(--text-muted); margin-bottom:8px; }
+#pair-output, #bench-output { margin:0; font-size:.9rem; color:var(--text-muted); }
 #local-blend { margin:0 0 14px; padding:16px; }
 #local-blend figcaption { margin-bottom:12px; }
 #bench-series { margin-bottom:18px; }

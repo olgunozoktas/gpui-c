@@ -131,11 +131,86 @@ document.addEventListener("gpui-benchmark-ready", ({detail:runtime}) => {
       workload:{blendPixels:518400, layoutNodes:1051, listRows:200000, seeksPerPass:4000, seekPasses:64, dashboardFrames:40},
       limit, accepted, rejected, samples, summary:summarize(samples)
     };
-    const blob = new Blob([JSON.stringify(report, null, 2)], {type:"application/json"});
-    const link = document.createElement("a");
-    link.download = "gpui-c-" + variant + ".json";
-    link.href = URL.createObjectURL(blob);
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    download(report, "gpui-c-" + variant + ".json");
   });
 }, {once:true});
+
+function download(report, filename) {
+  const blob = new Blob([JSON.stringify(report, null, 2)], {type:"application/json"});
+  const link = document.createElement("a");
+  link.download = filename;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function setupPairs() {
+  const run = document.getElementById("pair-run");
+  const save = document.getElementById("pair-save");
+  const clear = document.getElementById("pair-clear");
+  const status = document.getElementById("pair-output");
+  const result = document.getElementById("pair-result");
+  const manual = document.getElementById("btn-run-benchmarks");
+  let worker = null;
+  let report = null;
+  connectControls(run.closest(".bench-actions"));
+  function finish(message) {
+    worker?.terminate();
+    worker = null;
+    manual.disabled = false;
+    run.textContent = "Compare builds";
+    status.textContent = message;
+    result.hidden = save.disabled = clear.disabled = !report;
+  }
+  function show(data) {
+    const rows = [data.summary.scalar_ms, data.summary.simd128_ms];
+    const longest = Math.max(...rows.map(row => row.median));
+    result.querySelectorAll(".plot-row").forEach((row, i) => {
+      const {median, min, max} = rows[i];
+      row.querySelector("rect").setAttribute("width", 100 * median / longest + "%");
+      row.lastElementChild.textContent = median.toFixed(2) + " ms";
+      result.querySelectorAll(".pair-range")[i].textContent =
+        "Range " + min.toFixed(2) + " – " + max.toFixed(2) + " ms";
+    });
+    result.querySelector("strong").textContent =
+      (rows[0].median / rows[1].median).toFixed(2) + "× scalar / SIMD128";
+    report = data;
+    finish("4 pairs · 120 trace values matched per run · final hash " + data.hash);
+  }
+  run.addEventListener("click", () => {
+    if (worker) return finish("Comparison cancelled. No partial results retained.");
+    report = null;
+    result.hidden = save.disabled = clear.disabled = manual.disabled = true;
+    run.textContent = "Cancel comparison";
+    status.textContent = "Checking both builds and warming up…";
+    try {
+      const current = new Worker(new URL("./pairs.js", import.meta.url), {type:"module"});
+      worker = current;
+      current.onmessage = ({data}) => {
+        if (worker !== current) return;
+        if (data.error) finish(data.error + ". No comparison saved.");
+        else if (data.report) show(data.report);
+        else status.textContent = "Measuring pair " + (data.completed + 1) + " of 4…";
+      };
+      current.onerror = () => {
+        if (worker === current) finish("Worker failed. Check module support and reload.");
+      };
+    } catch {
+      finish("This browser could not start a module worker.");
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    if (worker) finish("Comparison cancelled during navigation.");
+  });
+  clear.addEventListener("click", () => {
+    report = null;
+    finish("Comparison cleared.");
+    run.focus();
+  });
+  save.addEventListener("click", () => {
+    if (report) download(report, "gpui-c-dashboard-pairs.json");
+  });
+  run.disabled = false;
+}
+
+document.addEventListener("gpui-benchmark-ready", setupPairs, {once:true});

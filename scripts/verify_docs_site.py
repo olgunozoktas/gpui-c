@@ -112,7 +112,7 @@ def main():
 
     # 2. Required GitHub Pages structural files
     for req in (".nojekyll", "404.html", "sitemap.xml", "index.html", "showcase/index.html",
-                "animation-lab/index.html", "performance/index.html", "performance/live.js", "api/index.html",
+                "animation-lab/index.html", "performance/index.html", "performance/live.js", "performance/pairs.js", "api/index.html",
                 "assets/styles.css", "assets/theme.js", "assets/docs-app.js", "assets/search-index.json",
                 "wasm/manifest.json", "wasm/gpui-c.js", "wasm/gpui-c-scalar.wasm", "wasm/gpui-c-simd128.wasm"):
         if not os.path.isfile(os.path.join(site_dir, req)):
@@ -138,6 +138,16 @@ def main():
             if key in wman and wfile in files_map:
                 if wman[key].get("sha256") != files_map[wfile].get("sha256"):
                     errors.append(f"Manifest {key}.sha256 disagrees with files[{wfile}].sha256")
+
+        worker = Path(site_dir) / "performance/pairs.js"
+        live = Path(site_dir) / "performance/live.js"
+        if worker.is_file() and live.is_file():
+            if f"./pairs.js?v={sha256_file(worker)[:24]}" not in live.read_text():
+                errors.append("Missing or stale dashboard worker version")
+            source = worker.read_text()
+            pins = {key:wman.get(key, {}).get("sha256") for key in ("scalar", "simd128")}
+            if "trustedSha256:" + json.dumps(pins) not in source:
+                errors.append("Missing or stale dashboard worker pins")
 
     # 4. Scan EVERY generated HTML file for CSP, inline scripts, remote CDNs, and broken relative links
     html_count = 0
@@ -220,7 +230,7 @@ def main():
         actual = sha256_file(kit / name)
         if hashes.get(name) != actual or (name != "demo.js" and reviewed[name] != actual):
             errors.append(f"Published UI kit digest mismatch: {name}")
-    for js_rel in ("performance/live.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
+    for js_rel in ("performance/live.js", "performance/pairs.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):
