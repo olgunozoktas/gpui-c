@@ -4103,3 +4103,14 @@ saved-profile-{before,scan,after}.json are separate instrumented 12-sample
 runs. In the baseline, scroll_and_return includes a forced layout. With
 the update, remaining_layout captures that deferred work. The single
 metadata pass is included in disclosure. Never add phase medians.
+
+## UIKit adapter on Linux (#169)
+
+Run `build/release/bench_ios_account` for the portable C input path.
+[Raw nanoseconds](reports/benchmarks/ios-account.json) cover 101 batches
+of 2,048 pairs each after 10 warmups on Linux x86-64. Inserting ş then
+deleting it took 33.03 ns per pair at the median and 229.57 ns at p95.
+Next followed by activating email took 45.50 ns and 235.51 ns respectively.
+These percentiles describe batch averages. Scheduling noise was high.
+They exclude UIKit, keyboard events, pixels and presentation. Use device
+traces for interaction latency.

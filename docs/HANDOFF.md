@@ -3269,3 +3269,35 @@ fixture 9e17a7f in Actions run 52713357151. The matrix exercised Saved
 editing, normal and restricted storage, reopening and searchable menus.
 TLC rechecked SavedRows and SavedReports. The chart generator rejected a
 mismatched profile, invalid median and missing sample in local controls.
+
+## #169 · Offline UIKit account sample
+
+Starting at 6104029, moved Android snapshot guards and private edits into
+examples/mobile_account.h. Keep examples/account.c as the only model for
+the two mobile demos. ports/ios/GpuiAccount.m binds two UIKeyInput views
+and accessible activation to the same IDs as Android. Delay keyboard
+changes until pointer release so layout changes cannot cancel submission.
+Use ports/ios/README.md for a simulator run. Dashboard and account are
+separate executables. The two account illustrations are Linux renders.
+
+A strict POSIX build hid anonymous mmap on Apple. Enable Darwin extensions
+for Apple targets. Xcode 16.4 built the GSAP-off slices on arm64 and Intel.
+Xcode 26.6 rejected the exact-length digit tables in src/core/strbuf.c.
+Infer sizes to include the terminator. Four WASM hashes and twenty
+previews remained unchanged. TLC covered 388 distinct abstract states.
+Both the focus and validity negative controls failed as expected. Release
+passed 28 tests, ASan/UBSan passed 29 with offscreen Vulkan skipped.
+See BENCHMARKS.md for Linux batch timings. The next #83 checks include
+rotation during entry, floating keyboard, VoiceOver and Retina clarity.
+Do not infer hardware input or frame performance from synthetic callbacks.
+
+The first Xcode 16.4 XCFramework passed packaging but failed x86_64
+linking in run 52715508042. CMake chose one SIMD source list for a
+two-architecture build. Configure each architecture independently using
+CMAKE_OSX_ARCHITECTURES for dispatch selection. Link the form against
+both archives and combine just the simulator slices before packaging.
+
+Run 52718698605 (40f596e) linked both architectures and passed the iPhone
+and iPad callback tests under Xcode 16.4 on Apple Silicon with GSAP off.
+Repeat on an Intel simulator and Xcode 26.6. GitHub did not allocate
+the original macos-26 runner for the lookup table fix. See #169.

@@ -1,5 +1,6 @@
 #include "gpui/renderer.h"
 #include "gpui/scene.h"
+#include "simd/simd_internal.h"
 #include "test_framework.h"
 
 static void test_scene_culling_and_spatial_hit_test(void) {
@@ -525,6 +526,42 @@ static void test_rounded_quad_and_shadow_bit_exact_reference(void) {
         }
     }
     TEST_ASSERT_EQ_U64(mismatches, 0U);
+
+#if defined(__x86_64__) || defined(_M_X64)
+    /* Also directly verify AVX2 8-wide shadow span kernel (black + colored, qy<=0 + qy>0) bit-for-bit */
+    if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX2)) {
+        const uint32_t colors[2] = { gpui_rgba8(0U, 0U, 0U, 130U), gpui_rgba8(236U, 72U, 153U, 155U) };
+        const float qys[2] = { -4.5f, 7.25f };
+        for (int ci = 0; ci < 2; ++ci) {
+            for (int qi = 0; qi < 2; ++qi) {
+                uint32_t row_avx2[40], row_ref[40];
+                for (int i = 0; i < 40; ++i) {
+                    uint32_t seed = gpui_rgba8((uint8_t)(i * 6), (uint8_t)(40 + i * 3), (uint8_t)(200 - i * 4), 255U);
+                    row_avx2[i] = seed;
+                    row_ref[i] = seed;
+                }
+                const float cx = 19.3f, hx_r = 6.5f, rad = 9.0f, blur = 12.0f, inv_blur = 1.0f / blur;
+                const float qy = qys[qi];
+                const float my = qy > 0.0f ? qy : 0.0f;
+                const float my2 = my * my;
+                int32_t end_avx2 = gpui_avx2_shadow_span_rgba8(row_avx2, 0, 37, colors[ci], cx, hx_r, qy, my, my2, rad, blur, inv_blur);
+                TEST_ASSERT(end_avx2 == 32);
+                for (int32_t x = 0; x < end_avx2; ++x) {
+                    float qx = fabsf(((float)x + 0.5f) - cx) - hx_r;
+                    float d = (qy <= 0.0f) ? (qx - rad)
+                                           : (qx > 0.0f ? (sqrtf(qx * qx + my2) - rad) : (my - rad));
+                    if (d < blur) {
+                        float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_blur);
+                        uint32_t sc = ref_scale_alpha(colors[ci], (uint32_t)((t * t) * 255.0f));
+                        if (sc != 0U) { row_ref[x] = ref_blend_premul(row_ref[x], sc); }
+                    }
+                    TEST_ASSERT_EQ_U64(row_avx2[x], row_ref[x]);
+                }
+            }
+        }
+    }
+#endif
+
     free(ref);
     gpui_renderer_destroy(r);
     gpui_arena_destroy(&arena);

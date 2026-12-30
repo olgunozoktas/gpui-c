@@ -12,16 +12,17 @@ PLATFORMS = {
         use='Sign <code>build/android-local/gpui-c-unsigned.apk</code> with a test key before installing it. See the <a href="../../components/field/android-guide.txt">signing and installation guide</a>. Open GPUI Account, tap Email address, use Next for Password and Done to validate. Use synthetic input only.',
         verified='Both architectures passed 16 KB alignment checks. A local test package passed v2 and v3 signature verification. The JNI test uses a real JVM with a simulated surface. The C adapter took a median 69.27 ns per compose, replace and delete cycle on Linux x86-64, excluding JNI and drawing. <a href="ime.json">IME timings</a> · <a href="../../components/field/android-account.json">Focus and edit timings</a>.',
         pending="Verify actual launch, touch, keyboard resizing, TalkBack and rotation on Android. Editing is limited to the end of a field and the portable font repertoire. The form has no authentication service."),
-    "ios": dict(name="iOS & iPadOS", kind="Mobile", state="Xcode required", target="iPhone · iPad",
+    "ios": dict(name="iOS & iPadOS", kind="Mobile", state="Simulator tested", target="iPhone · iPad",
         cpu="arm64 · Simulator x86_64 / arm64", runtime="UIKit · XCFramework", search="apple swift mobile ipad iphone simulator xcframework uikit",
-        intro="Embed the C library in a UIKit app. The sample host connects the dashboard to a native view and follows the display refresh cycle.",
+        intro="Choose the dashboard or try the offline sign-in form. The account example shares its C controls and validation rules with Android.",
         image="platform-tablet.png", size=(1024,768), alt="Light dashboard with navigation, chart and rows in a tablet layout",
         caption="Tablet layout · 1024 × 768", proof="Shared C dashboard rendered headlessly on Linux. UIKit capture pending.",
-        title="Build the XCFramework", command="bash ports/ios/build_xcframework.sh",
+        title="Build the XCFramework", command="GPUI_ENABLE_GSAP=OFF bash ports/ios/build_xcframework.sh",
         setup="Use a Mac with Xcode, the iOS and Simulator SDKs, CMake and Ninja. The script builds separate device and simulator slices and checks the Objective-C sample with ARC.",
-        use="Link <code>dist/ios/GpuiC.xcframework</code> in an app target. Add <code>ui_font.OFL.txt</code> to Copy Bundle Resources. Use <code>ports/ios/GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> as the integration example.",
-        verified="The screenshot uses the shared dashboard scene at tablet size with the portable font. The build script prepares a library. A host application supplies its own signing, lifecycle and resources.",
-        pending="Build on Xcode and verify both simulator and device slices. Test VoiceOver, safe areas, split view, rotation and touch cancellation. There is no installable iOS package here."),
+        use="Start an iPhone or iPad simulator in Xcode. The first command launches the account sample. The second runs synthetic input checks in a separate bundle. For the dashboard, use <code>GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> instead.",
+        extra="bash ports/ios/run_account.sh booted\nbash ports/ios/run_account.sh booted smoke",
+        verified="Xcode 16.4 built the arm64 device library and linked both simulator architectures without GSAP. The iPhone and iPad Simulator checks exercised the account form on Apple Silicon with synthetic input. The shared form passed Linux headless tests for cancellation, stale focus, resizing, Turkish text and redacted agent data. The tablet dashboard above also uses the Linux software renderer.",
+        pending="Test VoiceOver, keyboard changes, split view and rotation on physical devices. The host uses logical points and supports editing at the end of a field."),
     "macos": dict(name="macOS", kind="Desktop", state="Xcode required", target="Universal 2 · macOS 13+",
         cpu="Apple Silicon · Intel", runtime="AppKit · Core Graphics", search="mac apple appkit cocoa retina universal desktop",
         intro="Build the dashboard as an unsigned Universal 2 sample. Use the AppKit fixture to check keyboard input, window resizing and closure.",
@@ -111,7 +112,7 @@ def catalog(slug, components, versions):
                 "android": "Try the offline account form. Android keyboard and TalkBack checks are pending.",
                 "linux": "Test validation and keyboard navigation on X11 or Wayland.",
                 "windows": "Try the Win32 account example. Window tests ran under Wine.",
-                "ios": "Shared single-line field. UIKit keyboard integration remains unverified.",
+                "ios": "The offline account sample uses separate keyboard responders for email and password. Device checks are pending.",
                 "macos": "Shared single-line field. The interactive AppKit account demo is gated.",
             }[slug]
         groups.setdefault(item["category"], []).append(
@@ -131,7 +132,33 @@ The images below come from the shared WebAssembly renderer. See the host tests a
 {content}</section>"""
 
 
-def guide(slug, data, components, versions):
+def ios_example(report):
+    from statistics import median
+    timings = {}
+    for row in report:
+        if row["pairs"] != 2048 or len(row["batch_ns"]) != 101 or min(row["batch_ns"]) <= 0:
+            raise ValueError("Unexpected iOS account benchmark")
+        timings[row["case"]] = median(row["batch_ns"]) / row["pairs"]
+    return f'''<section id="account" data-gpui-scope="ios-account" data-gpui-component="example">
+<h2>Offline account form</h2>
+<div class="ios-example">
+<img loading="lazy" width="390" height="640" src="../../components/field/portable.png" alt="Email and password validation in the compact C form">
+<div><h3>Try an empty submission</h3>
+<p>Choose Sign in to reveal both validation messages. Use a sample address, choose Next,
+enter eight sample characters and choose Done. The demo never contacts an authentication service.</p>
+<p>Agents can activate email, password and submit with IDs 8301–8303. The snapshot omits
+entered text. The C model keeps only a character count for the password.</p>
+<img loading="lazy" width="720" height="280" src="../../components/field/landscape.png" alt="Validation in a short landscape window">
+<p class="native-proof">Shared C renders on Linux at 390 × 640 and 720 × 280. UIKit captures are pending.</p></div></div>
+<h3>Portable input timings</h3>
+<p>In a Linux headless window, inserting and deleting ş took {timings["edit"]:.2f} ns per pair.
+Moving to password with Next and activating email again took {timings["focus"]:.2f} ns.
+These are medians of 101 batch averages. They exclude UIKit, rendering and keyboard latency.</p>
+<p><a data-gpui-id="ios-timing" href="account.json">Raw timings</a> ·
+<a data-gpui-id="ios-guide" href="account.txt">Build and test guide</a></p></section>'''
+
+
+def guide(slug, data, components, versions, example=""):
     w,h = data['size']
     facts = ''.join(f'<div><dt>{k}</dt><dd>{data[v]}</dd></div>' for k,v in [
         ('Target','target'),('Architecture','cpu'),('Backend','runtime')])
@@ -147,6 +174,7 @@ def guide(slug, data, components, versions):
 <h2>Run the sample</h2><p>{data["use"]}</p>{snippet(data["extra"],"platform-run") if "extra" in data else ""}
 <div class="native-evidence"><section><h2>What we tested</h2><p>{data["verified"]}</p></section>
 <section><h2>Still to verify</h2><p>{data["pending"]}</p></section></div>
+{example}
 {catalog(slug, components, versions)}
 <h2>Explore other platforms</h2>{links("../../")}
 <p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>'''

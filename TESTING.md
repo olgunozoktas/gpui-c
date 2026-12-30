@@ -541,3 +541,18 @@ the HTML apart from entry asset version and integrity attributes. Compare
 each build to its own paired baseline. The 15 observations per order make
 each order-specific nearest-rank p95 its maximum. Avoid inferring a stable
 tail or a change in device response times from those values.
+
+## Mobile account regression checks (#169)
+
+Run CTest with the regular and sanitizer presets, filtering with
+`-R 'test_(account|android_account|ios_account)$'`. Check Android with
+`tests/android_host/check.sh` and `ports/android/build_local.sh`. Model
+IosAccount.tla with IosAccount.cfg in specs/tla for the abstract lifecycle,
+focus and publication rules. Also run scripts/run_antt_if_available.sh for
+the separate verified C kernels. Neither covers UIKit callbacks.
+
+Follow [the iOS guide](ports/ios/README.md) on macOS and run smoke on both
+an iPhone and an iPad Simulator. Exercise the interactive app separately
+with touch cancellation, rotation, VoiceOver and background transitions.
+Build the docs and run scripts/test_platform_guides.py to verify both
+downloadable artifacts, agent controls and responsive layout.

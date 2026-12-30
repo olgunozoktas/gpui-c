@@ -765,6 +765,10 @@ function initSearch() {
 
 function wireCopyButtons() {
   for (const btn of document.querySelectorAll("[data-copy-target]")) {
+    if (btn.closest(".native-guide")) {
+      btn.dataset.gpuiId = "copy-" + btn.dataset.copyTarget;
+      connectControls(btn);
+    }
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
       if (!target) return;
@@ -1161,6 +1165,8 @@ document.addEventListener("DOMContentLoaded", () => {
     search.oninput = filterCatalog;
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
+    const account = document.querySelector('[data-gpui-scope="ios-account"]');
+    if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
@@ -1530,7 +1536,13 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         folder.mkdir(parents=True, exist_ok=True)
         if data:
             name, summary = data["name"], data["intro"]
-            body = platforms.guide(slug, data, components, preview_versions)
+            example = ""
+            if slug == "ios":
+                report = Path(root) / "reports/benchmarks/ios-account.json"
+                shutil.copyfile(report, folder / "account.json")
+                shutil.copyfile(Path(root) / "ports/ios/README.md", folder / "account.txt")
+                example = platforms.ios_example(json.loads(report.read_text()))
+            body = platforms.guide(slug, data, components, preview_versions, example)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":
                 shutil.copyfile(Path(root) / "reports/benchmarks/android-ime.json", folder / "ime.json")
@@ -3626,7 +3638,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>x64 account fixture passed under Wine. Native sign-off blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
     <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
     <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>passed (NDK r27c, API 35, APK and 16 KB alignment)</td><td>pending device or emulator</td><td><code>ports/android/build_local.sh</code></td></tr>
-    <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires macOS + <code>xcrun simctl</code>)</td><td><code>./tools/verify.sh ios-simulator</code></td></tr>
+    <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>passed (Xcode 16.4, GSAP off)</td><td>iPhone and iPad account checks passed on arm64 Simulator. Hardware pending.</td><td><code>bash ports/ios/run_account.sh booted smoke</code></td></tr>
     <tr><td>Browser WebAssembly</td><td><code>wasm32</code> Scalar + SIMD128</td><td>passed (Node-free, 2-dir reproducible)</td><td>passed (Chromium SIMD128 3.13&times; blend, bit-exact parity; Firefox/Safari skipped)</td><td><code>docker compose run --rm web-test</code></td></tr>
   </tbody>
 </table>

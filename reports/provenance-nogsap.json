@@ -13,7 +13,7 @@
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "e64ad411fd25b36e66e55c25a4eff8600c9e645c",
+    "git_revision": "6104029e1ca5369806d17c92e73d27f228e849fb",
     "gsap_enabled": false,
     "gsap_profile": "disabled",
     "sha256": "66044ec40ee645b57fda9e15996b7e1eed7108adc88d801c49bad3bc9c3a28fe",
@@ -24,7 +24,7 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "e64ad411fd25b36e66e55c25a4eff8600c9e645c",
+    "git_revision": "6104029e1ca5369806d17c92e73d27f228e849fb",
     "gsap_enabled": false,
     "gsap_profile": "disabled",
     "sha256": "7b5ca2fc247d374b4641a69b0ed98376159248cca3fa6dac05bfceea9720d427",
@@ -32,7 +32,7 @@
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "e64ad411fd25b36e66e55c25a4eff8600c9e645c",
+  "source_revision": "6104029e1ca5369806d17c92e73d27f228e849fb-dirty",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,

@@ -59,3 +59,16 @@ success frame and checks for leaked values in the published elements.
 It does not drive physical touches, the software keyboard or VoiceOver.
 The script checks a per-run marker in the simulator app's temporary directory.
 For portable tests use test_ios_account and bench_ios_account on Linux.
+
+## Architecture checks
+
+The build compiles arm64 and x86_64 Simulator libraries in separate build
+directories so each uses its own SIMD implementation. It links the account
+sample against each archive before combining the two Simulator slices.
+The device library stays separate. If linking fails, check the target
+architecture and the SIMD objects in that archive before packaging.
+
+In [run 52718698605](https://github.com/olgunozoktas/gpui-c/actions/runs/52718698605)
+Xcode 16.4 built without GSAP, linked the account app for arm64 and x86_64
+and ran the synthetic test in arm64 iPhone and iPad simulators. Hardware,
+Intel execution, physical key input and VoiceOver remain unverified.
