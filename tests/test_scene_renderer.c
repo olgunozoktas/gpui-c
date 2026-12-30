@@ -657,6 +657,42 @@ static void test_opt11_extreme_radii_and_nan_cover(void) {
     fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
     TEST_ASSERT_EQ_U64(fb[32U * W + 32U], 0x80000000U);
 
+    /* Case 5 (OPT-12 Audit MEDIUM-1): large rad >= 2^20 where fl(rad + blur) rounds down
+       must match the unculled reference SDF bit-for-bit across the corner arc. */
+    gpui_scene_t scene5;
+    TEST_ASSERT(gpui_scene_begin(&scene5, &arena, (float)W, (float)H, 8U, 4U) == GPUI_OK);
+    const float rad_m1 = 8388609.0f;
+    const float blur_m1 = 1.4f;
+    gpui_shadow_t sh_m1 = {
+        .bounds = { 32.0f - 2.0f * rad_m1, 30.0f - rad_m1, rad_m1 * 2.0f, rad_m1 * 2.0f },
+        .color_rgba = 0xFF000000U,
+        .corner_radius = rad_m1,
+        .blur_radius = blur_m1,
+        .offset_x = 0.0f,
+        .offset_y = 0.0f,
+    };
+    TEST_ASSERT(gpui_scene_push_shadow(&scene5, &sh_m1) == GPUI_OK);
+    gpui_scene_finish(&scene5);
+    TEST_ASSERT(gpui_renderer_render(r, &scene5, 0x00000000U, nullptr, 0U, 0U) == GPUI_OK);
+    const uint32_t *fb5 = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    uint32_t nonzero_m1 = 0U;
+    float hx5 = sh_m1.bounds.w * 0.5f, hy5 = sh_m1.bounds.h * 0.5f;
+    float cx5 = sh_m1.bounds.x + hx5, cy5 = sh_m1.bounds.y + hy5;
+    float inv_b5 = 1.0f / blur_m1;
+    for (uint32_t y = 0U; y < H; ++y) {
+        for (uint32_t x = 0U; x < W; ++x) {
+            float d = ref_sdf((float)x + 0.5f, (float)y + 0.5f, cx5, cy5, hx5, hy5, rad_m1);
+            uint32_t expected = 0U;
+            if (d < blur_m1) {
+                float t = 1.0f - ((d > 0.0f ? d : 0.0f) * inv_b5);
+                expected = ref_scale_alpha(sh_m1.color_rgba, (uint32_t)((t * t) * 255.0f));
+            }
+            if (expected != 0U && expected != 0xFF000000U) { nonzero_m1++; }
+            TEST_ASSERT_EQ_U64(fb5[y * W + x], expected);
+        }
+    }
+    TEST_ASSERT(nonzero_m1 > 0U);
+
     gpui_renderer_destroy(r);
     gpui_arena_destroy(&arena);
 }
