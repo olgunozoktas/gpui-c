@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://olgunozoktas.github.io/gpui-c/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/platforms/android/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/platforms/ios/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/platforms/macos/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/platforms/windows/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/platforms/linux/</loc></url>
+  <url><loc>https://olgunozoktas.github.io/gpui-c/platforms/design/</loc></url>
   <url><loc>https://olgunozoktas.github.io/gpui-c/ui-kit/</loc></url>
   <url><loc>https://olgunozoktas.github.io/gpui-c/agent-id/</loc></url>
   <url><loc>https://olgunozoktas.github.io/gpui-c/showcase/</loc></url>

@@ -469,6 +469,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const split = document.getElementById("compare-position");
+  if (split) {
+    const update = () => split.closest("figure").style.setProperty("--split", split.value + "%");
+    split.addEventListener("input", update);
+    update();
+  }
   initSearch();
   wireCopyButtons();
   mountInteractiveDemo();

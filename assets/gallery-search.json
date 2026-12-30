@@ -760,6 +760,54 @@
     "search": "forgot password forgot-password account ui kit"
   },
   {
+    "id": "platforms/design/",
+    "name": "Open Design C vs RS",
+    "category": "Native platforms",
+    "route": "platforms/design/",
+    "symbols": [],
+    "search": "open design c vs rs design panel comparison sidebar"
+  },
+  {
+    "id": "platforms/linux/",
+    "name": "Linux",
+    "category": "Native platforms",
+    "route": "platforms/linux/",
+    "symbols": [],
+    "search": "linux x11 wayland ubuntu sway xkbcommon linux"
+  },
+  {
+    "id": "platforms/windows/",
+    "name": "Windows",
+    "category": "Native platforms",
+    "route": "platforms/windows/",
+    "symbols": [],
+    "search": "windows win32 mingw windows wine exe"
+  },
+  {
+    "id": "platforms/macos/",
+    "name": "macOS",
+    "category": "Native platforms",
+    "route": "platforms/macos/",
+    "symbols": [],
+    "search": "macos mac apple appkit cocoa retina universal desktop"
+  },
+  {
+    "id": "platforms/ios/",
+    "name": "iOS & iPadOS",
+    "category": "Native platforms",
+    "route": "platforms/ios/",
+    "symbols": [],
+    "search": "ios & ipados apple swift mobile ipad iphone simulator xcframework uikit"
+  },
+  {
+    "id": "platforms/android/",
+    "name": "Android",
+    "category": "Native platforms",
+    "route": "platforms/android/",
+    "symbols": [],
+    "search": "android apk jni ime talkback phone keyboard"
+  },
+  {
     "id": "index.html",
     "name": "Get started",
     "category": "Guide",

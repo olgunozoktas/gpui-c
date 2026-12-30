@@ -8,7 +8,7 @@
   <meta name="description" content="A single-line field with focus, placeholder, horizontal scrolling and invalid state. Run account_app on Linux X11 for the offline form. It accepts printable ASCII and uses sample input only.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/field/">
-  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-MDEFWP7PjsUHyyfctoe9/EIgufSduAAomOe8LsMsctLwAerMvy9GJEn4EasEfVg3">
+  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-1MWgCgXW+OGKqEUlAINv7YCEizDr75CTgNvxSOUOg5HJPDASvN7/yIl3JVeNZzp1">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1,&quot;component_id&quot;:&quot;field&quot;,&quot;width&quot;:760,&quot;height&quot;:320}">
@@ -31,12 +31,20 @@
   <div class="layout-shell">
     <aside class="sidebar" id="sidebar">
       <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
-<a class="nav-link" href="../../index.html">Get started</a>
-<a class="nav-link" href="../../api/">C API &amp; web ABI</a>
-<a class="nav-link" href="../../showcase/">Web examples</a>
-<a class="nav-link" href="../../index.html#platforms">Platform support</a>
-<a class="nav-link" href="../../performance/">Performance</a>
+<a class="nav-link nav-icon" href="../../index.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1z M12 6v14"/></svg>Get started</a>
+<a class="nav-link nav-icon" href="../../api/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16"/></svg>C API &amp; web ABI</a>
+<a class="nav-link nav-icon" href="../../showcase/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M3 9h18 M6 6.5h1"/></svg>Web examples</a>
+<a class="nav-link nav-icon" href="../../index.html#platforms"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5l8-3 8 3-8 4z M4 11l8 4 8-4 M4 17l8 4 8-4"/></svg>Platform support</a>
+<a class="nav-link nav-icon" href="../../performance/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17l6-7 4 4 8-10 M15 4h6v6"/></svg>Performance</a>
 <a class="nav-link kit-link" href="../../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
+<nav class="nav-group" aria-label="Native platforms"><div class="nav-title">Native platforms</div>
+<a class="nav-link nav-icon" href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a>
+<a class="nav-link nav-icon" href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a>
+<a class="nav-link nav-icon" href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a>
+<a class="nav-link nav-icon" href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a>
+<a class="nav-link nav-icon" href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a>
+<a class="nav-link nav-icon" href="../../platforms/design/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M12 4v16 M7 10l-2 2 2 2 M17 10l2 2-2 2"/></svg>Design comparison</a>
+</nav>
 <nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
 <a class="nav-link" href="../../components/button/">Button</a>
 <a class="nav-link" href="../../components/checkbox/">Checkbox</a>
@@ -66,7 +74,7 @@
 <a class="nav-link" href="../../components/gsap-adapter/">GSAP-C Animation Lab</a>
 </nav>
 <nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
-<a class="nav-link active" href="../../components/field/">Text field <span class="tag-native">native</span></a>
+<a class="nav-link active" href="../../components/field/" aria-current="page">Text field <span class="tag-native">native</span></a>
 <a class="nav-link" href="../../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
 <a class="nav-link" href="../../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
 </nav>
@@ -99,23 +107,9 @@ cmake --build --preset release-gsap --target account_app
 <p>The native demo accepts all 121 characters in the embedded font, including Çç, Ğğ, İı, Öö, Şş, Üü and ₺. Backspace removes one complete character. Unsupported characters, incomplete UTF-8 and input that exceeds a field limit leave the whole edit unchanged.</p>
 <p>Email allows 127 UTF-8 bytes. The password field keeps only a character count, up to 127. Agent inspection exposes neither field value. Use sample data only. The form does not authenticate or check email delivery.</p>
 <p>Appending and deleting <code>ş</code> took a median 22.50 ns in the email handler and 15.16 ns in the password handler on Linux x86-64. These batch averages exclude platform events and drawing. <a href="edits.json">Raw test timings</a>.</p>
-<p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
-<p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
-<h3 id="android-account">Android account demo · alpha</h3>
-<p>The Android sample opens the dashboard by default. On an installed test build, launch the offline form with the command below. Use sample data only. Tap a field, enter text on a hardware keyboard and press Enter to validate. Tab and Shift+Tab move focus. The password field stores a count and the accessibility tree omits both field values.</p>
-<pre><code>adb shell am start -S -n io.gpui.c/.GpuiActivity --ez account true</code></pre>
-<p>Built for Android 8.0 and later, targeting API 35 on arm64-v8a and x86_64. The 565,872-byte local test APK passed v2/v3 signature and 16 KB alignment checks. Device execution, TalkBack, rotation and touch still need verification. This version has no soft keyboard integration.</p>
-<p>On Linux x86-64 the portable adapter took a median 27.31 ns to append and delete a Turkish character and 73.07 ns to focus the password field and return to email. These are batch averages excluding JNI and drawing. <a href="android-account.json">Raw timings</a> · <a href="android-guide.txt">Build and test guide</a></p>
-<h3 id="appkit">macOS input verification</h3>
-<p>Portable tests cover Shift+Tab, Return, Backspace, Option characters, shortcut filtering and close delivery when queues fill. The C code translated and delivered a synthetic key in 25.43 ns per key at the median and 35.09 ns at p95 across batch averages on Linux x86-64. This excludes AppKit, drawing and display latency. <a href="macos-events.json">Raw batch timings</a></p>
-<p>The interactive account demo is still gated on macOS. The following opt-in test opens its own window on a logged-in Mac and checks synthetic input, resizing, frame replacement and closure. The Apple SDK build, Retina display and physical keyboard checks are pending.</p>
-<pre><code>cmake -S . -B build/appkit -DGPUI_TEST_APPKIT=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build/appkit --target test_appkit test_macos_keys test_macos_events
-ctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure</code></pre>
-<h3>Windows x64 preview</h3>
-<p>Run <code>account_app.exe --win32</code> for experimental input. This capture uses the same proportional Noto Sans subset as the web renderer. <a href="win32-legacy.png">Compare the previous bitmap font</a>.</p>
-<a href="win32.png"><img src="win32.png" loading="lazy" width="1120" height="760" style="max-width:100%;height:auto" alt="Windows x64 sign-in form with focus on the email field, captured under Wine"></a>
-<p>Under Wine 10 and Xvfb, Tab navigation took a median of 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760, from posting the key to returning from GDI submission. <a href="win32.json">View the 510 samples per size and the rejected rendering experiment</a>. Measurements exclude the host sleep and display scanout. Physical Windows testing is pending.</p>
+<h3 id="android-account"><span id="appkit"></span>Native platform guides</h3>
+<p>Choose a system for setup instructions, visual previews and device test results.</p>
+<nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
 <p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
 
 <h2>C23 Usage Example</h2>
@@ -141,11 +135,11 @@ ctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure</c
 <div class="pager"><a href="../../components/gsap-adapter/">&larr; GSAP-C Animation Lab</a><a href="../../components/x11-platform/">Linux X11 Platform &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 342adc51abf9 · Apache-2.0
+        GPUI-C v0.2.0 · 7ac28e4ac14a · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js" integrity="sha384-jL5AU5KhUfwEUhZ/OADVC2HiEomEEyq6UybQV0b44obTSLySrd8xS1gMuDtlFfCM"></script>
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-y21CYJ2QsKPj5i5lPBSE6ir4KNDOY867jIF0lxfdCohOPWD5IPJAYD95iX9TJm+8"></script>
 </body>
 </html>

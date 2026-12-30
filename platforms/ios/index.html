@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>iOS &amp; iPadOS — GPUI-C Documentation</title>
+  <meta name="description" content="Embed the C library in a UIKit app. The sample host connects the dashboard to a native view and follows the display refresh cycle.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/platforms/ios/">
+  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-1MWgCgXW+OGKqEUlAINv7YCEizDr75CTgNvxSOUOg5HJPDASvN7/yIl3JVeNZzp1">
+  
+</head>
+<body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
+      <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link nav-icon" href="../../index.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1z M12 6v14"/></svg>Get started</a>
+<a class="nav-link nav-icon" href="../../api/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16"/></svg>C API &amp; web ABI</a>
+<a class="nav-link nav-icon" href="../../showcase/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M3 9h18 M6 6.5h1"/></svg>Web examples</a>
+<a class="nav-link nav-icon" href="../../index.html#platforms"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5l8-3 8 3-8 4z M4 11l8 4 8-4 M4 17l8 4 8-4"/></svg>Platform support</a>
+<a class="nav-link nav-icon" href="../../performance/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17l6-7 4 4 8-10 M15 4h6v6"/></svg>Performance</a>
+<a class="nav-link kit-link" href="../../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
+<nav class="nav-group" aria-label="Native platforms"><div class="nav-title">Native platforms</div>
+<a class="nav-link nav-icon" href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a>
+<a class="nav-link nav-icon active" href="../../platforms/ios/" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a>
+<a class="nav-link nav-icon" href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a>
+<a class="nav-link nav-icon" href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a>
+<a class="nav-link nav-icon" href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a>
+<a class="nav-link nav-icon" href="../../platforms/design/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M12 4v16 M7 10l-2 2 2 2 M17 10l2 2-2 2"/></svg>Design comparison</a>
+</nav>
+<nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
+<a class="nav-link" href="../../components/button/">Button</a>
+<a class="nav-link" href="../../components/checkbox/">Checkbox</a>
+<a class="nav-link" href="../../components/switch/">Switch</a>
+<a class="nav-link" href="../../components/slider/">Slider</a>
+<a class="nav-link" href="../../components/progress/">Progress</a>
+<a class="nav-link" href="../../components/badge/">Badge</a>
+<a class="nav-link" href="../../components/tabs/">Tabs</a>
+<a class="nav-link" href="../../components/accordion/">Accordion</a>
+<a class="nav-link" href="../../components/dialog/">Dialog</a>
+<a class="nav-link" href="../../components/toast/">Toast</a>
+</nav>
+<nav class="nav-group" aria-label="Data &amp; Workspace"><div class="nav-title">Data &amp; Workspace</div>
+<a class="nav-link" href="../../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" href="../../components/data-table/">DataTable</a>
+<a class="nav-link" href="../../components/code-editor/">CodeEditor</a>
+<a class="nav-link" href="../../components/dock/">Dock &amp; Split Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Fundamentals &amp; Rendering"><div class="nav-title">Fundamentals &amp; Rendering</div>
+<a class="nav-link" href="../../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" href="../../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" href="../../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" href="../../components/theme/">Theme Tokens</a>
+<a class="nav-link" href="../../components/accessibility/">Accessibility Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Animation"><div class="nav-title">Animation</div>
+<a class="nav-link" href="../../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</nav>
+<nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
+<a class="nav-link" href="../../components/field/">Text field <span class="tag-native">native</span></a>
+<a class="nav-link" href="../../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
+<a class="nav-link" href="../../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      <article class="native-guide os-ios">
+<div class="native-path"><a href="../../index.html#platforms">Native platforms</a> / Mobile</div>
+<section class="native-hero">
+<div class="native-copy"><span class="native-state">Xcode required</span>
+<h1>iOS &amp; iPadOS</h1><p>Embed the C library in a UIKit app. The sample host connects the dashboard to a native view and follows the display refresh cycle.</p><dl><div><dt>Target</dt><dd>iPhone · iPad</dd></div><div><dt>Architecture</dt><dd>arm64 · Simulator x86_64 / arm64</dd></div><div><dt>Backend</dt><dd>UIKit · XCFramework</dd></div></dl></div>
+<figure><a href="platform-tablet.png"><img width="1024" height="768" src="platform-tablet.png" alt="Light dashboard with navigation, chart and rows in a tablet layout"></a>
+<figcaption>Tablet layout · 1024 × 768</figcaption></figure></section>
+<p class="native-proof">Shared C dashboard rendered headlessly on Linux. UIKit capture pending. Select the image to view it at full size.</p>
+<h2>Build the XCFramework</h2><p>Use a Mac with Xcode, the iOS and Simulator SDKs, CMake and Ninja. The script builds separate device and simulator slices and checks the Objective-C sample with ARC.</p><div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="platform-build">Copy</button></div>
+<pre id="platform-build"><code>bash ports/ios/build_xcframework.sh</code></pre>
+<h2>Run the sample</h2><p>Link <code>dist/ios/GpuiC.xcframework</code> in an app target. Add <code>ui_font.OFL.txt</code> to Copy Bundle Resources. Use <code>ports/ios/GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> as the integration example.</p>
+<div class="native-evidence"><section><h2>What we tested</h2><p>The screenshot uses the shared dashboard scene at tablet size with the portable font. The build script prepares a library. A host application supplies its own signing, lifecycle and resources.</p></section>
+<section><h2>Still to verify</h2><p>Build on Xcode and verify both simulator and device slices. Test VoiceOver, safe areas, split view, rotation and touch cancellation. There is no installable iOS package here.</p></section></div>
+<h2>Explore other platforms</h2><nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
+<p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>
+      <footer class="site-footer">
+        GPUI-C v0.2.0 · 7ac28e4ac14a · Apache-2.0
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-y21CYJ2QsKPj5i5lPBSE6ir4KNDOY867jIF0lxfdCohOPWD5IPJAYD95iX9TJm+8"></script>
+</body>
+</html>

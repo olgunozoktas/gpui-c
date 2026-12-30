@@ -1,11 +1,13 @@
 # Android account sample · alpha
 
-The launcher opens the animated dashboard. A boolean intent extra selects
-the shared offline account form. It sends no credentials and performs no
-authentication. Use synthetic input. The form currently needs a hardware
-keyboard for text. Software keyboard composition and device behavior are
-pending. The virtual accessibility fields expose names, focus and errors.
-Neither field value is published. Password entry stores only a count.
+Open **GPUI-C** for the dashboard or **GPUI Account** for the offline
+form. The original account intent extra still works. Use synthetic data.
+The form sends no credentials and performs no authentication. Tap a field
+to request the software keyboard. Next moves to the password and Done
+validates. Hardware keyboard shortcuts remain available. Editing is limited
+to the end of the field and the portable font's supported characters.
+The form keeps only a password count. Accessibility exposes names, focus
+and errors but omits both values. Real device verification is pending.
 
 ## Local build
 
@@ -39,7 +41,9 @@ adb shell am start -S -n io.gpui.c/.GpuiActivity --ez account true
 
 ## Device checklist for #83 and #4
 
-- Verify dashboard launch without extras and account launch with the flag.
+- Check both icons and the legacy intent extra.
+- Exercise composition, backspace, Next and Done. Rotate with the keyboard
+  open and check that delayed edits never reach another field.
 - Tap Sign in with empty fields. Check email focus and two linked errors.
 - With sample input exercise Tab, Shift+Tab, Turkish characters, Backspace,
   Enter and keypad Enter. Check that a successful validation resets the count.

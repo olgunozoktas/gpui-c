@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>Windows — GPUI-C Documentation</title>
+  <meta name="description" content="Try the Win32 account window with keyboard navigation and inline validation. The executable runs in experimental mode.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
+  <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/platforms/windows/">
+  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-1MWgCgXW+OGKqEUlAINv7YCEizDr75CTgNvxSOUOg5HJPDASvN7/yIl3JVeNZzp1">
+  
+</head>
+<body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1}">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
+      <a class="brand" href="../../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap" role="search">
+        <label class="sr-only" for="site-search">Search documentation</label>
+        <input id="site-search" type="search" placeholder="Search docs" autocomplete="off">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      
+      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+    </div>
+  </header>
+
+  <div class="layout-shell">
+    <aside class="sidebar" id="sidebar">
+      <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
+<a class="nav-link nav-icon" href="../../index.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1z M12 6v14"/></svg>Get started</a>
+<a class="nav-link nav-icon" href="../../api/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16"/></svg>C API &amp; web ABI</a>
+<a class="nav-link nav-icon" href="../../showcase/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M3 9h18 M6 6.5h1"/></svg>Web examples</a>
+<a class="nav-link nav-icon" href="../../index.html#platforms"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5l8-3 8 3-8 4z M4 11l8 4 8-4 M4 17l8 4 8-4"/></svg>Platform support</a>
+<a class="nav-link nav-icon" href="../../performance/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 17l6-7 4 4 8-10 M15 4h6v6"/></svg>Performance</a>
+<a class="nav-link kit-link" href="../../ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>
+<nav class="nav-group" aria-label="Native platforms"><div class="nav-title">Native platforms</div>
+<a class="nav-link nav-icon" href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a>
+<a class="nav-link nav-icon" href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a>
+<a class="nav-link nav-icon" href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a>
+<a class="nav-link nav-icon active" href="../../platforms/windows/" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a>
+<a class="nav-link nav-icon" href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a>
+<a class="nav-link nav-icon" href="../../platforms/design/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v16H3z M12 4v16 M7 10l-2 2 2 2 M17 10l2 2-2 2"/></svg>Design comparison</a>
+</nav>
+<nav class="nav-group" aria-label="Components"><div class="nav-title">Components</div>
+<a class="nav-link" href="../../components/button/">Button</a>
+<a class="nav-link" href="../../components/checkbox/">Checkbox</a>
+<a class="nav-link" href="../../components/switch/">Switch</a>
+<a class="nav-link" href="../../components/slider/">Slider</a>
+<a class="nav-link" href="../../components/progress/">Progress</a>
+<a class="nav-link" href="../../components/badge/">Badge</a>
+<a class="nav-link" href="../../components/tabs/">Tabs</a>
+<a class="nav-link" href="../../components/accordion/">Accordion</a>
+<a class="nav-link" href="../../components/dialog/">Dialog</a>
+<a class="nav-link" href="../../components/toast/">Toast</a>
+</nav>
+<nav class="nav-group" aria-label="Data &amp; Workspace"><div class="nav-title">Data &amp; Workspace</div>
+<a class="nav-link" href="../../components/virtual-list/">VirtualList (1M Rows)</a>
+<a class="nav-link" href="../../components/data-table/">DataTable</a>
+<a class="nav-link" href="../../components/code-editor/">CodeEditor</a>
+<a class="nav-link" href="../../components/dock/">Dock &amp; Split Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Fundamentals &amp; Rendering"><div class="nav-title">Fundamentals &amp; Rendering</div>
+<a class="nav-link" href="../../components/layout/">Flexbox Layout Engine</a>
+<a class="nav-link" href="../../components/text-engine/">Text &amp; Glyph Atlas</a>
+<a class="nav-link" href="../../components/reactive/">Reactive Entity DAG</a>
+<a class="nav-link" href="../../components/theme/">Theme Tokens</a>
+<a class="nav-link" href="../../components/accessibility/">Accessibility Tree</a>
+</nav>
+<nav class="nav-group" aria-label="Animation"><div class="nav-title">Animation</div>
+<a class="nav-link" href="../../components/gsap-adapter/">GSAP-C Animation Lab</a>
+</nav>
+<nav class="nav-group" aria-label="Native-Only Facilities"><div class="nav-title">Native-Only Facilities</div>
+<a class="nav-link" href="../../components/field/">Text field <span class="tag-native">native</span></a>
+<a class="nav-link" href="../../components/x11-platform/">Linux X11 Platform <span class="tag-native">native</span></a>
+<a class="nav-link" href="../../components/vulkan-renderer/">Vulkan GPU Backend <span class="tag-native">native</span></a>
+</nav>
+    </aside>
+    <main class="main-content" id="main-content" tabindex="-1">
+      <article class="native-guide os-windows">
+<div class="native-path"><a href="../../index.html#platforms">Native platforms</a> / Desktop</div>
+<section class="native-hero">
+<div class="native-copy"><span class="native-state">Tested in Wine</span>
+<h1>Windows</h1><p>Try the Win32 account window with keyboard navigation and inline validation. The executable runs in experimental mode.</p><dl><div><dt>Target</dt><dd>Windows x64</dd></div><div><dt>Architecture</dt><dd>x86_64</dd></div><div><dt>Backend</dt><dd>Win32 · MinGW-w64</dd></div></dl></div>
+<figure><a href="account-win32.png"><img width="1120" height="760" src="account-win32.png" alt="Windows account form captured from the Win32 example under Wine"></a>
+<figcaption>Win32 · Wine 10 · 1120 × 760</figcaption></figure></section>
+<p class="native-proof">Captured with Wine and Xvfb on Linux. Native Windows checks pending. Select the image to view it at full size.</p>
+<h2>Cross-compile the example</h2><p>Use the MinGW-w64 toolchain and Ninja with the pinned GSAP-C sources. Copy the executable, its required runtime libraries and the font notice to an isolated Windows test desktop.</p><div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="platform-build">Copy</button></div>
+<pre id="platform-build"><code>cmake --preset win64-mingw-gsap
+cmake --build --preset win64-mingw-gsap</code></pre>
+<h2>Run the sample</h2><p>Start in the build output directory. Run the test in a private session because it sends synthetic input to its window.</p><div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="platform-run">Copy</button></div>
+<pre id="platform-run"><code>account_app.exe --win32 --smoke
+test_account_win32.exe
+account_app.exe --win32</code></pre>
+<div class="native-evidence"><section><h2>What we tested</h2><p>Under Wine, median Tab navigation took 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760. These measurements include the software window path. <a href="../../components/field/win32.json">Window timings</a>.</p></section>
+<section><h2>Still to verify</h2><p>Verify on physical Windows with multiple DPI settings, Narrator and IME. Check keyboard focus after switching applications.</p></section></div>
+<h2>Explore other platforms</h2><nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
+<p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>
+      <footer class="site-footer">
+        GPUI-C v0.2.0 · 7ac28e4ac14a · Apache-2.0
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="../../assets/docs-app.js" integrity="sha384-y21CYJ2QsKPj5i5lPBSE6ir4KNDOY867jIF0lxfdCohOPWD5IPJAYD95iX9TJm+8"></script>
+</body>
+</html>
