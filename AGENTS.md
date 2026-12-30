@@ -1144,3 +1144,22 @@ selection stable while the panel is open and resolve it again on reopen.
 Do not add a scroll listener. Keep hidden and removed actions inert.
 Run test_saved_reports.py, the report navigation and on-demand tests,
 TLC SavedReports and bench_saved_reports.py after changing the panel.
+
+### Keep platform documentation current with every change (#167)
+
+Every new or changed GPUI-C entry belongs in docs/catalog.json. Generate
+every platform guide from that single inventory, including partial or
+host-specific facilities. Do not infer device support from the catalog.
+Preserve an individual C reference, searchable name and symbols, stable
+agent link and explicit host limitations. Record actual host evidence
+separately. After rendering inputs change, rebuild the GSAP-C web package,
+run python3 scripts/render_catalog.py and review the PNGs and manifest
+before committing them. Never refresh checksums just to silence the gate.
+Run docs verification and test_platform_guides.py on every docs release.
+Track the issue, measurements, proof, limitations and next steps in the
+handoff and close the issue only after deployment verification.
+
+Topic measurement menus (#166) must remain searchable by title and ID.
+Keep the plain select fallback, common fragment navigation and keyboard,
+touch, IME and agent semantics. Never persist a query. Test any new topic
+alongside existing topics with test_report_combo.py and rerun its benchmark.

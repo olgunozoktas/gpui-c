@@ -106,6 +106,28 @@ def main():
         if len(errors) != before:
             failed_pages.add(os.path.normpath(page_path))
 
+    # The guide inventory must track the canonical catalog even without JS.
+    from platform_guides import PLATFORMS
+    import subprocess
+    subprocess.run([sys.executable, str(Path(root, "scripts/render_catalog.py")), "--check"], check=True)
+    previews = {}
+    for item in comps:
+        if item["browser_capable"]:
+            filename = item["id"] + ".png"
+            version = sha256_file(Path(root, "docs/previews", filename))
+            published = Path(site_dir, "platforms/previews", filename)
+            if not published.is_file() or sha256_file(published) != version:
+                errors.append(f"Stale published preview for {filename}")
+            previews[filename] = version[:24]
+    for slug in PLATFORMS:
+        guide = Path(site_dir, "platforms", slug, "index.html").read_text()
+        links = re.findall(r'<a href="\.\./\.\./([^"]+)" data-native-id="([^"]+)"', guide)
+        if sorted(links) != sorted((c["route"], c["id"]) for c in comps):
+            errors.append(f"Stale component inventory for {slug}")
+        for filename, version in previews.items():
+            if guide.count(f'src="../previews/{filename}?v={version}"') != 1:
+                errors.append(f"Missing or duplicate {slug} preview for {filename}")
+
     missing_kit = [s for s in discovered_kit_syms if s not in catalog_syms]
     if missing_kit:
         errors.append(f"Public include/gpui/kit.h symbols missing from docs/catalog.json: {missing_kit}")

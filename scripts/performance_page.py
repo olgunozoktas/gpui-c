@@ -34,8 +34,8 @@ def render(sections, charts):
         jump = ""
         if len(headings) > 3:
             options = "".join(f'<option value="{fragment}">{name}</option>' for fragment, name in headings)
-            jump = (f'<label class="report-jump" hidden>Jump to a report'
-                    f'<select data-gpui-id="bench-jump-{key}"><option value="">Choose a measurement</option>{options}</select></label>')
+            jump = (f'<div class="report-jump" hidden><label for="jump-{key}">Jump to a report</label>'
+                    f'<select id="jump-{key}" data-gpui-id="bench-jump-{key}"><option value="">Choose a measurement</option>{options}</select></div>')
         panels.append(f"""<section class="perf-panel" id="perf-panel-{key}" aria-labelledby="perf-tab-{key}">
 <header class="perf-intro" id="bench-{key}"><h2>{escape(title)}</h2><p>{escape(description)}</p>
 <p class="perf-tip"><strong>Reading the results</strong> {escape(reading)}</p>{jump}</header>
@@ -185,6 +185,7 @@ function initPerformance() {
       jump.hidden = false;
       connectControls(jump);
       jump.addEventListener("change", e => {
+        if (e.target.tagName !== "SELECT") return;
         const chosen = e.target.value;
         if (!chosen) return;
         e.target.selectedIndex = 0;

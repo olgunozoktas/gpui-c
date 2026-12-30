@@ -1,4 +1,5 @@
 """Exercise the generated native platform guides in Chromium."""
+import json
 import re
 import shutil
 import threading
@@ -9,6 +10,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 SITE = Path(__file__).resolve().parents[1] / "_site"
+COMPONENTS = json.loads((SITE.parent / "docs/catalog.json").read_text(encoding="utf-8"))["components"]
 PLATFORMS = ("Android", "iOS", "macOS", "Windows", "Linux")
 
 
@@ -28,6 +30,47 @@ def open_sidebar(page, mobile):
         expect(current if current.count() else sidebar.locator("a").first).to_be_focused()
     expect(sidebar).to_be_visible()
     return sidebar
+
+
+def check_components(page):
+    section = page.locator("section#components")
+    field = section.locator('input#native-filter[type="search"]')
+    expect(field).to_be_visible()
+    expect(field).to_have_accessible_name(re.compile(r"\S"))
+    links = section.locator("a[data-native-id]")
+    expect(links).to_have_count(len(COMPONENTS))
+    rows = links.evaluate_all("""links => Object.fromEntries(links.map(link => [
+        link.dataset.nativeId,
+        [link.getAttribute("href"), !!link.querySelector('img[loading="lazy"]')]
+    ]))""")
+    for component in COMPONENTS:
+        href, preview = rows[component["id"]]
+        assert href == "../../" + component["route"], (page.url, href)
+        if component["browser_capable"]:
+            assert preview, (page.url, component["id"])
+    ids = section.locator("#native-filter, a[data-native-id]").evaluate_all(
+        "els => els.map(el => el.dataset.gpuiAction && el.dataset.gpuiId)")
+    assert all(ids) and len(ids) == len(set(ids)), (page.url, ids)
+
+    visible = section.locator("a[data-native-id]:visible")
+    expect(visible).to_have_count(len(COMPONENTS))
+    category = "Native-Only Facilities"
+    for query, expected in (
+        ("gpui_kit_button", {"button"}),
+        ("DataTable", {"data-table"}),
+        (category, {item["id"] for item in COMPONENTS if item["category"] == category}),
+    ):
+        field.fill(query)
+        expect(visible).to_have_count(len(expected))
+        assert set(visible.evaluate_all("els => els.map(el => el.dataset.nativeId)")) == expected
+    field.fill("missing-component-89452")
+    expect(visible).to_have_count(0)
+    status = section.get_by_role("status")
+    expect(status).to_be_visible()
+    expect(status).to_contain_text(re.compile(r"\b(no|0)\b", re.I))
+    field.clear()
+    expect(visible).to_have_count(len(COMPONENTS))
+    expect(field).to_be_focused()
 
 
 def check_guide(page, base, name, mobile):
@@ -51,6 +94,7 @@ def check_guide(page, base, name, mobile):
         expect(menu).to_have_attribute("aria-expanded", "false")
         expect(menu).to_be_focused()
 
+    check_components(page)
     images = page.locator("main img")
     expect(images.first).to_be_visible()
     for theme in ("dark", "light"):

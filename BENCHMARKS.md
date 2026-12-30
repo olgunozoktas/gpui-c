@@ -4023,3 +4023,19 @@ median/p95 moved from 0.3/0.4 to 0.3/0.6 ms at 1360 px and from 0.3/2.2
 to 0.4/0.8 ms at 390 px. No clipboard I/O or paint included. Finder JS
 grew from 8,673 to 15,154 bytes and CSS from 3,556 to 5,879 uncompressed.
 Both assets are local to the performance page.
+
+### Measurement menu and platform preview payload (#166, #167)
+
+In headless Linux Chromium 156 at 1360 × 900, scripts/bench_report_combo.py
+alternated typing rating (2 matches) and clearing (73 matches) in the open
+UI Kit menu. Four warmup batches preceded 30 measured batches of 10 pairs.
+Median batch means were 2.155 ms filtering and 4.055 ms clearing. Combined
+median was 3.12 ms per input and p95 was 4.755 ms. See
+reports/benchmarks/report-combo.json for samples and the pre-publication
+page digest. Includes synthetic dispatch, microtasks and forced layout.
+Excludes initial opening, typing delay, paint, navigation and device costs.
+
+The 20 scalar WASM reference PNGs total 368,659 bytes on disk across all
+five guides. They share versioned URLs and request lazy loading. This is
+an asset inventory, not a measured page transfer or a native benchmark.
+Recount with wc -c docs/previews/*.png after regeneration.

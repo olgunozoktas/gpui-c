@@ -144,6 +144,8 @@ def page_shell(
                if canvas and active_route != "performance/" else "")
     variant_button = ('<button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>'
                       if canvas or active_route == "ui-kit/" else "")
+    native_css = ('<link rel="stylesheet" href="../catalog.css">'
+                  if page_config.get("native_catalog") else "")
     kit_assets = ('<link rel="stylesheet" href="./kit.css"><link rel="stylesheet" href="./layout.css"><link rel="stylesheet" href="./workspace.css"><link rel="stylesheet" href="./overlays.css"><link rel="stylesheet" href="./documents.css"><link rel="stylesheet" href="./choices.css"><link rel="stylesheet" href="./scales.css"><link rel="stylesheet" href="./steps.css"><link rel="stylesheet" href="./period.css"><link rel="stylesheet" href="./combobox.css"><link rel="stylesheet" href="./directory.css"><link rel="stylesheet" href="./shell.css"><link rel="stylesheet" href="./app-shell.css"><link rel="stylesheet" href="./projects.css"><link rel="stylesheet" href="./tasks.css"><link rel="stylesheet" href="./inbox.css"><link rel="stylesheet" href="./invitations.css"><link rel="stylesheet" href="./settings.css"><link rel="stylesheet" href="./account.css"><script type="module" src="./demo.js"></script>'
                   if active_route == "ui-kit/" else "")
     return f"""<!DOCTYPE html>
@@ -159,7 +161,7 @@ def page_shell(
   <script src="{rp}assets/theme.js"></script>
   <link rel="stylesheet" href="{rp}assets/styles.css">
   {preload}
-  {kit_assets}
+  {native_css}{kit_assets}
 </head>
 <body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
   <header class="topbar">
@@ -1132,6 +1134,36 @@ document.addEventListener("DOMContentLoaded", () => {
           !sidebar.contains(event.target)) setMenu(false);
     });
   }
+  const catalog = document.querySelector(".native-catalog");
+  if (catalog) {
+    const search = catalog.querySelector("#native-filter");
+    const status = catalog.querySelector("[role=status]");
+    const groups = Array.from(catalog.querySelectorAll("section"), group => {
+      const category = group.querySelector("h3").textContent;
+      const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
+        link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
+      }));
+      return {group, entries};
+    });
+    function filterCatalog() {
+      const words = search.value.trim().toLowerCase().split(/\\s+/);
+      let count = 0;
+      for (const {group, entries} of groups) {
+        const before = count;
+        for (const {link, terms} of entries) {
+          link.hidden = !words.every(word => terms.includes(word));
+          if (!link.hidden) count++;
+        }
+        group.hidden = count === before;
+      }
+      status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
+    }
+    search.oninput = filterCatalog;
+    catalog.querySelector("header").hidden = false;
+    connectControls(catalog);
+    connectControls(document.querySelector('.native-path a[href="#components"]'));
+    filterCatalog();
+  }
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) connectControls(themeBtn);
   const varBtn = document.getElementById("variant-toggle");
@@ -1481,13 +1513,24 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 
     all_urls = [f"https://olgunozoktas.github.io{base_path}"]
 
+    import hashlib
+    preview_versions = {}
+    previews = Path(out_dir) / "platforms/previews"
+    previews.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(Path(root) / "scripts/native_catalog.css", previews.parent / "catalog.css")
+    for item in components:
+        if item["browser_capable"]:
+            filename = item["id"] + ".png"
+            shutil.copyfile(Path(root) / "docs/previews" / filename, previews / filename)
+            preview_versions[item["id"]] = hashlib.sha256((previews / filename).read_bytes()).hexdigest()[:24]
+
     for slug, data in [*platforms.PLATFORMS.items(), ("design", None)]:
         route = f"platforms/{slug}/"
         folder = Path(out_dir) / route
         folder.mkdir(parents=True, exist_ok=True)
         if data:
             name, summary = data["name"], data["intro"]
-            body = platforms.guide(slug, data)
+            body = platforms.guide(slug, data, components, preview_versions)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":
                 shutil.copyfile(Path(root) / "reports/benchmarks/android-ime.json", folder / "ime.json")
@@ -1501,7 +1544,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
         search_index.insert(0, {"id":route, "name":name, "category":"Native platforms",
                                 "route":route, "symbols":[], "search":f"{name} {keywords}".lower()})
         write_file(folder / "index.html", page_shell(name, summary, route, base_path, components,
-                                                     rev, version, body, {"scene_id": -1}))
+                                                     rev, version, body, {"scene_id": -1, "native_catalog": bool(data)}))
         all_urls.append(f"https://olgunozoktas.github.io{base_path}{route}")
 
     choices = "".join(f'<option value="{c["scene_id"]}"{" selected" if c["id"] == "slider" else ""}>{html.escape(c["name"])}</option>'
@@ -2161,6 +2204,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.theme_restore(table_report_data("theme-history"), history=True)
     perf_body += performance_charts.theme_restore(table_report_data("theme-reconcile"))
     perf_body += performance_charts.report_finder(table_report_data("report-finder"))
+    perf_body += performance_charts.report_combo(table_report_data("report-combo"))
     perf_body += performance_charts.report_share(table_report_data("report-share"))
     table_report_data("saved-share")
     perf_body += performance_charts.saved_reports(table_report_data("saved-reports"))

@@ -93,12 +93,50 @@ def snippet(cmd, key):
 <pre id="{key}"><code>{escape(cmd)}</code></pre>'''
 
 
-def guide(slug, data):
+def catalog(slug, components, versions):
+    groups = {}
+    for item in components:
+        key = item["id"]
+        preview = ""
+        if item["browser_capable"]:
+            preview = (f'<img loading="lazy" decoding="async" width="760" height="320" '
+                       f'src="../previews/{key}.png?v={versions[key]}" alt="">')
+        description = escape(item["summary"])
+        if key == "x11-platform":
+            description = "Linux X11 window backend. " + ("Requires Xlib." if slug == "linux" else "For Linux hosts only.")
+        elif key == "vulkan-renderer":
+            description = "Experimental Linux Vulkan backend using libvulkan.so.1. Check driver availability separately."
+        elif key == "field":
+            description = {
+                "android": "Try the offline account form. Android keyboard and TalkBack checks are pending.",
+                "linux": "Test validation and keyboard navigation on X11 or Wayland.",
+                "windows": "Try the Win32 account example. Window tests ran under Wine.",
+                "ios": "Shared single-line field. UIKit keyboard integration remains unverified.",
+                "macos": "Shared single-line field. The interactive AppKit account demo is gated.",
+            }[slug]
+        groups.setdefault(item["category"], []).append(
+            f'<a href="../../{escape(item["route"])}" data-native-id="{key}" '
+            f'data-gpui-id="native-{slug}-{key}" data-symbols="{escape(" ".join(item["symbols"]))}">'
+            f'{preview}<strong>{escape(item["name"])}</strong><span>{description}</span>'
+            f'<code>{escape(item["symbols"][0])}</code></a>')
+    content = "".join(f'<section><h3>{escape(name)}</h3><div class="native-grid">{"".join(cards)}</div></section>'
+                      for name, cards in groups.items())
+    return f"""<section class="native-catalog" id="components" data-gpui-scope="native-{slug}" data-gpui-component="catalog">
+<h2>Component reference</h2>
+<p>Explore all {len(components)} GPUI-C entries. Filter by name, category or C symbol. Open a card for examples.
+The images below come from the shared WebAssembly renderer. See the host tests above for evidence on {escape(PLATFORMS[slug]["name"])}.</p>
+<header hidden><label><span class="sr-only">Filter components</span>
+<input type="search" id="native-filter" data-gpui-id="native-{slug}-filter" placeholder="Name or C symbol" maxlength="100" autocomplete="off"></label>
+<span role="status" data-gpui-id="native-{slug}-count"></span></header>
+{content}</section>"""
+
+
+def guide(slug, data, components, versions):
     w,h = data['size']
     facts = ''.join(f'<div><dt>{k}</dt><dd>{data[v]}</dd></div>' for k,v in [
         ('Target','target'),('Architecture','cpu'),('Backend','runtime')])
     return f'''<article class="native-guide os-{slug}">
-<div class="native-path"><a href="../../index.html#platforms">Native platforms</a> / {data["kind"]}</div>
+<div class="native-path"><a href="../../index.html#platforms">Native platforms</a> / {data["kind"]}<a href="#components" data-gpui-id="browse-{slug}">Browse all {len(components)} entries ↓</a></div>
 <section class="native-hero">
 <div class="native-copy"><span class="native-state">{data["state"]}</span>
 <h1>{escape(data["name"])}</h1><p>{data["intro"]}</p><dl>{facts}</dl></div>
@@ -109,6 +147,7 @@ def guide(slug, data):
 <h2>Run the sample</h2><p>{data["use"]}</p>{snippet(data["extra"],"platform-run") if "extra" in data else ""}
 <div class="native-evidence"><section><h2>What we tested</h2><p>{data["verified"]}</p></section>
 <section><h2>Still to verify</h2><p>{data["pending"]}</p></section></div>
+{catalog(slug, components, versions)}
 <h2>Explore other platforms</h2>{links("../../")}
 <p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>'''
 

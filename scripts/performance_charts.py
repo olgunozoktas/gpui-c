@@ -1260,3 +1260,15 @@ If storage is unavailable, changes last only on this page.</p>''' + _figure(
         'These synthetic clicks include agent updates and forced layout on a warmed page. '
         'They exclude the first list build, saving, navigation, paint and physical input.',
         "saved-reports") + '<p><a href="saved-share.json">Copy-link checks before and after this change (JSON)</a></p>'
+
+
+def report_combo(report):
+    rows = [(f'{name} · {result["count"]} rows', result["median_ms"])
+            for name, result in (("Filter", report["results"]["rating"]), ("Clear", report["results"]["empty"]))]
+    return '<h2 id="report-combo">Searching measurements within a topic</h2>' + _figure(
+        "UI Kit measurement menu", f'Chromium {report["chromium"].split(".")[0]} · Linux · {report["batches"]} batches',
+        "Time per input", rows, "ms",
+        f'Type <code>rating</code> to narrow the list or clear it to restore every option. '
+        f'The combined p95 was {report["p95_ms"]:.2f} ms across batch averages. '
+        'This measures synthetic input and layout in an open menu. It excludes opening, keyboard delay and paint.',
+        "report-combo")

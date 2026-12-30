@@ -456,3 +456,36 @@ slots, three known IDs and one unknown. It models ordered edits, failed
 writes, reload and stale actions. ReportShare and ReportFinder cover 2,729
 and 20 distinct states. Browser focus, actual storage and concurrent
 writers need browser tests. AnTT Polyglot checks the existing C kernels.
+
+### Native reference coverage and measurement menus (#166, #167)
+
+After packaging dist/web-gsap, run the following from the project root.
+Regenerate with python3 scripts/render_catalog.py only after reviewing
+the rendering inputs. It requires Playwright and Chromium.
+
+```sh
+python3 scripts/render_catalog.py --check
+python3 scripts/build_docs_site.py --root . --web-dist dist/web-gsap --out-dir _site --base-path /gpui-c/
+python3 scripts/verify_docs_site.py --root . --site-dir _site --base-path /gpui-c/
+python3 scripts/test_platform_guides.py
+python3 scripts/test_report_combo.py
+python3 scripts/test_performance_tabs.py
+python3 scripts/test_docs_cache.py
+python3 scripts/bench_report_combo.py
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC ReportCombo)
+bash scripts/run_antt_if_available.sh
+```
+
+Use an absolute path for TLA_JAR. ReportCombo models ownership, filtering,
+empty results, wraparound and selection in two topics with three options
+each. TLC reached 224 distinct states. Browser checks cover actual labels,
+focus, history targets, menu placement and fallback if finder.js fails.
+Repeat test_report_combo.py with --browser firefox and --browser webkit
+when installed. AnTT Polyglot checks C kernels only.
+
+The five native guides must expose exactly one working reference per
+catalog ID, including partial facilities. Static verification checks
+preview inputs, file contents and versioned links. Chromium tests decode
+images and exercise search by name, category and C symbol at 320, 390
+and 1360 pixels with light and dark layout checks. Use physical hardware
+for native host timing, input methods and accessibility verification.

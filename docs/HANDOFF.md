@@ -3190,3 +3190,33 @@ and review short-screen focus under browser text zoom.
 Linux Firefox 153 and WebKit 26.5 passed the final navigation suite on
 fixture eb4e83e in GitHub Actions run 52707802262. This includes the
 640 × 360 direct fragment check and a saved CPU introduction.
+
+### #166 and #167 — topic search and native platform references
+
+The native measurement menu was difficult to scan on long topics.
+report_finder.js enhances the generated options and reuses rows within
+one opening. Closing discards nodes so old references cannot act on a
+new menu. Keep the fallback in performance_page.py and route selection
+through the existing report navigator. The sticky finder and visual
+viewport determine available space. See ReportCombo.tla, TESTING.md
+and BENCHMARKS.md for the model, checks and workload.
+
+Android, iOS/iPadOS, macOS, Windows and Linux now link to the same
+23 C references from #components. Separate host evidence stays above
+the gallery. Shared frames use the packaged scalar GSAP-C renderer at
+760 × 320 with fixed timestamps. Text field, X11 and Vulkan are documented
+as partial native facilities. Keep the separate web UI Kit inventory
+out of native support claims. Check scripts/render_catalog.json after
+rebuilding, review every changed image and rerun the full docs verifier.
+Next collect host captures with OS, architecture and scale recorded,
+starting with the Android keyboard and Apple SDK checks. Resume the
+saved-report follow-up in #165 separately.
+
+Fixture 9187974 passed the combo and blocked-module fallback suite on
+Linux Firefox 153 and WebKit 26.5 in GitHub Actions run 52709569648.
+Chromium checks cover all five native guide inventories. A modified
+copy with a missing Android link and corrupted button PNG was rejected.
+Final fixture a46ab87 added hit testing of the input and active option
+after rotation to 568 × 320, 480 × 280 and 390 × 760. Chromium 156 and
+Actions run 52709953185 (Firefox and WebKit) passed. Keep the secondary
+toolbar in flow during short landscape selections.
