@@ -11,7 +11,7 @@
   <script src="../../assets/theme.js?v=51da7d5287a4c19786cd4050" integrity="sha384-Udp9UoekwZeGzUBQbB6SqbeXYZoEQph9liWlf1lMaPeLxclK23pfcR4tCXFWQtZG"></script>
   <link rel="stylesheet" href="../../assets/styles.css?v=c1418353cae5076fc89b77fb" integrity="sha384-wUGDU8rlB2/Im3f7ElKcb7ZMh5zEkARpr5mhefeMler3O2MV/WMRVHsO7sFIcBex">
   
-  <link rel="stylesheet" href="../catalog.css?v=d074e58db7e60468b010acb0" integrity="sha384-0HTljbfmBGiwEKywiZ04eW0lU3g6vKQrWLZJzOdVwJ7df5U5dSgh0f89AhxzjU+7">
+  <link rel="stylesheet" href="../catalog.css?v=288020aebf78482d1ef60464" integrity="sha384-KIAgrr94SC0e9gRkz4Omw0/G4vCOylAeOXhc99j1AF77yTgzjgwSI3EmScGYb98K">
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1,&quot;native_catalog&quot;:true}">
   <header class="topbar">
@@ -107,7 +107,7 @@ cmake --build --preset release-gsap --target account_app</code></pre>
 <h2>Keyboard focus on X11 and Wayland</h2>
 <p>Follow the focus ring through an empty sign-in form. Switch themes to compare the two palettes.
 Select a frame to inspect it at full size.</p>
-<div class="account-views x11-views">
+<div class="account-views desktop-views">
 <figure>
 <a data-gpui-id="linux-preview-email" data-light="email-light.png?v=afc6bdae2018" data-dark="email-dark.png?v=5998560c7a97" href="email-dark.png?v=5998560c7a97">
 <img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size Linux form with email focus"><noscript><img loading="lazy" decoding="async" width="390" height="640" alt="Open full-size Linux form with email focus" src="email-dark.png?v=5998560c7a97"></noscript></a>
@@ -126,7 +126,7 @@ Select a frame to inspect it at full size.</p>
 </div>
 <p>Enter returns focus to the first invalid field. The controls use agent IDs 8301–8303 for email,
 password and submit. The two error messages use 8304 and 8305.</p>
-<section class="linux-parity" data-gpui-component="test-result" data-gpui-id="linux-account-parity" data-result="passed">
+<section class="account-parity" data-gpui-component="test-result" data-gpui-id="linux-account-parity" data-result="passed">
 <h3>Same pixels on both backends</h3>
 <dl>
 <div><dt>Frames matched</dt><dd>6 of 6</dd></div>
@@ -159,7 +159,7 @@ Switch the site theme to view the light or dark version of each WebAssembly prev
 <h2>Explore other platforms</h2><nav class="os-links" aria-label="Platform guides"><a href="../../platforms/android/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4"/></svg>Android</a><a href="../../platforms/ios/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4"/></svg>iOS &amp; iPadOS</a><a href="../../platforms/macos/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v12H4z M2 19h20"/></svg>macOS</a><a href="../../platforms/windows/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z"/></svg>Windows</a><a href="../../platforms/linux/"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4"/></svg>Linux</a></nav>
 <p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · ce3f20d9307d · Apache-2.0
+        GPUI-C v0.2.0 · a70af99762b3 · Apache-2.0
       </footer>
     </main>
   </div>
