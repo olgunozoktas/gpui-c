@@ -26,6 +26,7 @@ SPECS=(
     PreviewViewer
     CatalogStartup
     FieldViews
+    DashboardOrder
     ViewerPairs
     ViewerWait
     KitModuleCache

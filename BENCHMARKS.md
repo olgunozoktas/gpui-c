@@ -4626,3 +4626,37 @@ without browser presentation. GSAP-C module sizes grew from 304,213 to
 306,261 bytes for scalar and 317,829 to 319,786 for SIMD128. Plain builds
 grew by the same 2,048 and 1,957 bytes. The 40 GSAP-C and 38 shared plain
 frames matched the reference PNGs on each target.
+
+### OPT-18 without concurrent browser tests (#193)
+
+[Public chart](https://olgunozoktas.github.io/gpui-c/performance/#opt18-isolated)
+and [raw trials](reports/benchmarks/opt18-isolated.json). The 760 × 320
+GSAP-C dashboard ran in Linux Chromium 156.0.8078.79. A is 01bacfe from
+Pages ae8aaf7. B is 7688a6e from Pages 92d35dc. Both packages passed
+manifest and ABI verification. We ran scalar, SIMD128, SIMD128 B/B and
+SIMD128 A/A sequentially without other browser tests on this shared host.
+
+| Operation | A p50 | B p50 | A p95 | B p95 | Paired B/A | B faster visits | Load A / B first | Run A / B first |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Scalar redraw µs | 336.46 | 323.96 | 692.71 | 621.88 | 0.957 | 7/10 | 0.931 / 0.969 | 0.919 / 0.991 |
+| SIMD128 redraw µs | 236.46 | 245.31 | 652.08 | 676.04 | 1.028 | 3/10 | 1.041 / 1.013 | 0.965 / 1.054 |
+| Scalar lifecycle µs | 1181.25 | 1125.00 | 2337.50 | 2612.50 | 0.933 | 8/10 | 0.946 / 0.905 | 0.946 / 0.936 |
+| SIMD128 lifecycle µs | 875.00 | 881.25 | 2250.00 | 3712.50 | 0.948 | 6/10 | 0.961 / 0.935 | 1.020 / 0.999 |
+| Scalar idle ns | 161.74 | 173.95 | 415.04 | 360.11 | 1.025 | 4/10 | 1.035 / 0.983 | 1.036 / 1.016 |
+| SIMD128 idle ns | 167.85 | 170.90 | 418.09 | 463.87 | 1.009 | 5/10 | 1.030 / 0.971 | 1.042 / 1.051 |
+
+P50 is the median of 160 block averages and p95 the 152nd sorted average.
+B/A is the median across ten visits of each visit’s median of 16 paired
+block ratios. Below one favors B. Load columns split visits into groups
+of five. Execution columns first split blocks by order within each visit.
+The harness alternates load order per visit and execution order per block.
+These blocks share one process per visit. See #192 for the operation counts
+and included checks. Timing excludes display and GPU presentation.
+
+SIMD128 redraw direction reversed between execution orders. Identical
+module copies yielded ratios of 0.956 for A/A and 1.066 for B/B. The
+control spread cautions against attributing the 2.8% difference to the
+renderer. It is not a confidence interval. Scalar redraw direction also
+changed from the concurrent run. Lifecycle p95 increased on both targets,
+especially SIMD128. This warrants an isolated lifecycle trace before
+altering the renderer. No speedup or slowdown is established by this run.

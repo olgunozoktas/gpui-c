@@ -28,6 +28,31 @@ class NativeCatalog(unittest.TestCase):
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
 
+    def test_dashboard_order(self):
+        from dashboard_report import opt18_summary
+        from performance_charts import opt18
+        data = json.loads((ROOT / "reports/benchmarks/opt18-isolated.json").read_text())
+        self.assertEqual(opt18(data).count('class="plot-row"'), 12)
+        result = opt18_summary(data)
+        self.assertEqual(result["scalar"]["active"]["wins"], 7)
+        simd = result["simd128"]["active"]
+        self.assertAlmostEqual(simd["ratio"], 1.028091, places=6)
+        self.assertLess(simd["block_order"][0], 1)
+        self.assertGreater(simd["block_order"][1], 1)
+        self.assertAlmostEqual(simd["p95"][1], 676041.67, places=2)
+        for mutate in (
+            lambda d: d.pop("control_a"),
+            lambda d: d["control_b"]["modules"].update(a=d["simd128"]["modules"]["a"]),
+            lambda d: d["simd128"]["visits"][0]["order"].reverse(),
+            lambda d: d["scalar"]["visits"][-1]["rows"].pop(),
+            lambda d: d["scalar"]["visits"][0]["rows"][0]["a"].update(idle=float("nan")),
+            lambda d: [arm.update(hash=1) for arm in d["scalar"]["visits"][0]["rows"][0].values()],
+        ):
+            bad = copy.deepcopy(data)
+            mutate(bad)
+            with self.assertRaises(ValueError):
+                opt18_summary(bad)
+
     def test_field_gallery_budget(self):
         report = json.loads((ROOT / "reports/benchmarks/field-views.json").read_text())
         for theme in ("dark", "light"):

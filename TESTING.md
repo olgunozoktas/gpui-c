@@ -960,3 +960,47 @@ Run without `--baseline` for a single current build. The shared frame
 test requires the package digest and GSAP profile to match the request.
 Reversing the two distribution paths must fail. Only the two adapter
 frames are excluded in plain mode.
+
+### OPT-18 dashboard order (#193)
+
+Extract the two Pages archives from the repository root. Use Linux
+Chromium 156.0.8078.79 for a matched replay. Run one process at a time
+without other browser tests.
+
+```sh
+set -eo pipefail
+d=$(mktemp -d)
+mkdir "$d/a" "$d/b"
+git archive ae8aaf7 wasm | tar -x -C "$d/a"
+git archive 92d35dc wasm | tar -x -C "$d/b"
+for rev in a b; do
+  python3 scripts/package_web.py verify --root "$PWD" --out-dir "$d/$rev/wasm" --expect-gsap yes
+done
+for test in scalar simd128 control_b control_a; do
+  first=a
+  second=b
+  target=simd128
+  case "$test" in
+    scalar) target=scalar ;;
+    control_b) first=b ;;
+    control_a) second=a ;;
+  esac
+  python3 scripts/bench_dashboard_pairs.py "$d/$first/wasm" "$d/$second/wasm" \
+    --target "$target" --pairs 10 --blocks 16 > "$d/$test.json"
+done
+PYTHONPATH=scripts python3 - "$d" <<'PY'
+from dashboard_report import opt18_summary
+from pathlib import Path
+import json, sys
+trial = {p.stem: json.loads(p.read_text()) for p in Path(sys.argv[1]).glob("*.json")}
+print(json.dumps(opt18_summary(trial), indent=2))
+PY
+```
+
+Compare new trials with reports/benchmarks/opt18-isolated.json without
+overwriting the published record. Run `python3 -BS scripts/test_native_catalog.py`
+for offline checks. After building the docs, run test_performance_tabs.py,
+test_report_finder.py, test_docs_search.py, test_docs_on_demand.py and
+test_docs_cache.py with the prior site as the cache fixture. Run
+`java -cp "$TLA_JAR" tlc2.TLC DashboardOrder` from specs/tla to check the
+abstract alternating schedule. Timing and browser behavior are outside TLC.

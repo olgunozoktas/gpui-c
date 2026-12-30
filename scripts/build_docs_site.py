@@ -2286,6 +2286,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
     pairs = Path(root) / "reports/benchmarks/dashboard-pairs.json"
     shutil.copyfile(pairs, Path(out_dir) / "performance/dashboard-pairs.json")
+    perf_body += performance_charts.opt18(table_report_data("opt18-isolated"))
     perf_body += performance_charts.dashboard_pairs(json.loads(pairs.read_text()))
     trial = Path(root) / "reports/benchmarks/dashboard-opt15-repeat.json"
     shutil.copyfile(trial, Path(out_dir) / "performance" / trial.name)

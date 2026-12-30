@@ -321,3 +321,43 @@ so small differences need a repeat. In separate CPU samples, the following
 counts landed in gpui_gsap_get before and after the read check.</p>
 <ul>{''.join(profiles)}</ul></details>
 <p><a href="dashboard-idle.json" download>Download blocks, profiles and startup visits</a></p>'''
+
+
+def opt18_summary(report):
+    """Keep process-level ratios distinct from pooled per-block costs."""
+    hashes = {
+        "scalar": ["a98c94f21ec56a24dbf119e91ed479beca753a5d7f151662dc2e26bd3e86e171",
+                   "5c3ba1e11eaba06d29f67631525bfdc6b313d6f2407018ec53fa697ff7421abc"],
+        "simd128": ["5adf42a41ba9aed2256be6add66b7d62278d9308dba9af26e2c8933331e343f0",
+                    "c179f6729a38f49efa15f29b649d4ec0069c1511df7aea0c73c4caaaf563c1ae"],
+    }
+    hashes["control_a"] = [hashes["simd128"][0]] * 2
+    hashes["control_b"] = [hashes["simd128"][1]] * 2
+    if report.keys() != hashes.keys():
+        raise ValueError("Expected both dashboard targets and both controls")
+    result = {}
+    for target, expected in hashes.items():
+        trial = report[target]
+        variant = "simd128" if target.startswith("control_") else target
+        block_summary(trial, variant, expected, "156.0.8078.79", n_visits=10, blocks=16)
+        groups = [v["rows"] for v in trial["visits"]]
+        rows = [row for group in groups for row in group]
+        if any(arm["hash"] != 2103431473 for row in rows for arm in row.values()):
+            raise ValueError("Unexpected end-of-block hash")
+        result[target] = {}
+        for metric in ("active", "lifecycle", "idle"):
+            a, b = [sorted(row[arm][metric] for row in rows) for arm in "ab"]
+            if any(isinstance(x, bool) for x in a + b):
+                raise ValueError("Expected numeric timings")
+            ratios = [[row["b"][metric] / row["a"][metric] for row in group] for group in groups]
+            visits = [median(group) for group in ratios]
+            # Nearest-rank p95 of 160 block averages. Each visit has 16 paired blocks.
+            result[target][metric] = dict(
+                p50=(median(a), median(b)), p95=(a[151], b[151]),
+                ratio=median(visits), wins=sum(v < 1 for v in visits),
+                ties=sum(v == 1 for v in visits), order=(median(visits[::2]), median(visits[1::2])),
+                block_order=tuple(median(median(g[(i + first) % 2::2]) for i, g in enumerate(ratios))
+                                  for first in (0, 1)),
+                block_wins=sum(v < 1 for group in ratios for v in group),
+                block_ties=sum(v == 1 for group in ratios for v in group))
+    return result

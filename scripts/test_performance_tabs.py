@@ -120,11 +120,23 @@ def check(browser, url, width):
     requests.clear()
     # Exercise a fresh arrival, same-document navigation and history traversal.
     page.goto("about:blank")
-    for fragment, key in (("win32-tabs", "desktop"), ("kit-drawer", "kit"), ("period-months", "kit"), ("period-keys", "kit"), ("scale-cache", "kit"), ("kit-payload", "kit"), ("rating-delivery", "kit"), ("rating-input", "kit"), ("range-input", "kit"), ("split-resize", "kit"), ("otp-edits", "kit"), ("otp-input", "kit"), ("code-paste", "kit"), ("gallery-fields", "kit"), ("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("saved-reports", "web"), ("saved-edits", "web"), ("saved-open", "web"), ("report-combo", "web"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("report-updates", "web"), ("docs-search", "web"), ("core-drawer", "web"), ("catalog-startup", "web"), ("viewer-wait", "web"), ("viewer-pairs", "web"), ("theme-paths", "web"), ("theme-history", "web"), ("theme-restore", "web"), ("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
+    for fragment, key in (("win32-tabs", "desktop"), ("kit-drawer", "kit"), ("period-months", "kit"), ("period-keys", "kit"), ("scale-cache", "kit"), ("kit-payload", "kit"), ("rating-delivery", "kit"), ("rating-input", "kit"), ("range-input", "kit"), ("split-resize", "kit"), ("otp-edits", "kit"), ("otp-input", "kit"), ("code-paste", "kit"), ("gallery-fields", "kit"), ("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("saved-reports", "web"), ("saved-edits", "web"), ("saved-open", "web"), ("report-combo", "web"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("report-updates", "web"), ("docs-search", "web"), ("core-drawer", "web"), ("catalog-startup", "web"), ("viewer-wait", "web"), ("viewer-pairs", "web"), ("theme-paths", "web"), ("theme-history", "web"), ("theme-restore", "web"), ("docs-scripts", "web"), ("opt18-isolated", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
         page.goto(url + "#" + fragment)
         expect(page).to_have_url(url + "#" + fragment)
         check_selection(page, key)
         expect(page.locator(f"#perf-panel-{key} #{fragment}")).to_be_visible()
+        if fragment == "opt18-isolated":
+            chart = page.locator("#opt18-isolated + figure")
+            expect(chart.locator(".plot-row")).to_have_count(12)
+            toggle = chart.locator("summary")
+            expect(toggle).to_have_attribute("data-gpui-action", "toggle")
+            expect(chart.locator('[data-gpui-id="opt18-samples"]')).to_have_attribute("data-gpui-action", "navigate")
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":true'))
+            expect(chart.locator("tbody tr:visible")).to_have_count(8)
+            check_layout(page)
+            toggle.press("Enter")
+            expect(toggle).to_have_attribute("data-gpui-state", re.compile('"expanded":false'))
     page.go_back()
     expect(page).to_have_url(url + "#combobox")
     check_selection(page, "kit")

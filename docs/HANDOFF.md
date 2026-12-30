@@ -3737,3 +3737,19 @@ For the next performance pass, #193 tracks isolated OPT-18 measurements.
 The first run shared the host with guide tests. Both targets won 12/24
 redraw blocks, with opposing changes in their medians. Use the archived
 modules and keep the original mixed-load observations for comparison.
+
+## #193 · Control the order of dashboard measurements
+
+Published the 01bacfe and 7688a6e comparison at performance/#opt18-isolated.
+The two real builds and two SIMD128 identical-module controls ran one at
+a time. The new dashboard_report.opt18_summary validates trial inputs
+using block_summary, then separates visit ratios from pooled p50/p95.
+See BENCHMARKS.md for results and TESTING.md for archive replay. The
+DashboardOrder model checked 340 distinct states for order balance and
+warmup exclusion. AnTT Polyglot covers existing C kernels only.
+
+The SIMD128 redraw comparison flips with block order. A/A and B/B also
+showed variation. No renderer change is justified from that signal alone.
+Investigate the higher lifecycle p95 next under #194. Retain the original
+raw trial, split timing instrumentation from the control, and avoid
+concurrent browser checks while collecting samples.

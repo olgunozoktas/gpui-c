@@ -1373,3 +1373,14 @@ packaging and verify the SBOM and provenance for both profiles. Replay
 the same shared catalog frames against both scalar and SIMD128 in each
 profile. Only the GSAP-C build supplies the animation adapter and generates
 the checked-in catalog. Keep module digest and runtime profile checks on.
+
+### WASM dashboard comparisons (#193)
+
+Verify both release manifests, pin module hashes and record the browser
+version before comparing builds. Run comparison and identical-module
+controls sequentially, without concurrent browser tests. Alternate both
+module load and block execution order. Report paired ratios by visit and
+pooled block percentiles separately. Always identify the timed operation
+and units. Investigate order reversals before claiming a gain. Retain
+reference frames, agent traces, allocation and idle/wake checks. Bind
+report controls with stable IDs and verify expanded state with the keyboard.

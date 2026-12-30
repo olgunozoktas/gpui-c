@@ -1606,3 +1606,67 @@ and timed its callback alongside decode. On B in dark mode, {sum(probe["slow_wai
 viewer waits reached 16 ms. In {probe["overlap"]} of those opens the message also
 took at least 16 ms. This threshold describes elapsed time. It cannot identify a
 missed frame or assign a cause. Diagnostic samples are excluded from the bars.</p>"""
+
+
+def opt18(report):
+    """Display pooled block costs separately from paired visit comparisons."""
+    from dashboard_report import opt18_summary
+
+    stats = opt18_summary(report)
+    groups, rows = [], []
+    operations = (("active", "Redraw", "µs"), ("lifecycle", "Mount and close", "µs"), ("idle", "Idle", "ns"))
+    for op, label, unit in operations:
+        maximum = max(max(stats[t][op]["p50"]) for t in ("scalar", "simd128"))
+        scale = 1000 if unit == "µs" else 1
+        for target, name in (("scalar", "Scalar"), ("simd128", "SIMD128")):
+            data = stats[target][op]
+            bars = "".join(
+                f'<div class="plot-row"><span>{rev}</span><svg aria-hidden="true" width="100%" height="10">'
+                f'<rect width="{100 * ns / maximum:.3f}%" height="10" rx="3"/></svg>'
+                f'<span>{ns / scale:,.1f} {unit}</span></div>'
+                for rev, ns in zip(("01bacfe", "7688a6e"), data["p50"]))
+            tail = " → ".join(f"{ns / scale:,.1f}" for ns in data["p95"])
+            groups.append(f'<div class="plot-group"><div class="plot-name">{name} · {label}</div>'
+                          f'<small>P95 · {tail} {unit}</small>{bars}</div>')
+
+    def order_row(title, data):
+        return (f'<tr><th scope="row">{title}</th><td>{data["ratio"]:.3f}</td>'
+                f'<td>{data["wins"]}/10</td><td>{data["block_wins"]}/160</td><td>{data["block_ties"]}</td>'
+                + "".join(f"<td>{x:.3f}</td>" for x in (*data["order"], *data["block_order"])) + "</tr>")
+
+    for key, name in (("scalar", "Scalar"), ("simd128", "SIMD128")):
+        for op, label, _ in operations:
+            rows.append(order_row(name + " · " + label, stats[key][op]))
+    for key, name in (("control_a", "A vs A"), ("control_b", "B vs B")):
+        rows.append(order_row(name + " · SIMD128 redraw", stats[key]["active"]))
+    scalar, simd = (stats[t]["active"] for t in ("scalar", "simd128"))
+    return f"""<h2 id="opt18-isolated">Did OPT-18 speed up the WASM dashboard?</h2>
+<figure class="wasm-plot matrix-replay" data-gpui-scope="opt18" data-gpui-component="benchmark">
+<figcaption><strong>Dashboard costs across two releases</strong>
+<span>Linux · Chromium 156 · 760 × 320 · GSAP-C · 10 visits per comparison</span></figcaption>
+<p>Build B (7688a6e) took less time to redraw than A (01bacfe) in {scalar["wins"]} of 10 scalar visits
+and {simd["wins"]} of 10 SIMD128 visits. The SIMD128 result changed direction with execution order.
+With identical copies of each SIMD128 build, the second label took
+{abs(stats["control_a"]["active"]["ratio"] - 1):.1%} less time for A and
+{stats["control_b"]["active"]["ratio"] - 1:.1%} more for B. The smaller difference between releases
+could be measurement noise.</p>
+<div class="plot-key">Bars show median time per operation. Shorter is faster. Each pair of charts shares a scale.
+P95 shows the slower end of the 160 block averages for A → B.</div>
+<div class="trace-grid seek-grid">{"".join(groups)}</div>
+<details><summary data-gpui-id="opt18-order">Paired ratios, execution order and identical builds</summary>
+<p>Divide B time by A time in each block. Take the median within each visit and then across visits.
+Below 1 means B took less time. The first two order columns group visits by which module loaded first.
+The last two group blocks within each visit by which module ran first. The last two rows repeat the
+test with identical modules to show how much results can vary without a code change.</p>
+<div class="scroll-table" tabindex="0" role="region" data-gpui-id="opt18-table" data-gpui-action="scroll" aria-label="Dashboard execution order">
+<table class="data-tbl"><thead><tr><th>Workload</th><th>B/A</th><th>B faster · visits</th>
+<th>B faster · blocks</th><th>Tied blocks</th><th>Load A first</th><th>Load B first</th>
+<th>Run A first</th><th>Run B first</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<p>Each fresh Chromium process loaded both modules, alternating load order across visits.
+After four warmups, 16 blocks alternated execution order. Each measured 96 redraws with an action every
+eight frames, eight create / first frame / destroy cycles and 32,768 idle calls. Block averages share a process.
+P95 is the 152nd sorted average. Individual frame latency and screen presentation are outside the test.</p>
+<p>The harness checked the reference trace, end-of-block framebuffer hashes, frame allocations
+and wake-up behavior. No other browser test ran alongside these trials. The host was shared.</p></details>
+<p><a href="opt18-isolated.json" data-gpui-id="opt18-samples">Raw samples and module hashes (JSON)</a></p>
+</figure>"""
