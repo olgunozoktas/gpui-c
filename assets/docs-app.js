@@ -464,33 +464,67 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
+    const compact = matchMedia("(max-width:900px)");
+    const dismiss = document.getElementById("menu-dismiss");
+    const trigger = connectControls(menuBtn);
+    connectControls(dismiss);
     connectControls(sidebar);
+    // Account for wrapped controls and text zoom without measuring on each click.
+    const header = menuBtn.closest(".topbar");
+    const geometry = new ResizeObserver(entries => {
+      if (compact.matches) {
+        const bar = entries.find(entry => entry.target === header);
+        if (bar) {
+          const height = bar.borderBoxSize?.[0]?.blockSize ?? header.offsetHeight;
+          document.documentElement.style.setProperty("--compact-header", height + "px");
+        }
+        if (sidebar.classList.contains("open") && sidebar.contains(document.activeElement))
+          document.activeElement.scrollIntoView({block:"nearest", behavior:"instant"});
+      }
+    });
+    geometry.observe(header);
     const current = sidebar.querySelector('a[aria-current="page"]');
     if (current && sidebar.offsetWidth && !menuBtn.offsetWidth) {
       const bottom = current.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
       if (bottom > 0) sidebar.scrollTop += bottom + 16;
     }
     function setMenu(open) {
+      if (open === sidebar.classList.contains("open")) return;
       sidebar.classList.toggle("open", open);
+      dismiss.hidden = !open;
       menuBtn.setAttribute("aria-expanded", String(open));
+      trigger.refresh();
+      if (!open) geometry.unobserve(sidebar);
       if (open) {
+        geometry.observe(sidebar);
         const group = current?.closest("details");
         if (group) group.open = true;
-        (current || sidebar.querySelector("a"))?.focus();
+        const target = current || sidebar.querySelector("a");
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:"center", behavior:"instant"});
       }
     }
-    menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+    function closeMenu() {
+      setMenu(false);
+      menuBtn.focus({preventScroll:true});
+    }
+    compact.addEventListener("change", () => setMenu(false));
+    menuBtn.addEventListener("click", () => {
+      if (!compact.matches) return;
+      if (sidebar.classList.contains("open")) closeMenu();
+      else setMenu(true);
+    });
+    dismiss.addEventListener("click", () => { if (!dismiss.hidden) closeMenu(); });
     sidebar.addEventListener("click", event => {
       if (event.target.closest("a")) setMenu(false);
     });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && sidebar.classList.contains("open")) {
-        setMenu(false);
-        menuBtn.focus();
+        closeMenu();
       }
     });
     document.addEventListener("focusin", event => {
-      if (sidebar.classList.contains("open") && event.target !== menuBtn &&
+      if (sidebar.classList.contains("open") && event.target !== menuBtn && event.target !== dismiss &&
           !sidebar.contains(event.target)) setMenu(false);
     });
   }

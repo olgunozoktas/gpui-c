@@ -9,14 +9,16 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/agent-id/">
   <script src="../assets/theme.js?v=0d2a2e8b689cc3047b6f834b" integrity="sha384-DSoui2icwwR7b4NLCgzET+MiWVGlWSZgb2ZngxPn9zf/a8+ap49UvpZl3XL0e2NX"></script>
-  <link rel="stylesheet" href="../assets/styles.css?v=f4533ba6427b79741f79e061" integrity="sha384-9FM7pkJ7eXQfeeBhw2B6bHarW3TnLpbteir0QEXK87HJR9UIM7GyextMrbiI0gyx">
+  <link rel="stylesheet" href="../assets/styles.css?v=558a67f02b1b0c62995cd9c0" integrity="sha384-VYpn8CsbDGKZXNnAcXDlMC/xABc+mLKcrBnjzQ1q7KYBjA9709f/ir/eLWdztkjv">
   
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" data-gpui-id="docs-menu" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
       <a class="brand" href="../index.html">GPUI-C <span class="brand-ver">v0.2.0</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
     </div>
     <div class="topbar-right">
@@ -32,6 +34,8 @@
   </header>
 
   <div class="layout-shell">
+    <button type="button" id="menu-dismiss" hidden tabindex="-1" aria-controls="sidebar" aria-label="Close navigation"
+            data-gpui-id="docs-menu-dismiss" data-gpui-action="dismiss"></button>
     <aside class="sidebar" id="sidebar">
       <nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>
 <a class="nav-link nav-icon" data-gpui-id="nav-start" href="../index.html"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1z M12 6v14"/></svg>Get started</a>
@@ -291,11 +295,11 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {
 <p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 7a88196bcfe9 · Apache-2.0
+        GPUI-C v0.2.0 · e28191bb56d4 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=281c4c1d4916ff79c6761d07" integrity="sha384-KBxMHUkW/3nGdh0H0XWL3rRjDFqokEyGULFzPK2XbWbe6ROTfxQ9wOhPD831OKTu"></script>
+  <script type="module" src="../assets/docs-app.js?v=018c2c0f7b4e78e71978e42b" integrity="sha384-AYwsD3tOeOcZeOQrY1EXENWi+HsmDyWgLq2vfeRdfgcrKLAF+2rUPsGC4QyVMtN5"></script>
 </body>
 </html>
