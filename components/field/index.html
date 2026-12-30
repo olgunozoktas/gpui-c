@@ -101,6 +101,11 @@ cmake --build --preset release-gsap --target account_app
 <p>Appending and deleting <code>ş</code> took a median 22.50 ns in the email handler and 15.16 ns in the password handler on Linux x86-64. These batch averages exclude platform events and drawing. <a href="edits.json">Raw test timings</a>.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
 <p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
+<h3 id="android-account">Android account demo · alpha</h3>
+<p>The Android sample opens the dashboard by default. On an installed test build, launch the offline form with the command below. Use sample data only. Tap a field, enter text on a hardware keyboard and press Enter to validate. Tab and Shift+Tab move focus. The password field stores a count and the accessibility tree omits both field values.</p>
+<pre><code>adb shell am start -S -n io.gpui.c/.GpuiActivity --ez account true</code></pre>
+<p>Built for Android 8.0 and later, targeting API 35 on arm64-v8a and x86_64. The 565,872-byte local test APK passed v2/v3 signature and 16 KB alignment checks. Device execution, TalkBack, rotation and touch still need verification. This version has no soft keyboard integration.</p>
+<p>On Linux x86-64 the portable adapter took a median 27.31 ns to append and delete a Turkish character and 73.07 ns to focus the password field and return to email. These are batch averages excluding JNI and drawing. <a href="android-account.json">Raw timings</a> · <a href="android-guide.txt">Build and test guide</a></p>
 <h3 id="appkit">macOS input verification</h3>
 <p>Portable tests cover Shift+Tab, Return, Backspace, Option characters, shortcut filtering and close delivery when queues fill. The C code translated and delivered a synthetic key in 25.43 ns per key at the median and 35.09 ns at p95 across batch averages on Linux x86-64. This excludes AppKit, drawing and display latency. <a href="macos-events.json">Raw batch timings</a></p>
 <p>The interactive account demo is still gated on macOS. The following opt-in test opens its own window on a logged-in Mac and checks synthetic input, resizing, frame replacement and closure. The Apple SDK build, Retina display and physical keyboard checks are pending.</p>
@@ -136,7 +141,7 @@ ctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure</c
 <div class="pager"><a href="../../components/gsap-adapter/">&larr; GSAP-C Animation Lab</a><a href="../../components/x11-platform/">Linux X11 Platform &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 65735818fcc5 · Apache-2.0
+        GPUI-C v0.2.0 · 342adc51abf9 · Apache-2.0
       </footer>
     </main>
   </div>
