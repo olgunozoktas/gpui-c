@@ -1241,3 +1241,13 @@ the focused PID and size check, private sockets and single headless output.
 Never send test input to an existing desktop. Keep only empty-form RGB
 hashes and counts. Never label readback tool time as input latency.
 The offline job checks published evidence. Run the live test separately.
+
+### Win32 capture and Linux font selection (#177, #178)
+
+Use test_account_win32 --capture only in a fresh output directory in
+an isolated, unobscured desktop. Read only the fixture's client DC.
+Compare all RGB pixels before saving the empty renderer frame. Keep Wine
+and hardware claims separate. Preserve system text by default on Linux.
+When changing the embedded atlas or either reference set, test the
+default and embedded builds and regenerate the comparison from a fresh
+successful run. A stale PNG hash must fail CI. Preserve the font notice.

@@ -43,7 +43,7 @@ PLATFORMS = {
         setup="Use the MinGW-w64 toolchain and Ninja with the pinned GSAP-C sources. Copy the executable, its required runtime libraries and the font notice to an isolated Windows test desktop.",
         use="Start in the build output directory. Run the test in a private session because it sends synthetic input to its window.",
         extra="account_app.exe --win32 --smoke\ntest_account_win32.exe\naccount_app.exe --win32",
-        verified='Under Wine, median Tab navigation took 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760. These measurements include the software window path. <a href="../../components/field/win32.json">Window timings</a>.',
+        verified='In an earlier Wine run, median Tab navigation took 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760. These measurements include the software window path. <a href="../../components/field/win32.json">Window timings</a>.',
         pending="Verify on physical Windows with multiple DPI settings, Narrator and IME. Check keyboard focus after switching applications."),
     "linux": dict(name="Linux", kind="Desktop", state="Virtual display tested", target="X11 · Wayland",
         cpu="x86_64 · ARM64 via QEMU", runtime="Xlib · xkbcommon", search="x11 wayland ubuntu sway xkbcommon linux",
@@ -139,18 +139,67 @@ Switch the site theme to view the light or dark version of each WebAssembly prev
 {content}</section>"""
 
 
-def linux_example(report, captures, parity):
-    from statistics import median
-
+def account_sequence(platform, captures):
     def preview(key, title, action):
         w, h, light, dark = captures[key]
         if (w, h) != (390, 640):
-            raise ValueError(f"Unexpected X11 dimensions for {key}")
+            raise ValueError(f"Unexpected desktop dimensions for {key}")
         return f'''<figure>
-<a data-gpui-id="linux-preview-{key}" data-light="{light}" data-dark="{dark}" href="{dark}">
-{themed_image(w, h, dark, f"Open full-size Linux form with {title.lower()}")}</a>
+<a data-gpui-id="{platform}-preview-{key}" data-light="{light}" data-dark="{dark}" href="{dark}">
+{themed_image(w, h, dark, f"Open full-size {platform.title()} form with {title.lower()}")}</a>
 <figcaption><strong>{title}</strong><br>{action}</figcaption>
 </figure>'''
+
+    return f'''<div class="account-views desktop-views">
+{preview("email", "Email focus", "Open the form")}
+{preview("password", "Password focus", "Press Tab")}
+{preview("errors", "Validation errors", "Press Enter")}
+</div>'''
+
+
+def windows_example(report, captures):
+    from statistics import median
+
+    rows = []
+    for sample, size in zip(report["timings"], ((390, 640), (1120, 760)), strict=True):
+        times = sorted(sample["tab_to_gdi_ns"])
+        if ((sample["width"], sample["height"]) != size or sample["warmups"] != 12
+                or len(times) != 102 or any(type(ns) is not int or ns <= 0 for ns in times)):
+            raise ValueError("Invalid Win32 Tab measurements")
+        rows.append(f'<tr><th scope="row">{size[0]} × {size[1]}</th>'
+                    f'<td>{median(times)/1e6:.2f} ms</td><td>{times[96]/1e6:.2f} ms</td></tr>')
+    differences = sum(frame["system_differences"] for frame in report["frames"])
+    return f'''<section id="account" data-gpui-scope="windows-account" data-gpui-component="example">
+<h2>Keyboard focus in Win32</h2>
+<p>Follow the outline from email to password and back to the first invalid field. Switch themes or
+open any image at full size. These are empty forms from a Windows x64 test running under Wine.</p>
+{account_sequence("windows", captures)}
+<section class="account-parity" data-gpui-component="test-result" data-gpui-id="windows-account-parity" data-result="passed">
+<h3>How fonts affect the result</h3>
+<dl>
+<div><dt>GDI frames matched</dt><dd>6 of 6</dd></div>
+<div><dt>Linux · embedded font</dt><dd>0 differences</dd></div>
+<div><dt>Linux · system font</dt><dd>{differences:,} differences</dd></div>
+</dl>
+<p>Every pixel matched the Win32 client area and the Linux X11 build using the same embedded font.
+With system fonts enabled, {differences:,} of 1,497,600 pixels differed across the six frames.</p>
+<p>For consistent text in these examples, build Linux with <code>-DGPUI_USE_SYSTEM_FONTS=OFF</code>.
+The embedded font covers a limited set of characters. Keep the default for broader language support.</p>
+<p class="native-proof">Wine {escape(report["wine"])} · Xvfb · 390 × 640 at 1×.
+<a data-gpui-id="windows-linux-reference" href="../linux/#account">Compare Linux frames</a></p>
+</section>
+<h3>Tab to GDI submission</h3>
+<table><thead><tr><th scope="col">Window</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table>
+<p>102 Tab presses per size after 12 warmups. These times cover synthetic input through GDI
+submission, excluding pixel verification and monitor refresh. This shared-host run was slower
+than the earlier run above. The runs had different background workloads.</p>
+<p><a href="account-gdi.json" data-gpui-id="windows-gdi-result">Frame comparisons and raw Tab timings</a></p>
+</section>'''
+
+
+def linux_example(report, captures, parity):
+    from statistics import median
 
     def row(theme):
         runs = report["runsNs"]
@@ -169,14 +218,10 @@ def linux_example(report, captures, parity):
 <h2>Keyboard focus on X11 and Wayland</h2>
 <p>Follow the focus ring through an empty sign-in form. Switch themes to compare the two palettes.
 Select a frame to inspect it at full size.</p>
-<div class="account-views x11-views">
-{preview("email", "Email focus", "Open the form")}
-{preview("password", "Password focus", "Press Tab")}
-{preview("errors", "Validation errors", "Press Enter")}
-</div>
+{account_sequence("linux", captures)}
 <p>Enter returns focus to the first invalid field. The controls use agent IDs 8301–8303 for email,
 password and submit. The two error messages use 8304 and 8305.</p>
-<section class="linux-parity" data-gpui-component="test-result" data-gpui-id="linux-account-parity" data-result="passed">
+<section class="account-parity" data-gpui-component="test-result" data-gpui-id="linux-account-parity" data-result="passed">
 <h3>Same pixels on both backends</h3>
 <dl>
 <div><dt>Frames matched</dt><dd>{len(parity["frames"])} of 6</dd></div>

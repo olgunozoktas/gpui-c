@@ -650,3 +650,35 @@ report is warranted, inspect the output, copy the reviewed JSON into
 reports/benchmarks/account-wayland-parity.json and rebuild the site.
 Run python3 -BS scripts/test_native_catalog.py and the browser release
 checks. Timing and readback counts can vary. Image hashes must agree.
+
+### Reproduce the Wine and Linux account comparison (#177, #178)
+
+Use the pinned GSAP-C dependency, X11 and PNG development files, MinGW
+and a dedicated Wine prefix on Xvfb. Use the system Python with Pillow
+available for the comparison step. Set WINELOADER to an absolute Wine
+loader path. Run from the repository root. Do not reuse capture outputs.
+
+```sh
+set -e
+cmake --preset win64-mingw-gsap
+cmake --build --preset win64-mingw-gsap --target test_account_win32
+cmake --preset release-gsap -B build/embedded -DGPUI_USE_SYSTEM_FONTS=OFF
+cmake --build build/embedded --target test_account_x11
+out=$(mktemp -d)
+mkdir "$out/raw" "$out/embedded"
+GPUI_ACCOUNT_CAPTURE_DIR="$out/embedded" ctest --test-dir build/embedded -R '^test_account_x11$' --no-tests=error --output-on-failure
+exe="$PWD/build/win64-mingw-gsap/test_account_win32.exe"
+(cd "$out/raw" && xvfb-run -a -s "-screen 0 1360x900x24" "$WINELOADER" "$exe" --capture)
+xvfb-run -a -s "-screen 0 1360x900x24" "$WINELOADER" "$exe" --bench >"$out/bench.json"
+python3 scripts/check_account_gdi.py "$out/raw" "$out/embedded" "$exe" "$out/bench.json" "$out/report.json" --wine 10.0
+```
+
+Use the actual Wine version in the last command. Repeat with win64-mingw
+and compare the raw files. The C test checks focused nodes and both error
+alerts, client size and every GDI pixel before creating each RGBA file.
+The Python comparison expects a successful capture and compares each dump
+to an independent X11 PNG using the embedded atlas. Review all six
+matching PNGs and the JSON before updating docs/windows and
+reports/benchmarks/account-gdi.json. Use the #175 system-font reference
+set in docs/linux. The offline job checks stored evidence and hashes.
+Run the browser suite and keep the opt-in GDI test separate from timing.

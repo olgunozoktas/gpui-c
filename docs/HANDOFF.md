@@ -3471,3 +3471,25 @@ the report inventory, source hashes and result structure. It cannot
 exercise a compositor. See TESTING.md for regeneration. Next extend
 the matched states to another scale or adapter and preserve #83 tracking
 for real hardware, keyboard and accessibility work.
+
+### #177 and #178 · Win32 account verification and Linux typography
+
+At ce3f20d the Windows guide showed only the large validation view.
+tests/test_account_win32.c now uses the test thread's own HWND and a
+top-down GDI DIB for six empty states. Read after GdiFlush and compare
+BGR to opaque renderer data. Only the verified software bytes are saved.
+The default Windows test and separate --bench mode still run without
+capture. Both MinGW variants produced identical frames in Wine 10.
+A wrong focus reference caused scripts/check_account_gdi.py to reject
+the set. Follow TESTING.md in fresh directories.
+
+The system-font comparison showed 38,524 differences. The new Linux
+GPUI_USE_SYSTEM_FONTS option gates both detection and cached library
+flags. OFF yielded exact matches to all Win32 frames and kept X11, PNG
+and Wayland. ON remains the default. The six published PNGs are the
+verified embedded X11 control files with identical decoded Win32 bytes.
+The Windows guide shares the Linux account sequence and documents the
+Wine scope. Rebuilt web modules kept identical hashes. Next rerun on a
+native Windows desktop at multiple DPI settings and measure Tab timing
+under paired load before attributing any performance change. #86 remains
+open for host keyboard and accessibility checks.

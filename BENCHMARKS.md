@@ -4256,3 +4256,29 @@ subprocesses, polling and RGB comparison. The four keyboard steps
 include an intentional 120 ms wtype wait. Do not compare these times
 with the #175 X11 measurements. This test excludes hardware keyboards,
 GPU acceleration and monitor scanout.
+
+### Win32 account repeat and embedded X11 control (#177, #178)
+
+[Raw samples and capture hashes](reports/benchmarks/account-gdi.json).
+MinGW-w64 GCC 14 POSIX, win64-mingw-gsap Release on Linux x86-64,
+Wine 10.0 and private 1360 × 900 × 24 Xvfb. One run per size, 12
+warmups then 102 synthetic Tab transitions. Nearest-rank p95. The
+measurement includes queue dispatch, rendering and GDI submission.
+Capture, GDI readback, physical keys and monitor scanout are excluded.
+
+| Client size | Median | p95 |
+| --- | ---: | ---: |
+| 390 × 640 | 1.73 ms | 5.87 ms |
+| 1120 × 760 | 4.80 ms | 14.96 ms |
+
+Both medians exceed the earlier 0.81 and 1.78 ms. The shared CPU had
+concurrent build and verification jobs and the samples were unpaired.
+Do not infer a regression or improvement without an interleaved control.
+
+The six 390 × 640 opaque frames matched GDI and the X11 embedded-font
+control exactly. System text in #175 differed by 5,842 pixels per email
+or password frame and 7,578 per validation frame. Total 38,524 across
+1,497,600 RGB pixels. This compares text configurations as a whole.
+The Linux release-gsap account executable measured 250,280 bytes by
+default and 244,424 bytes with system fonts disabled, excluding shared
+libraries. Glyph coverage changes with the build option.

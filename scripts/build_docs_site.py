@@ -1473,6 +1473,33 @@ def main():
     print(f"[docs_site] Generated {count} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
 
 
+def verify_gdi_report(root, report):
+    import hashlib
+    import re
+
+    frames = report["frames"]
+    names = {f"{state}-{theme}.png" for state in ("email", "password", "errors")
+             for theme in ("light", "dark")}
+    if (report["width"], report["height"], report["scale"]) != (390, 640, 1):
+        raise ValueError("Unexpected Win32 capture dimensions")
+    if len(frames) != len(names) or {f["name"] for f in frames} != names:
+        raise ValueError("Incomplete Win32 gallery")
+    seen = set()
+    for frame in frames:
+        name = frame["name"]
+        for platform, field in (("linux", "linux_sha256"), ("windows", "png_sha256")):
+            if hashlib.sha256(Path(root, "docs", platform, name).read_bytes()).hexdigest() != frame[field]:
+                raise ValueError(f"Stale {platform} reference for {name}")
+        digest = frame["rgba_sha256"]
+        count = frame["system_differences"]
+        if (not re.fullmatch("[0-9a-f]{64}", digest) or digest in seen
+                or type(count) is not int or not 0 <= count <= 390 * 640
+                or any(type(frame[k]) is not int or frame[k] != 0
+                       for k in ("embedded_differences", "gdi_differences"))):
+            raise ValueError(f"Invalid Win32 comparison for {name}")
+        seen.add(digest)
+
+
 def verify_wayland_parity(root, report):
     import hashlib
     import re
@@ -1599,6 +1626,13 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 shutil.copyfile(Path(root) / "ports/ios/README.md", folder / "account.txt")
                 captures = copy_account_views(root, folder, slug, ("iPhone", "iPad"))
                 example = platforms.ios_example(json.loads(report.read_text()), captures)
+            elif slug == "windows":
+                report = Path(root) / "reports/benchmarks/account-gdi.json"
+                evidence = json.loads(report.read_text())
+                verify_gdi_report(root, evidence)
+                shutil.copyfile(report, folder / report.name)
+                captures = copy_account_views(root, folder, slug, ("email", "password", "errors"))
+                example = platforms.windows_example(evidence, captures)
             elif slug == "linux":
                 report = Path(root) / "reports/benchmarks/account-x11.json"
                 shutil.copyfile(report, folder / report.name)

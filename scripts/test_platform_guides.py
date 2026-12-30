@@ -127,7 +127,7 @@ def check_account_previews(section, route, platform, theme):
             return [canvas.width, canvas.height, rgba[0], levels.size, [...new Uint8Array(digest)]];
         }""")
         w, h, corner, levels, digest = summary
-        if platform == "linux":
+        if platform in ("linux", "windows"):
             assert (w, h) == (390, 640), (filename, w, h)
         else:
             assert (320 <= w < 600 if key == "phone" else 600 <= w <= 1400)
@@ -164,8 +164,14 @@ def check_guide(page, base, name, mobile):
     ids = controls.evaluate_all(
         "els => els.map(el => el.dataset.gpuiAction && el.dataset.gpuiId)")
     assert ids and all(ids) and len(set(ids)) == len(ids), (page.url, ids)
-    if name in ("iOS", "Linux"):
-        section = page.locator(f'#account[data-gpui-scope="{name.lower()}-account"]')
+    section = page.locator(f'#account[data-gpui-scope="{name.lower()}-account"]')
+    if name == "Windows":
+        filename = "account-gdi.json"
+        result = section.locator('a[data-gpui-id="windows-gdi-result"]')
+        expect(result).to_be_visible()
+        expect(result).to_have_attribute("href", filename)
+        report = page.request.get(base + route + filename)
+        assert report.ok and report.body() == (SITE.parent / "reports/benchmarks" / filename).read_bytes()
     if name == "Linux":
         proof = section.locator('[data-gpui-id="linux-account-parity"]')
         expect(proof).to_have_attribute("data-result", "passed")
@@ -221,7 +227,7 @@ def check_guide(page, base, name, mobile):
         expect(visible).to_have_count(len(COMPONENTS))
         if name == "iOS":
             expect(section).to_contain_text("iOS 18.5 Simulator")
-        if name in ("iOS", "Linux"):
+        if name in ("iOS", "Linux", "Windows"):
             check_account_previews(section, route, name.lower(), theme)
         page.evaluate("document.fonts.ready")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (

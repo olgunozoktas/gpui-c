@@ -6,7 +6,7 @@ import subprocess
 import sys
 import unittest
 
-from build_docs_site import page_shell, verify_wayland_parity
+from build_docs_site import page_shell, verify_gdi_report, verify_wayland_parity
 from component_contract import contracts, generated
 from native_catalog_check import HOSTS, check_guide
 from platform_guides import PLATFORMS, guide
@@ -26,6 +26,16 @@ class NativeCatalog(unittest.TestCase):
             cls.pages[slug] = page_shell(data["name"], data["intro"], f"platforms/{slug}/",
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
+
+    def test_gdi_report(self):
+        report = json.loads((ROOT / "reports/benchmarks/account-gdi.json").read_text())
+        verify_gdi_report(ROOT, report)
+        for field, value in (("png_sha256", ""), ("linux_sha256", ""), ("system_differences", -1),
+                             ("embedded_differences", 1), ("gdi_differences", 1)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                bad = copy.deepcopy(report)
+                bad["frames"][0][field] = value
+                verify_gdi_report(ROOT, bad)
 
     def test_wayland_parity(self):
         evidence = json.loads((ROOT / "reports/benchmarks/account-wayland-parity.json").read_text())

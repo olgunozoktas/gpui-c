@@ -262,3 +262,19 @@ Use `scrollBy(id, pixels)` for relative motion. Read `getProp("scroll")`
 for the current double-precision offset. Inspection reports the last
 painted frame. Row IDs remain stable when rows reappear. Offscreen IDs
 cannot be inspected. HTML row positions are one-based.
+
+### Consistent typography in compact Linux examples
+
+Linux uses available system text libraries by default. To match the
+[Win32 account gallery](https://olgunozoktas.github.io/gpui-c/platforms/windows/#account)
+at 390 × 640 and scale 1, try the embedded font in a separate build.
+
+```sh
+cmake --preset release-gsap -B build/embedded -DGPUI_USE_SYSTEM_FONTS=OFF
+cmake --build build/embedded --target account_app
+```
+
+This keeps X11, Wayland and PNG support when their dependencies are
+available. The portable atlas has 121 characters and no system shaping.
+For broader text coverage use the default ON. Include the
+[font license](src/text/ui_font.OFL.txt) with both builds.

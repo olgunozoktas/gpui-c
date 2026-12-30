@@ -60,6 +60,88 @@ static bool focused(gpui_window_t *win, uint64_t id) {
     return node && node->focused && gpui_window_focused_id(win) == id;
 }
 
+/* Opt-in on an unobscured, private desktop. Save only our empty software
+ * frame, never unverified screen contents. GDI ignores the fourth byte. */
+static bool capture(HWND hwnd, gpui_window_t *win, const account_t *account, const char *state) {
+    RECT rect;
+    uint32_t width, height;
+    const uint32_t *src = gpui_renderer_framebuffer(gpui_window_renderer(win), &width, &height);
+    if (!src || width != 390 || height != 640 || account->email[0] || account->password_length ||
+        !IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetClientRect(hwnd, &rect) ||
+        rect.right != 390 || rect.bottom != 640) return false;
+
+    HDC client = GetDC(hwnd);
+    if (!client) return false;
+    HDC copy = CreateCompatibleDC(client);
+    BITMAPINFO info = {0};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = 390;
+    info.bmiHeader.biHeight = -640;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void *bits = nullptr;
+    HBITMAP bitmap = CreateDIBSection(client, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    HGDIOBJ old = copy && bitmap ? SelectObject(copy, bitmap) : nullptr;
+    bool match = old && bits && BitBlt(copy, 0, 0, 390, 640, client, 0, 0, SRCCOPY) && GdiFlush();
+    const uint8_t *bgr = bits;
+    for (size_t i = 0; match && i < 390U * 640U; ++i) {
+        match = bgr[4*i] == (uint8_t)(src[i] >> 16) && bgr[4*i+1] == (uint8_t)(src[i] >> 8) &&
+                bgr[4*i+2] == (uint8_t)src[i] && (src[i] >> 24) == 255U;
+    }
+    if (old) SelectObject(copy, old);
+    if (bitmap) DeleteObject(bitmap);
+    if (copy) DeleteDC(copy);
+    ReleaseDC(hwnd, client);
+    if (!match) return false;
+
+    char path[64];
+    int n = snprintf(path, sizeof(path), "%s-%s.rgba", state, account->dark ? "dark" : "light");
+    if (n <= 0 || (size_t)n >= sizeof(path)) return false;
+    HANDLE file = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return false;
+    DWORD written = 0;
+    const DWORD size = 390U * 640U * 4U;
+    bool ok = WriteFile(file, src, size, &written, nullptr) && written == size;
+    return CloseHandle(file) && ok;
+}
+
+static void capture_states(HWND hwnd, gpui_window_t *win, fixture_t *f, bool dark) {
+    account_init(&f->account);
+    f->account.dark = dark;
+    gpui_window_set_focus(win, ACCOUNT_EMAIL);
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(win) && focused(win, ACCOUNT_EMAIL));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(capture(hwnd, win, &f->account, "email"));
+    TEST_ASSERT(key(hwnd, win, VK_TAB) && focused(win, ACCOUNT_PASSWORD));
+    TEST_ASSERT(capture(hwnd, win, &f->account, "password"));
+    TEST_ASSERT(key(hwnd, win, VK_RETURN) && focused(win, ACCOUNT_EMAIL));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR) && gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    TEST_ASSERT(!f->text_events && capture(hwnd, win, &f->account, "errors"));
+}
+
+static void capture_account(void) {
+    gpui_app_t *app = gpui_app_create(nullptr);
+    TEST_ASSERT(app);
+    gpui_window_t *win = gpui_window_create(app, &(gpui_window_desc_t){
+        .title = title, .width = 390, .height = 640, .scale_factor = 1,
+        .target_hz = 60, .platform = GPUI_PLATFORM_WIN32});
+    fixture_t f = {0};
+    HWND hwnd = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), find_window, (LPARAM)&hwnd);
+    bool ready = hwnd && win && gpui_window_platform_kind(win) == GPUI_PLATFORM_WIN32;
+    if (ready) {
+        gpui_window_set_render_cb(win, paint, &f.account);
+        gpui_window_set_event_handler(win, handle, &f);
+        capture_states(hwnd, win, &f, true);
+        capture_states(hwnd, win, &f, false);
+    }
+    if (win) gpui_window_destroy(win);
+    gpui_app_destroy(app);
+    TEST_ASSERT(ready);
+}
+
 static bool reverse_tab(HWND hwnd, gpui_window_t *win) {
     BYTE original[256], keys[256];
     if (!GetKeyboardState(original)) return false;
@@ -242,6 +324,10 @@ int main(int argc, char **argv) {
         puts("]");
         return g_test_failed ? 1 : 0;
     }
-    RUN_TEST(account_win32);
+    if (argc == 2 && !strcmp(argv[1], "--capture")) {
+        RUN_TEST(capture_account);
+    } else {
+        RUN_TEST(account_win32);
+    }
     TEST_SUMMARY();
 }
