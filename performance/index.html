@@ -91,7 +91,7 @@
       <h1>Performance lab</h1>
 <p class="lead">Explore recorded benchmarks or run a test in your browser.</p>
 <link rel="stylesheet" href="./finder.css?v=3780bfca9cc012b9f03bb643" integrity="sha384-N4C/ypzAErnwO7ZDC3uumTUErVDr5eduULEqSnFfdaMxo/DMtf81RyQSAZJHk/Ul">
-<script type="module" src="./finder.js?v=6f8c7df2fa2b18d6afc2484e" integrity="sha384-b4x98vorGNavwkhO3DcWKmgHOF3VVjgBrRrkzTh5RzoYYkGoCbf17twsM9G5Us6f"></script>
+<script type="module" src="./finder.js?v=23a02c9a71860534451ae139" integrity="sha384-I6AsmnGGBTRFGuE5jWn2BvqPDTv8tCoiY6Or/xVyyXKDbdCShepYhwfqtXYuvZ+1"></script>
 <search id="report-finder" aria-label="Recorded benchmarks" data-gpui-scope="bench-finder" data-gpui-component="report-finder" hidden>
 <label><span class="sr-only">Search benchmark reports</span>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -807,7 +807,29 @@ to estimate waiting. Paint is excluded.</p>
 <p>A <a href="saved-long.json">longer historical repeat</a> of the earlier releases
 (120 pairs) measured a twelve-row p95 change from 22.30 to 15.80 ms.
 Other tests shared the host during that repeat. These runs cannot establish a stable
-worst-case latency on a dedicated device.</p><h2 id="tile-rows">Active dashboard redraws</h2>
+worst-case latency on a dedicated device.</p><h3>What changed when we checked Saved actions?</h3>
+<p>Buttons and links now check their identity and action before use. Unchanged selection
+labels keep their text nodes across edits. We changed only the finder script and its
+version and integrity references. Chromium 156 timed the first click in each fresh
+document through layout, excluding page load, paint and physical input.</p><figure class="wasm-plot" data-gpui-scope="plot-saved-identity-empty" data-gpui-component="benchmark">
+<figcaption><strong>Empty panel</strong><span>40 pairs · alternating order</span></figcaption>
+<div class="plot-key">Shorter is faster · p95 is the 95th percentile</div>
+<div class="plot-group"><div class="plot-name">Click through layout</div><div class="plot-row"><span>Median · before</span><svg aria-hidden="true" width="100%" height="10"><rect width="29.286%" height="10" rx="3"/></svg><span>4.10 ms</span></div><div class="plot-row"><span>Median · after</span><svg aria-hidden="true" width="100%" height="10"><rect width="37.500%" height="10" rx="3"/></svg><span>5.25 ms</span></div><div class="plot-row"><span>p95 · before</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>14.00 ms</span></div><div class="plot-row"><span>p95 · after</span><svg aria-hidden="true" width="100%" height="10"><rect width="89.286%" height="10" rx="3"/></svg><span>12.50 ms</span></div></div>
+<p>In 20 control pairs using the same original script on both sides, p95 went from 12.90 to 11.10 ms. Small changes can reflect run variation. <a href="saved-identity.json" data-gpui-id="plot-saved-identity-empty-samples"
+data-gpui-component="link" data-gpui-part="samples" data-gpui-action="navigate"
+data-gpui-actions='["navigate"]' data-gpui-state='{"disabled":false}'>Raw samples (JSON)</a></p>
+</figure><figure class="wasm-plot" data-gpui-scope="plot-saved-identity-twelve" data-gpui-component="benchmark">
+<figcaption><strong>Twelve reports</strong><span>40 pairs · alternating order</span></figcaption>
+<div class="plot-key">Shorter is faster · p95 is the 95th percentile</div>
+<div class="plot-group"><div class="plot-name">Click through layout</div><div class="plot-row"><span>Median · before</span><svg aria-hidden="true" width="100%" height="10"><rect width="29.722%" height="10" rx="3"/></svg><span>5.35 ms</span></div><div class="plot-row"><span>Median · after</span><svg aria-hidden="true" width="100%" height="10"><rect width="33.056%" height="10" rx="3"/></svg><span>5.95 ms</span></div><div class="plot-row"><span>p95 · before</span><svg aria-hidden="true" width="100%" height="10"><rect width="64.444%" height="10" rx="3"/></svg><span>11.60 ms</span></div><div class="plot-row"><span>p95 · after</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>18.00 ms</span></div></div>
+<p>In 20 control pairs using the same original script on both sides, p95 went from 11.00 to 17.30 ms. Small changes can reflect run variation. <a href="saved-identity.json" data-gpui-id="plot-saved-identity-twelve-samples"
+data-gpui-component="link" data-gpui-part="samples" data-gpui-action="navigate"
+data-gpui-actions='["navigate"]' data-gpui-state='{"disabled":false}'>Raw samples (JSON)</a></p>
+</figure><p>A separate 30-pair trial recorded a full-panel p95 of
+19.10 to 10.60 ms. Median time to remove and restore the current report
+changed from 5.41 to 5.01 ms. Each sample averaged ten cycles.
+The download includes the archived site comparison and separate phase profiles.
+The archived page also had different content.</p><h2 id="tile-rows">Active dashboard redraws</h2>
 <figure class="wasm-plot mount-plot"><figcaption><strong>Change in time per frame</strong>
 <span>Two release trials · Negative means faster · Chromium with GSAP</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>scalar · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="48.98%" height="10" rx="3"/></svg><span>-7.1%</span></div><div class="plot-row"><span>scalar · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>-14.5%</span></div><div class="plot-row"><span>simd128 · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.26%" height="10" rx="3"/></svg><span>-2.5%</span></div><div class="plot-row"><span>simd128 · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="38.60%" height="10" rx="3"/></svg><span>-5.6%</span></div></div></figure>
@@ -2161,7 +2183,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 85bcd3eb3a3f · Apache-2.0
+        GPUI-C v0.2.0 · b1d011be75b6 · Apache-2.0
       </footer>
     </main>
   </div>
