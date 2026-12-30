@@ -435,60 +435,8 @@ async function mountInteractiveDemo() {
     });
   }
 
-  /* Performance Lab live benchmarks */
-  const benchBtn = document.getElementById("btn-run-benchmarks");
-  const benchOut = document.getElementById("bench-output");
-  if (benchBtn && benchOut) {
-    benchBtn.disabled = false;
-    connectControls(benchBtn.closest(".demo-toolbar"));
-    const chart = document.getElementById("local-blend");
-    benchBtn.addEventListener("click", () => {
-      const ex = activeRuntime.exports;
-      chart.hidden = true;
-      const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
-      const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
-      const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
-      const vlUs = ex.gpui_wasm_bench_vlist_us(200000);
-      if (![scBlend, simdBlend, layUs, vlUs].every(t => Number.isFinite(t) && t > 0)) {
-        benchOut.textContent = "A benchmark failed or ran below clock resolution. Try again.";
-        return;
-      }
-      const handle = ex.gpui_web_create(640, 360, 1);
-      if (!handle) {
-        benchOut.textContent = "Could not create a separate dashboard for the trace.";
-        return;
-      }
-      try {
-        const start = performance.now();
-        const rc = ex.gpui_web_run_parity_trace(handle);
-        const elapsed = performance.now() - start;
-        if (rc !== 0 || ex.gpui_web_parity_trace_len(handle) !== 40) {
-          benchOut.textContent = "Dashboard trace failed. No timing recorded.";
-          return;
-        }
-        const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
-        const rows = chart.querySelectorAll(".plot-row");
-        [scBlend, simdBlend].forEach((time, i) => {
-          rows[i].querySelector("rect").setAttribute("width", (100*time/Math.max(scBlend,simdBlend))+"%");
-          rows[i].lastElementChild.textContent = time.toFixed(1) + " µs";
-        });
-        chart.hidden = false;
-        benchOut.textContent =
-          `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):
-` +
-          `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us
-` +
-          `  Alpha Blend 518,400 px Active : ${simdBlend.toFixed(1)} us (${(scBlend / simdBlend).toFixed(2)}x)
-` +
-          `  SoA Layout 1,051 nodes        : ${layUs.toFixed(1)} us
-` +
-          `  Fenwick VirtualList 200K seek : ${vlUs.toFixed(2)} us
-` +
-          `  Dashboard 40 frames, one run  : ${elapsed.toFixed(2)} ms · hash ${hash}`;
-      } finally {
-        ex.gpui_web_destroy(handle);
-      }
-    });
+  if (document.getElementById("btn-run-benchmarks")) {
+    document.dispatchEvent(new CustomEvent("gpui-benchmark-ready", {detail:activeRuntime}));
   }
 
   /* Expose clean test hook for automated Node-free browser verification */

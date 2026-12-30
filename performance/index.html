@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
   <script src="../assets/theme.js?v=c6db69f4544dacd7a386db3c" integrity="sha384-xttp9FRNrNejhts8OGkEXIyQBrY+hn9n3W1D9mp/UbRz0hGJFW7T1NhjkuqwcIGf"></script>
-  <link rel="stylesheet" href="../assets/styles.css?v=95b1e1ab96cea6aeca69b1fc" integrity="sha384-lbHhq5bOpq7KabH8L+5Kvd0p2cyRrpFJ49x4ZDhU0hraqTiThHxRhTpU1FRDe7ot">
+  <link rel="stylesheet" href="../assets/styles.css?v=3d6933dd44844c9f1514c947" integrity="sha384-PWkz3USETJ8VFMlHIWabugFbmIGHfhA7n5nGYqDTsDrW+sNLh4L2BOsyNPhN0q0P">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -1160,37 +1160,50 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" href="#bench-kit">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-live" aria-labelledby="perf-tab-live">
 <header class="perf-intro" id="bench-live"><h2>Measure this browser</h2><p>Run a local check of pixel blending, layout, list lookup and 40 dashboard frames. The two blend rows compare scalar code with the active module. In scalar mode both use scalar code.</p>
-<p class="perf-tip"><strong>Reading the results</strong> The shorter bar is faster. This is a single run on your device. Repeat with the same browser and power settings before comparing results. No results are uploaded.</p></header>
+<p class="perf-tip"><strong>Reading the results</strong> The chart and table summarize up to 12 recent runs. Compare the same browser and power settings. Results stay on this page unless you save them.</p></header>
+<script type="module" src="./live.js?v=7b26301c54a3e09007c93173" integrity="sha384-eyYwHFSj4JAHyTFzqPcCR4PevRz2QfEmP9iQPItdw6XuRe37A9xaLn2Fszcif0pE"></script>
 <noscript>Enable JavaScript to run local measurements.</noscript>
 <section class="demo-card">
   <div class="demo-toolbar">
-    <strong id="demo-status">Loading WASM runtime...</strong>
-    <button type="button" class="btn-primary" id="btn-run-benchmarks" data-gpui-id="bench-run" disabled>Run benchmarks</button>
+    <strong id="demo-status" role="status">Loading WASM runtime...</strong>
+    <div class="bench-actions">
+      <button type="button" class="btn-primary" id="btn-run-benchmarks" data-gpui-id="bench-run" disabled>Run benchmarks</button>
+      <button type="button" class="btn-ghost" id="bench-download" data-gpui-id="bench-download" disabled>Save JSON</button>
+      <button type="button" class="btn-ghost" id="bench-clear" data-gpui-id="bench-clear" disabled>Clear</button>
+    </div>
   </div>
-  <figure class="wasm-plot" id="local-blend" hidden>
-    <figcaption><strong>Alpha blending · 518,400 pixels</strong><span>Local run · microseconds</span></figcaption>
-    <div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
-    <div class="plot-row"><span>Active</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
-  </figure>
+  <p id="bench-output" role="status">Run several times to compare the median with the latest result.</p>
+  <div id="bench-series" hidden>
+    <figure class="wasm-plot" id="local-blend">
+      <figcaption><span id="bench-count"></span><strong>Median blend time · 518,400 pixels</strong></figcaption>
+      <div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
+      <div class="plot-row"><span id="bench-variant">Active</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
+    </figure>
+    <table class="bench-stats">
+      <caption>Time per workload · lower is faster</caption>
+      <thead><tr><th scope="col">Workload</th><th scope="col">Latest</th><th scope="col">Median</th><th scope="col">Min – max</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
   <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="220" tabindex="0" aria-label="Renderer diagnostics canvas"></canvas>
-  <div id="demo-error" class="canvas-error" hidden></div>
+  <div id="demo-error" class="canvas-error" role="alert" hidden></div>
   <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
-  <h3>Device-Dependent Browser Observation</h3>
-  <pre id="bench-output" role="status">Select Run benchmarks to measure this device.</pre>
   <details><summary>What does one run include?</summary>
+    <p>The two blend paths alternate starting order after each successful run. Scalar B repeats the scalar path when SIMD128 is off. Each bar shows the median of the last 12 valid runs or all available runs if fewer. For even counts the middle two values are averaged.</p>
+    <p>Failed timings and different final frame hashes are excluded. Save JSON exports the retained samples and summary locally. Reloading or changing modules clears the series.</p>
     <p>Blending averages ten passes over 518,400 pixels after a warmup. Layout resizes a tree of 1,051 nodes between two widths. The list test averages 4,000 seeks across 200,000 rows.</p>
-    <p>The dashboard time covers 40 frames together. The hash identifies the final image for comparison across runs. These timings exclude presenting the image on a display.</p>
+    <p>The dashboard timer includes reset, creating an 800 × 500 window, 40 frame steps including idle work, hashing the final image and destroying the window. The 32-bit hash helps detect output changes. These timings exclude presenting the image on a display.</p>
   </details>
 </section>
 
 
 <a class="perf-return" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 399bf17c1221 · Apache-2.0
+        GPUI-C v0.2.0 · d72d1ed0057c · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=7197b48d034d9d0b2dce2872" integrity="sha384-cZe0jQNNnQstzihyLnOKFi636eBybX9ps1kKTNVO35GiKoRU6itlbEa2pFZf4uxQ"></script>
+  <script type="module" src="../assets/docs-app.js?v=d498aeb57879024e6a8cf7af" integrity="sha384-1JiutXh5Ak5qjPevTlA6p3BcvYEUozsze2NyC9ekEHWQDSRY/yKRmmOiKOIEiiLs"></script>
 </body>
 </html>
