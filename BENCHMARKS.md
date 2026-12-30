@@ -3535,3 +3535,19 @@ from 12.00 to 9.00 ms in this run. Includes synchronous checks and final
 forced layout, excludes mount, deferred observers, human delays and paint.
 These checks measure published state. Screen reader output requires
 separate verification.
+
+### Inline login field codes (#137)
+
+Run `python3 scripts/bench_field_codes.py` for the [raw results](reports/benchmarks/field-codes.json).
+Linux Chromium 156 headless at 1360 × 900. Four sessions, five warmups and
+30 measured pairs each. Alternate build order per session and round.
+Submit blank, enter malformed email, correct email, then fill password.
+Both builds reported the same errors through errors() and ARIA. Of 600
+invalid observations, zero had the matching code directly on the input at
+230bb06 and all 600 did after #137. All 360 valid observations in each
+build had no error attribute.
+
+Cycle median rose from 3.10 to 3.20 ms. Nearest-rank p95 fell from 7.40 to
+6.30 ms in this run. Sum four synchronous actions through forced layout.
+Exclude setup, verification, deferred observers and paint. This measures
+publication during login, not agent query latency or other form timings.

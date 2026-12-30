@@ -39,6 +39,7 @@ from check_task_reveal import check_task_reveal
 from check_task_mutation import check_task_mutation
 from check_task_focus import check_task_focus
 from check_task_errors import check_task_errors
+from check_field_codes import check_field_codes
 from check_task_keys import check_task_keys
 from check_task_dense import check_task_dense
 from check_project_inspect import check_project_inspect
@@ -134,7 +135,7 @@ def check(browser, url, width, variant):
       return false;
     }""")
     expect(page.locator(".release-stage")).to_have_text("Alpha")
-    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_errors, check_settings_errors, check_account_inspect, check_account_identity, check_account_edit, check_form_reset, check_agent_refresh, check_app_shell, check_settings, check_form_owner, check_invitation_rows, check_invitation_errors, check_invitation_prefix, check_invitation_guards, check_invitation_dense, check_invitation_edits, check_invitation_recheck, check_settings_inspect, check_invitation_inspect, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset, check_task_inspect, check_task_reveal, check_task_mutation, check_task_focus, check_task_errors, check_task_keys, check_task_dense, check_project_inspect, check_tasks, check_task_pages, check_inbox, check_inbox_inspect, check_inbox_long, check_inbox_cursor, check_inbox_source):
+    for check_module in (check_theme_web, check_choices, check_scales, check_steps, check_period, check_account, check_account_errors, check_settings_errors, check_account_inspect, check_account_identity, check_account_edit, check_form_reset, check_agent_refresh, check_app_shell, check_settings, check_form_owner, check_invitation_rows, check_invitation_errors, check_invitation_prefix, check_invitation_guards, check_invitation_dense, check_invitation_edits, check_invitation_recheck, check_settings_inspect, check_invitation_inspect, check_invitations, check_projects, check_project_pages, check_project_jump, check_project_reset, check_task_inspect, check_task_reveal, check_task_mutation, check_task_focus, check_task_errors, check_field_codes, check_task_keys, check_task_dense, check_project_inspect, check_tasks, check_task_pages, check_inbox, check_inbox_inspect, check_inbox_long, check_inbox_cursor, check_inbox_source):
         check_module(page)
     shell = page.locator("#example-app-shell")
     menu = shell.locator('[data-gpui-part="toggle"]')

@@ -79,7 +79,7 @@ def agent_registry(groups, components=COMPONENTS):
     return {
         "version": 1,
         "attributes": {key: "data-gpui-" + key for key in
-                       ("component", "scope", "id", "part", "actions", "state")},
+                       ("component", "scope", "id", "part", "actions", "state", "error")},
         "inspectOptions": ["bounds", "colors"],
         "components": components,
     }

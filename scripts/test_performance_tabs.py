@@ -109,7 +109,7 @@ def check(browser, url, width):
     requests.clear()
     # Exercise a fresh arrival, same-document navigation and history traversal.
     page.goto("about:blank")
-    for fragment, key in (("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
+    for fragment, key in (("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
         page.goto(url + "#" + fragment)
         expect(page).to_have_url(url + "#" + fragment)
         check_selection(page, key)

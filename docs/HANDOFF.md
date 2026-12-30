@@ -2673,3 +2673,25 @@ Chromium checks synchronous focus, keyboard, privacy, teardown and stale
 controls. AnTT covers existing C kernels only. See #136 for releases and
 BENCHMARKS.md for measurement scope. Next review whether inline error
 codes should follow the same convention across the other kit forms.
+
+## #137 • Inline field codes from 230bb06
+
+Only task titles exposed their validation code directly. The five UI Kit
+modules with errors() now call publishFieldError in ui-kit/agent.js. The
+helper admits four literal codes and skips identical writes. The account
+form publishes even when required becomes malformed without a change to
+the invalid flag. Invitations use the same mapping for duplicate promotion
+and error snapshots. Combobox custom validity remains separate from visible
+feedback. Hidden controls can retain feedback. Check availability via inspect.
+
+Independent testing reproduced stale settings metadata on focus and after
+correction, and stale required feedback on retry after silent restoration.
+Refresh the field before focus, republish on correction, and return to clean
+without a save callback when the restored draft already matches. Registry
+attribute error is additive in v1. Use check_field_codes.py through both kit
+runners and check_registry_forms.py for declared code coverage. Running
+test_kit_docs.py against the old site failed its registry assertion as
+expected. Rebuild before testing. See #137 for release evidence. TLC checks
+existing form models, not DOM publication. AnTT checks C kernels only.
+Next verify live screen reader feedback across account and invitation
+forms and audit host-provided validation paths before adding new codes.

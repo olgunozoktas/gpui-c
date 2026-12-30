@@ -813,3 +813,36 @@ after at the median. The 95th percentile went from {before["p95"]:.2f} to
 {after["p95"]:.2f} ms. Includes checks and forced layout, excludes paint and
 deferred observers. <a href="../ui/tasks.html">Try the task board</a> ·
 <a href="task-errors.json">Raw checks and timings</a></p></figure>"""
+
+
+def field_codes(report):
+    before, after = (report["results"][v] for v in ("before", "after"))
+    n = report["cycles_per_build"]
+    bars = []
+    for build, label in ((before, "Previous"), (after, "Current")):
+        counts = build["counts"]
+        hits, total = counts["matched"], counts["invalid"]
+        if total != n * 5 or counts["valid"] != n * 3 or counts["cleared"] != counts["valid"]:
+            raise ValueError("Incomplete field code workload")
+        bars.append(f'<div class="plot-row"><span>{label}</span>'
+                    f'<svg aria-hidden="true" width="100%" height="10">'
+                    f'<rect width="{100 * hits/total:.1f}%" height="10" rx="3"/></svg>'
+                    f'<span>{hits} / {total}</span></div>')
+    old, new = (v["summary_ms"]["cycle"] for v in (before, after))
+    return f"""<h2 id="field-codes">Reading validation codes from login fields</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · {n} login cycles per build</span>
+<strong>Can an agent read the error directly on the input?</strong></figcaption>
+<div class="plot-key">Invalid fields with matching codes · higher is better</div>
+<div class="plot-group">{''.join(bars)}</div>
+<p>Both builds identified the same errors through <code>errors()</code>.
+The previous build (230bb06) omitted the code from the login input itself.
+The current build exposes <code>data-gpui-error</code> only while the field
+has an error. All {n*3} valid field checks found the attribute absent.</p>
+<details><summary>Cost of validation and correction</summary>
+<p>Submit blank fields, enter a malformed email, then correct the email and password.
+Median time changed from {old["median"]:.2f} to {new["median"]:.2f} ms and p95
+from {old["p95"]:.2f} to {new["p95"]:.2f} ms. Each cycle sums four actions through
+layout, excluding mount, checks, deferred observers and paint.</p></details>
+<a href="../ui/account.html#agents">Account API</a> ·
+<a href="field-codes.json">Raw timings and counts</a></figure>"""

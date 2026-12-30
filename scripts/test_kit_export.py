@@ -43,6 +43,7 @@ from check_task_reveal import check_task_reveal
 from check_task_mutation import check_task_mutation
 from check_task_focus import check_task_focus
 from check_task_errors import check_task_errors
+from check_field_codes import check_field_codes
 from check_task_keys import check_task_keys
 from check_task_dense import check_task_dense
 from check_project_inspect import check_project_inspect
@@ -66,7 +67,7 @@ def check_registry(source, registry):
     assert set(agents) == {"version", "components", "attributes", "inspectOptions"}
     assert agents["version"] == 1 and agents["inspectOptions"] == ["bounds", "colors"]
     assert agents["attributes"] == {k:"data-gpui-" + k for k in
-                                    ("component", "scope", "id", "part", "actions", "state")}
+                                    ("component", "scope", "id", "part", "actions", "state", "error")}
     expected = {**registry["files"], "registry.json":hashlib.sha256((source / "registry.json").read_bytes()).hexdigest()}
     assert (source / "SHA256SUMS").read_text() == "".join(f"{digest}  {name}\n" for name,digest in expected.items())
     for mutate in (
@@ -155,6 +156,7 @@ def check(tmp):
             check_task_mutation(page)
             check_task_focus(page)
             check_task_errors(page)
+            check_field_codes(page)
             check_task_keys(page)
             check_task_dense(page)
             check_project_inspect(page)

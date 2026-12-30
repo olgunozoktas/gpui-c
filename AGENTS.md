@@ -958,3 +958,11 @@ Publish the same error through the alert, ARIA, data-gpui-error, inspect
 and errors before focus returns. Refresh filled state on a repeated Save
 even for silent edits. Keep draft contents and lengths out of metadata.
 Exercise the registry contract and check_task_errors.py on both exports.
+
+For #137 every UI Kit field declared in agents.components.*.views.*.errors
+must publish the matching data-gpui-error on the actual invalid control.
+Use publishFieldError with a registry code. Clear it on correction, reset
+and removal. Never copy host messages or input contents. Check the field,
+ARIA, state and errors() before focus and after edits. Test changes to the
+code even when invalid stays true. Update the allowlist and registry tests
+together. Build the site before running test_kit_docs.py.

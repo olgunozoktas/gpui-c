@@ -56,6 +56,8 @@ def discovery(slug):
         rows.append(("Required options", ", ".join(entry["requiredOptions"])))
     for method, option in entry["conditionalMethods"].items():
         rows.append(("Optional method", f"{method} when mounted with {option}"))
+    if "errors" in entry["methods"]:
+        rows.append(("Error on an invalid field", "data-gpui-error"))
     for view, info in entry["views"].items():
         rows.append(("View", view))
         for field, codes in info["errors"].items():

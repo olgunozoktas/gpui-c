@@ -32,6 +32,11 @@ def check_registry_forms(page, registry):
             const seen = new Map();
             function check(...expected) {
                 const records = instance.errors();
+                const tagged = host.querySelectorAll("[data-gpui-error]");
+                if (tagged.length !== expected.length ||
+                    expected.some(([el, code], i) => tagged[i] !== el || el.dataset.gpuiError !== code ||
+                        !JSON.parse(el.dataset.gpuiState).invalid))
+                    throw Error(view + " inconsistent inline error codes");
                 if (!Array.isArray(records) || records.length !== expected.length)
                     throw Error(view + " error count mismatch");
                 expected.forEach(([field, code], i) => {
