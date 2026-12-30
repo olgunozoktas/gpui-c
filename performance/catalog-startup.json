@@ -1,0 +1,605 @@
+{
+  "chromium": "156.0.8078.79",
+  "viewport": [
+    568,
+    320
+  ],
+  "baseline": {
+    "sha256": {
+      "platforms/catalog.css": "8ba7bc5907682abb8aee3d601660e8dc5faf3182a1e76ac08be7ade55391dbce",
+      "platforms/previews.js": "ae853940ca36ef52155a7e12acb39c9c98d7b2ff373fc00db3b80d4215925f55",
+      "assets/docs-app.js": "bf02500a1ac48b2d4ab57d5166ffca155a653171c332ae698606db66c6eacbda"
+    },
+    "guides": {
+      "android": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2106
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2106
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android",
+              "buttonY": 422,
+              "scrollY": 1822
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android",
+              "buttonY": 438,
+              "scrollY": 1806
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 2176,
+            "scrollY": 2038,
+            "filterHeight": 0
+          },
+          "after": {
+            "x": 525,
+            "y": 387,
+            "documentY": 2244,
+            "scrollY": 1879,
+            "filterHeight": 52
+          },
+          "viewer": false
+        }
+      },
+      "ios": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-ios-zoom-button",
+              "buttonY": 259,
+              "scrollY": 4403
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-ios-zoom-button",
+              "buttonY": 259,
+              "scrollY": 4403
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "ios-account",
+              "buttonY": 1402,
+              "scrollY": 3260
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "ios-account",
+              "buttonY": 1405,
+              "scrollY": 3257
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 3666,
+            "scrollY": 3528,
+            "filterHeight": 0
+          },
+          "after": {
+            "x": 525,
+            "y": 1415,
+            "documentY": 4662,
+            "scrollY": 3269,
+            "filterHeight": 52
+          },
+          "viewer": false
+        }
+      },
+      "linux": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-linux-zoom-button",
+              "buttonY": 263,
+              "scrollY": 4864
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-linux-button",
+              "buttonY": 236,
+              "scrollY": 4891
+            }
+          ],
+          "viewer": false
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "linux-account",
+              "buttonY": 1845,
+              "scrollY": 3282
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "linux-account",
+              "buttonY": 1845,
+              "scrollY": 3282
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 3666,
+            "scrollY": 3528,
+            "filterHeight": 0
+          },
+          "after": {
+            "x": 525,
+            "y": 1867,
+            "documentY": 5127,
+            "scrollY": 3282,
+            "filterHeight": 52
+          },
+          "viewer": false
+        }
+      },
+      "macos": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-macos-zoom-button",
+              "buttonY": 259,
+              "scrollY": 2068
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-macos-zoom-button",
+              "buttonY": 259,
+              "scrollY": 2068
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-macos",
+              "buttonY": 429,
+              "scrollY": 1898
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-macos",
+              "buttonY": 429,
+              "scrollY": 1898
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 2260,
+            "scrollY": 2122,
+            "filterHeight": 0
+          },
+          "after": {
+            "x": 525,
+            "y": 441,
+            "documentY": 2327,
+            "scrollY": 1908,
+            "filterHeight": 52
+          },
+          "viewer": false
+        }
+      },
+      "windows": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-windows-zoom-button",
+              "buttonY": 273,
+              "scrollY": 4873
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 298,
+              "target": "native-windows-zoom-button",
+              "buttonY": 273,
+              "scrollY": 4873
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "windows-account-parity",
+              "buttonY": 1407,
+              "scrollY": 3739
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "windows-account-parity",
+              "buttonY": 1407,
+              "scrollY": 3739
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 3685,
+            "scrollY": 3547,
+            "filterHeight": 0
+          },
+          "after": {
+            "x": 525,
+            "y": 1429,
+            "documentY": 5146,
+            "scrollY": 3739,
+            "filterHeight": 52
+          },
+          "viewer": false
+        }
+      }
+    }
+  },
+  "candidate": {
+    "sha256": {
+      "platforms/catalog.css": "fc94b639fe8901328e1b53bd60a468b59e66b07d5b26f2de107c1ed2f61c722d",
+      "platforms/previews.js": "3c3ae1a7fc2718eb76ccf90426520a5ed0195e9ec484ebc6d5d178a55cf9ffba",
+      "assets/docs-app.js": "4458ff86733e7a4c015a0104b25bbb88d9c0d66911a806eef7113449008746de"
+    },
+    "guides": {
+      "android": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2106
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2106
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2106
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-android-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2106
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 2244,
+            "scrollY": 2106,
+            "filterHeight": 52
+          },
+          "after": {
+            "x": 525,
+            "y": 160,
+            "documentY": 2244,
+            "scrollY": 2106,
+            "filterHeight": 52
+          },
+          "viewer": true
+        }
+      },
+      "ios": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-ios-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4524
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-ios-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4524
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-ios-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4524
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-ios-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4524
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 4662,
+            "scrollY": 4524,
+            "filterHeight": 52
+          },
+          "after": {
+            "x": 525,
+            "y": 160,
+            "documentY": 4662,
+            "scrollY": 4524,
+            "filterHeight": 52
+          },
+          "viewer": true
+        }
+      },
+      "linux": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-linux-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4989
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-linux-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4989
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-linux-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4989
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-linux-zoom-button",
+              "buttonY": 138,
+              "scrollY": 4989
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 5127,
+            "scrollY": 4989,
+            "filterHeight": 52
+          },
+          "after": {
+            "x": 525,
+            "y": 160,
+            "documentY": 5127,
+            "scrollY": 4989,
+            "filterHeight": 52
+          },
+          "viewer": true
+        }
+      },
+      "macos": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-macos-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2189
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-macos-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2189
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-macos-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2189
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-macos-zoom-button",
+              "buttonY": 138,
+              "scrollY": 2189
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 2327,
+            "scrollY": 2189,
+            "filterHeight": 52
+          },
+          "after": {
+            "x": 525,
+            "y": 160,
+            "documentY": 2327,
+            "scrollY": 2189,
+            "filterHeight": 52
+          },
+          "viewer": true
+        }
+      },
+      "windows": {
+        "direct": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-windows-zoom-button",
+              "buttonY": 138,
+              "scrollY": 5008
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-windows-zoom-button",
+              "buttonY": 138,
+              "scrollY": 5008
+            }
+          ],
+          "viewer": true
+        },
+        "delayed": {
+          "events": [
+            {
+              "type": "pointerdown",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-windows-zoom-button",
+              "buttonY": 138,
+              "scrollY": 5008
+            },
+            {
+              "type": "click",
+              "pointer": "touch",
+              "clientY": 160,
+              "target": "native-windows-zoom-button",
+              "buttonY": 138,
+              "scrollY": 5008
+            }
+          ],
+          "before": {
+            "x": 525,
+            "y": 160,
+            "documentY": 5146,
+            "scrollY": 5008,
+            "filterHeight": 52
+          },
+          "after": {
+            "x": 525,
+            "y": 160,
+            "documentY": 5146,
+            "scrollY": 5008,
+            "filterHeight": 52
+          },
+          "viewer": true
+        }
+      }
+    }
+  }
+}

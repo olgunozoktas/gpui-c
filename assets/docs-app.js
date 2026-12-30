@@ -516,7 +516,7 @@ async function mountInteractiveDemo() {
   notify(window.__gpuiDocs);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initDocs() {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
@@ -586,37 +586,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
-    const search = catalog.querySelector("#native-filter");
-    const status = catalog.querySelector("[role=status]");
-    const groups = Array.from(catalog.querySelectorAll("section"), group => {
-      const category = group.querySelector("h3").textContent;
-      const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
-        link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
-      }));
-      return {group, entries};
-    });
-    function filterCatalog() {
-      const words = search.value.trim().toLowerCase().split(/\s+/);
-      let count = 0;
-      for (const {group, entries} of groups) {
-        const before = count;
-        for (const {link, terms} of entries) {
-          link.hidden = !words.every(word => terms.includes(word));
-          link.parentElement.hidden = link.hidden;
-          if (!link.hidden) count++;
-        }
-        group.hidden = count === before;
-      }
-      status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
-    }
-    search.oninput = filterCatalog;
-    catalog.querySelector("header").hidden = false;
     connectControls(catalog);
     connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
     if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
-    filterCatalog();
   }
   const iosGuide = document.querySelector('[data-gpui-id="agent-ios-account"]');
   if (iosGuide) connectControls(iosGuide);
@@ -673,7 +647,14 @@ document.addEventListener("DOMContentLoaded", () => {
   initSearch();
   wireCopyButtons();
   if (!initPerformance()) mountInteractiveDemo();
-});
+}
+
+// Native guides let the browser resolve #components before this module arrives.
+if (document.readyState !== "loading" && document.querySelector(".native-catalog")) {
+  queueMicrotask(initDocs);
+} else {
+  document.addEventListener("DOMContentLoaded", initDocs, {once:true});
+}
 
 window.addEventListener("pagehide", event => {
   if (event.persisted) return;
