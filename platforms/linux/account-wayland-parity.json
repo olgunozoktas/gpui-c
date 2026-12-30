@@ -1,0 +1,64 @@
+{
+  "tools_sha256": {
+    "sway": "3215708678fc8552ef097c85d21560ab1811846a1a419646174b04279237a49c",
+    "grim": "d9b8f82d72ee3cb16138c416df957fdd0f22d680edabba9fa67066df42f128ce",
+    "wtype": "8512639b95842876a6a5cebc16b86ffd4463e659025d0f6edf62d1f45dcd11c6"
+  },
+  "sway": "1.10.1",
+  "renderer": "headless pixman",
+  "scale": 1,
+  "width": 390,
+  "height": 640,
+  "binary_sha256": "edb0b65f89434d2dcf559b0b609df35433fe26a7100ba56606e37a570797a2e5",
+  "scope": "One verification per state. Includes grim startup, polling and RGB comparison. Tab and Return include wtype startup and 120 ms delay. No physical input or display latency.",
+  "frames": [
+    {
+      "name": "email-dark.png",
+      "source_sha256": "5998560c7a97db1f619a43809212254917efee37c676a38e01953fa06fa01221",
+      "rgb_sha256": "cde3a3fd31bcf92e20fdcb6c94fbf8e1d8eed64469343cd30a8a60afc8244322",
+      "differing_pixels": 0,
+      "attempts": 1,
+      "verification_ns": 17200466
+    },
+    {
+      "name": "password-dark.png",
+      "source_sha256": "221081c7ff52fb9017f25689336102f68840487e3f4b8496305a2c9e185e15eb",
+      "rgb_sha256": "12b86fbd8e06cfc287b5882850a1858b5b0c6846070736eafe4e6ad56e786d7b",
+      "differing_pixels": 0,
+      "attempts": 1,
+      "verification_ns": 148436922
+    },
+    {
+      "name": "errors-dark.png",
+      "source_sha256": "d6fd223c93d1564a769200fcb276442b9f22cfc09663ea4ba1e1f550ba0c02da",
+      "rgb_sha256": "282a07f89ccb3e52bf0be2cdcdce6e6fbba9f7238a471d1d448719bdd8bc561b",
+      "differing_pixels": 0,
+      "attempts": 2,
+      "verification_ns": 184661805
+    },
+    {
+      "name": "email-light.png",
+      "source_sha256": "afc6bdae20186a4442fd8c6c2fad79b6c2ffa4e4d01c772f65214c3f04828a76",
+      "rgb_sha256": "f534629035f2527f3aeecf5fbcd46f18438aba53bd5e3f32e00cd41cc375ad87",
+      "differing_pixels": 0,
+      "attempts": 1,
+      "verification_ns": 24422045
+    },
+    {
+      "name": "password-light.png",
+      "source_sha256": "64874c6b420d818bc3d8615c578d75ea795fbbcace382284062b4501ac3b83dd",
+      "rgb_sha256": "9b5dbab4b82a96cb8d5f0e28a2e09782adc9df8c7d0f147a1e753ac7efb1ea6e",
+      "differing_pixels": 0,
+      "attempts": 2,
+      "verification_ns": 176403561
+    },
+    {
+      "name": "errors-light.png",
+      "source_sha256": "48cf0343950796ec425f9f4240302073104b1cba8d866779d6c9f7574857b127",
+      "rgb_sha256": "c653614926c8d2cb9aeef41d82c67cfb1178e5fbd0c4d33e1ca753a1e661eae3",
+      "differing_pixels": 0,
+      "attempts": 2,
+      "verification_ns": 180027472
+    }
+  ]
+}
