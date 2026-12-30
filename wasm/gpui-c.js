@@ -160,15 +160,19 @@ export class GpuiWasmRuntime {
     const [width, height] = canvasSize(opts.width || canvas.width || 800, opts.height || canvas.height || 500);
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("GPUI-C requires a canvas with an available 2D context");
-    const handle = this.exports.gpui_web_create(width, height, dpr);
+    const scene = opts.sceneId;
+    const explicit = typeof scene === "number";
+    const direct = explicit && typeof this.exports.gpui_web_create_scene === "function";
+    const handle = direct ? this.exports.gpui_web_create_scene(width, height, dpr, scene)
+                          : this.exports.gpui_web_create(width, height, dpr);
     if (!handle) {
       throw new Error("gpui_web_create returned invalid handle (OOM or max instances)");
     }
     try {
       canvas.width = width;
       canvas.height = height;
-      if (typeof opts.sceneId === "number") {
-        this.exports.gpui_web_select_scene(handle, opts.sceneId);
+      if (explicit && !direct) {
+        this.exports.gpui_web_select_scene(handle, scene);
       }
       return new GpuiCanvasInstance(this, handle, canvas, opts, ctx);
     } catch (error) {
