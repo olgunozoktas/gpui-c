@@ -3806,3 +3806,21 @@ focus regression in test_ui_kit.py. See BENCHMARKS.md for both controls.
 The standalone kit and other docs routes retain their own motion settings.
 If a click fails again, record the pointer targets and row IDs before
 changing selection logic.
+
+## Issue 197 • Native catalog sources
+
+All five guides expose 20 WebAssembly previews and three native-only
+references. Cards identify their source even when reached below the intro.
+The latter cover the field, X11 and Vulkan. The platform-specific field
+fragment and Linux backend restrictions still apply. This work adds no
+device captures or new native ports. Continue host verification under #83.
+
+Use data-native-source-filter on the actual buttons and data-native-source
+on the links. The static generator and checker use docs/catalog.json.
+Filtering updates visibility in place. The existing preview viewer snapshots
+only visible triggers at open. TLC explored 192 distinct states. Chromium
+passed all 15 guide and width combinations. AnTT covers C kernels only.
+For timings see BENCHMARKS.md. The initial benchmark stalled waiting for
+lazy offscreen images, so the fixture loads all thumbnails before timing.
+Profile the Native only → All transition separately before changing layout.
+Preserve document search, keyboard order, lazy image behavior and agent visibility.

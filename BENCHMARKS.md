@@ -4757,3 +4757,22 @@ cleared selection every time. Rounded button top positions at pointer down
 ranged from 456 to 912 px with smooth scrolling and stayed at 295 px with
 auto. These observations measure focus placement. They cannot establish
 the cause or frequency of the original missed reset.
+
+### Native guide source filters (#197)
+
+[Raw Chromium samples](reports/benchmarks/catalog-source.json) from
+`python3 scripts/bench_catalog_source.py` on Linux x86-64. Each width
+used a fresh Linux guide page with all preview images decoded. Five warm-up
+cycles preceded 31 recorded cycles in fixed order. Each cell is the median
+time in milliseconds from a synthetic click through a forced layout read.
+
+| CSS width | All → WebAssembly (20) | WebAssembly → Native only (3) | Native only → All (23) |
+| --- | ---: | ---: | ---: |
+| 320 | 2.0 | 4.2 | 13.3 |
+| 1360 | 2.5 | 5.4 | 14.8 |
+
+Restoring the 20 preview cards took the longest. The shared host, fixed order
+and geometry read limit comparisons. The timings exclude physical input,
+network fetches, compositing and presentation. Compared with 7b9c7cc,
+the Linux guide HTML grew by 2,163 bytes, shared catalog CSS by 964 and
+preview JS by 701 before compression. No extra files are fetched.

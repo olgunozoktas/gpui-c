@@ -25,6 +25,7 @@ SPECS=(
     ReportShare
     PreviewViewer
     CatalogStartup
+    CatalogSource
     FieldViews
     DashboardOrder
     DashboardLifecycle

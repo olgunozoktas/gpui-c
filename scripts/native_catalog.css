@@ -115,3 +115,21 @@ html:has(#native-viewer[open]) { overflow:hidden; }
 @media (min-width:800px) and (min-height:541px) {
   #native-viewer [data-viewer-size][aria-pressed=false]:not(:focus) { display:none; }
 }
+
+.native-sources { display:flex; flex-wrap:wrap; gap:6px; flex:1 1 100%; }
+.native-sources button {
+  font:inherit; font-size:.875rem; font-weight:550; color:var(--text); cursor:pointer;
+  min-height:44px; padding:6px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
+}
+.native-sources button:hover { border-color:var(--accent); }
+.native-sources button[aria-pressed=true] {
+  color:var(--accent); border-color:currentColor;
+  background:color-mix(in srgb,var(--accent) 10%,var(--surface));
+}
+.native-grid small {
+  align-self:flex-start; margin:16px 18px 0; font-size:.75rem; font-weight:600;
+  color:var(--text-muted); display:flex; align-items:center; gap:7px;
+}
+.native-grid small::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--accent); }
+.native-grid [data-native-source=native] small::before { border-radius:1px; background:currentColor; }
+.native-grid small + strong { padding-top:5px; }

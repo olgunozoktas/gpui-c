@@ -1095,3 +1095,21 @@ and agent state. Separately scroll to the top, refocus the offscreen Reset
 control and check immediate visibility and less than one CSS pixel of drift
 over two animation frames. For a negative control set the root inline
 scroll behavior to smooth before the focus probe.
+
+### Native reference sources (#197)
+
+Build the site, then run these from the repository root.
+
+```sh
+python3 -BS scripts/test_native_catalog.py
+python3 scripts/test_platform_guides.py
+python3 scripts/bench_catalog_source.py
+```
+
+The offline suite mutates the source assignment and filter group. Chromium
+checks the five platform routes at 320, 390 and 1360 CSS pixels, including
+keyboard selection, empty intersections, query retention and restored results.
+The benchmark additionally checks that inspectControl excludes the source
+buttons during modal zoom and reports pressed state and geometry after close.
+CatalogSource.tla models arbitrary match sets on five cards with an inert
+background during zoom. Check text parsing, focus and actual images in Chromium.

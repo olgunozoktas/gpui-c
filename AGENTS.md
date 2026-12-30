@@ -1413,3 +1413,12 @@ On the docs UI Kit gallery keep keyboard focus changes immediately visible
 and stationary across pointer handoffs. Scope motion rules to that route.
 Exercise a real click after keyboard pagination and independently verify
 offscreen focus placement. Never hide a failure behind a forced click or sleep.
+
+### Native guide source filters (#197)
+
+Derive the source label, data-native-source and preview availability from
+the same browser_capable flag. Keep every entry linked without JavaScript.
+WebAssembly previews cannot establish device support. Keep host-specific
+evidence and pending checks visible. Combine source and search with AND,
+preserve the query and restrict zoom navigation to visible preview cards.
+Publish stable IDs and synchronized pressed states on the buttons themselves.

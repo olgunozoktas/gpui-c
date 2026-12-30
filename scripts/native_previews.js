@@ -24,10 +24,12 @@
   const catalog = document.querySelector(".native-catalog");
   const search = catalog.querySelector("#native-filter");
   const status = catalog.querySelector("[role=status]");
+  const filters = catalog.querySelectorAll("[data-native-source-filter]");
+  let source = "all";
   const groups = Array.from(catalog.querySelectorAll("section"), group => {
     const category = group.querySelector("h3").textContent;
     const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
-      link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
+      link, kind:link.dataset.nativeSource, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
     }));
     return {group, entries};
   });
@@ -36,18 +38,33 @@
     let count = 0;
     for (const {group, entries} of groups) {
       const before = count;
-      for (const {link, terms} of entries) {
-        link.hidden = !words.every(word => terms.includes(word));
-        link.parentElement.hidden = link.hidden;
-        if (!link.hidden) count++;
+      for (const {link, kind, terms} of entries) {
+        const hidden = (source !== "all" && kind !== source) || !words.every(word => terms.includes(word));
+        if (link.hidden !== hidden) {
+          link.hidden = hidden;
+          link.parentElement.hidden = hidden;
+        }
+        if (!hidden) count++;
       }
       group.hidden = count === before;
     }
     status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
   }
+  function selectSource(value) {
+    source = value;
+    for (const button of filters) {
+      const pressed = button.dataset.nativeSourceFilter === value;
+      button.setAttribute("aria-pressed", String(pressed));
+      button.dataset.gpuiState = JSON.stringify({disabled:button.disabled, pressed});
+    }
+    filterCatalog();
+  }
+  for (const button of filters) {
+    button.onclick = () => selectSource(button.dataset.nativeSourceFilter);
+  }
   search.oninput = filterCatalog;
   catalog.querySelector("header").hidden = false;
-  filterCatalog();
+  selectSource(source);
 
   const viewer = document.getElementById("native-viewer");
   let selected;

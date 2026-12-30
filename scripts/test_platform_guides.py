@@ -43,20 +43,39 @@ def check_components(page):
     expect(links).to_have_count(len(COMPONENTS))
     rows = links.evaluate_all("""links => Object.fromEntries(links.map(link => [
         link.dataset.nativeId,
-        [link.getAttribute("href"), !!link.querySelector('img[loading="lazy"]')]
+        [link.getAttribute("href"), !!link.querySelector('img[loading="lazy"]'), link.dataset.nativeSource]
     ]))""")
     for component in COMPONENTS:
-        href, preview = rows[component["id"]]
+        href, preview, source = rows[component["id"]]
+        assert source == ("wasm" if component["browser_capable"] else "native"), (page.url, component["id"])
         fragment = "#field-" + urlsplit(page.url).path.rstrip("/").split("/")[-1] if component["id"] == "field" else ""
         assert href == "../../" + component["route"] + fragment, (page.url, href)
         if component["browser_capable"]:
             assert preview, (page.url, component["id"])
-    ids = section.locator("#native-filter, a[data-native-id]").evaluate_all(
+    ids = section.locator("#native-filter, [data-native-source-filter], a[data-native-id]").evaluate_all(
         "els => els.map(el => el.dataset.gpuiAction && el.dataset.gpuiId)")
     assert all(ids) and len(ids) == len(set(ids)), (page.url, ids)
 
     visible = section.locator("a[data-native-id]:visible")
-    expect(visible).to_have_count(len(COMPONENTS))
+    filters = {key: section.locator(f'button[data-native-source-filter="{key}"]')
+               for key in ("all", "wasm", "native")}
+    expect(section.locator("[data-native-source-filter]")).to_have_count(len(filters))
+    for button in filters.values():
+        expect(button).to_be_visible()
+        expect(button).to_have_accessible_name(re.compile(r"\S"))
+
+    def check_source(selected):
+        for key, button in filters.items():
+            pressed = key == selected
+            expect(button).to_have_attribute("aria-pressed", str(pressed).lower())
+            assert json.loads(button.get_attribute("data-gpui-state"))["pressed"] is pressed, (page.url, key)
+
+    def check_results(expected):
+        expect(visible).to_have_count(len(expected))
+        assert set(visible.evaluate_all("els => els.map(el => el.dataset.nativeId)")) == expected
+
+    check_source("all")
+    check_results(set(rows))
     category = "Native-Only Facilities"
     for query, expected in (
         ("gpui_kit_button", {"button"}),
@@ -64,8 +83,7 @@ def check_components(page):
         (category, {item["id"] for item in COMPONENTS if item["category"] == category}),
     ):
         field.fill(query)
-        expect(visible).to_have_count(len(expected))
-        assert set(visible.evaluate_all("els => els.map(el => el.dataset.nativeId)")) == expected
+        check_results(expected)
     field.fill("missing-component-89452")
     expect(visible).to_have_count(0)
     status = section.get_by_role("status")
@@ -74,6 +92,25 @@ def check_components(page):
     field.clear()
     expect(visible).to_have_count(len(COMPONENTS))
     expect(field).to_be_focused()
+
+    filters["native"].press("Enter")
+    expect(filters["native"]).to_be_focused()
+    check_source("native")
+    check_results({item["id"] for item in COMPONENTS if not item["browser_capable"]})
+    field.fill("DataTable")
+    check_results(set())
+    expect(status).to_be_visible()
+    expect(status).to_contain_text(re.compile(r"\b(no|0)\b", re.I))
+    filters["wasm"].press("Space")
+    expect(filters["wasm"]).to_be_focused()
+    expect(field).to_have_value("DataTable")
+    check_source("wasm")
+    check_results({"data-table"})
+    field.clear()
+    check_results({item["id"] for item in COMPONENTS if item["browser_capable"]})
+    filters["all"].click()
+    check_source("all")
+    check_results(set(rows))
 
 
 def check_gallery_sources(page, base, theme):

@@ -9,6 +9,8 @@ class Gallery(HTMLParser):
         super().__init__()
         self.cards = {}
         self.zoom = {}
+        self.filters = {}
+        self.filter_group = None
         self.viewer = False
         self.stack = []
         self.wrapper = None
@@ -34,7 +36,8 @@ class Gallery(HTMLParser):
                 raise ValueError("invalid preview dialog")
             self.viewer = True
         if not self.stack and not gallery_start:
-            if "data-native-id" in a or "data-native-zoom" in a or any(
+            bindings = {"data-native-id", "data-native-zoom", "data-native-source", "data-native-source-filter"}
+            if bindings & a.keys() or any(
                     (a.get(key) or "").startswith("../previews/") for key in ("src", "data-light", "data-dark")):
                 raise ValueError("gallery content outside #components")
             return
@@ -44,9 +47,23 @@ class Gallery(HTMLParser):
             raise ValueError(f"duplicate attribute on {tag}")
         if "data-native-zoom" in a and tag != "button":
             raise ValueError("preview action must be a button")
+        if "data-native-source" in a and tag != "a":
+            raise ValueError("source must be on a card link")
         parent_is_card = bool(self.stack) and self.stack[-1][1]
         is_card = tag == "div" and "native-card" in (a.get("class") or "").split()
-        if is_card:
+        if "data-native-source-filter" in a:
+            source = a["data-native-source-filter"]
+            if (tag != "button" or "data-native-zoom" in a or source in self.filters
+                    or len(self.stack) < 2 or self.stack[-2][0] != "header"):
+                raise ValueError(f"invalid source filter {source}")
+            parent, _, group = self.stack[-1]
+            if parent != "div" or group.get("role") != "group" or not group.get("aria-label"):
+                raise ValueError("missing named source filter group")
+            if self.filter_group is not None and group is not self.filter_group:
+                raise ValueError("split source filter group")
+            self.filter_group = group
+            self.filters[source] = a
+        elif is_card:
             if self.wrapper is not None:
                 raise ValueError("nested gallery card")
             self.wrapper = ""
@@ -68,12 +85,12 @@ class Gallery(HTMLParser):
                 raise ValueError("preview outside a card")
             self.cards[self.card][1].append((self.fallback, a))
         if tag not in ("img", "input", "br", "hr", "wbr"):
-            self.stack.append((tag, is_card))
+            self.stack.append((tag, is_card, a))
 
     def handle_endtag(self, tag):
         if not self.stack:
             return
-        opening, is_card = self.stack.pop()
+        opening, is_card, _ = self.stack.pop()
         if opening != tag:
             raise ValueError(f"unexpected closing tag {tag}")
         if is_card:
@@ -94,12 +111,21 @@ def check_guide(html, slug, components, versions):
             or gallery.scope.get("data-gpui-scope") != f"native-{slug}"
             or gallery.scope.get("data-gpui-component") != "catalog"):
         raise ValueError("missing or malformed gallery")
+    if gallery.filters.keys() != {"all", "wasm", "native"}:
+        raise ValueError("source filter inventory mismatch")
+    for source, button in gallery.filters.items():
+        if (button.get("data-gpui-id") != f"native-{slug}-source-{source}"
+                or button.get("aria-pressed") != ("true" if source == "all" else "false")
+                or "disabled" in button or "hidden" in button):
+            raise ValueError(f"invalid source filter {source}")
     keys = [item["id"] for item in components]
     if not keys or len(set(keys)) != len(keys) or set(keys) != gallery.cards.keys():
         raise ValueError("component inventory mismatch")
     for item in components:
         key = item["id"]
         attrs, images = gallery.cards[key]
+        if attrs.get("data-native-source") != ("wasm" if item["browser_capable"] else "native"):
+            raise ValueError(f"{key} source mismatch")
         fragment = f"#field-{slug}" if key == "field" else ""
         if (attrs.get("href") != "../../" + item["route"] + fragment
                 or attrs.get("data-gpui-id") != f"native-{slug}-{key}"

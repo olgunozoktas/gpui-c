@@ -208,6 +208,30 @@ class NativeCatalog(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_guide(mutation, "android", self.components, self.versions)
 
+    def test_bad_sources(self):
+        page = self.pages["android"]
+        start = page.rindex("<button", 0, page.index('data-native-source-filter="wasm"'))
+        button = page[start:page.index("</button>", start) + len("</button>")]
+        copy_button = button.replace("native-android-source-wasm", "other")
+        mutations = {
+            "missing source": page.replace('data-native-source="wasm"', "", 1),
+            "wrong browser source": page.replace('data-native-source="wasm"', 'data-native-source="native"', 1),
+            "wrong native source": page.replace('data-native-source="native"', 'data-native-source="wasm"', 1),
+            "missing filter": page.replace(button, ""),
+            "duplicate filter": page.replace(button, button + copy_button),
+            "wrong ID": page.replace(button, copy_button),
+            "wrong group": page.replace('role="group"', 'role="list"'),
+            "wrong filter": page.replace('data-native-source-filter="native"', 'data-native-source-filter="other"'),
+            "no selection": page.replace('aria-pressed="true"', 'aria-pressed="false"'),
+            "two selections": page.replace(button, button.replace('aria-pressed="false"', 'aria-pressed="true"')),
+            "outside gallery": page + copy_button,
+        }
+        for case, mutation in mutations.items():
+            with self.subTest(case=case):
+                self.assertNotEqual(mutation, page)
+                with self.assertRaises(ValueError):
+                    check_guide(mutation, "android", self.components, self.versions)
+
     def test_bad_zoom_actions(self):
         page = self.pages["android"]
         start = page.rindex("<button", 0, page.index('data-native-zoom="button"'))

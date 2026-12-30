@@ -106,6 +106,8 @@ def catalog(slug, components, versions):
     groups = {}
     for item in components:
         key = item["id"]
+        source = "wasm" if item["browser_capable"] else "native"
+        label = "WebAssembly preview" if source == "wasm" else "Native only"
         preview = zoom = ""
         if item["browser_capable"]:
             dark = f"../previews/{key}.png?v={versions[key + '.png']}"
@@ -129,19 +131,25 @@ def catalog(slug, components, versions):
             }[slug]
         fragment = f"#field-{slug}" if key == "field" else ""
         groups.setdefault(item["category"], []).append(
-            f'<div class="native-card"><a href="../../{escape(item["route"])}{fragment}" data-native-id="{key}" '
+            f'<div class="native-card"><a href="../../{escape(item["route"])}{fragment}" data-native-id="{key}" data-native-source="{source}" '
             f'data-gpui-id="native-{slug}-{key}" data-symbols="{escape(" ".join(item["symbols"]))}">'
-            f'{preview}<strong>{escape(item["name"])}</strong><span>{description}</span>'
+            f'{preview}<small>{label}</small><strong>{escape(item["name"])}</strong><span>{description}</span>'
             f'<code>{escape(item["symbols"][0])}</code></a>{zoom}</div>')
+    filters = "".join(
+        f'<button type="button" data-native-source-filter="{value}" aria-pressed="{str(value == "all").lower()}" '
+        f'data-gpui-id="native-{slug}-source-{value}" data-gpui-component="button" '
+        f'data-gpui-part="control" data-gpui-action="click" data-gpui-actions="[&quot;click&quot;]">{name}</button>'
+        for value, name in (("all", "All"), ("wasm", "WebAssembly"), ("native", "Native only")))
     content = "".join(f'<section><h3>{escape(name)}</h3><div class="native-grid">{"".join(cards)}</div></section>'
                       for name, cards in groups.items())
     return f"""<section class="native-catalog" id="components" data-gpui-scope="native-{slug}" data-gpui-component="catalog">
 <h2>Component reference</h2>
-<p>Explore all {len(components)} GPUI-C entries. Filter by name, category or C symbol. Open a card for examples. Use the expand button to browse matching previews with the arrow keys. On small screens, choose 1:1 to pan at full size.
-Switch the site theme to view the light or dark version of each WebAssembly preview. See the host tests above for evidence on {escape(PLATFORMS[slug]["name"])}.</p>
+<p>Explore all {len(components)} GPUI-C entries. WebAssembly images show the browser renderer. Native-only entries link to host-specific documentation. Check the host tests above for {escape(PLATFORMS[slug]["name"])} support.</p>
+<p>Search by name, category or C symbol. Expand a preview and use the arrow keys to browse matches. Choose 1:1 to pan at full size.</p>
 <header hidden><label><span class="sr-only">Filter components</span>
 <input type="search" id="native-filter" data-gpui-id="native-{slug}-filter" placeholder="Name or C symbol" maxlength="100" autocomplete="off"></label>
-<span role="status" data-gpui-id="native-{slug}-count"></span></header>
+<span role="status" data-gpui-id="native-{slug}-count"></span>
+<div class="native-sources" role="group" aria-label="Reference type">{filters}</div></header>
 {content}</section>
 <dialog id="native-viewer" aria-labelledby="viewer-title" data-gpui-scope="native-{slug}-viewer" data-gpui-component="dialog">
 <div class="viewer-bar">
