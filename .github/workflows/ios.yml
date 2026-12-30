@@ -2,14 +2,14 @@ name: UIKit account
 on:
   workflow_dispatch:
   push:
-    branches: [checks/ios-account-170]
+    branches: [checks/ios-capture-172]
 permissions: {}
 jobs:
   simulator:
     strategy:
       fail-fast: false
       matrix:
-        host: [macos-15-intel, macos-26]
+        host: [macos-26]
     runs-on: ${{ matrix.host }}
     timeout-minutes: 30
     steps:
@@ -22,8 +22,22 @@ jobs:
       - name: Link both simulator slices and test iPhone and iPad
         run: |
           set -o pipefail
-          bash ports/ios/check_simulators.sh 2>&1 | tee "$RUNNER_TEMP/simulator.log" || {
+          GPUI_CAPTURE_DIR="$RUNNER_TEMP/frames" bash ports/ios/check_simulators.sh 2>&1 | tee "$RUNNER_TEMP/simulator.log" || {
             grep -E 'error:|fatal:|Undefined symbols|No shutdown|did not reach' "$RUNNER_TEMP/simulator.log" |
               head -10 | cut -c1-240 | sed 's/^/::error::/'
             exit 1
           }
+      - name: Return empty app reference frames
+        run: |
+          cd "$RUNNER_TEMP/frames"
+          python3 - <<'PY'
+          import base64, hashlib, pathlib
+          for device in ("iPhone", "iPad"):
+              for theme in ("light","dark"):
+                  name = f"{device}-{theme}.png"
+                  frame = pathlib.Path(name).read_bytes()
+                  assert frame.startswith(b"\x89PNG\r\n\x1a\n") and len(frame) < 180000
+                  encoded = base64.b64encode(frame).decode()
+                  for i in range(0,len(encoded),40000):
+                      print("::notice::frame", name, hashlib.sha256(frame).hexdigest(), i, encoded[i:i+40000])
+          PY
