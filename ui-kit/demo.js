@@ -266,3 +266,15 @@ for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {
 }
 document.querySelector("#kit-startup").hidden = true;
 routeExample();
+
+// Initial fragment navigation can blur the input after routeExample runs.
+const initialAccount = location.hash;
+if (accountLinks.includes(initialAccount)) {
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) requestAnimationFrame(() => {
+      if (location.hash === initialAccount && document.activeElement === document.body) {
+        account.root.querySelector("input[type=email]")?.focus({preventScroll:true});
+      }
+    });
+  }, {once:true});
+}

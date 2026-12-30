@@ -3,6 +3,7 @@ import argparse
 import json
 import shutil
 import threading
+from urllib.parse import urlsplit
 from functools import partial
 from http.server import ThreadingHTTPServer
 from playwright.sync_api import expect, sync_playwright
@@ -24,8 +25,11 @@ def probe(browser, url, width, theme, fail, measure_only):
                             device_scale_factor=2 if touch else 1, reduced_motion="reduce")
     page.set_default_timeout(6000)
     pending = []
-    page.route("**/*.wasm", lambda route: pending.append(route))
-    with page.expect_request("**/*.wasm"):
+    def wasm(url):
+        return urlsplit(url).path.endswith(".wasm")
+
+    page.route(wasm, lambda route: pending.append(route))
+    with page.expect_request(lambda request: wasm(request.url)):
         page.goto(url+"#example-login", wait_until="domcontentloaded")
     email = page.locator("#account input[type=email]")
     expect(email).to_be_visible()
@@ -98,7 +102,7 @@ if __name__ == "__main__":
                    for t in ("dark","light") for f in (False,True)]
         if not args.measure_only:
             page = browser.new_page(viewport={"width":320,"height":820})
-            page.route("**/ui-kit/demo.js", lambda r: r.abort())
+            page.route(lambda u: urlsplit(u).path.endswith("/ui-kit/demo.js"), lambda r: r.abort())
             page.goto(url)
             expect(page.locator("#kit-startup")).to_be_visible()
             expect(page.locator("#kit-scene")).to_be_disabled()
