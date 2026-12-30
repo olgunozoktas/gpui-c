@@ -1,4 +1,4 @@
-import { mountDateRangePicker } from './src/period.js';
+import { mountDateRangePicker } from './modules/period.js?v=a16dc96012584d220d6f0565';
 
 const picker = mountDateRangePicker(document.querySelector('#preview'), {
   month: '2026-06',
