@@ -363,10 +363,12 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .native-guide .code-head + pre { border-radius:0 0 12px 12px; }
 .native-evidence { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
 .panel-compare { margin:0; }
-.compare-stage { position:relative; overflow:hidden; border-radius:14px; border:1px solid var(--border); }
-.compare-stage img { display:block; width:100%; height:auto; }
+.compare-stage { position:relative; touch-action:pan-y pinch-zoom; cursor:ew-resize; user-select:none; overflow:hidden; border-radius:14px; border:1px solid var(--border); }
+.compare-stage img { pointer-events:none; display:block; width:100%; height:auto; }
 .compare-stage img+img { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split,50%)) 0 0); }
 .compare-stage span { position:absolute; top:0; bottom:0; left:var(--split,50%); width:2px; background:#b5adff; }
+.compare-stage span::after { content:'‹  ›'; white-space:pre; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:#201947; background:#e2dfff; box-shadow:0 2px 10px #0005; font:bold 18px system-ui; }
+.compare-stage[data-edge] span { visibility:hidden; }
 .panel-compare figcaption { display:flex; align-items:center; gap:18px; margin:10px 0; }
 .panel-compare input { flex:1; min-width:0; height:40px; accent-color:var(--action); cursor:ew-resize; }
 @media(max-width:900px) {

@@ -8,7 +8,7 @@
   <meta name="description" content="Compare two outputs from the same Android guide markup.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/platforms/design/">
-  <link rel="stylesheet" href="../../assets/styles.css" integrity="sha384-1MWgCgXW+OGKqEUlAINv7YCEizDr75CTgNvxSOUOg5HJPDASvN7/yIl3JVeNZzp1">
+  <link rel="stylesheet" href="../../assets/styles.css?v=0532fd1fb74ab236ab32be8d" integrity="sha384-BTL9H7dKsjarMr6NReD6qcSXL/WRASt7IgEm+2FOESA/YIns+2i0VlVsXyXrgMD2">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:-1}">
@@ -83,14 +83,14 @@
       <article class="native-guide panel-study">
 <div class="native-path"><a href="../android/">Android</a> / Design study</div>
 <h1>Open Design C vs RS</h1>
-<p class="lead">One Android guide, 54 nodes and the same 1152 × 720 canvas. Drag the divider to compare the two outputs. These are design studies, separate from the native app captures.</p>
+<p class="lead">One Android guide, 54 nodes and the same 1152 × 720 canvas. Drag across the image to reveal C on the left and RS on the right. Use the slider below for keyboard control. These are design studies, separate from the native app captures.</p>
 <figure class="panel-compare">
 <div class="compare-stage">
 <img src="design-rs.png" width="1152" height="720" alt="Open Design RS panel with the build command below the preview">
 <img src="design-c.png" width="1152" height="720" alt="Open Design C panel with a more compact title block">
 <span aria-hidden="true"></span>
 </div>
-<figcaption><strong>RS only</strong><input type="range" min="0" value="50" max="100" aria-label="Percentage of C preview shown" id="compare-position"><strong>C only</strong></figcaption>
+<figcaption><strong>RS only</strong><input type="range" min="0" value="50" max="100" aria-label="Percentage of C preview shown" id="compare-position" data-gpui-component="slider" data-gpui-id="design-split" data-gpui-part="control" data-gpui-action="set" data-gpui-actions='["set"]' ><strong>C only</strong></figcaption>
 </figure>
 <div class="native-evidence">
 <section><h2>Open Design C</h2><p>The title and build command sit higher. The active Android row has more space around its text. This is the C library’s HTML export, captured with Chromium using the system font. Its headless PPM path omitted text in our test.</p><a href="design-c.png">View the C panel</a></section>
@@ -100,11 +100,11 @@
 <p>Both tools imported the <a href="panel.txt">same source markup</a>. The export paths and fonts differ, so the images describe layout and typography only. They do not measure renderer speed. The shipped pages use responsive HTML, system fonts and native links. At narrow widths, the preview follows the summary and navigation moves into the menu.</p>
 <p><a href="../android/">Open the finished Android guide</a></p></article>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 7ac28e4ac14a · Apache-2.0
+        GPUI-C v0.2.0 · 89308d584900 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js" integrity="sha384-y21CYJ2QsKPj5i5lPBSE6ir4KNDOY867jIF0lxfdCohOPWD5IPJAYD95iX9TJm+8"></script>
+  <script type="module" src="../../assets/docs-app.js?v=9f2fb26bd5a90f1e6324108c" integrity="sha384-ny+ya9WpDx5jJBCMkB/ZOFGtd3d0tZcFszZkt2OL/RTXIbGyfrJAu8BXa2+5f7Dv"></script>
 </body>
 </html>
