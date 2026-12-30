@@ -439,3 +439,20 @@ counter and a trusted persisted pageshow. ThemeHistory.tla checks 2,716
 distinct states with at most two revisions, readable stores, successful
 cleanup, no wrap and no removal followed by recreation while observed.
 ThemeSync covers queued notifications separately. AnTT checks C kernels.
+
+## Saved reports (#164)
+
+Build _site and run scripts/test_saved_reports.py in Chromium, Firefox
+and WebKit with --browser. Exercise keyboard and touch, blocked storage,
+reload, the 12-item cap, duplicate and unknown IDs, invalidation from
+another tab, stale controls and a pending clipboard rejection. Validate
+data-gpui-id, actions, expanded, disabled and pressed state. Check Back,
+static access, short screens and delayed WASM with test_report_finder.py,
+test_report_share.py, test_report_updates.py, test_performance_tabs.py,
+test_docs_search.py, test_docs_on_demand.py and test_docs_cache.py OLD_SITE.
+
+TLC examined 1,140 distinct SavedReports states at depth 14, using two
+slots, three known IDs and one unknown. It models ordered edits, failed
+writes, reload and stale actions. ReportShare and ReportFinder cover 2,729
+and 20 distinct states. Browser focus, actual storage and concurrent
+writers need browser tests. AnTT Polyglot checks the existing C kernels.

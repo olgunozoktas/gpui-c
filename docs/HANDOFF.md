@@ -3164,3 +3164,29 @@ trusted cached returns. Linux Firefox and WebKit passed in Actions run
 52706124722 on fixture e159354. See TESTING.md and BENCHMARKS.md for
 commands, slower core results and limits. Next investigate real device
 navigation and a separate stale record after session removal and recreation.
+
+## #164 · Saved performance reports
+
+At b89d5ab comparing distant sections required returning to the search
+field repeatedly. The performance-only finder now uses its existing
+reading target for Saved and Copy link. The selection is captured when
+the panel opens. Follow the named links to compare the original sections.
+The list preserves save order, skips unknown IDs and caps input at 2,048
+characters and 12 entries. Only recognized report IDs and recorded topic
+intro IDs are persisted to gpui-c.saved-reports.v1. Same-origin tabs read
+updates. Failed writes keep an in-page list. Concurrent writes are last
+writer wins. No queries, URLs or measurements are stored. The full report
+catalog stays available without JS.
+
+An unconditional scroll on short screens originally changed the reading
+position. Align the finder only when below the sticky position. Compact
+landscape deep links need header geometry before the first ResizeObserver
+callback. Invalidate pending clipboard feedback on opening Saved. Accept
+recorded introduction headings in the existing jump handler. Do not let
+saved IDs launch the live suite. See TESTING.md and BENCHMARKS.md for
+reproduction and the extra script size. Next measure cold construction
+and review short-screen focus under browser text zoom.
+
+Linux Firefox 153 and WebKit 26.5 passed the final navigation suite on
+fixture eb4e83e in GitHub Actions run 52707802262. This includes the
+640 × 360 direct fragment check and a saved CPU introduction.

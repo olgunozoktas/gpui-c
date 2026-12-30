@@ -4003,3 +4003,23 @@ An earlier prototype parsed session choices twice and built JSON strings
 on each event. Its core persistent median went from 4.0 to 3.6 µs,
 unlike this run. Shared-host noise and different implementations limit
 comparisons. Do not use these results to predict real Back latency.
+
+## Saved report navigation (#164)
+
+Run python3 scripts/bench_saved_reports.py --site-dir _site for a fresh
+measurement. The saved-reports.json sample used the candidate before its
+own chart was inserted, with an HTML hash for provenance. Chromium 156
+at 1360 × 900 alternated two warm pages with zero and 12 links. Each
+page ran four warmups and 30 batches of ten synthetic open/close pairs.
+Median and nearest-rank p95 of batch means were 1.27/2.69 ms empty and
+2.78/5.34 ms full. Includes a microtask checkpoint and forced layout
+after each click. Excludes first construction, writes to storage, paint,
+navigation and input delivery. These are list-size comparisons only.
+
+Run python3 scripts/bench_report_share.py OLD_SITE _site against the
+b89d5ab build to repeat saved-share.json. Both builds copied all 30
+targets per viewport without history mutations. Click to mock clipboard
+median/p95 moved from 0.3/0.4 to 0.3/0.6 ms at 1360 px and from 0.3/2.2
+to 0.4/0.8 ms at 390 px. No clipboard I/O or paint included. Finder JS
+grew from 8,673 to 15,154 bytes and CSS from 3,556 to 5,879 uncompressed.
+Both assets are local to the performance page.

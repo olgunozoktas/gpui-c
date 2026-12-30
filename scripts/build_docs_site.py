@@ -2162,6 +2162,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.theme_restore(table_report_data("theme-reconcile"))
     perf_body += performance_charts.report_finder(table_report_data("report-finder"))
     perf_body += performance_charts.report_share(table_report_data("report-share"))
+    table_report_data("saved-share")
+    perf_body += performance_charts.saved_reports(table_report_data("saved-reports"))
     perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)

@@ -1243,3 +1243,20 @@ preference. Write failures occur during setup, outside the timed interval.</p>''
                   f'The script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. '
                   'Both builds avoided DOM writes when the header was already correct. '
                   'The new build also repairs stale button metadata when the theme stays the same.</p>')
+
+
+def saved_reports(report):
+    empty, full = (report["results"][key] for key in ("empty", "twelve"))
+    return '''<h2 id="saved-reports">Revisiting a saved measurement</h2>
+<p>Open the bookmark button beside search and save the named selection.
+Switch topics and save another. The list holds up to 12 reports in this browser.
+Follow each link to compare the original charts, checking the units and workload first.
+If storage is unavailable, changes last only on this page.</p>''' + _figure(
+        "Opening and closing the saved list",
+        f'Chromium · {report["batches"]} batches of {report["repeats"]} pairs per list',
+        "Time for one open and close",
+        [("Empty", empty["median_ms"]), ("12 reports", full["median_ms"])], "ms",
+        f'The p95 of batch averages was {empty["p95_ms"]:.2f} ms empty and {full["p95_ms"]:.2f} ms full. '
+        'These synthetic clicks include agent updates and forced layout on a warmed page. '
+        'They exclude the first list build, saving, navigation, paint and physical input.',
+        "saved-reports") + '<p><a href="saved-share.json">Copy-link checks before and after this change (JSON)</a></p>'

@@ -1136,3 +1136,11 @@ store user data in the record. Keep both header controls usable without
 the main module. A matching root theme does not imply correct disabled
 metadata, label or pressed state. Run test_theme_repair.py, the actual
 cache return suite and all three restore benchmark paths before release.
+
+For #164 keep Saved inside the existing performance finder. Allow only
+known report or recorded topic IDs, in order, at most 12. Never persist
+the search, full URL, benchmark output or a live test. Keep the displayed
+selection stable while the panel is open and resolve it again on reopen.
+Do not add a scroll listener. Keep hidden and removed actions inert.
+Run test_saved_reports.py, the report navigation and on-demand tests,
+TLC SavedReports and bench_saved_reports.py after changing the panel.

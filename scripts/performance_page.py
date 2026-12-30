@@ -49,6 +49,16 @@ def render(sections, charts):
 <label><span class="sr-only">Search benchmark reports</span>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
 <input type="search" id="report-search" data-gpui-id="report-search" maxlength="100" autocomplete="off" aria-controls="report-results" placeholder="Search reports"></label>
+<button type="button" id="report-saved" data-gpui-id="report-saved" class="btn-ghost" aria-expanded="false" aria-controls="saved-panel" title="Saved reports">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></svg>
+<span>Saved</span><b id="saved-count">0</b></button>
+<section id="saved-panel" aria-label="Saved reports" hidden>
+<button type="button" id="save-current" data-gpui-id="save-current" aria-pressed="false">
+<span></span><strong></strong></button>
+<div class="saved-heading">Saved reports <span id="saved-capacity"></span></div>
+<nav id="saved-list" aria-label="Saved measurements"></nav>
+<div id="saved-note" role="status" data-gpui-id="saved-note" data-gpui-component="status"></div>
+</section>
 <button type="button" id="report-share" data-gpui-id="report-share" class="btn-ghost" aria-label="Copy link to visible report" title="Copy link to visible report">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m10 14 4-4M8 11l-2 2a4 4 0 0 0 6 6l2-2M16 13l2-2a4 4 0 0 0-6-6l-2 2"/></svg><span>Copy link</span></button>
 <input id="report-url" type="text" readonly aria-label="Selected report link" data-gpui-id="report-url" data-gpui-action="select" hidden>
@@ -185,7 +195,7 @@ function initPerformance() {
   });
   function goTo(id) {
     const heading = document.getElementById(id);
-    if (!heading?.matches(".perf-panel h2[id], #desktop, #upstream")) return;
+    if (!heading?.matches(".perf-panel h2[id], #desktop, #upstream, .perf-intro:not(#bench-live)")) return;
     if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
     reveal(true);
   }
@@ -208,10 +218,16 @@ function initPerformance() {
         if (!target.matches("a, input, select, button, textarea, [tabindex]")) target.tabIndex = -1;
         target.focus({preventScroll:true});
       }
-      target.scrollIntoView();
+      target.scrollIntoView({behavior:"instant"});
     }
   }
   activate(0);
+  // The first fragment can be positioned before the header ResizeObserver
+  // runs. Use its real height for compact, single-line toolbars as well.
+  if (location.hash && matchMedia("(max-width:900px)").matches) {
+    const header = document.querySelector(".topbar");
+    if (header) document.documentElement.style.setProperty("--compact-header", header.offsetHeight + "px");
+  }
   reveal();
   connectControls(bar);
   window.addEventListener("hashchange", reveal);
