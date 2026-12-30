@@ -85,6 +85,18 @@
     <main class="main-content" id="main-content" tabindex="-1">
       <h1>Performance lab</h1>
 <p class="lead">Explore recorded benchmarks or run a test in your browser.</p>
+<link rel="stylesheet" href="./finder.css?v=e04fb5da54f319e624e7e066" integrity="sha384-4E+12lTzGeYk5+BmD/Wcodx4pd/+QX4A0pxVgU5qYhD5HNmLntpK5tRG9A5LczV4">
+<script type="module" src="./finder.js?v=6823e80645d71b11572597bd" integrity="sha384-aCPoBkXXGxFXJZe9MgqOQFDFtlDJsJTKf12PQexFqDUAgprtC9oCP8tBuxzsFGxM"></script>
+<search id="report-finder" aria-label="Recorded benchmarks" data-gpui-scope="bench-finder" data-gpui-component="report-finder" hidden>
+<label><span class="sr-only">Search benchmark reports</span>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="report-search" data-gpui-id="report-search" maxlength="100" autocomplete="off" aria-controls="report-results" placeholder="Search reports"></label>
+<button type="button" id="report-share" data-gpui-id="report-share" class="btn-ghost" aria-label="Copy link to current selection" title="Copy link to current selection">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m10 14 4-4M8 11l-2 2a4 4 0 0 0 6 6l2-2M16 13l2-2a4 4 0 0 0-6-6l-2 2"/></svg><span>Copy link</span></button>
+<input id="report-url" type="text" readonly aria-label="Selected report link" data-gpui-id="report-url" data-gpui-action="select" hidden>
+<div id="report-status" role="status"></div>
+<nav id="report-results" aria-label="Matching reports" hidden></nav>
+</search>
 <nav id="perf-tabs" aria-label="Benchmark topics"><a id="perf-tab-desktop" href="#bench-desktop" data-gpui-id="bench-tab-desktop">Desktop</a><a id="perf-tab-cpu" href="#bench-cpu" data-gpui-id="bench-tab-cpu">CPU</a><a id="perf-tab-web" href="#bench-web" data-gpui-id="bench-tab-web">WebAssembly</a><a id="perf-tab-agents" href="#bench-agents" data-gpui-id="bench-tab-agents">Agents</a><a id="perf-tab-kit" href="#bench-kit" data-gpui-id="bench-tab-kit">UI Kit</a><a id="perf-tab-live" href="#bench-live" data-gpui-id="bench-tab-live">Run locally</a></nav><section class="perf-panel" id="perf-panel-desktop" aria-labelledby="perf-tab-desktop">
 <header class="perf-intro" id="bench-desktop"><h2>Desktop rendering, window timing and memory</h2><p>Compare drawing, window opening, text shaping and list memory on Linux. Vulkan used the CPU (llvmpipe) and windows used Xvfb. Physical GPU and display latency were not measured.</p>
 <p class="perf-tip"><strong>Reading the results</strong> Shorter bars are better. A ratio of 2× means GPUI used twice the time or memory of GPUI-C. Each pair has its own scale.</p></header>
@@ -108,7 +120,7 @@
   <p><a href="desktop.json" download>Download desktop samples and validation data (JSON)</a></p>
 </figure>
 
-<a class="perf-return" href="#bench-desktop">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-cpu" aria-labelledby="perf-tab-cpu">
+<a class="perf-return" data-gpui-id="bench-return-desktop" href="#bench-desktop">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-cpu" aria-labelledby="perf-tab-cpu">
 <header class="perf-intro" id="bench-cpu"><h2>Work on a single CPU thread</h2><p>The first chart uses the published GPUI library for scrolling, hit testing and scene construction. The older Rust kernels below are separate experiments.</p>
 <p class="perf-tip"><strong>Reading the results</strong> Compare the two bars within each task. A microsecond (µs) is one thousandth of a millisecond. These timings exclude display and GPU work.</p></header>
 
@@ -128,7 +140,7 @@
     <p><a href="upstream.json" download>Download samples and checksums (JSON)</a></p>
   </details>
 </figure>
-<h2>Earlier experiment · Standalone Rust kernels</h2>
+<h2 id="rust-kernels">Earlier experiment · Standalone Rust kernels</h2>
 <p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
 <table class="data-tbl native-times">
   <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
@@ -150,9 +162,9 @@
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 
-<a class="perf-return" href="#bench-cpu">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-web" aria-labelledby="perf-tab-web">
+<a class="perf-return" data-gpui-id="bench-return-cpu" href="#bench-cpu">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-web" aria-labelledby="perf-tab-web">
 <header class="perf-intro" id="bench-web"><h2>Drawing and memory in the browser</h2><p>See what changes when a dashboard stops moving, a canvas is reused or a new module loads. Scalar runs ordinary instructions. SIMD128 can process several values per instruction.</p>
-<p class="perf-tip"><strong>Reading the results</strong> Lower redraw times and smaller memory increases are better. Compare rows only within the same experiment. A matching frame hash checks pixels, not speed.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-web"><option value="">Choose a measurement</option><option value="components">Historical component redraws</option><option value="worker-pairs">Scalar and SIMD128 in one browser</option><option value="seek-clock">Why repeat the same list movements?</option><option value="inventory-profile">Where does time go on a distant jump?</option><option value="table-scroll">Scrolling one row at a time</option><option value="table-jumps">Jumping across 100,000 rows</option><option value="table-cells">Initial cost of cell accessibility</option><option value="table-seek">How much memory does a 100,000-row table use?</option><option value="showcase-work">What happens when the editor stays open?</option><option value="docs-scripts">What loads before you run a benchmark?</option><option value="tile-rows">Active dashboard redraws</option><option value="dashboard-idle">When the dashboard is still</option><option value="uniform">A million rows in eight live dashboards</option><option value="dashboard-control">Did heap reuse slow down the dashboard?</option><option value="remount">Capacity after reopening dashboards · allocator trial</option><option value="interner">WebAssembly startup memory · earlier interner trial</option><option value="animation-memory">Animation memory per instance</option><option value="gsap-cache">Four-track animation cache</option><option value="gsap-pair">Animation adapter · GSAP-C 2.0 vs 2.5</option><option value="contrast">Control contrast and redraw time</option><option value="pointer">When moving the pointer needs a redraw</option><option value="switch-profile">Where switch redraw time goes</option></select></label></header>
+<p class="perf-tip"><strong>Reading the results</strong> Lower redraw times and smaller memory increases are better. Compare rows only within the same experiment. A matching frame hash checks pixels, not speed.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-web"><option value="">Choose a measurement</option><option value="components">Historical component redraws</option><option value="worker-pairs">Scalar and SIMD128 in one browser</option><option value="seek-clock">Why repeat the same list movements?</option><option value="inventory-profile">Where does time go on a distant jump?</option><option value="table-scroll">Scrolling one row at a time</option><option value="table-jumps">Jumping across 100,000 rows</option><option value="table-cells">Initial cost of cell accessibility</option><option value="table-seek">How much memory does a 100,000-row table use?</option><option value="showcase-work">What happens when the editor stays open?</option><option value="docs-scripts">What loads before you run a benchmark?</option><option value="finder-cost">How fast is report search?</option><option value="tile-rows">Active dashboard redraws</option><option value="dashboard-idle">When the dashboard is still</option><option value="uniform">A million rows in eight live dashboards</option><option value="dashboard-control">Did heap reuse slow down the dashboard?</option><option value="remount">Capacity after reopening dashboards · allocator trial</option><option value="interner">WebAssembly startup memory · earlier interner trial</option><option value="animation-memory">Animation memory per instance</option><option value="gsap-cache">Four-track animation cache</option><option value="gsap-pair">Animation adapter · GSAP-C 2.0 vs 2.5</option><option value="contrast">Control contrast and redraw time</option><option value="pointer">When moving the pointer needs a redraw</option><option value="switch-profile">Where switch redraw time goes</option></select></label></header>
 <figure class="wasm-plot">
 <figcaption><strong>Checking an idle dashboard</strong><span>SIMD128 · 6 visits · 32,768 calls per block</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
@@ -316,7 +328,20 @@ Removing duplicate handlers reduced the cost across both scripts.</p>
 <thead><tr><th>Page</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
 <tbody><tr><th scope='row'>Recorded results</th><td>36,755</td><td>37,397</td><td>+642</td></tr><tr><th scope='row'>API guide</th><td>36,755</td><td>37,397</td><td>+642</td></tr><tr><th scope='row'>Local lab</th><td>94,883</td><td>95,525</td><td>+642</td></tr><tr><th scope='row'>Button demo</th><td>86,130</td><td>86,772</td><td>+642</td></tr></tbody></table></div>
 <a href="theme-scripts.json">Inspect the three cold visits per build and route</a>
-</details></figure><h2 id="tile-rows">Active dashboard redraws</h2>
+</details></figure><h2 id="finder-cost">How fast is report search?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 88 reports · 3,000 queries</span>
+<strong>0.141 ms per query at the median</strong></figcaption>
+<p>The 95th percentile was 0.167 ms. Both values describe block averages.
+They include filtering, result links and agent metadata. They exclude browser layout and paint.</p>
+<details><summary>Search terms and download size</summary>
+<p>Each of 30 blocks repeated four searches 25 times after three warmup blocks.
+Inventory, combobox, dialog and a missing term returned one, two, four and zero results.
+The index uses the headings already on the page. Searching loads no WebAssembly.</p>
+<p>Before adding this report, cold HTML, CSS and JavaScript grew by
+3,658 bytes relative to 30033d4, estimated by compressing
+each file separately with gzip level 9. Actual network transfer depends on the server.</p>
+<a href="report-finder.json">Download measurements</a></details></figure><h2 id="tile-rows">Active dashboard redraws</h2>
 <figure class="wasm-plot mount-plot"><figcaption><strong>Change in time per frame</strong>
 <span>Two release trials · Negative means faster · Chromium with GSAP</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>scalar · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="48.98%" height="10" rx="3"/></svg><span>-7.1%</span></div><div class="plot-row"><span>scalar · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>-14.5%</span></div><div class="plot-row"><span>simd128 · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.26%" height="10" rx="3"/></svg><span>-2.5%</span></div><div class="plot-row"><span>simd128 · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="38.60%" height="10" rx="3"/></svg><span>-5.6%</span></div></div></figure>
@@ -584,9 +609,9 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>
 
-<a class="perf-return" href="#bench-web">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-agents" aria-labelledby="perf-tab-agents">
+<a class="perf-return" data-gpui-id="bench-return-web" href="#bench-web">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-agents" aria-labelledby="perf-tab-agents">
 <header class="perf-intro" id="bench-agents"><h2>Finding and updating controls</h2><p>Measure how agents locate controls, update a large tree or jump to a row. Native ID lookup and browser drawing cover different amounts of work.</p>
-<p class="perf-tip"><strong>Reading the results</strong> Median is the middle observation. At p95, 95% of observations finished within that time. Compare the same action and units. A nanosecond (ns) is 0.001 µs.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-agents"><option value="">Choose a measurement</option><option value="patch">One million custom nodes</option><option value="truncate">Removing 10,000 of one million rows</option><option value="append">Adding 10,000 rows to 990,000</option><option value="range">Removing 10,000 rows from one million</option><option value="list">Jumping within one million rows</option><option value="agent">Agent control updates</option><option value="table-lookup">Finding a visible cell</option></select></label></header>
+<p class="perf-tip"><strong>Reading the results</strong> Median is the middle observation. At p95, 95% of observations finished within that time. Compare the same action and units. A nanosecond (ns) is 0.001 µs.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-agents"><option value="">Choose a measurement</option><option value="patch">One million custom nodes</option><option value="truncate">Removing 10,000 of one million rows</option><option value="append">Adding 10,000 rows to 990,000</option><option value="range">Removing 10,000 rows from one million</option><option value="list">Jumping within one million rows</option><option value="native-control">Native control lookup</option><option value="agent">Agent control updates</option><option value="table-lookup">Finding a visible cell</option></select></label></header>
 <figure class="wasm-plot">
 <figcaption><strong>Syncing three unchanged checkboxes</strong><span>Chromium · 12 rounds of 500 updates</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
@@ -633,7 +658,7 @@ Headless software frames exclude layout, per-row drawing, GPU and device latency
 when survivors keep their bounds, parents and values. Re-emit the tree when rows
 move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and peak RSS</a></p><p><a href="../agent-id/#patch">Patch API and raw samples</a></p><h2 id="list">Jumping within one million rows</h2>
 <p>Chromium 156 on Linux · 128 jumps per API and build. Median / p95 in milliseconds, including synchronous drawing and DOM updates. Browser presentation is excluded.</p>
-<div class="table-wrap"><table><thead><tr><th>GPUI-C API</th><th>Scalar</th><th>SIMD128</th></tr></thead><tbody><tr><td>scrollToRow</td><td>1.5 / 5.0</td><td>1.7 / 6.2</td></tr><tr><td>setPropF32</td><td>1.3 / 7.5</td><td>1.4 / 6.4</td></tr></tbody></table></div><p><a href="../components/virtual-list/">Try the list</a> · <a href="list-actions.json">Raw timings and WASM hashes</a></p><h2>Native control lookup</h2><div class="scroll-table"><table class="data-tbl">
+<div class="table-wrap"><table><thead><tr><th>GPUI-C API</th><th>Scalar</th><th>SIMD128</th></tr></thead><tbody><tr><td>scrollToRow</td><td>1.5 / 5.0</td><td>1.7 / 6.2</td></tr><tr><td>setPropF32</td><td>1.3 / 7.5</td><td>1.4 / 6.4</td></tr></tbody></table></div><p><a href="../components/virtual-list/">Try the list</a> · <a href="list-actions.json">Raw timings and WASM hashes</a></p><h2 id="native-control">Native control lookup</h2><div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Nodes</th><th>Scan ns</th><th>Window ns</th><th>Scan / window</th><th>Header ns</th><th>Rebuild ns</th></tr></thead>
 <tbody><tr><td>8</td><td>14.18</td><td>5.47</td><td>2.59×</td><td>1.88</td><td>31.7</td></tr><tr><td>64</td><td>35.64</td><td>5.25</td><td>6.79×</td><td>1.73</td><td>76.1</td></tr><tr><td>256</td><td>81.11</td><td>5.18</td><td>15.67×</td><td>1.77</td><td>234.0</td></tr><tr><td>512</td><td>152.43</td><td>6.99</td><td>21.81×</td><td>2.91</td><td>658.0</td></tr></tbody></table></div><p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p><h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 12.1 µs per synchronization with stable DOM nodes and 58.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
@@ -653,7 +678,7 @@ Each block reads 19 cells 128 times. Bars show the median of 48 block averages.
 This measures local JavaScript calls on a painted table. It excludes scrolling,
 remote agent communication and browser rendering.</p>
 <a href="table-lookup.json">Download lookup samples</a></details></figure>
-<a class="perf-return" href="#bench-agents">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-kit" aria-labelledby="perf-tab-kit">
+<a class="perf-return" data-gpui-id="bench-return-agents" href="#bench-agents">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-kit" aria-labelledby="perf-tab-kit">
 <header class="perf-intro" id="bench-kit"><h2>Cost of user interactions</h2><p>Browse results for forms, searchable lists, dialogs and keyboard navigation. The reports identify the browser, viewport, build and work included in each trial.</p>
 <p class="perf-tip"><strong>Reading the results</strong> Lower elapsed times are faster. Handler time covers immediate work. A frame callback may also include scheduling delays. Neither measures when pixels reach the display.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-kit"><option value="">Choose a measurement</option><option value="forms">Forms and date ranges</option><option value="kit-cache">Do returning visitors get the fix?</option><option value="account-alerts">Can you see the whole error?</option><option value="account-edit">Editing an email without changing form status</option><option value="account-submit">Account submission with cancellation support</option><option value="agent-refresh">Updating account controls once</option><option value="kit-registry">Agent registry size</option><option value="directory-pair">Team directory · searching after a sort</option><option value="directory">Team directory · six visible rows</option><option value="combobox-mount">Combobox · first interaction</option><option value="combobox">Search across 100,000 options</option><option value="accordion-repeat">Accordion · checking the 390 px slowdown</option><option value="accordion-matrix">Accordion · eight individual commands</option><option value="dialog-cpu">Dialog layout and CPU time</option><option value="accordion-batch">Eight Accordion toggles</option><option value="dialog-matrix">Dialog position at first focus</option><option value="dialog-stages">Dialog rendering and focus costs</option><option value="dialog-keys">Dialog focus and rendering · initial release</option><option value="accordion-events">When a heading moves under the pointer</option><option value="accordion-visible">Accordion with visible controls</option><option value="accordion-keys">Accordion input and layout · historical comparison</option><option value="tab-keys">Keyboard navigation in WebAssembly</option><option value="focus-ring">Keyboard focus after reordering</option><option value="modal-focus">Native focus isolation · checkbox control</option><option value="x11-motion">Continuous full-frame updates on X11</option><option value="x11-stages">X11 updates by changed row</option><option value="agent-x11">Native checkbox on Linux</option><option value="agent-modal">Checkbox timing after modal isolation</option><option value="platform-registry">Platform discovery size</option><option value="form-errors">Finding invalid fields</option><option value="invitation-visible">Visible invitation forms and error focus</option><option value="invitation-preview">Retrying an unchanged invitation list</option><option value="invitation-edits">Correcting an invalid invitation list</option><option value="invitation-rows">Adding and removing recipients</option><option value="form-inspect">Inspecting form controls by ID</option><option value="task-add">Adding tasks after an import</option><option value="task-setup">Task board startup and memory</option><option value="workspace-inspect">Task and project control lookup</option><option value="inbox-inspect">Inspect one notification by ID</option><option value="inbox-layout">Visible rows and full geometry scans</option><option value="inbox-binding">Agent metadata and page changes</option><option value="inbox-source">Loading one notification page at a time</option><option value="inbox">Notification inbox</option><option value="task-pages">Independent task columns</option><option value="tasks">Editing a task board · initial layout experiment</option><option value="project-jump">Reaching page 84</option><option value="project-pages">Project browser · original paging benchmark</option><option value="projects">Original full grid · before paging</option><option value="form-reset">Updating agents after a form reset</option><option value="account-visibility">Publishing password visibility</option><option value="account-scale">Large text and keyboard focus</option><option value="gallery-startup">Stable controls while WebAssembly loads</option><option value="invitations">Editing a team list</option><option value="settings">Edit and discard a workspace name</option><option value="app-shell">Application navigation</option></select></label></header>
 <figure class="wasm-plot">
@@ -1366,7 +1391,7 @@ This excludes deferred observers and screen presentation.</p>
 <p>After 100 remounts the document returned to its initial element count. Detached nodes and heap usage
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
-<a class="perf-return" href="#bench-kit">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-live" aria-labelledby="perf-tab-live">
+<a class="perf-return" data-gpui-id="bench-return-kit" href="#bench-kit">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-live" aria-labelledby="perf-tab-live">
 <header class="perf-intro" id="bench-live"><h2>Measure this browser</h2><p>Run a local check of pixel blending, layout, list lookup and 40 dashboard frames. The two blend rows compare scalar code with the active module. In scalar mode both use scalar code.</p>
 <p class="perf-tip"><strong>Reading the results</strong> Compare builds measures four pairs. Run benchmarks keeps up to 12 manual runs. Compare the same browser and power settings. Results stay on this page unless you save them.</p></header>
 <template id="lab-controls"><script type="module" src="./live.js?v=f40430ae8b92d57505f133c5" integrity="sha384-9AQwrouS1XUF8TPFeEo89vXlHipR5N/4Im3FkalfXYo4LgfIHw8PsaA/xWlGxigE"></script></template>
@@ -1427,13 +1452,13 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </section>
 
 
-<a class="perf-return" href="#bench-live">Back to measurements ↑</a></section>
+<a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 30033d41570e · Apache-2.0
+        GPUI-C v0.2.0 · bf1d0319d7f0 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=28baf1722f5e44e23c29370a" integrity="sha384-KLrxci9eROI8KTcKpPQo/wy1NUKRu29OlfQdkmMtwZ/n65ypxMwjC/Rad/A3AJYX"></script>
+  <script type="module" src="../assets/docs-app.js?v=bae8ea6d017712de6afc33d4" integrity="sha384-uujqbQF3Et5q/DPUuMDAD0Duo1try8KUAI75BY0Z71i2wZe3S50moHqZryll+96L"></script>
 </body>
 </html>

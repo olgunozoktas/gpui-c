@@ -1,0 +1,120 @@
+{
+  "chromium": "156.0.8078.79",
+  "before": {
+    "files": {
+      "performance/index.html": {
+        "bytes": 241536,
+        "gzip_bytes": 59607
+      },
+      "assets/docs-app.js": {
+        "bytes": 24892,
+        "gzip_bytes": 7647
+      },
+      "assets/styles.css": {
+        "bytes": 31000,
+        "gzip_bytes": 7574
+      },
+      "assets/theme.js": {
+        "bytes": 1593,
+        "gzip_bytes": 643
+      },
+      "ui-kit/modules/agent.js": {
+        "bytes": 9962,
+        "gzip_bytes": 3494
+      }
+    },
+    "bytes": 308983,
+    "gzip_bytes": 78965
+  },
+  "after": {
+    "files": {
+      "performance/index.html": {
+        "bytes": 243342,
+        "gzip_bytes": 60164
+      },
+      "assets/docs-app.js": {
+        "bytes": 25400,
+        "gzip_bytes": 7810
+      },
+      "assets/styles.css": {
+        "bytes": 31000,
+        "gzip_bytes": 7574
+      },
+      "assets/theme.js": {
+        "bytes": 1593,
+        "gzip_bytes": 643
+      },
+      "performance/finder.css": {
+        "bytes": 2943,
+        "gzip_bytes": 1004
+      },
+      "performance/finder.js": {
+        "bytes": 5093,
+        "gzip_bytes": 1934
+      },
+      "ui-kit/modules/agent.js": {
+        "bytes": 9962,
+        "gzip_bytes": 3494
+      }
+    },
+    "bytes": 319333,
+    "gzip_bytes": 82623
+  },
+  "delta": {
+    "bytes": 10350,
+    "gzip_bytes": 3658
+  },
+  "search": {
+    "terms": [
+      "inventory",
+      "combobox",
+      "dialog",
+      "15088e7d9c653c0f3f2220e4"
+    ],
+    "warmup": 3,
+    "blocks": 30,
+    "repeats": 25,
+    "scope": "Input dispatch including DOM and metadata microtasks, excluding validation, layout and paint",
+    "headings": 88,
+    "matches": [
+      1,
+      2,
+      4,
+      0
+    ],
+    "block_ms_per_query": [
+      0.1460000003874302,
+      0.14600000023841858,
+      0.1410000005364418,
+      0.1340000005066395,
+      0.23900000050663947,
+      0.16299999967217446,
+      0.14200000002980231,
+      0.14500000029802323,
+      0.14099999979138375,
+      0.15799999997019767,
+      0.1369999998807907,
+      0.14099999979138375,
+      0.16700000017881395,
+      0.1380000001192093,
+      0.12699999958276748,
+      0.15,
+      0.12499999985098839,
+      0.10900000005960464,
+      0.13100000008940696,
+      0.12399999991059303,
+      0.1189999994635582,
+      0.14500000059604645,
+      0.12700000032782555,
+      0.1340000005066395,
+      0.14900000020861626,
+      0.1330000001192093,
+      0.1289999997615814,
+      0.14699999913573264,
+      0.16600000038743018,
+      0.1580000004172325
+    ],
+    "median_ms": 0.1410000001639128,
+    "p95_ms": 0.16700000017881395
+  }
+}

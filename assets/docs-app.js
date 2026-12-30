@@ -605,6 +605,7 @@ function initPerformance() {
       e.preventDefault();
       choose(next, e.key !== " ");
     });
+    connectControls(panel.querySelector(".perf-return"));
     panel.querySelector(".perf-return").addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -618,17 +619,20 @@ function initPerformance() {
       jump.addEventListener("change", e => {
         const chosen = e.target.value;
         if (!chosen) return;
-        location.hash = chosen;
         e.target.selectedIndex = 0;
         e.target.dispatchEvent(new Event("input", {bubbles:true}));
-        const heading = document.getElementById(chosen);
-        heading.tabIndex = -1;
-        heading.focus({preventScroll:true});
-        reveal();
+        goTo(chosen);
       });
     }
   });
-  function reveal() {
+  function goTo(id) {
+    const heading = document.getElementById(id);
+    if (!heading?.matches(".perf-panel h2[id], #desktop, #upstream")) return;
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+    reveal(true);
+  }
+  bar.addEventListener("gpui-report", e => goTo(e.detail));
+  function reveal(focus = false) {
     const target = document.getElementById(location.hash.slice(1));
     if (target === bar) {
       bar.scrollIntoView();
@@ -636,10 +640,15 @@ function initPerformance() {
       return;
     }
     const idx = panels.indexOf(target?.closest(".perf-panel"));
+    const previous = document.activeElement?.closest(".perf-panel");
     activate(idx < 0 ? 0 : idx);
     if (idx >= 0) {
       for (let p = target.parentElement; p; p = p.parentElement) {
         if (p.tagName === "DETAILS") p.open = true;
+      }
+      if (focus === true || (previous && previous !== panels[idx])) {
+        if (!target.matches("a, input, select, button, textarea, [tabindex]")) target.tabIndex = -1;
+        target.focus({preventScroll:true});
       }
       target.scrollIntoView();
     }
