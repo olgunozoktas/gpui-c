@@ -82,6 +82,31 @@ void gpui_avx2_blit_mono_sprite_rgba8(
     size_t span_len,
     size_t rows,
     uint32_t color);
+/* OPT-14: Bit-exact vectorized 2D solid-rect blitters & tile-fill kernels */
+void gpui_avx512_fill_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color);
+void gpui_avx512_blend_solid_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t src_premul_rgba);
+void gpui_avx2_fill_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color);
+void gpui_avx2_blend_solid_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t src_premul_rgba);
 #elif defined(__wasm_simd128__)
 int32_t gpui_wasm128_shadow_span_rgba8(
     uint32_t *GPUI_RESTRICT row,
@@ -104,6 +129,18 @@ void gpui_wasm128_blit_mono_sprite_rgba8(
     size_t span_len,
     size_t rows,
     uint32_t color);
+void gpui_wasm128_fill_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color);
+void gpui_wasm128_blend_solid_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t src_premul_rgba);
 #endif
 
 #endif /* GPUI_SIMD_INTERNAL_H */

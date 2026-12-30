@@ -400,6 +400,78 @@ void gpui_wasm128_blit_mono_sprite_rgba8(
     }
 }
 
+/* OPT-14: 2D WebAssembly SIMD128 solid-rect overwrite & premultiplied OVER blitter */
+void gpui_wasm128_fill_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const v128_t vsrc = wasm_i32x4_splat((int32_t)color);
+    const size_t full_end = width & ~(size_t)3U;
+
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < full_end; x += 4U) {
+            wasm_v128_store(dst_row + x, vsrc);
+        }
+        for (size_t x = full_end; x < width; ++x) {
+            dst_row[x] = color;
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
+void gpui_wasm128_blend_solid_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t src_premul_rgba) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const uint32_t sa = (src_premul_rgba >> 24U) & 0xFFU;
+    if (sa == 0U) {
+        return;
+    }
+    if (sa == 255U) {
+        gpui_wasm128_fill_rect_rgba8(dst_row, fb_stride, width, rows, src_premul_rgba);
+        return;
+    }
+
+    const uint16_t inv_a = (uint16_t)(255U - sa);
+    const v128_t vsrc = wasm_i32x4_splat((int32_t)src_premul_rgba);
+    const v128_t vinv = wasm_i16x8_splat((int16_t)inv_a);
+    const v128_t vround = wasm_i16x8_splat(128);
+    const size_t full_end = width & ~(size_t)3U;
+    const size_t rem = width - full_end;
+
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < full_end; x += 4U) {
+            v128_t vd = wasm_v128_load(dst_row + x);
+            v128_t lo = wasm_u16x8_extend_low_u8x16(vd);
+            v128_t hi = wasm_u16x8_extend_high_u8x16(vd);
+            v128_t plo = wasm_i16x8_add(wasm_i16x8_mul(lo, vinv), vround);
+            plo = wasm_u16x8_shr(wasm_i16x8_add(plo, wasm_u16x8_shr(plo, 8U)), 8U);
+            v128_t phi = wasm_i16x8_add(wasm_i16x8_mul(hi, vinv), vround);
+            phi = wasm_u16x8_shr(wasm_i16x8_add(phi, wasm_u16x8_shr(phi, 8U)), 8U);
+            v128_t out = wasm_u8x16_add_sat(vsrc, wasm_u8x16_narrow_i16x8(plo, phi));
+            wasm_v128_store(dst_row + x, out);
+        }
+        if (rem > 0U) {
+            gpui_scalar_blend_solid_rgba8(dst_row + full_end, src_premul_rgba, rem);
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_wasm128 = {
     .level = GPUI_SIMD_LEVEL_WASM128,
     .name = "WebAssembly SIMD128 (128-bit)",

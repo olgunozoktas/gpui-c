@@ -630,6 +630,90 @@ void gpui_avx512_blit_mono_sprite_rgba8(
     }
 }
 
+/* OPT-14: 2D AVX-512 solid-rect overwrite & premultiplied OVER blitter
+ * Hoists all vector broadcasts and predicated tail masks once across all rows. */
+void gpui_avx512_fill_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const __m512i vsrc = _mm512_set1_epi32((int)color);
+    const size_t full_end = width & ~(size_t)15U;
+    const size_t rem = width - full_end;
+    const __mmask16 k_rem = (__mmask16)(rem > 0U ? ((1U << rem) - 1U) : 0U);
+
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < full_end; x += 16U) {
+            _mm512_storeu_si512((void *)(dst_row + x), vsrc);
+        }
+        if (rem > 0U) {
+            _mm512_mask_storeu_epi32((void *)(dst_row + full_end), k_rem, vsrc);
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
+void gpui_avx512_blend_solid_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t src_premul_rgba) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const uint32_t sa = (src_premul_rgba >> 24U) & 0xFFU;
+    if (sa == 0U) {
+        return;
+    }
+    if (sa == 255U) {
+        gpui_avx512_fill_rect_rgba8(dst_row, fb_stride, width, rows, src_premul_rgba);
+        return;
+    }
+
+    const __m512i vsrc = _mm512_set1_epi32((int)src_premul_rgba);
+    const __m512i vzero = _mm512_setzero_si512();
+    const __m512i vinv = _mm512_set1_epi16((short)(255U - sa));
+    const __m512i v128 = _mm512_set1_epi16(128);
+    const size_t full_end = width & ~(size_t)15U;
+    const size_t rem = width - full_end;
+    const __mmask16 k_rem = (__mmask16)(rem > 0U ? ((1U << rem) - 1U) : 0U);
+
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < full_end; x += 16U) {
+            __m512i vd = _mm512_loadu_si512((const void *)(dst_row + x));
+            __m512i lo = _mm512_unpacklo_epi8(vd, vzero);
+            __m512i hi = _mm512_unpackhi_epi8(vd, vzero);
+            lo = _mm512_add_epi16(_mm512_mullo_epi16(lo, vinv), v128);
+            lo = _mm512_srli_epi16(_mm512_add_epi16(lo, _mm512_srli_epi16(lo, 8)), 8);
+            hi = _mm512_add_epi16(_mm512_mullo_epi16(hi, vinv), v128);
+            hi = _mm512_srli_epi16(_mm512_add_epi16(hi, _mm512_srli_epi16(hi, 8)), 8);
+            __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(lo, hi));
+            _mm512_storeu_si512((void *)(dst_row + x), out);
+        }
+        if (rem > 0U) {
+            __m512i vd = _mm512_maskz_loadu_epi32(k_rem, (const void *)(dst_row + full_end));
+            __m512i lo = _mm512_unpacklo_epi8(vd, vzero);
+            __m512i hi = _mm512_unpackhi_epi8(vd, vzero);
+            lo = _mm512_add_epi16(_mm512_mullo_epi16(lo, vinv), v128);
+            lo = _mm512_srli_epi16(_mm512_add_epi16(lo, _mm512_srli_epi16(lo, 8)), 8);
+            hi = _mm512_add_epi16(_mm512_mullo_epi16(hi, vinv), v128);
+            hi = _mm512_srli_epi16(_mm512_add_epi16(hi, _mm512_srli_epi16(hi, 8)), 8);
+            __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(lo, hi));
+            _mm512_mask_storeu_epi32((void *)(dst_row + full_end), k_rem, out);
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx512 = {
     .level = GPUI_SIMD_LEVEL_AVX512,
     .name = "x86_64 AVX-512F/BW/VL (512-bit)",

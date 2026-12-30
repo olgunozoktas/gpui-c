@@ -738,6 +738,170 @@ static void test_opt11_extreme_radii_and_nan_cover(void) {
     gpui_arena_destroy(&arena);
 }
 
+static void test_opt14_rect_blit_occlusion_and_dirty_cull(void) {
+    /* 1. Direct width-sweep {0, 1..33, 64, 67} & rows=0 bit-exact differential test for OPT-14 2D fill & blend */
+#if defined(__x86_64__) || defined(_M_X64)
+    const uint32_t colors[6] = {
+        gpui_rgba8(241U, 196U, 15U, 255U),
+        gpui_rgba8_premultiply(gpui_rgba8(140U, 210U, 60U, 254U)),
+        gpui_rgba8_premultiply(gpui_rgba8(217U, 41U, 137U, 183U)),
+        gpui_rgba8_premultiply(gpui_rgba8(90U, 120U, 240U, 128U)),
+        gpui_rgba8_premultiply(gpui_rgba8(12U, 250U, 99U, 1U)),
+        0U,
+    };
+    const size_t extra_w[3] = { 0U, 64U, 67U };
+    for (int ci = 0; ci < 6; ++ci) {
+        for (size_t wi = 0U; wi < 36U; ++wi) {
+            size_t w = wi < 33U ? (wi + 1U) : extra_w[wi - 33U];
+            uint32_t ref_f[3U * 72U], a2_f[3U * 72U], a5_f[3U * 72U];
+            uint32_t ref_b[3U * 72U], a2_b[3U * 72U], a5_b[3U * 72U];
+            for (size_t i = 0U; i < 3U * 72U; ++i) {
+                uint32_t px = gpui_rgba8_premultiply(gpui_rgba8((uint8_t)(i * 7U), (uint8_t)(i * 11U + 5U), (uint8_t)(255U - i), 210U));
+                ref_f[i] = a2_f[i] = a5_f[i] = px;
+                ref_b[i] = a2_b[i] = a5_b[i] = px;
+            }
+            for (size_t y = 0U; y < 3U; ++y) {
+                for (size_t x = 0U; x < w; ++x) {
+                    ref_f[y * 72U + x] = colors[ci];
+                    ref_b[y * 72U + x] = ref_blend_premul(ref_b[y * 72U + x], colors[ci]);
+                }
+            }
+            if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX2)) {
+                gpui_avx2_fill_rect_rgba8(a2_f, 72U, w, 3U, colors[ci]);
+                gpui_avx2_blend_solid_rect_rgba8(a2_b, 72U, w, 3U, colors[ci]);
+                gpui_avx2_fill_rect_rgba8(a2_f, 72U, w, 0U, 0xDEADBEEFU);
+                gpui_avx2_blend_solid_rect_rgba8(a2_b, 72U, w, 0U, 0xDEADBEEFU);
+                for (size_t i = 0U; i < 3U * 72U; ++i) {
+                    TEST_ASSERT_EQ_U64(a2_f[i], ref_f[i]);
+                    TEST_ASSERT_EQ_U64(a2_b[i], ref_b[i]);
+                }
+            }
+            if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX512)) {
+                gpui_avx512_fill_rect_rgba8(a5_f, 72U, w, 3U, colors[ci]);
+                gpui_avx512_blend_solid_rect_rgba8(a5_b, 72U, w, 3U, colors[ci]);
+                gpui_avx512_fill_rect_rgba8(a5_f, 72U, w, 0U, 0xDEADBEEFU);
+                gpui_avx512_blend_solid_rect_rgba8(a5_b, 72U, w, 0U, 0xDEADBEEFU);
+                for (size_t i = 0U; i < 3U * 72U; ++i) {
+                    TEST_ASSERT_EQ_U64(a5_f[i], ref_f[i]);
+                    TEST_ASSERT_EQ_U64(a5_b[i], ref_b[i]);
+                }
+            }
+        }
+    }
+#endif
+
+    /* 2. Back-to-front opaque tile occlusion (sharp + rounded/bordered + NaN) + disjoint & adversarial dirty rects */
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+    const uint32_t W = 256U, H = 192U;
+    gpui_renderer_t *r_full = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    gpui_renderer_t *r_dirty = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r_full != nullptr && r_dirty != nullptr);
+
+    const uint32_t bg = gpui_rgba8(15U, 23U, 42U, 255U);
+    gpui_scene_t sc_full, sc_dirty;
+    TEST_ASSERT(gpui_scene_begin(&sc_full, &arena, (float)W, (float)H, 64U, 16U) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_begin(&sc_dirty, &arena, (float)W, (float)H, 64U, 16U) == GPUI_OK);
+
+    gpui_quad_t q_under = {.bounds = {0.0f, 0.0f, (float)W, (float)H}, .bg_rgba = gpui_rgba8(220U, 38U, 38U, 128U)};
+    gpui_quad_t q_occl  = {.bounds = {0.0f, 0.0f, 192.0f, 128.0f}, .bg_rgba = gpui_rgba8(30U, 64U, 175U, 255U)};
+    gpui_quad_t q_over  = {.bounds = {20.0f, 20.0f, 100.0f, 80.0f}, .bg_rgba = gpui_rgba8(16U, 185U, 129U, 160U)};
+    gpui_quad_t q_right = {.bounds = {192.0f, 0.0f, 64.0f, 192.0f}, .bg_rgba = gpui_rgba8(245U, 158U, 11U, 100U)};
+    gpui_quad_t q_rnd   = {
+        .bounds = {56.0f, 110.0f, 144.0f, 96.0f},
+        .bg_rgba = gpui_rgba8(14U, 165U, 233U, 255U),
+        .border_rgba = gpui_rgba8(255U, 255U, 255U, 255U),
+        .corner_radius = 6.0f,
+        .border_width = 1.0f,
+    };
+    TEST_ASSERT(gpui_scene_push_quad(&sc_full, &q_under) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_full, &q_occl) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_full, &q_over) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_full, &q_right) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_full, &q_rnd) == GPUI_OK);
+    gpui_scene_finish(&sc_full);
+
+    TEST_ASSERT(gpui_renderer_render(r_full, &sc_full, bg, nullptr, 0U, 0U) == GPUI_OK);
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &sc_full, bg, nullptr, 0U, 0U) == GPUI_OK);
+
+    const uint32_t *fb_f = gpui_renderer_framebuffer(r_full, nullptr, nullptr);
+    uint32_t expect_occl_over = ref_blend_premul(q_occl.bg_rgba, gpui_rgba8_premultiply(q_over.bg_rgba));
+    uint32_t expect_occl_only = q_occl.bg_rgba;
+    uint32_t expect_right = ref_blend_premul(
+        ref_blend_premul(bg, gpui_rgba8_premultiply(q_under.bg_rgba)),
+        gpui_rgba8_premultiply(q_right.bg_rgba));
+    TEST_ASSERT_EQ_U64(fb_f[50U * W + 50U], expect_occl_over);
+    TEST_ASSERT_EQ_U64(fb_f[10U * W + 150U], expect_occl_only);
+    TEST_ASSERT_EQ_U64(fb_f[80U * W + 210U], expect_right);
+    TEST_ASSERT_EQ_U64(fb_f[150U * W + 100U], q_rnd.bg_rgba);
+
+    /* Disjoint in-viewport dirty rects with a clean column gap between tx=0 and tx=3 */
+    gpui_quad_t q_over2 = q_over;
+    q_over2.bg_rgba = gpui_rgba8(236U, 72U, 153U, 190U);
+    gpui_quad_t q_right2 = q_right;
+    q_right2.bg_rgba = gpui_rgba8(99U, 102U, 241U, 120U);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_dirty, &q_under) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_dirty, &q_occl) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_dirty, &q_over2) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_dirty, &q_right2) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_dirty, &q_rnd) == GPUI_OK);
+    gpui_scene_add_dirty_rect(&sc_dirty, (gpui_rect_f_t){0.0f, 0.0f, 128.0f, 128.0f});
+    gpui_scene_add_dirty_rect(&sc_dirty, (gpui_rect_f_t){192.0f, 0.0f, 64.0f, 192.0f});
+    gpui_scene_finish(&sc_dirty);
+
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &sc_dirty, bg, nullptr, 0U, 0U) == GPUI_OK);
+    gpui_render_stats_t ds = gpui_renderer_stats(r_dirty);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_drawn + ds.last_tiles_skipped, 12U);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_drawn, 7U);
+
+    sc_dirty.full_redraw = true;
+    TEST_ASSERT(gpui_renderer_render(r_full, &sc_dirty, bg, nullptr, 0U, 0U) == GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_renderer_framebuffer_hash(r_dirty), gpui_renderer_framebuffer_hash(r_full));
+
+    /* Audit CRITICAL-1 regression: after a full-screen frame populated stale tile_offsets across all tiles,
+       mix one valid dirty rect (tx=1,ty=0) with adversarial direct dirty rects (-w, +INF, float32-collapsed 1e-20f).
+       Must NEVER read tile_offsets outside [dtx0..dtx1] or crash under ASan! */
+    gpui_scene_t sc_adv;
+    TEST_ASSERT(gpui_scene_begin(&sc_adv, &arena, (float)W, (float)H, 8U, 8U) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_adv, &q_under) == GPUI_OK);
+    sc_adv.dirty_rects[0] = (gpui_rect_f_t){64.0f, 0.0f, 64.0f, 64.0f};
+    sc_adv.dirty_rects[1] = (gpui_rect_f_t){150.0f, 10.0f, -10.0f, 20.0f};
+    sc_adv.dirty_rects[2] = (gpui_rect_f_t){0.0f, 10.0f, INFINITY, 20.0f};
+    sc_adv.dirty_rects[3] = (gpui_rect_f_t){10.0f, 10.0f, 1e-20f, 10.0f};
+    sc_adv.dirty_rect_count = 4U;
+    sc_adv.full_redraw = false;
+    gpui_scene_finish(&sc_adv);
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &sc_adv, bg, nullptr, 0U, 0U) == GPUI_OK);
+    ds = gpui_renderer_stats(r_dirty);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_drawn, 1U);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_skipped, 11U);
+
+    /* Audit MEDIUM-3 regression: dirty_rect_count > 64 safely falls back to full redraw without OOB read */
+    sc_adv.dirty_rect_count = 99U;
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &sc_adv, bg, nullptr, 0U, 0U) == GPUI_OK);
+    ds = gpui_renderer_stats(r_dirty);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_drawn, 12U);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_skipped, 0U);
+
+    /* Pure offscreen/NaN dirty rects draw 0 and skip all 12 tiles cleanly */
+    gpui_scene_t sc_off;
+    TEST_ASSERT(gpui_scene_begin(&sc_off, &arena, (float)W, (float)H, 8U, 8U) == GPUI_OK);
+    TEST_ASSERT(gpui_scene_push_quad(&sc_off, &q_under) == GPUI_OK);
+    sc_off.dirty_rects[0] = (gpui_rect_f_t){999.0f, 999.0f, 10.0f, 10.0f};
+    sc_off.dirty_rects[1] = (gpui_rect_f_t){NAN, 0.0f, 10.0f, 10.0f};
+    sc_off.dirty_rect_count = 2U;
+    sc_off.full_redraw = false;
+    gpui_scene_finish(&sc_off);
+    TEST_ASSERT(gpui_renderer_render(r_dirty, &sc_off, bg, nullptr, 0U, 0U) == GPUI_OK);
+    ds = gpui_renderer_stats(r_dirty);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_drawn, 0U);
+    TEST_ASSERT_EQ_U64(ds.last_tiles_skipped, 12U);
+
+    gpui_renderer_destroy(r_dirty);
+    gpui_renderer_destroy(r_full);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
@@ -749,5 +913,6 @@ int main(void) {
     RUN_TEST(test_rounded_quad_and_shadow_bit_exact_reference);
     RUN_TEST(test_rounded_quad_clipped_tiles_bit_exact);
     RUN_TEST(test_opt11_extreme_radii_and_nan_cover);
+    RUN_TEST(test_opt14_rect_blit_occlusion_and_dirty_cull);
     TEST_SUMMARY();
 }
