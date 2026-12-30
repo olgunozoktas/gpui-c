@@ -15,7 +15,7 @@ export function mountRangeSlider(host, {
   const fill = part(rail, "div", "interval");
   function thumb(key, title, value) {
     const node = part(rail, "input", key);
-    Object.assign(node, {type:"range", min, max, defaultValue:value, value});
+    Object.assign(node, {type:"range", autocomplete:"off", min, max, defaultValue:value, value});
     node.dataset.gpuiKey = key;
     node.dataset.gpuiAction = "set";
     node.setAttribute("aria-label", title);

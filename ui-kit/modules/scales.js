@@ -1,5 +1,5 @@
-import { mountRangeSlider } from "./range-slider.js?v=25bf94daf420eb9453819ccf";
-import { mountRating } from "./rating.js?v=da51dac4bd883ff50141d34b";
+import { mountRangeSlider } from "./range-slider.js?v=b30882311a3a26bc7f8b45e2";
+import { mountRating } from "./rating.js?v=0f186b812663a7f3ad838070";
 
 export { mountRangeSlider, mountRating };
 

@@ -53,7 +53,7 @@ export function mountRating(host, {scope = "rating", label = "Rating", value = 4
   const radios = captions.map((text, i) => {
     const star = part(stars, "label", "star");
     const radio = part(star, "input", "choice");
-    Object.assign(radio, {type:"radio", name, value:i + 1, defaultChecked:value === i + 1});
+    Object.assign(radio, {type:"radio", autocomplete:"off", name, value:i + 1, defaultChecked:value === i + 1});
     radio.dataset.gpuiKey = "star-" + (i + 1);
     radio.dataset.gpuiAction = "select";
     radio.setAttribute("aria-label", (i + 1) + " of 5, " + text);
