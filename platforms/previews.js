@@ -12,12 +12,6 @@
       link.dataset.gpuiTheme = theme;
     }
   }
-  // Reserve the final width even while lazy account captures have no pixels.
-  for (const link of document.querySelectorAll(".account-views a")) {
-    const img = link.querySelector("img");
-    const ratio = Number(img.getAttribute("width")) / Number(img.getAttribute("height"));
-    link.style.setProperty("--capture-ratio", ratio);
-  }
   sync();
 
   // Expose the filter before any zoom button can receive a touch.

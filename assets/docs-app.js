@@ -257,7 +257,7 @@ function writeHashConfig(values) {
 
 async function loadDemoRuntime(forceScalar) {
   const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=59fd0e15f7420500fb27d38d");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "40f3dfa996cbb20d54b1abe6e5c8606a39d0bb0157da6065955ed86cb82af5d0", "simd128": "25c60e868ce03bb0d73ae537fcf32f6833e46e734316062fd556eda3898689c0"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "b7c7cba3d7a31a5b78e8fc0f6d9ba65c676377ed741945ab2bf142923803c314", "simd128": "7fcff6104463bae6ba72d378d27da6cd89ecd67b805da7d7ee903eae27f67f39"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
@@ -587,6 +587,24 @@ function initDocs() {
   if (document.getElementById("field-views")) connectControls(document.getElementById("main-content"));
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
+    // If the preceding classic preview script failed, keep static links
+    // and themed images usable without exposing nonfunctional controls.
+    const filter = catalog.querySelector("header");
+    if (filter.hidden) {
+      filter.remove();
+      const restore = () => {
+        const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        for (const node of document.querySelectorAll(".native-guide [data-light][data-dark]")) {
+          const src = node.dataset[theme];
+          const link = node.closest("a");
+          if (node === link) link.href = src;
+          link.querySelector("img").src = src;
+          link.dataset.gpuiTheme = theme;
+        }
+      };
+      restore();
+      window.addEventListener("gpui-theme", restore);
+    }
     connectControls(catalog);
     connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
