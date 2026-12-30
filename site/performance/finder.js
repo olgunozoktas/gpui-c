@@ -241,7 +241,11 @@ let saved = [], current, temporary = false, dirty = true, shown;
 function readSaved() {
   if (temporary) return;
   let raw;
-  try { raw = localStorage.getItem(storageKey); } catch { temporary = true; return; }
+  try { raw = localStorage.getItem(storageKey); }
+  catch {
+    temporary = dirty = true;
+    return;
+  }
   let ids;
   try { ids = raw && raw.length <= 2048 ? JSON.parse(raw) : []; } catch { ids = []; }
   const next = Array.isArray(ids) ? [...new Set(ids.filter(id => catalog.has(id)))].slice(0, limit) : [];

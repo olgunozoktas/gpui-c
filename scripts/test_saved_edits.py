@@ -68,6 +68,21 @@ def check_private_edits(browser, url):
         old.evaluate("el => el.click()")
         expect(row).to_have_count(2)
         expect(page).to_have_url(url + "#inventory-profile")
+        # A read denial during an open panel must change the visible notice
+        # immediately, even if the next click would be able to write.
+        page.evaluate("""() => {
+            const read = Storage.prototype.getItem;
+            Storage.prototype.getItem = function(key) {
+                if (key !== "gpui-c.saved-reports.v1") return read.call(this, key);
+                Storage.prototype.getItem = read;
+                throw new DOMException("Denied", "SecurityError");
+            };
+        }""")
+        writer.evaluate("localStorage.clear()")
+        expect(page.locator("#saved-note")).to_contain_text("Storage unavailable")
+        row.first.click()
+        expect(row).to_have_count(1)
+        assert writer.evaluate("localStorage.getItem('gpui-c.saved-reports.v1')") is None
     finally:
         context.close()
 
