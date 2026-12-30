@@ -3960,3 +3960,17 @@ one additional control (6,014 bytes for rating or 7,057 for range), for
 26,640 bytes across both. Upgrading from #160 requested only that control.
 Each entry grew 20 bytes for history consistency. These counts exclude
 HTML, CSS, other scripts and CDN behavior and cannot establish latency.
+
+## Restored theme after session writes recover (#162)
+
+Run python3 scripts/bench_theme_restore.py on this revision with 49dfc1e
+available locally. See reports/benchmarks/theme-history.json. Reproduce
+the earlier theme-reconcile.json comparison using the script at 49dfc1e.
+Four browser sessions each use four warmup batches and 20 measured batches
+of 250 synthetic persisted pageshow events per header per build. Measure
+unchanged dark preference with an observer active. No DOM mutations were
+recorded. Core median/p95 batch means went from 3.6/11.2 to 4.4/14.8 µs
+per event. UI Kit went from 5.2/18.0 to 5.8/18.4 µs. The script grew from
+4,427 to 4,828 bytes. This correctness fix costs space and both medians
+rose in this run. These samples exclude navigation, painting and storage
+failure. See TESTING.md for actual browser history behavior.

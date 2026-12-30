@@ -88,3 +88,8 @@ For #161 check Back and Forward between rating and range after editing
 both. A live document may retain the selection. A new mount uses the
 supplied defaults. Native inputs, charts, ARIA, totals and agent metadata
 must agree in either case. Never emit an edit callback just for navigation.
+
+For #162 check history after session writes recover. Preserve the last
+in-memory preference while its observed session record is unchanged.
+Test both a fresh document and real pageshow.persisted restores, including
+a pre-existing legacy record. Verify the integrity attributes after edits.

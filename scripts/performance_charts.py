@@ -882,21 +882,30 @@ def period_months(report):
         '<a href="../ui/date-range-picker.html">Try the picker</a> ·', "period-months")
 
 
-def theme_restore(report):
+def theme_restore(report, *, history=False):
     old, new = (report["results"][v] for v in ("before", "after"))
     count = report["sessions"] * report["samples"] * report["restores_per_batch"]
-    out = '<h2 id="theme-restore">Restoring a saved theme</h2>'
+    if history:
+        out = ('<h2 id="theme-history">Returning to a page after changing themes</h2>'
+               '<p>When both stores reject a write, the page keeps the choice in memory. '
+               'If another page in the tab later saves a new session choice, Back should show '
+               'that newer choice. The Chromium test checked both cases with a real restored page.</p>'
+               '<p>Theme and history checks also passed on Linux with '
+               'Firefox 153 and WebKit 26.5 (Actions run 52704897354). '
+               'The timings below measure synthetic Chromium events only.</p>')
+    else:
+        out = '<h2 id="theme-restore">Restoring a saved theme</h2>'
     for key, label in (("core", "Core documentation"), ("reference", "UI Kit reference")):
         a, b = old[key], new[key]
         x, y = a["summary_ms_per_restore"], b["summary_ms_per_restore"]
         out += _figure(
             label, f'Chromium {report["chromium"].split(".")[0]} · {count:,} synthetic events per build',
             "Time per unchanged theme restore",
-            [(report["baseline"], x["median"] * 1000), ("#148", y["median"] * 1000)], "µs",
+            [(report["baseline"], x["median"] * 1000), ("#162" if history else "#148", y["median"] * 1000)], "µs",
             f'DOM mutations per event went from {a["mutations_per_restore"]:g} to {b["mutations_per_restore"]:g}. '
             f'The 95th percentile of batch averages was {x["p95"]*1000:g} µs before and {y["p95"]*1000:g} µs after. '
             'The isolated header receives a persisted pageshow with the same dark preference. '
-            'Timing excludes navigation, layout and paint.', "theme-reconcile")
+            'Timing excludes navigation, layout and paint.', "theme-history" if history else "theme-reconcile")
     return out + (f'<p>The shared script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes before compression. '
                   'When a theme cannot be saved permanently, the tab keeps a temporary choice. '
                   'On return, a changed saved preference takes priority. This test measures the common path without a temporary choice.</p>')

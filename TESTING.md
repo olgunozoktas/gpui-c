@@ -386,3 +386,37 @@ exploratory and is not shipped. KitModuleCache (64 distinct states) checks
 shared imports and exact URL reuse on a representative three-module graph.
 Real cache behavior requires the browser check in BENCHMARKS.md.
 AnTT Polyglot checks the C kernels and has no browser semantics.
+
+## Cross-engine theme and history (#162)
+
+Run the following from the GPUI-C repository with the generated site
+in _site. Both scripts also accept --site-dir. Use Playwright 1.62.0
+with its matching Firefox and WebKit binaries. Chromium defaults to the
+installed system binary when present. An unavailable engine fails the run.
+
+```sh
+set -e
+for engine in chromium firefox webkit
+do
+    python3 scripts/test_scale_history.py --browser "$engine"
+    python3 scripts/test_docs_theme.py --browser "$engine"
+done
+python3 scripts/test_theme_bfcache.py
+python3 scripts/test_theme_loading.py
+```
+
+The independent checks/browser-history-162 branch holds an isolated
+generated fixture, hash-pinned wheels and a digest-pinned Playwright
+container. It fetches the public commit with no GitHub token permissions.
+Give Firefox a temporary HOME owned by the test user. Both Linux engines
+exercise the desktop and narrow viewport theme flows, restored controls,
+keyboard edits, reset and agent metadata. A viewport is not a device.
+
+The dedicated Chromium check enables the back/forward cache, requires
+trusted pageshow.persisted and covers four combinations of absent or
+legacy initial records and unchanged or updated session preference.
+Without the fix, Back may show light despite a later dark@missing record.
+The separate blocked-read recovery case uses synthetic pageshow.
+ThemeHistory.tla checked 972 distinct states assuming readable stores and
+successful cleanup. ThemeSync checked 1,822 and ScaleHistory checked 246.
+AnTT Polyglot covers native kernels independently of browser behavior.

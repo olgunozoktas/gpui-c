@@ -90,7 +90,37 @@ def verify_reconciliation(browser, url):
         context.close()
 
 
+def check_storage_recovery(browser, url):
+    page = browser.new_page()
+    try:
+        page.add_init_script("""(() => {
+          const read = Storage.prototype.getItem;
+          Storage.prototype.getItem = function(key) {
+            if (this === sessionStorage && window.denyReads) throw new DOMException("Blocked");
+            return read.call(this, key);
+          };
+          const write = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === "gk-docs-theme") throw new DOMException("Blocked");
+            return write.call(this, key, value);
+          };
+        })()""")
+        page.goto(url + "api/")
+        page.evaluate("window.denyReads = true")
+        page.locator("#theme-toggle").click()
+        check(page, "light")
+        # Recovering access to an empty store provides no newer preference.
+        page.evaluate("""() => {
+          window.denyReads = false;
+          dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
+        }""")
+        check(page, "light")
+    finally:
+        page.close()
+
+
 def verify(browser, url):
+    check_storage_recovery(browser, url)
     verify_reconciliation(browser, url)
     context = browser.new_context(viewport={"width": 1360, "height": 850})
     page = context.new_page()
@@ -249,6 +279,7 @@ def verify(browser, url):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
     parser.add_argument("--site-dir", default=Path(__file__).resolve().parents[1] / "_site")
     args = parser.parse_args()
 
@@ -258,7 +289,8 @@ if __name__ == "__main__":
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as p:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+        browser = getattr(p, args.browser).launch(executable_path=shutil.which("chromium") if args.browser == "chromium" else None)
+        print(args.browser, browser.version, flush=True)
         verify(browser, f"http://127.0.0.1:{server.server_port}/gpui-c/")
         browser.close()
         server.shutdown()

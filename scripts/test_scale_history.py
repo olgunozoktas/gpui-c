@@ -44,7 +44,7 @@ def check_rating(page, allowed):
     return value
 
 
-def check_range(page, allowed):
+def check_range(page, allowed, maximum=240):
     snapshot = page.locator('#preview [data-gpui-scope="nightly"]').evaluate("""root => {
         const inputs = [...root.querySelectorAll("input[type=range]")];
         const state = el => JSON.parse(el.dataset.gpuiState);
@@ -61,7 +61,7 @@ def check_range(page, allowed):
         };
     }""")
     low, high = snapshot["native"]
-    assert low in allowed and high == 240, snapshot
+    assert low in allowed and high == maximum, snapshot
     counts = [1, 2, 3, 5, 4, 7, 9, 11, 8, 13, 12, 9, 11, 14, 12, 9, 8, 6, 7, 5, 4, 6, 3, 4, 3, 2, 1, 3, 2, 1, 1]
     included = [low <= rate <= high for rate in range(50, 351, 10)]
     total = sum(count for count, active in zip(counts, included) if active)
@@ -79,6 +79,9 @@ def exercise(browser, base, first, second):
     page.set_default_timeout(5000)
     errors, failures = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""addEventListener('pageshow', e => {
+        if (e.isTrusted) window.restoredLive = e.persisted;
+    })""")
     preview = page.locator("#preview")
 
     def edit(slug):
@@ -104,6 +107,10 @@ def exercise(browser, base, first, second):
             expect(page).to_have_url(base + slug + ".html")
             expect(preview).to_have_attribute("data-mode", "light")
             expect(page.locator("#theme")).to_have_attribute("aria-pressed", "false")
+            expect(page.locator("html")).to_have_attribute("data-theme", "light")
+            assert page.locator("#theme").evaluate("el => JSON.parse(el.dataset.gpuiState).pressed === false")
+            page.wait_for_function("typeof window.restoredLive === 'boolean'")
+            print(slug, navigate.__name__, "persisted", page.evaluate("window.restoredLive"))
             # Let the browser finish persisted form restoration and pending render work.
             page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
             try:
@@ -118,6 +125,8 @@ def exercise(browser, base, first, second):
                     low = check_range(page, [100, 240])
                     preview.get_by_role("slider", name="Minimum").press("ArrowLeft")
                     check_range(page, [low - 1])
+                    preview.get_by_role("slider", name="Maximum").press("End")
+                    check_range(page, [low - 1], maximum=350)
                     preview.get_by_role("button", name="Reset").click()
                     expect(preview.get_by_role("slider", name="Minimum")).to_have_value("100")
                     page.evaluate("() => new Promise(done => setTimeout(done, 0))")
@@ -137,6 +146,7 @@ def check_history(browser, base):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
     paths = parser.add_mutually_exclusive_group()
     paths.add_argument("--site", type=Path, help="UI Kit reference directory")
     paths.add_argument("--site-dir", type=Path, default=Path(__file__).resolve().parents[1] / "_site")
@@ -145,7 +155,8 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+            browser = getattr(pw, args.browser).launch(executable_path=shutil.which("chromium") if args.browser == "chromium" else None)
+            print(args.browser, browser.version, flush=True)
             base = f"http://127.0.0.1:{server.server_port}/"
             check_history(browser, base)
             browser.close()

@@ -3122,3 +3122,24 @@ persist selections explicitly across mounts. See TESTING.md for limits.
 Next test Safari, Firefox and physical-device history restoration before
 assuming the same suppression behavior. Measure presentation separately
 from HTTP cache hits and event delivery.
+
+## #162 · Newer session choice on restored pages
+
+Chromium restored a frozen API page with light in memory after a newer
+dark selection on the reference page. On 49dfc1e memory always won.
+The shared pre-paint theme.js now saves the observed session record only
+after both writes fail. Compare it on restore before applying the existing
+persistent baseline policy. Keep at most 16 characters of session data
+and never record user inputs. A write of identical content cannot be
+distinguished from no write. Recovery to an empty store after a blocked
+read preserves the current choice. Tests include actual cached returns,
+legacy choices, session changes and touched scale controls.
+
+Local Playwright CDN downloads returned 403. The isolated public test
+branch used the pinned Playwright image. Firefox required a temporary
+user-owned HOME. GitHub Actions run 52704897354 passed on Firefox 153
+and WebKit 26.5. See TESTING.md for Linux reproduction and BENCHMARKS.md
+for overhead. Real iOS Safari and Android back gestures remain unverified.
+Next measure the fallback path separately and avoid additional storage
+reads in the common case. Keep the hash-pinned UI Kit and core copies
+identical on publication.

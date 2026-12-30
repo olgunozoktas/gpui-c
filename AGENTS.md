@@ -1121,3 +1121,11 @@ restoration. Set autocomplete on each native input, never on the host
 form. Test both traversal directions after edits. Verify native values,
 visible summaries, ARIA and agent state together. Theme persistence is
 independent. Keep HTTP cache tests separate from history traversal.
+
+For #162 compare a memory-only theme with the session record observed
+when both writes failed. A later change to the record supersedes memory.
+An unchanged readable value, unreadable storage or recovery to an empty
+store after a blocked read must not discard the newer in-page choice.
+Use test_theme_bfcache.py to prove actual Chromium restoration. Run
+test_docs_theme.py and test_scale_history.py with each available engine.
+Record skipped engines explicitly and distinguish Linux WebKit from Safari.
