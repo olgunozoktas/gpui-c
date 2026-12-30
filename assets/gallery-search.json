@@ -982,7 +982,7 @@
       "gpui_table_paint_chrome",
       "gpui_kit_fuzzy_score"
     ],
-    "search": "datatable data-table data & workspace browse a virtualized inventory of 100,000 records. scroll inside the preview to see more rows. gpui_table_init gpui_table_paint_chrome grid gpui_table_init gpui_table_resize_col gpui_table_sort gpui_table_paint_chrome gpui_kit_fuzzy_score"
+    "search": "datatable data-table data & workspace browse 100,000 records with arrow keys, page up, page down, home, end or a swipe. each row is 24 pixels high. gpui_table_init gpui_table_paint_chrome grid gpui_table_init gpui_table_resize_col gpui_table_sort gpui_table_paint_chrome gpui_kit_fuzzy_score"
   },
   {
     "id": "code-editor",

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'">
   <title>DataTable — GPUI-C Documentation</title>
-  <meta name="description" content="Browse a virtualized inventory of 100,000 records. Scroll inside the preview to see more rows.">
+  <meta name="description" content="Browse 100,000 records with arrow keys, Page Up, Page Down, Home, End or a swipe. Each row is 24 pixels high.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/data-table/">
   <script src="../../assets/theme.js?v=ec022cdf90d39916c465b31b" integrity="sha384-7AIs35DTmRbEZbMbMQLVVzS/u1DQcg/Vz1zQVT1ZQt0b6liR1uFHydeevsR6wQTD"></script>
   <link rel="stylesheet" href="../../assets/styles.css?v=7dbe57d37182a01075d08716" integrity="sha384-fb5X03GCoBB10IcWojAAThT2UUECDKMfx/VFADOi4AqaAidvB0y6S6xg7Xb1kjnw">
-  <link rel="modulepreload" href="../../wasm/gpui-c.js?v=14d94bf2d54a585453bd3fad" integrity="sha384-FNlL8tVKWFRTvT+t9iFTKMrKdWFPTn6WfWfNZimFafkE8S0kKPdMJbEmGdxZ+8kQ" media="(scripting: enabled)">
+  <link rel="modulepreload" href="../../wasm/gpui-c.js?v=eb54982031ab24bf792094eb" integrity="sha384-61SYIDGrJL95IJTrlZxExUyzhX5+z2GmCMNwmZzxfIE/PEpbv/Hq7gHNKCIixxxm" media="(scripting: enabled)">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:111,&quot;component_id&quot;:&quot;data-table&quot;,&quot;width&quot;:760,&quot;height&quot;:320}">
@@ -85,7 +85,7 @@
     <main class="main-content" id="main-content" tabindex="-1">
       
 <h1>DataTable</h1>
-<p class="lead">Browse a virtualized inventory of 100,000 records. Scroll inside the preview to see more rows.</p>
+<p class="lead">Browse 100,000 records with arrow keys, Page Up, Page Down, Home, End or a swipe. Each row is 24 pixels high.</p>
 
 
 <section class="studio" data-gpui-scope="data-table" aria-label="Live WebAssembly Demo">
@@ -96,7 +96,8 @@
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
   
-  <div class="studio-controls" aria-label="Typed Property Controls"><div class="ctrl-row check"><label for="ctrl-dark">Dark Theme</label><input id="ctrl-dark" type="checkbox" data-gpui-part="property" data-gpui-key="dark" data-prop-id="1" data-prop-kind="i32" data-prop-key="dark" data-default-val="1" checked></div></div>
+  <div class="studio-controls" aria-label="Typed Property Controls"><div class="ctrl-row"><label for="ctrl-scroll"><span>Scroll offset (px)</span><span id="val-scroll">0</span></label><input id="ctrl-scroll" type="range" min="0" max="2399814" step="1" value="0" data-gpui-part="property" data-gpui-key="scroll" data-prop-id="23" data-prop-kind="f32" data-prop-key="scroll" data-default-val="0"></div>
+<div class="ctrl-row check"><label for="ctrl-dark">Dark Theme</label><input id="ctrl-dark" type="checkbox" data-gpui-part="property" data-gpui-key="dark" data-prop-id="1" data-prop-kind="i32" data-prop-key="dark" data-default-val="1" checked></div></div>
   <details class="inspector">
     <summary>Developer inspector</summary>
     <div class="badge-row"><span class="pill ok">Native: complete</span><span class="pill ok">Web Scalar: complete</span><span class="pill ok">Web SIMD128: complete</span></div>
@@ -120,7 +121,7 @@ gpui_table_paint_chrome(&amp;ctx, &amp;table, bounds);</code></pre>
   <tbody>
     <tr><th>Public Symbols</th><td><code>gpui_table_init</code> <code>gpui_table_resize_col</code> <code>gpui_table_sort</code> <code>gpui_table_paint_chrome</code> <code>gpui_kit_fuzzy_score</code></td></tr>
     <tr><th>Required Flags</th><td><code>None (default build)</code></td></tr>
-    <tr><th>Accessibility</th><td>Pushes GPUI_A11Y_TABLE container role.</td></tr>
+    <tr><th>Accessibility</th><td>The native painter publishes a table role. In the web preview focus the canvas to navigate or use the labeled offset slider. Inspect firstRow and endRow for the visible zero-based interval, excluding endRow.</td></tr>
   </tbody>
 </table>
 
@@ -131,11 +132,11 @@ gpui_table_paint_chrome(&amp;ctx, &amp;table, bounds);</code></pre>
 <div class="pager"><a href="../../components/virtual-list/">&larr; VirtualList (1M Rows)</a><a href="../../components/code-editor/">CodeEditor &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · b6ce1a0f8253 · Apache-2.0
+        GPUI-C v0.2.0 · 4780c7546897 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js?v=086cc7be3dace96f33a73aff" integrity="sha384-CGzHvj2s6W8zpzr//WF1ROj54E50OcH3IRbSQbxiAnVvlELhicm+P9q3Lrn7KtsU"></script>
+  <script type="module" src="../../assets/docs-app.js?v=254e37a2c6d033223add3963" integrity="sha384-JU43osbQMyI63TljxxrGJcD26DzvCyvQR+Taq0Ps72dJWM8g/SWNYJo8K+JJCKph"></script>
 </body>
 </html>

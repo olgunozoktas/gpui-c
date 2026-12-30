@@ -10,7 +10,7 @@
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/showcase/">
   <script src="../assets/theme.js?v=ec022cdf90d39916c465b31b" integrity="sha384-7AIs35DTmRbEZbMbMQLVVzS/u1DQcg/Vz1zQVT1ZQt0b6liR1uFHydeevsR6wQTD"></script>
   <link rel="stylesheet" href="../assets/styles.css?v=7dbe57d37182a01075d08716" integrity="sha384-fb5X03GCoBB10IcWojAAThT2UUECDKMfx/VFADOi4AqaAidvB0y6S6xg7Xb1kjnw">
-  <link rel="modulepreload" href="../wasm/gpui-c.js?v=14d94bf2d54a585453bd3fad" integrity="sha384-FNlL8tVKWFRTvT+t9iFTKMrKdWFPTn6WfWfNZimFafkE8S0kKPdMJbEmGdxZ+8kQ" media="(scripting: enabled)">
+  <link rel="modulepreload" href="../wasm/gpui-c.js?v=eb54982031ab24bf792094eb" integrity="sha384-61SYIDGrJL95IJTrlZxExUyzhX5+z2GmCMNwmZzxfIE/PEpbv/Hq7gHNKCIixxxm" media="(scripting: enabled)">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:0,&quot;width&quot;:800,&quot;height&quot;:500}">
@@ -83,8 +83,8 @@
 </nav>
     </aside>
     <main class="main-content" id="main-content" tabindex="-1">
-      <link rel="stylesheet" href="./scenes.css?v=323b42fd538f32cb5663e4c1" integrity="sha384-MjtC/VOPMstWY+TBrDyY7d+sHZuxRQZnIe1Q7z310QCRiTYNuHtnruWVRq7rTUI+">
-<script type="module" src="./scenes.js?v=50257ea3b5dea15d6c401227" integrity="sha384-UCV+o7XeoV1sQBIndd5JWfZpGqr89dxHxUYE71wjkgD+KuHatXPf/jU5+qfQ+Ld7"></script>
+      <link rel="stylesheet" href="./scenes.css?v=b2c412ad09992924549245bf" integrity="sha384-ssQSrQmZKSRUkkW/CqI6nxxdVt3hYVOd8dyH74aOcWInLnTZzndN/ylZxXJhwiFK">
+<script type="module" src="./scenes.js?v=37045c7283bc494e022cbac8" integrity="sha384-NwRccoO8SU4CLLrItYBmUw87pMz65s8OehihhbzsP341jt6GIAMwFkuIdufjR6R+"></script>
 <h1>Web examples</h1>
 <p class="lead">Explore six scenes rendered in C with WebAssembly. Use the left and right arrows to
 switch tabs. Copy the page address to share the selected scene.</p>
@@ -101,7 +101,7 @@ switch tabs. Copy the page address to share the selected scene.</p>
  aria-selected="false" aria-controls="scene-panel" tabindex="-1">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
  stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg>Code editor</button><button type="button" role="tab" class="scene-tab" id="scene-table"
- data-gpui-id="scene-table" data-slug="table" data-scene-tab="3" data-hint="Use the mouse wheel over the table to explore 100,000 rows."
+ data-gpui-id="scene-table" data-slug="table" data-scene-tab="3" data-hint="Swipe, use the arrow keys or jump to a row from 0 to 99,999."
  aria-selected="false" aria-controls="scene-panel" tabindex="-1">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
  stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 9v11"/></svg>Virtual table</button><button type="button" role="tab" class="scene-tab" id="scene-dock"
@@ -118,6 +118,15 @@ switch tabs. Copy the page address to share the selected scene.</p>
     <p id="scene-hint">Explore the controls and switch between panels inside the canvas.</p>
     <span id="demo-status" class="demo-status" role="status">Loading WebAssembly…</span>
     <div class="ctrl-actions" id="scene-actions"><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-2" data-scene="1" data-scene-action="2">Toggle sidebar</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-3" data-scene="1" data-scene-action="3">Reverse sidebar</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-4" data-scene="1" data-scene-action="4">Animate bars</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-5" data-scene="1" data-scene-action="5">Toggle dialog</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-6" data-scene="1" data-scene-action="6">Scroll rows</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-13" data-scene="2" data-scene-action="13">Insert comment</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-12" data-scene="2" data-scene-action="12">Backspace</button></div>
+    <div id="table-nav" hidden>
+      <span id="table-visible" data-gpui-id="table-visible"></span>
+      <form id="table-seek">
+        <label for="table-row">Row</label>
+        <input id="table-row" type="number" inputmode="numeric" required min="0" max="99999" step="1"
+          value="0" disabled data-gpui-id="table-row">
+        <button class="btn-primary" type="submit" disabled data-gpui-id="table-jump">Go</button>
+      </form>
+    </div>
   </div>
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="500" tabindex="0" aria-label="GPUI-C 6-scene interactive canvas"></canvas>
@@ -138,11 +147,11 @@ switch tabs. Copy the page address to share the selected scene.</p>
 <pre id="parity-output" aria-live="polite">Click "Run 40-Frame Parity Trace" to execute inside WASM.</pre>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · b6ce1a0f8253 · Apache-2.0
+        GPUI-C v0.2.0 · 4780c7546897 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=086cc7be3dace96f33a73aff" integrity="sha384-CGzHvj2s6W8zpzr//WF1ROj54E50OcH3IRbSQbxiAnVvlELhicm+P9q3Lrn7KtsU"></script>
+  <script type="module" src="../assets/docs-app.js?v=254e37a2c6d033223add3963" integrity="sha384-JU43osbQMyI63TljxxrGJcD26DzvCyvQR+Taq0Ps72dJWM8g/SWNYJo8K+JJCKph"></script>
 </body>
 </html>

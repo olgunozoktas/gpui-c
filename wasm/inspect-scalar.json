@@ -1,5 +1,5 @@
 {
-  "bytes": 278042,
+  "bytes": 278983,
   "custom_sections": [
     "name",
     "producers",
@@ -29,7 +29,6 @@
     "gpui_a11y_init",
     "gpui_vlist_init_uniform",
     "gpui_gsap_bind",
-    "gpui_table_init",
     "gpui_editor_init",
     "gpui_dock_init",
     "gpui_dock_split",
@@ -37,7 +36,6 @@
     "gpui_window_set_animation_cb",
     "gpui_window_step_frame_timed",
     "gpui_editor_destroy",
-    "gpui_table_destroy",
     "gpui_vlist_destroy",
     "gpui_a11y_destroy",
     "gpui_window_destroy",
@@ -50,8 +48,6 @@
     "gpui_a11y_begin_frame",
     "gpui_window_get_size",
     "gpui_editor_paint",
-    "gpui_vlist_scroll_by",
-    "gpui_table_paint_chrome",
     "gpui_dock_layout",
     "gpui_dock_paint",
     "gpui_window_scene",
@@ -68,6 +64,8 @@
     "gpui_kit_badge",
     "gpui_kit_toast",
     "gpui_kit_tabs",
+    "gpui_vlist_scroll_by",
+    "gpui_table_paint_chrome",
     "gpui_kit_accordion_header",
     "gpui_gsap_get",
     "gpui_web_destroy",
@@ -150,13 +148,13 @@
     "gpui_scene_push_clip",
     "gpui_a11y_push",
     "gpui_scene_pop_clip",
-    "gpui_fenwick_get",
     "gpui_piece_table_line_count",
     "gpui_window_layout",
     "gpui_layout_clear",
     "gpui_layout_get_rect",
     "gpui_reactive_mark_dirty",
     "gpui_reactive_flush",
+    "gpui_fenwick_get",
     "gpui_gsap_create",
     "gpui_gsap_destroy",
     "gpui_gsap_set_reduced_motion",
@@ -345,6 +343,8 @@
     "gpui_focus_ring_is_focused",
     "gpui_vlist_set_item_height",
     "gpui_vlist_logical_scroll_top",
+    "gpui_table_init",
+    "gpui_table_destroy",
     "gpui_table_resize_col",
     "gpui_table_sort",
     "gpui_gsap_reset",
@@ -357,7 +357,7 @@
     "gpui_gsap_trace_clear"
   ],
   "file": "gpui-c-scalar.wasm",
-  "function_count": 504,
+  "function_count": 505,
   "gsap_exports": [
     "gpui_web_gsap_enabled",
     "gpui_web_gsap_live_bindings",
@@ -397,7 +397,7 @@
       "shared": false
     }
   ],
-  "sha256": "bcb0a13cd5fecf915e505f611f43ccac7b64a3aa158f5601b9f959a9b37ccb91",
+  "sha256": "1c31cbc1a78b7d0e4f3d1f80fc85aea1dbf5fd562a95df3a66c7d7d24a458c84",
   "simd128_opcodes": 0,
   "version": 1
 }

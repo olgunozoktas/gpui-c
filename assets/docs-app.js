@@ -200,8 +200,8 @@ function writeHashConfig(values) {
 }
 
 async function loadDemoRuntime(forceScalar) {
-  const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=14d94bf2d54a585453bd3fad");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "bcb0a13cd5fecf915e505f611f43ccac7b64a3aa158f5601b9f959a9b37ccb91", "simd128": "3fe7c7a599d63bad124195cf65ee1052b03d61909a6cf8fe1ce1ae041b09ef6b"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=eb54982031ab24bf792094eb");
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "1c31cbc1a78b7d0e4f3d1f80fc85aea1dbf5fd562a95df3a66c7d7d24a458c84", "simd128": "dd68b9dd4d4a860ccd4f18700c53c539a94d92ab9ef2c89e7e667820e767e9d3"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
