@@ -1364,6 +1364,17 @@
           "simd128": "complete",
           "props": [
             {
+              "id": 23,
+              "key": "scroll",
+              "type": "range",
+              "kind": "f32",
+              "label": "Scroll offset (px)",
+              "min": 0,
+              "max": 2399814,
+              "step": 1,
+              "default": 0
+            },
+            {
               "id": 1,
               "key": "dark",
               "type": "bool",
