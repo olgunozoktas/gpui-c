@@ -112,3 +112,43 @@ def factors(data):
             validate_trial(trial)
     return {arm: percentile95([n for group in groups for n in group[arm]["open_decode_ms"]["samples"]])
             for arm in arms}
+
+
+def wait_summary(report):
+    """Summarize post-layout waits. Keep task probes out of primary samples."""
+    if (report["sha256"] != {arm: {**hashes, **SHARED} for arm, hashes in INPUTS.items()}
+            or report["viewport"] != {"width": 1280, "height": 800}):
+        raise ValueError("Unexpected viewer wait inputs")
+    plan = [(probe, i, theme, arm) for probe in (False, True)
+            for i, theme, order in schedule(4) for arm in order]
+    results = {}
+    for context, (probe, session, theme, arm) in zip(report["contexts"], plan, strict=True):
+        if (context["probe"] is not probe or context["session"] != session
+                or context["theme"] != theme or context["arm"] != arm
+                or context["additional_png_gets"] != 0 or len(context["cycles"]) != 22):
+            raise ValueError("Missing or reordered viewer wait context")
+        fields = {"layout", "wait", "task"} if probe else {"layout", "wait"}
+        for i, cycle in enumerate(context["cycles"]):
+            if cycle["kind"] != ("viewer" if i % 2 == session // 2 else "thumbnail"):
+                raise ValueError("Unexpected decode target")
+            if set(cycle) != fields | {"kind"} or any(
+                    type(cycle[key]) not in (int, float) or not math.isfinite(cycle[key])
+                    or cycle[key] < 0 for key in fields):
+                raise ValueError("Invalid wait sample")
+        for kind in ("viewer", "thumbnail"):
+            group = results.setdefault((probe, theme, arm, kind), [])
+            samples = [r for r in context["cycles"][2:] if r["kind"] == kind]
+            group.append(samples)
+    stats = {}
+    for label, groups in results.items():
+        samples = [sample for group in groups for sample in group]
+        stats[label] = {
+            "median": median(median(r["wait"] for r in group) for group in groups),
+            "p95": percentile95([r["wait"] for r in samples]),
+            "slow_waits": [sum(r["wait"] >= 16 for r in group) for group in groups],
+            "slow_opens": [sum(r["layout"] + r["wait"] >= 50 for r in group) for group in groups],
+        }
+        if label[0]:
+            stats[label]["task_p95"] = percentile95([r["task"] for r in samples])
+            stats[label]["overlap"] = sum(r["wait"] >= 16 and r["task"] >= 16 for r in samples)
+    return stats

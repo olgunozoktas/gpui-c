@@ -26,6 +26,7 @@ SPECS=(
     PreviewViewer
     CatalogStartup
     ViewerPairs
+    ViewerWait
     KitModuleCache
     ThemeSync
     KitDrawer

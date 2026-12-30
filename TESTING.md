@@ -889,3 +889,33 @@ the original screen point without repositioning. Require the same
 pointer and click target and the correct open dialog. Baseline scroll
 positions and misses depend on scheduling. Preserve the original trace.
 The optional reduced-motion sweep covers all previews separately.
+
+### Post-layout viewer wait (#188)
+
+Use Chromium 156 and a full Pages history. Run on an idle host with no
+other benchmarks. The runner checks both fixture hashes before launching
+and again at the end. Retain the published JSON for comparisons.
+
+```sh
+set -eo pipefail
+work=$(mktemp -d)
+mkdir "$work/a" "$work/b"
+git archive af972ea | tar -x -C "$work/a"
+git archive e42dfee | tar -x -C "$work/b"
+python3 scripts/bench_viewer_wait.py "$work/a" "$work/b" > "$work/waits.json"
+python3 -BS scripts/test_viewer_wait.py
+python3 -BS scripts/test_viewer_pairs.py
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC -metadir "$(mktemp -d)" ViewerWait)
+```
+
+Four fresh browser launches per pass each visit four independent contexts.
+Each context starts with a decoded thumbnail and uses normal caching.
+Both cycles open the same modal. Only the target of the timed decode
+changes. The control also awaits the viewer image outside the timer before
+checking state and closing. Exclude the first pair per context. Count
+waits at or above 16 ms and click-to-resolution times at or above 50 ms
+per context. For the latter, add each cycle's layout and wait before
+computing percentiles. The separate MessageChannel run waits for both
+callbacks before closing. Rounded timestamps cannot prove callback order.
+Run the performance tabs, resize, catalog and cached-asset checks after
+updating the charts.

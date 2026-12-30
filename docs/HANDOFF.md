@@ -3678,3 +3678,22 @@ does not check geometry. Chromium traces cover default motion, a delayed
 module and both pointer and click targets. Keep the reduced-motion sweep
 for all 100 reference views. AnTT Polyglot ran on the existing C kernels.
 Repeat with physical devices and dynamic browser bars when available.
+
+## #188 · Separate elapsed decode waits from rendering work
+
+The forced-layout benchmark now shares its fresh context and cleanup
+checks with a separate wait experiment. Compare the same modal under
+both targets. The control awaits the predecoded thumbnail before checking
+the viewer outside the timer. Keep task probes in separate launches.
+The earlier dark tail direction reversed in the primary comparison.
+In the diagnostic pass slow dark B waits coincided with delayed message
+callbacks. No production change follows from those observations. Keep
+the mobile grid, explicit focus and detached-image cleanup. If revisiting
+this, use independent process batches and actual presentation evidence
+before attributing a user-visible delay to decode.
+
+The bounded ViewerWait model covers both target orders, task and promise
+completion, close and restored focus. TLC found 548 distinct states.
+It abstracts timing and rendering. AnTT Polyglot covers the existing
+C kernels. The report stores fixed labels, relative times, viewport,
+browser version and asset hashes without browser traces or local paths.

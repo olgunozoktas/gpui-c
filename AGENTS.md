@@ -1338,3 +1338,14 @@ pins and ordinary navigation when JavaScript is unavailable. Test both
 default motion and reduced motion. Run scripts/test_catalog_startup.py
 with the current build. Record the pointer target and click target
 separately. Never substitute a programmatic click for the first touch.
+
+### Viewer decode controls (#188)
+
+Keep the modal open and layout work identical across decode targets.
+Verify the exact published assets, restore focus and check image requests
+before accepting samples. Alternate targets and build order. Keep fresh
+browser launches separate from fresh contexts. Report the first pair
+separately or exclude it as a declared warm-up. Never pool task probes
+with primary timings. Use only relative numeric durations, fixed labels
+and artifact hashes in diagnostic output. No paths, URLs, profiles or
+input data. A decode promise measures elapsed wait, including scheduling.

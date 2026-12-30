@@ -2313,6 +2313,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.docs_search(table_report_data("docs-search-layout"), table_report_data("docs-search"))
     perf_body += performance_charts.core_drawer(table_report_data("core-drawer"))
     perf_body += performance_charts.catalog_startup(table_report_data("catalog-startup"))
+    perf_body += performance_charts.viewer_wait(table_report_data("viewer-wait"))
     perf_body += performance_charts.viewer_pairs(
         table_report_data("viewer-pairs"), table_report_data("viewer-pilot"), table_report_data("viewer-factors"))
     table_report_data("theme-restore")  # Preserve the published #141 sample URL.

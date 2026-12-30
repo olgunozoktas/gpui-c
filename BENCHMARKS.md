@@ -4523,3 +4523,38 @@ at 1280 × 800 added 810 decoded body bytes overall in each theme. Initial
 requests stayed at 11 with zero gallery downloads. All 20 forced previews
 and theme switches retained the expected theme.
 [Transfer samples](reports/benchmarks/catalog-startup-transfer.json)
+
+### Post-layout viewer wait (#188)
+
+[Raw durations and fixture hashes](reports/benchmarks/viewer-wait.json) ·
+[Interactive report](https://olgunozoktas.github.io/gpui-c/performance/#viewer-wait)
+
+Chromium 156, Linux guide, 1280 × 800. A is be21c92 and B is c742e63.
+These are the historical #187 fixtures. The thumbnail was already decoded.
+Both cycles opened the same modal and forced layout. In the control the
+timed promise was thumbnail.decode(). The enlarged image was still decoded
+and checked before closing. Primary measurements used four browser launches,
+four contexts per launch and ten measured opens per target per context.
+Medians below are medians of four context medians. Each p95 pools 40
+repeats, so individual delays can change the tail substantially.
+
+| Build | Theme | Viewer wait median / p95 ms | Thumbnail wait median / p95 ms | Viewer click to decode p95 ms | Viewer waits ≥16 ms by session |
+| --- | --- | ---: | ---: | ---: | --- |
+| A | Light | 3.800 / 9.5 | 3.700 / 12.0 | 27.3 | 1, 0, 0, 0 |
+| B | Light | 3.425 / 9.8 | 3.875 / 9.8 | 23.0 | 1, 0, 0, 0 |
+| A | Dark | 3.925 / 16.2 | 4.200 / 16.8 | 48.8 | 0, 1, 0, 2 |
+| B | Dark | 4.150 / 12.5 | 4.500 / 9.7 | 28.5 | 1, 0, 0, 0 |
+
+Dark viewer opens reaching 50 ms including layout numbered 0, 0, 0, 2
+for A and 1, 0, 0, 0 for B. The earlier dark tail increase did not recur
+with this alternating control. This experiment changed the cadence and
+sample count. It does not establish a speedup.
+
+Four further launches posted a message just after forced layout.
+All five dark B viewer waits reaching 16 ms coincided with message waits
+of at least 16 ms. Two of two slow B thumbnail controls did too. The
+probe adds work and runs in separate sessions. It shows overlapping
+delays without assigning them to CPU, GPU or a specific browser queue.
+The production viewer does not wait on this benchmark's decode promise.
+Across 704 cycles including warm-ups, no additional PNG GETs occurred
+during observation, and focus returned to the opener.

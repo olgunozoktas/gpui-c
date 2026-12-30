@@ -1574,3 +1574,35 @@ def catalog_startup(report):
         "button and tap its original screen position after the module arrives. Each bar covers "
         "one synthetic touch per guide. These checks do not estimate user failure rates.",
         "catalog-startup", digits=0, key="Successful opens out of five · higher is better")
+
+
+def viewer_wait(report):
+    from viewer_report import wait_summary
+
+    stats = wait_summary(report)
+    html = """<h2 id="viewer-wait">What happens after layout?</h2>
+<p>Both trials open the same Button preview on the Linux guide. After forcing layout,
+we time the browser’s decode promise on either the enlarged image or its already
+decoded thumbnail. The thumbnail is a control. Even a cached image can wait for
+browser scheduling. These intervals exclude layout and do not measure CPU work,
+painting or display latency.</p>
+<p>We compared the original viewer (A, be21c92) and the rotation update (B, c742e63)
+in Chromium at 1280 × 800. Each of four browser sessions used a fresh context for each
+build and theme. After one warm-up pair, each context alternated ten opens per target.
+Bars show the median of four session medians.</p>"""
+    for theme in ("light", "dark"):
+        rows = [(f"{arm} · {label}", stats[False, theme, arm, kind]["median"])
+                for arm in "AB" for kind, label in (("viewer", "Viewer"), ("thumbnail", "Control"))]
+        a, b = [stats[False, theme, arm, "viewer"] for arm in "AB"]
+        html += _figure(
+            theme.title() + " theme", "40 waits per bar · four sessions", "Post-layout wait",
+            rows, "ms",
+            f'Viewer p95 was {a["p95"]:.2f} ms for A and {b["p95"]:.2f} ms for B. '
+            f'Waits of at least 16 ms occurred {sum(a["slow_waits"])} times for A '
+            f'and {sum(b["slow_waits"])} times for B.', "viewer-wait")
+    probe = stats[True, "dark", "B", "viewer"]
+    return html + f"""<p>In four separate diagnostic sessions we posted a message at layout
+and timed its callback alongside decode. On B in dark mode, {sum(probe["slow_waits"])}
+viewer waits reached 16 ms. In {probe["overlap"]} of those opens the message also
+took at least 16 ms. This threshold describes elapsed time. It cannot identify a
+missed frame or assign a cause. Diagnostic samples are excluded from the bars.</p>"""

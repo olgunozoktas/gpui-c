@@ -66,7 +66,7 @@ TRIAL = """async (trigger, repeats) => {
 }"""
 
 
-def measure(browser, origin, theme, repeats, pngs):
+def run_trial(browser, origin, theme, pngs, script, options):
     with browser.new_context(viewport=VIEWPORT, reduced_motion="reduce",
                              service_workers="block") as context:
         page = context.new_page()
@@ -84,18 +84,23 @@ def measure(browser, origin, theme, repeats, pngs):
         if page.locator("html").get_attribute("data-theme") != theme:
             raise ValueError("Saved theme mismatch")
         start = len(pngs)
-        rows = trigger.evaluate(TRIAL, repeats)
+        rows = trigger.evaluate(script, options)
         # Navigation's networkidle may already be satisfied. Allow pending image
         # work to reach the local HTTP server outside the timed interval.
         page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
         if len(pngs) != start:
             raise ValueError(f"Unexpected PNG GETs during trial: {len(pngs) - start}")
-        result = {"additional_png_gets": 0}
-        for key, (first, *samples) in zip(
-                ("open_layout_ms", "open_decode_ms", "close_sync_ms", "close_event_ms"), zip(*rows)):
-            result[key] = dict(first=first, samples=samples, median=statistics.median(samples),
-                               p95=sorted(samples)[math.ceil(.95 * repeats) - 1])
-        return result
+        return rows
+
+
+def measure(browser, origin, theme, repeats, pngs):
+    rows = run_trial(browser, origin, theme, pngs, TRIAL, repeats)
+    result = {"additional_png_gets": 0}
+    for key, (first, *samples) in zip(
+            ("open_layout_ms", "open_decode_ms", "close_sync_ms", "close_event_ms"), zip(*rows)):
+        result[key] = dict(first=first, samples=samples, median=statistics.median(samples),
+                           p95=sorted(samples)[math.ceil(.95 * repeats) - 1])
+    return result
 
 
 @contextmanager
