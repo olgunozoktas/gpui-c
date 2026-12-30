@@ -1,11 +1,11 @@
 {
   "artifacts": {
-    "gpui-c-scalar.wasm": "ccd56dbb43ab4a5492ccb903d545fc4d976a9728f3b0ac9886197df9eed1308d",
-    "gpui-c-simd128.wasm": "a1e04471b79d900bd0da3196e04d909d1ca8eec1d30df99a8090b9307d2ca644",
+    "gpui-c-scalar.wasm": "2078fc346a7e4d4c83749fd52fe1b2017495e784f6cc35adedfbeaded387c40c",
+    "gpui-c-simd128.wasm": "06fd3ea8114bd8877dc5cf819caea36def3096d7440db90ac6b0ff0aeabd0fa2",
     "gpui-c.d.ts": "279e245c3f22c021bff1d7b595e5b35e7f61f2ba06865196fcf44552202d9033",
     "gpui-c.js": "fd9a4748df3c30f545742fed8b2e83a6111ec0db647b10743442d784e47b8927",
-    "inspect-scalar.json": "1badab9aa4b3770c0085da3242edbe963345129764ce26b66ffc0ea425eddd28",
-    "inspect-simd128.json": "bcbed80819f30b07c1fc6481f44a41a591bde0e046f9438ee1b2d9d1f0ef47cc",
+    "inspect-scalar.json": "f0c9b1c08ea07633fdbb5a2b37ed8cf05e9e4a08c6f0000dbb179274fb599778",
+    "inspect-simd128.json": "01a4b9651fcd2833a8705d17764fa6fcbef0aa9b9904ce31220056c6267bb0ad",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
   },
   "gsap_enabled": true,
@@ -16,7 +16,7 @@
     "git_revision": "a8b07eec957d0cf20ad3c4ea59880350203f6459",
     "gsap_enabled": true,
     "gsap_profile": "d6a210bd825a0d011e8dcbd9b76561537b6ec5ec6bc222e033ff351af896b14a",
-    "sha256": "ccd56dbb43ab4a5492ccb903d545fc4d976a9728f3b0ac9886197df9eed1308d",
+    "sha256": "2078fc346a7e4d4c83749fd52fe1b2017495e784f6cc35adedfbeaded387c40c",
     "simd128": false,
     "variant": "gpui-c-scalar"
   },
@@ -27,12 +27,12 @@
     "git_revision": "a8b07eec957d0cf20ad3c4ea59880350203f6459",
     "gsap_enabled": true,
     "gsap_profile": "d6a210bd825a0d011e8dcbd9b76561537b6ec5ec6bc222e033ff351af896b14a",
-    "sha256": "a1e04471b79d900bd0da3196e04d909d1ca8eec1d30df99a8090b9307d2ca644",
+    "sha256": "06fd3ea8114bd8877dc5cf819caea36def3096d7440db90ac6b0ff0aeabd0fa2",
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "a8b07eec957d0cf20ad3c4ea59880350203f6459-dirty",
+  "source_revision": "bfaf3ad56bf65dec66ff6bbc682aac2435a7fef3-dirty",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,

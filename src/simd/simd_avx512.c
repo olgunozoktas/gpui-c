@@ -485,7 +485,7 @@ void gpui_avx512_blit_mono_sprite_rgba8(
     const __m128i vsa16 = _mm_set1_epi16((short)sa);
 
     if (span_len <= 16U) {
-        const __mmask16 k_row16 = (span_len == 16U) ? (__mmask16)0xFFFFU : (__mmask16)((1U << span_len) - 1U);
+        const __mmask16 k_row16 = (__mmask16)((span_len == 16U) ? 0xFFFFU : ((1U << span_len) - 1U));
         if (sa == 255U) {
             for (size_t y = 0U; y < rows; ++y) {
                 __m128i cov8 = _mm_maskz_loadu_epi8(k_row16, (const void *)src_row);
@@ -568,7 +568,7 @@ void gpui_avx512_blit_mono_sprite_rgba8(
         for (size_t y = 0U; y < rows; ++y) {
             for (size_t x = 0U; x < span_len; x += 8U) {
                 size_t rem = span_len - x;
-                __mmask8 k_chunk = (rem >= 8U) ? (__mmask8)0xFFU : (__mmask8)((1U << rem) - 1U);
+                const __mmask8 k_chunk = (__mmask8)((rem >= 8U) ? 0xFFU : ((1U << rem) - 1U));
                 __mmask16 k_chunk16 = (__mmask16)k_chunk;
                 __m128i cov8 = _mm_maskz_loadu_epi8(k_chunk16, (const void *)(src_row + x));
                 __mmask8 k_nz = (__mmask8)(_mm_cmpneq_epu8_mask(cov8, zero128) & k_chunk16);
@@ -593,7 +593,7 @@ void gpui_avx512_blit_mono_sprite_rgba8(
         for (size_t y = 0U; y < rows; ++y) {
             for (size_t x = 0U; x < span_len; x += 8U) {
                 size_t rem = span_len - x;
-                __mmask8 k_chunk = (rem >= 8U) ? (__mmask8)0xFFU : (__mmask8)((1U << rem) - 1U);
+                const __mmask8 k_chunk = (__mmask8)((rem >= 8U) ? 0xFFU : ((1U << rem) - 1U));
                 __mmask16 k_chunk16 = (__mmask16)k_chunk;
                 __m128i cov8 = _mm_maskz_loadu_epi8(k_chunk16, (const void *)(src_row + x));
                 __mmask8 k_nz = (__mmask8)(_mm_cmpneq_epu8_mask(cov8, zero128) & k_chunk16);

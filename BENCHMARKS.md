@@ -4137,3 +4137,11 @@ and SIMD128 GSAP modules at 7fdc6aa occupy 282,775 and 290,605 bytes respectivel
 The subsequent rounding correction at a8b07ee raised each module by
 278 bytes to 283,053 and 290,883 bytes. The 20 frames still match.
 The timing rows above describe the earlier pair only.
+
+## OPT-13 integration (#171)
+
+Compared with a493cb0, the GSAP scalar module stayed at 283,053 bytes
+and SIMD128 increased by 1,028 bytes to 291,911. The isolated AVX-512
+mask correction left the generated GCC assembly unchanged with Release
+flags, LTO and debug info disabled. This verifies code generation for
+that compiler configuration. No Simulator speedup was measured.

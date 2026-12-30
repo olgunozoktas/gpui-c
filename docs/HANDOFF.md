@@ -3339,3 +3339,15 @@ on Apple Silicon (Xcode 26.6, SDK/runtime 26.5) and Intel (Xcode 16.4,
 SDK/runtime 18.5). See ports/ios/README.md for the device matrix. Repeat
 the workflow when upgrading the UIKit bridge or Xcode. Preserve the
 distinction between Linux illustrations and tested simulator behavior.
+
+## #171 · Concurrent OPT-13 integration
+
+Main advanced to 9905380 after the Simulator run. The merged renderer
+at bfaf3ad built in Release but failed the sanitizer build with three
+-Werror=conversion diagnostics in simd_avx512.c. Narrow the bounded
+conditional result once after integer promotion. GCC with release flags
+and -fno-lto -g0 emitted identical 50,302-byte assembly listings before
+and after the cast fix. Release passed 28 tests, sanitizers passed 29
+with Vulkan offscreen skipped. Android JNI and APK builds passed.
+All twenty scalar and SIMD128 images matched. The Apple results above
+apply to 5b4924f and predate the glyph optimization.
