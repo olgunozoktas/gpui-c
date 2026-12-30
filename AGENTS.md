@@ -31,3 +31,7 @@ The reference site and core docs share gk-docs-theme on the same origin.
 Keep the pre-paint script integrity pinned. Check open tabs, restored
 pages, preview mode and the theme control's agent state. Demo-specific
 choices must stay local. Run scripts/test_docs_theme.py upstream.
+
+Test the streamed header with scripts/test_theme_loading.py upstream.
+Keep the mobile sidebar from covering focus and block theme activation
+behind the open reference finder. Verify both with test_kit_docs.py.
