@@ -148,9 +148,8 @@ export class GpuiWasmRuntime {
     this._decoder = new TextDecoder("utf-8");
   }
 
-  readCString(ptr) {
+  readCString(ptr, mem = new Uint8Array(this.exports.memory.buffer)) {
     if (!ptr) return "";
-    const mem = new Uint8Array(this.exports.memory.buffer);
     let end = ptr;
     while (end < mem.length && mem[end] !== 0) end++;
     return this._decoder.decode(mem.subarray(ptr, end));
@@ -925,25 +924,39 @@ export class GpuiCanvasInstance {
     const ex = this.ex, h = this.handle;
     const slots = this._tableSlots;
     this._nodes.clear();
-    let parent;
+    // Only read-only getters run here. Discard the view before the next
+    // frame, which may grow the heap and detach the current buffer.
+    const mem = new Uint8Array(ex.memory.buffer);
+    let parent, rowId, record;
     for (let i = 0; i < slots.length; ++i) {
-      const el = slots[i], role = el._tableRole;
-      const id = String(BigInt.asUintN(64, ex.gpui_web_a11y_id(h, i)));
-      this._nodes.set(id, el);
-      if (role === "table" || role === "columnheader" || el._rowIndex === -1) continue;
-      el.setAttribute("data-gpui-id", id);
-      const label = this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0);
-      attr(el, "aria-label", label);
-      if (role === "row") {
-        parent = id;
-        const node = this._nodeState(i, role, 0);
+      const el = slots[i];
+      if (el._fixedId !== undefined) {
+        this._nodes.set(el._fixedId, el);
+        continue;
+      }
+      let id, label;
+      if (el._tableRole === "row") {
+        // Inventory scene IDs fit within 53 bits. Read the C row ID once
+        // and preserve the logical field bits from the original C cell.
+        rowId = Number(ex.gpui_web_a11y_id(h, i));
+        parent = id = String(rowId);
+        record = label = this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0, mem);
+        el.setAttribute("aria-label", label);
+        const node = this._nodeState(i, "row", 0);
         el._rowIndex = node.index;
         el.setAttribute("aria-rowindex", String(node.index + 2));
         el.setAttribute("data-gpui-state", JSON.stringify(node));
       } else {
+        id = String(rowId + el._field);
+        label = el._field === 1 ? record :
+          this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0, mem);
         el.setAttribute("data-gpui-parent-id", parent);
-        if (el.firstChild.data !== label) el.firstChild.data = label;
+        const text = el.firstChild;
+        if (!text || text.nodeType !== 3 || text.nextSibling) el.textContent = label;
+        else if (text.data !== label) text.data = label;
       }
+      this._nodes.set(id, el);
+      el.setAttribute("data-gpui-id", id);
     }
   }
 
@@ -1017,6 +1030,8 @@ export class GpuiCanvasInstance {
         }
         el = template.cloneNode(false);
         el._tableRole = role;
+        if (role === "cell") el._field = Number(id) % 8;
+        else if (role !== "row") el._fixedId = id;
         el.dataset.gpuiId = id;
         if (i) el.dataset.gpuiParentId = String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i)));
         this._nodes.set(id, el);
@@ -1027,11 +1042,14 @@ export class GpuiCanvasInstance {
       if (fresh || layoutChanged) {
         const label = this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0);
         const node = this._nodeState(i, role, 0);
-        attr(el, "aria-label", label);
+        // Cells take their accessible names from their visible text.
+        // A second aria-label would override it and require a second write.
+        if (role !== "cell") attr(el, "aria-label", label);
         attr(el, "data-gpui-state", JSON.stringify(node));
         if (role === "table") attr(el, "aria-rowcount", String(node.rowCount + 1));
         else if (role === "row") {
           el._rowIndex = node.index;
+          if (node.index === -1) el._fixedId = id;
           attr(el, "aria-rowindex", String(node.index + 2));
         } else {
           attr(el, "aria-colindex", String(node.column + 1));

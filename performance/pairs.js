@@ -1,5 +1,5 @@
 // A fresh, short-lived worker owns both modules. Never post partial measurements.
-import {detectWasmSimd128, loadGpuiWasmModule} from "../wasm/gpui-c.js?v=736539ee770787b9054e66a4";
+import {detectWasmSimd128, loadGpuiWasmModule} from "../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb";
 
 function trace(ex) {
   const handle = ex.gpui_web_create(640, 360, 1);
