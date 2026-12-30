@@ -109,8 +109,15 @@ def page_shell(
     body_html: str,
     page_config: dict,
 ) -> str:
-    rp = rel_prefix(active_route)
-    canonical = f"https://olgunozoktas.github.io{base_path}{active_route}"
+    # Pages serves the same document at any missing URL, at arbitrary depth.
+    if active_route == "404.html":
+        rp = "./"
+        location_meta = (f'<base href="{html.escape(base_path)}">'
+                         '<meta name="robots" content="noindex">')
+    else:
+        rp = rel_prefix(active_route)
+        canonical = f"https://olgunozoktas.github.io{base_path}{active_route}"
+        location_meta = f'<link rel="canonical" href="{html.escape(canonical)}">'
     sidebar = build_sidebar(catalog, active_route, rp)
     cfg_attr = html.escape(json.dumps(page_config, separators=(",", ":")))
 
@@ -127,7 +134,7 @@ def page_shell(
   <title>{html.escape(title)} — GPUI-C Documentation</title>
   <meta name="description" content="{html.escape(description)}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
-  <link rel="canonical" href="{html.escape(canonical)}">
+  {location_meta}
   <link rel="stylesheet" href="{rp}assets/styles.css">
   {kit_assets}
 </head>
@@ -381,6 +388,12 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .topbar { background:color-mix(in srgb, var(--bg) 92%,transparent); }
 .nav-link.active { background:color-mix(in srgb, var(--accent) 12%,transparent); }
 .btn-primary { background:var(--action); color:white; }
+.recovery { margin:clamp(12px,7vh,80px) auto; padding:clamp(18px,4vw,48px); border:1px solid var(--border); border-radius:18px; background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 65%); }
+.recovery h1 { margin:18px 0 10px; font-size:clamp(1.8rem,4vw,3rem); letter-spacing:-.035em; }
+.recovery .os-links { margin:24px 0 0; }
+.recovery .os-links a { min-height:44px; }
+.main-content .recovery .os-links a:first-child { background:var(--action); color:white; }
+.recovery .os-links a:first-child svg { color:inherit; }
 .scroll-table { overflow-x:auto; }
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 /* A wrapped toolbar can consume most of a short viewport. */
@@ -3296,14 +3309,28 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         all_urls.append(f"https://olgunozoktas.github.io{base_path}{c['route']}")
 
     # 7. Useful 404 page
+    def recovery_link(key, path, label, icon):
+        return (f'<a href="{path}" data-gpui-id="recovery-{key}" data-gpui-component="link" '
+                'data-gpui-action="navigate" data-gpui-part="control" '
+                """data-gpui-actions='["navigate"]' data-gpui-state='{"disabled":false}'>"""
+                f'{platforms.icon(icon)}{label}</a>')
+
     nf_body = f"""
-<h1>404 — Page Not Found</h1>
-<p class="lead">The requested documentation route does not exist under <code>{html.escape(base_path)}</code>.</p>
-<p><a class="btn-primary" href="{base_path}">Return to GPUI-C Home</a> <a class="btn-ghost" href="{base_path}showcase/">Open 6 Interactive Scenes</a></p>
+<section class="recovery">
+  <span class="release-stage">404</span>
+  <h1>Page not found</h1>
+  <p class="lead">The page may have moved. Choose a starting point below to continue.</p>
+  <nav class="os-links" aria-label="Documentation shortcuts">
+    {recovery_link("home", "./", "Get started", "start")}
+    {recovery_link("api", "api/", "C API &amp; web ABI", "api")}
+    {recovery_link("web", "showcase/", "Web examples", "web")}
+    {recovery_link("platforms", "index.html#platforms", "Platform support", "matrix")}
+  </nav>
+</section>
 """
     write_file(
         os.path.join(out_dir, "404.html"),
-        page_shell("Not Found", "Page not found", "", base_path, components, rev, version, nf_body, {"scene_id": -1}),
+        page_shell("Not Found", "Page not found", "404.html", base_path, components, rev, version, nf_body, {"scene_id": -1}),
     )
 
     # 8. Sitemap XML

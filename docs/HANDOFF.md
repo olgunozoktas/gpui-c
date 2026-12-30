@@ -2219,3 +2219,13 @@ keyboard focus, both full-image links, aria-valuetext and the design-split
 agent state. In Chromium, default pointer handling blurred the range after
 a tap. The guide test now checks focus, touch and mouse input at 25 percent
 and keyboard endpoints. Device touch behavior still needs hardware checks.
+
+## #104 Missing pages at arbitrary depths
+
+The server retained the missing URL. Relative resources under that directory
+returned 404, leaving the page unstyled and search unavailable. Only the
+fallback now sets a same-origin base, uses noindex and omits the home
+canonical and active state. Exercise scripts/test_docs_recovery.py with the
+matching --base-path and --site-dir. Tested /, /gpui-c/ and /docs/project/
+via serve_static.make_handler in Chromium, including a no-script return link.
+The runner uses local HTTP responses. Confirm edge behavior separately.

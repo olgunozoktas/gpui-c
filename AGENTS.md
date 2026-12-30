@@ -784,3 +784,7 @@ as device evidence. Run scripts/test_platform_guides.py after building _site.
 For Pages releases derive entry URL versions and SRI from the same final bytes.
 Keep the independent ui/ export byte-identical. Run scripts/test_docs_cache.py
 under Chromium to exercise stale assets at the /gpui-c/ project prefix.
+
+Check missing routes with scripts/test_docs_recovery.py. Serve the actual
+404 response at nested paths with the configured project prefix. Verify
+noindex, search, shell assets and a JavaScript-free path back home.

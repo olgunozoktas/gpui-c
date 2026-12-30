@@ -13,6 +13,7 @@ import argparse
 import base64
 from pathlib import Path
 import hashlib
+import html
 import json
 import os
 import re
@@ -34,6 +35,8 @@ def main():
     ap.add_argument("--base-path", default="/gpui-c/")
     args = ap.parse_args()
 
+    prefix = args.base_path.strip("/")
+    args.base_path = f"/{prefix}/" if prefix else "/"
     root = os.path.abspath(args.root)
     site_dir = os.path.abspath(args.site_dir)
     errors = []
@@ -140,6 +143,15 @@ def main():
             full = os.path.join(dirpath, fn)
             rel_html = os.path.relpath(full, site_dir)
             text = open(full, "r", encoding="utf-8").read()
+
+            if rel_html == "404.html":
+                base = f'<base href="{html.escape(args.base_path)}">'
+                if text.count(base) != 1 or text.index(base) > text.find('<link rel="stylesheet"'):
+                    errors.append("404.html must set the project base before loading styles")
+                if '<meta name="robots" content="noindex">' not in text or 'rel="canonical"' in text:
+                    errors.append("404.html must be noindex without a canonical link")
+                if 'aria-current="page"' in text:
+                    errors.append("404.html must not select a sidebar page")
 
             if 'class="brand-ver"' in text and f'class="brand-ver">v{catalog_doc["version"]}</span>' not in text:
                 errors.append(f"Incorrect release label in {rel_html}")
