@@ -556,3 +556,12 @@ an iPhone and an iPad Simulator. Exercise the interactive app separately
 with touch cancellation, rotation, VoiceOver and background transitions.
 Build the docs and run scripts/test_platform_guides.py to verify both
 downloadable artifacts, agent controls and responsive layout.
+
+## Simulator launcher checks (#170)
+
+Run `python3 -m unittest discover -s tests -p 'test_ios_*.py'` on Linux
+or macOS. The fake tools check runtime selection, cleanup on failure, paths
+with spaces and rejection of absent, outdated or multiline markers. They
+do not run UIKit. For that, run `bash ports/ios/check_simulators.sh` on a
+disposable Mac or dispatch the UIKit account workflow. Inspect both jobs
+and confirm an iPhone and an iPad success notice per job.

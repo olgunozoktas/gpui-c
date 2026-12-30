@@ -70,5 +70,39 @@ architecture and the SIMD objects in that archive before packaging.
 
 In [run 52718698605](https://github.com/olgunozoktas/gpui-c/actions/runs/52718698605)
 Xcode 16.4 built without GSAP, linked the account app for arm64 and x86_64
-and ran the synthetic test in arm64 iPhone and iPad simulators. Hardware,
-Intel execution, physical key input and VoiceOver remain unverified.
+and ran the synthetic test in arm64 iPhone and iPad simulators. The subsequent
+[run 52723112263](https://github.com/olgunozoktas/gpui-c/actions/runs/52723112263)
+at 5b4924f passed the stricter checks on four simulated devices.
+
+| Host | Xcode | SDK and runtime | iPhone | iPad |
+| --- | --- | --- | --- | --- |
+| arm64 | 26.6 (17F113) | 26.5 | 17 Pro | Pro 13-inch (M5) |
+| x86_64 | 16.4 (16F6) | 18.5 | 16 Pro | Pro 11-inch (M4) |
+
+Hardware, physical key input and VoiceOver remain unverified.
+
+## Test both device families
+
+On a disposable Mac with Python 3 and shutdown iPhone and iPad simulators
+installed, run the following from the repository root.
+
+```sh
+bash ports/ios/check_simulators.sh
+```
+
+This rebuilds the XCFramework without GSAP and picks the newest available
+shutdown runtime per family between iOS 16 and the selected SDK. The script
+boots each simulator, installs the synthetic test bundle and shuts the
+simulator down after the check. Existing booted simulators are skipped.
+A successful run records Xcode, SDK, host CPU, device names and runtime
+versions. The UIKit account workflow runs the same script on two runner
+types. Check the job notices for actual versions when the runner images
+change.
+
+The smoke test checks Turkish insertion and deletion independently. Before
+Done it requires a published password field with eight characters in the
+model. It checks labels, hints, identifiers and values for the synthetic
+inputs through the success frame. Only a byte-for-byte match with the
+current launch marker signals completion. These checks exercise programmatic
+callbacks. Device keyboards, taps, VoiceOver and rendering quality require
+separate testing.

@@ -103,6 +103,14 @@ def check_guide(page, base, name, mobile):
         section = page.locator('#account[data-gpui-scope="ios-account"]')
         expect(section).to_contain_text("8301–8303")
         expect(section.locator("img")).to_have_count(2)
+        for cpu, runtime, phone, tablet in (
+            ("arm64", "26.5", "17 Pro", "13-inch (M5)"),
+            ("x86_64", "18.5", "16 Pro", "11-inch (M4)"),
+        ):
+            row = section.locator(f'[data-gpui-id="ios-{cpu}"]')
+            expect(row).to_have_attribute("data-result", "passed")
+            expect(row).to_contain_text(f"Runtime {runtime}")
+            expect(row.locator("li")).to_have_text([f"iPhone {phone}", f"iPad Pro {tablet}"])
         for key, filename, source in (
             ("timing", "account.json", "reports/benchmarks/ios-account.json"),
             ("guide", "account.txt", "ports/ios/README.md"),
@@ -185,6 +193,12 @@ def check(browser, base, width):
         check_guide(page, base, name, width <= 900)
         assert not errors, (name, width, errors)
         print(width, name, flush=True)
+    page.goto(base + "agent-id/")
+    ios = page.locator('[data-gpui-id="agent-ios-account"]')
+    expect(ios).to_have_attribute("data-gpui-action", re.compile(r".+"))
+    ios.click()
+    expect(page).to_have_url(base + "platforms/ios/#account")
+    expect(page.locator("#account h2")).to_be_in_viewport()
     page.goto(base + "platforms/design/")
     stage = page.locator(".compare-stage")
     assert stage.locator("img").count() == 2

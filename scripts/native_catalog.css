@@ -28,3 +28,9 @@
 .ios-example img { width:100%; height:auto; border-radius:14px; border:1px solid var(--border); }
 .ios-example > img { max-width:320px; justify-self:center; }
 @media(max-width:700px) { .ios-example { grid-template-columns:minmax(0,1fr); gap:4px; } }
+.ios-runs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; }
+.ios-runs section { padding:20px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+.ios-runs h4,.ios-runs p { margin:0; }
+.ios-runs p { font-size:.9rem; color:var(--text-muted); }
+.ios-runs ul { padding-left:1.2em; line-height:1.7; }
+.ios-runs strong { font-size:.9rem; color:var(--accent); }

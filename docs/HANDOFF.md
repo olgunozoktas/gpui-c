@@ -3311,3 +3311,31 @@ before attributing any dashboard effect to vectorization.
 
 Merged fixture fbccb2d passed both simulators in run 52720903085. The
 follow-up renderer audit 7b66c37 arrived after that simulator run.
+
+## #170 · Repeatable Apple Simulator checks
+
+From a493cb0, the UIKit account workflow fetches its public Git revision
+without third-party actions or write permissions. Use workflow_dispatch
+or bash ports/ios/check_simulators.sh on a disposable host. The script
+selects shutdown simulators per family, boots and cleans up only its own
+devices and prints the requested SDK and actual runtime. The SDK limit is
+a conservative selection rule for this runner. Follow ports/ios/README.md.
+
+Xcode 26.6 (run 52722963210) rejected bitwise combination of different
+Core Graphics enum types. Convert the alpha flag before OR in platform_ios.m.
+Keep warnings as errors. Clear handles after a failed launch, and skip
+inactive callbacks without a window. Four independent checks examined
+lifecycle, synthetic input, docs and runner cleanup. A malformed marker
+containing the current UUID on its own line falsely passed with grep.
+Use exact bytes and check populated frames before password clearing.
+Run the five offline Python tests from TESTING.md for launcher behavior.
+The Linux account trio passed Release and ASan/UBSan. TLC covered 388
+states, AnTT ran the separate C kernels. All four WASM digests and twenty
+previews were unchanged. There is no new performance claim for these
+test and host changes. For device parity continue #83 with synthetic data.
+
+Run 52723112263 at 5b4924f passed all four account callback scenarios
+on Apple Silicon (Xcode 26.6, SDK/runtime 26.5) and Intel (Xcode 16.4,
+SDK/runtime 18.5). See ports/ios/README.md for the device matrix. Repeat
+the workflow when upgrading the UIKit bridge or Xcode. Preserve the
+distinction between Linux illustrations and tested simulator behavior.

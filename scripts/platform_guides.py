@@ -21,7 +21,7 @@ PLATFORMS = {
         setup="Use a Mac with Xcode, the iOS and Simulator SDKs, CMake and Ninja. The script builds separate device and simulator slices and checks the Objective-C sample with ARC.",
         use="Start an iPhone or iPad simulator in Xcode. The first command launches the account sample. The second runs synthetic input checks in a separate bundle. For the dashboard, use <code>GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> instead.",
         extra="bash ports/ios/run_account.sh booted\nbash ports/ios/run_account.sh booted smoke",
-        verified="Xcode 16.4 built the arm64 device library and linked both simulator architectures without GSAP. The iPhone and iPad Simulator checks exercised the account form on Apple Silicon with synthetic input. The shared form passed Linux headless tests for cancellation, stale focus, resizing, Turkish text and redacted agent data. The tablet dashboard above also uses the Linux software renderer.",
+        verified="Xcode 16.4 and 26.6 built the arm64 device library and linked both simulator architectures without GSAP. The account form passed on Intel and Apple Silicon with synthetic input. The shared form passed Linux headless tests for cancellation, stale focus, resizing, Turkish text and redacted agent data. The tablet dashboard above also uses the Linux software renderer.",
         pending="Test VoiceOver, keyboard changes, split view and rotation on physical devices. The host uses logical points and supports editing at the end of a field."),
     "macos": dict(name="macOS", kind="Desktop", state="Xcode required", target="Universal 2 · macOS 13+",
         cpu="Apple Silicon · Intel", runtime="AppKit · Core Graphics", search="mac apple appkit cocoa retina universal desktop",
@@ -150,6 +150,24 @@ enter eight sample characters and choose Done. The demo never contacts an authen
 entered text. The C model keeps only a character count for the password.</p>
 <img loading="lazy" width="720" height="280" src="../../components/field/landscape.png" alt="Validation in a short landscape window">
 <p class="native-proof">Shared C renders on Linux at 390 × 640 and 720 × 280. UIKit captures are pending.</p></div></div>
+<h3>Simulator results</h3>
+<p>Run 52723112263 · Revision <code>5b4924f</code> · GSAP off</p>
+<div class="ios-runs">
+<section data-gpui-id="ios-arm64" data-gpui-component="test-result" data-result="passed">
+<h4>Apple Silicon · arm64</h4>
+<p>Xcode 26.6 · Runtime 26.5</p>
+<ul><li>iPhone 17 Pro</li><li>iPad Pro 13-inch (M5)</li></ul>
+<strong>Both passed</strong></section>
+<section data-gpui-id="ios-x86_64" data-gpui-component="test-result" data-result="passed">
+<h4>Intel · x86_64</h4>
+<p>Xcode 16.4 · Runtime 18.5</p>
+<ul><li>iPhone 16 Pro</li><li>iPad Pro 11-inch (M4)</li></ul>
+<strong>Both passed</strong></section>
+</div>
+<p>Each run checks an empty submission, typing and deleting ş, moving to the secure field,
+and successful validation. The test checks accessibility metadata while the password field
+is populated and after submission. It calls UIKit directly. Physical taps, keyboards and
+VoiceOver still need device tests.</p>
 <h3>Portable input timings</h3>
 <p>In a Linux headless window, inserting and deleting ş took {timings["edit"]:.2f} ns per pair.
 Moving to password with Next and activating email again took {timings["focus"]:.2f} ns.

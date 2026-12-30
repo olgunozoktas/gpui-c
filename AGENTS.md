@@ -1188,3 +1188,12 @@ Invalidate stale input across focus, geometry and lifecycle changes. Publish
 stable field IDs and state without typed values. Never log keyboard input.
 Use synthetic data in tests. Distinguish portable headless, SDK compile,
 Simulator and physical device evidence in guides and issue updates.
+
+## Apple evidence (#170)
+
+Run the offline iOS launcher tests before changing the simulator scripts.
+Verify the two families separately on disposable runners. Report Xcode,
+runtime, CPU and revision for successful callbacks. Keep archive creation,
+linking, Simulator execution and hardware evidence distinct. Check privacy
+on a populated frame before submission clears the password count. A stale
+or malformed marker must fail. Never print form input or marker contents.

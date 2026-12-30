@@ -1170,6 +1170,8 @@ document.addEventListener("DOMContentLoaded", () => {
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
+  const iosGuide = document.querySelector('[data-gpui-id="agent-ios-account"]');
+  if (iosGuide) connectControls(iosGuide);
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) connectControls(themeBtn);
   const varBtn = document.getElementById("variant-toggle");
@@ -1930,7 +1932,7 @@ if (gpui_window_agent_snapshot(win, &amp;view) == GPUI_OK) {{
 <p>Built-in controls publish automatically. Call <code>gpui_window_agent_emit</code> during paint for custom nodes. Use stable IDs and public labels. The top 2³² IDs are reserved for anonymous parts whose positions may change. A modal hides earlier controls. Duplicate IDs or overflow make that frame unavailable.</p>
 <p>The standalone index occupies {result["index_bytes"]:,} bytes here. Native windows start with two 32-node buffers. They grow automatically. Call gpui_window_agent_reserve before painting to avoid growth during a frame.</p>
 <h2>Platform scope</h2>
-<p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS sample uses UIAccessibilityElement identifiers such as gpui.dashboard.104. Mobile bridge logic has host-side tests only. Device builds and assistive technology validation remain pending.</p>
+<p>Desktop applications can query the C API in-process. Android dashboard controls use virtual accessibility nodes. The iOS dashboard uses identifiers such as <code>gpui.dashboard.104</code>. In the <a data-gpui-id="agent-ios-account" href="../platforms/ios/#account">UIKit account sample</a>, activate email, password or submit with <code>gpui.account.8301</code>, <code>gpui.account.8302</code> or <code>gpui.account.8303</code>. Simulator checks cover account callbacks. Android JNI tests use a simulated surface. Physical devices and assistive technology remain unverified.</p>
 """
     write_file(os.path.join(agent_dir, "index.html"), page_shell("Native ID Index", "Reusable C and C++ ID lookup and native window metadata", "agent-id/", base_path, components, rev, version, agent_body, {}))
     all_urls.append(f"https://olgunozoktas.github.io{base_path}agent-id/")
@@ -3638,7 +3640,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>x64 account fixture passed under Wine. Native sign-off blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
     <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
     <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>passed (NDK r27c, API 35, APK and 16 KB alignment)</td><td>pending device or emulator</td><td><code>ports/android/build_local.sh</code></td></tr>
-    <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>passed (Xcode 16.4, GSAP off)</td><td>iPhone and iPad account checks passed on arm64 Simulator. Hardware pending.</td><td><code>bash ports/ios/run_account.sh booted smoke</code></td></tr>
+    <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>passed (Xcode 16.4 and 26.6, GSAP off)</td><td>iPhone and iPad account checks passed on arm64 and x86_64 Simulator. Hardware pending.</td><td><code>bash ports/ios/run_account.sh booted smoke</code></td></tr>
     <tr><td>Browser WebAssembly</td><td><code>wasm32</code> Scalar + SIMD128</td><td>passed (Node-free, 2-dir reproducible)</td><td>passed (Chromium SIMD128 3.13&times; blend, bit-exact parity; Firefox/Safari skipped)</td><td><code>docker compose run --rm web-test</code></td></tr>
   </tbody>
 </table>
