@@ -68,6 +68,14 @@ static void test_harfbuzz_freetype_fribidi_shaping(void) {
     TEST_ASSERT(te != nullptr);
     (void)gpui_text_load_font(te, nullptr, 16.0f);
 
+#if defined(_WIN32) && !GPUI_HAS_FREETYPE
+    const gpui_shaped_run_t *ui = nullptr;
+    TEST_ASSERT(gpui_text_shape(te, "iW\xc4\xb1\xc4\x9f", 6, 16.0f, &ui) == GPUI_OK);
+    TEST_ASSERT(ui && ui->glyph_count == 4);
+    TEST_ASSERT(ui->glyphs[0].x_advance < ui->glyphs[1].x_advance);
+    TEST_ASSERT(ui->glyphs[2].glyph_id == 0x131 && ui->glyphs[3].glyph_id == 0x11f);
+    TEST_ASSERT(ui->glyphs[2].atlas_entry.width && ui->glyphs[3].atlas_entry.width);
+#endif
     const gpui_shaped_run_t *run_ltr = nullptr;
     TEST_ASSERT(gpui_text_shape(te, "Hello, GPUI-C! fi fl", 20U, 16.0f, &run_ltr) == GPUI_OK);
     TEST_ASSERT(run_ltr != nullptr && run_ltr->glyph_count > 0U && run_ltr->total_width > 10.0f);

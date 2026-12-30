@@ -2,6 +2,14 @@
 #include "gpui/collections.h"
 #include "gpui/simd.h"
 
+/* The Windows cross-build has no system FreeType. Reuse the proportional
+ * Noto Sans subset packaged with the web renderer and its OFL notice. */
+#if (defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD) || (defined(_WIN32) && !GPUI_HAS_FREETYPE)
+#  define GPUI_UI_MASKS 1
+#else
+#  define GPUI_UI_MASKS 0
+#endif
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -119,7 +127,7 @@ static uint32_t decode_codepoint(const char *text) {
     return cp;
 }
 
-#if defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD
+#if GPUI_UI_MASKS
 typedef struct ui_glyph {
     uint16_t offset, advance_64;
     int8_t left, top;
@@ -253,7 +261,7 @@ static gpui_glyph_metrics_t lookup_or_rasterize(gpui_text_engine_t *te, uint32_t
     } else
 #endif
     {
-#if defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD
+#if GPUI_UI_MASKS
         ui_rasterize(te, &m, font_size_px);
 #else
         /* Crisp embedded 5x7 ASCII bitmap font (32..126) for zero-dependency native builds */
@@ -743,7 +751,7 @@ gpui_status_t gpui_text_shape(
                 }
                 gpui_shaped_glyph_t *g = &run.glyphs[gcount++];
                 g->glyph_id = decode_codepoint(utf8 + i);
-#if defined(GPUI_WEB_BUILD) && GPUI_WEB_BUILD
+#if GPUI_UI_MASKS
                 if (g->glyph_id > 126U && ui_index(g->glyph_id) == '?' - 32) {
                     g->glyph_id = '?';
                 }

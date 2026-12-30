@@ -67,17 +67,21 @@ static int run(gpui_window_t *win, bool dark, bool smoke) {
 }
 
 int main(int argc, char **argv) {
-    bool dark = true, smoke = false, wayland = false;
+    bool dark = true, smoke = false, wayland = false, win32 = false;
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--light") == 0) dark = false;
         else if (strcmp(argv[i], "--smoke") == 0) smoke = true;
         else if (strcmp(argv[i], "--wayland") == 0) wayland = true;
+#ifdef _WIN32
+        else if (strcmp(argv[i], "--win32") == 0) win32 = true;
+#endif
         else {
-            fprintf(stderr, "Usage: %s [--light] [--smoke] [--wayland]\n", argv[0]);
+            fprintf(stderr, "Usage: %s [--light] [--smoke] [--wayland | --win32]\n", argv[0]);
             return 2;
         }
     }
 
+    if (win32 && wayland) return 2;
 #if !defined(GPUI_HAS_WAYLAND_XKB)
     if (wayland && !smoke) {
         fputs("Wayland keyboard input requires a build with xkbcommon.\n", stderr);
@@ -104,8 +108,9 @@ int main(int argc, char **argv) {
     int result = 1;
     gpui_platform_kind_t kind = win ? gpui_window_platform_kind(win) : GPUI_PLATFORM_HEADLESS;
     if (kind == GPUI_PLATFORM_HEADLESS || (wayland && kind != GPUI_PLATFORM_LINUX_WAYLAND) ||
-        (!smoke && !wayland && kind != GPUI_PLATFORM_LINUX_X11)) {
-        fputs("A native display is required. Interactive input supports X11 and --wayland.\n", stderr);
+        (win32 && kind != GPUI_PLATFORM_WIN32) ||
+        (!smoke && !wayland && !win32 && kind != GPUI_PLATFORM_LINUX_X11)) {
+        fputs("A native display is required. Use X11, --wayland or experimental --win32 on Windows.\n", stderr);
     } else {
         result = run(win, dark, smoke);
     }

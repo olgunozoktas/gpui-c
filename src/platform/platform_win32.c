@@ -18,7 +18,9 @@ typedef struct win32_window_impl {
     float scale;
     uint32_t *bgra_scratch;
     size_t bgra_cap_pixels;
-    gpui_event_t pending_evs[128];
+    wchar_t high_surrogate;
+    bool minimized, input_lost, close_pending, captured;
+    gpui_event_t pending_evs[512];
     uint32_t pending_head;
     uint32_t pending_tail;
     uint32_t pending_count;
@@ -26,10 +28,19 @@ typedef struct win32_window_impl {
 } win32_window_impl_t;
 
 static void win32_enqueue(win32_window_impl_t *w, const gpui_event_t *ev) {
-    if (w == nullptr || ev == nullptr || w->pending_count >= 128U) {
+    if (w->input_lost || w->close_pending) return;
+    if ((ev->kind == GPUI_EVENT_POINTER_MOVE || ev->kind == GPUI_EVENT_WINDOW_RESIZE) &&
+        w->pending_count &&
+        w->pending_evs[(w->pending_tail - 1U) & 511U].kind == ev->kind) {
+        w->pending_evs[(w->pending_tail - 1U) & 511U] = *ev;
         return;
     }
-    w->pending_evs[w->pending_tail & 127U] = *ev;
+    if (w->pending_count >= 512U) {
+        /* A partial edit followed by submit must never reach the host. */
+        w->input_lost = true;
+        return;
+    }
+    w->pending_evs[w->pending_tail & 511U] = *ev;
     w->pending_tail += 1U;
     w->pending_count += 1U;
 }
@@ -39,7 +50,30 @@ static uint8_t win32_current_mods(void) {
     if ((GetKeyState(VK_SHIFT) & 0x8000) != 0) { m |= GPUI_MOD_SHIFT; }
     if ((GetKeyState(VK_CONTROL) & 0x8000) != 0) { m |= GPUI_MOD_CTRL; }
     if ((GetKeyState(VK_MENU) & 0x8000) != 0) { m |= GPUI_MOD_ALT; }
+    if ((GetKeyState(VK_LWIN) | GetKeyState(VK_RWIN)) & 0x8000) m |= GPUI_MOD_SUPER;
     return m;
+}
+
+/* A Unicode window receives UTF-16 code units. Keep only an unfinished
+ * high surrogate across calls, including across separate frame polls. */
+static void win32_char(win32_window_impl_t *w, wchar_t wc, unsigned repeats) {
+    wchar_t pair[2] = {w->high_surrogate, wc};
+    w->high_surrogate = 0;
+    if (wc >= 0xd800 && wc <= 0xdbff) {
+        w->high_surrogate = wc;
+        return;
+    }
+    bool low = wc >= 0xdc00 && wc <= 0xdfff;
+    if ((low && !pair[0]) || wc < 32 || (wc >= 127 && wc < 160)) return;
+    gpui_event_t ev = {.kind = GPUI_EVENT_TEXT_INPUT, .modifiers = win32_current_mods()};
+    /* Windows layouts can represent AltGr as Ctrl+Right Alt. */
+    if ((ev.modifiers & GPUI_MOD_SUPER) ||
+        ((ev.modifiers & GPUI_MOD_CTRL) && !(GetKeyState(VK_RMENU) & 0x8000))) return;
+    int n = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, low ? pair : pair + 1,
+                                low ? 2 : 1, ev.text, (int)sizeof(ev.text), nullptr, nullptr);
+    if (n <= 0) return;
+    ev.text_len = (uint8_t)n;
+    for (unsigned i = 0; i < repeats && !w->input_lost; ++i) win32_enqueue(w, &ev);
 }
 
 static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -50,16 +84,22 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
     gpui_event_t ev = {0};
     switch (msg) {
         case WM_CLOSE:
-            ev.kind = GPUI_EVENT_WINDOW_CLOSE;
-            win32_enqueue(w, &ev);
+            w->high_surrogate = 0;
+            w->close_pending = true;
             return 0;
         case WM_SIZE: {
             uint32_t nw = (uint32_t)LOWORD(lp);
             uint32_t nh = (uint32_t)HIWORD(lp);
             if (wp == SIZE_MINIMIZED) {
+                w->minimized = true;
+                w->high_surrogate = 0;
                 ev.kind = GPUI_EVENT_APP_SUSPEND;
                 win32_enqueue(w, &ev);
             } else if (nw > 0U && nh > 0U) {
+                if (w->minimized) {
+                    w->minimized = false;
+                    win32_enqueue(w, &(gpui_event_t){.kind = GPUI_EVENT_APP_RESUME});
+                }
                 w->width = nw;
                 w->height = nh;
                 ev.kind = GPUI_EVENT_WINDOW_RESIZE;
@@ -95,6 +135,7 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
         case WM_LBUTTONDOWN:
         case WM_RBUTTONDOWN:
             SetCapture(hwnd);
+            w->captured = GetCapture() == hwnd;
             ev.kind = GPUI_EVENT_POINTER_DOWN;
             ev.button = (msg == WM_LBUTTONDOWN) ? 1U : 3U;
             ev.x = (float)GET_X_LPARAM(lp);
@@ -104,13 +145,22 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
             return 0;
         case WM_LBUTTONUP:
         case WM_RBUTTONUP:
-            ReleaseCapture();
+            /* ReleaseCapture sends WM_CAPTURECHANGED synchronously. */
+            w->captured = false;
+            if (GetCapture() == hwnd) ReleaseCapture();
             ev.kind = GPUI_EVENT_POINTER_UP;
             ev.button = (msg == WM_LBUTTONUP) ? 1U : 3U;
             ev.x = (float)GET_X_LPARAM(lp);
             ev.y = (float)GET_Y_LPARAM(lp);
             ev.modifiers = win32_current_mods();
             win32_enqueue(w, &ev);
+            return 0;
+        case WM_CAPTURECHANGED:
+            if (w->captured) {
+                w->captured = false;
+                ev.kind = GPUI_EVENT_POINTER_CANCEL;
+                win32_enqueue(w, &ev);
+            }
             return 0;
         case WM_MOUSEWHEEL:
             ev.kind = GPUI_EVENT_SCROLL;
@@ -123,22 +173,30 @@ static LRESULT CALLBACK gpui_win32_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARA
             ev.kind = (msg == WM_KEYDOWN) ? GPUI_EVENT_KEY_DOWN : GPUI_EVENT_KEY_UP;
             ev.key_code = (uint32_t)wp;
             ev.modifiers = win32_current_mods();
+            if (msg == WM_KEYDOWN) {
+                switch (wp) {
+                    case VK_TAB: ev.text[0] = '\t'; break;
+                    case VK_RETURN: ev.text[0] = '\r'; break;
+                    case VK_BACK: ev.text[0] = '\b'; break;
+                    case VK_ESCAPE: ev.text[0] = '\x1b'; break;
+                    default: break;
+                }
+                if (ev.text[0]) {
+                    w->high_surrogate = 0;
+                    ev.text_len = 1;
+                }
+            }
+            if (wp == VK_BACK && msg == WM_KEYDOWN) {
+                for (unsigned i = 1; i < LOWORD(lp) && !w->input_lost; ++i) win32_enqueue(w, &ev);
+            }
             win32_enqueue(w, &ev);
             return 0;
-        case WM_CHAR: {
-            wchar_t wc = (wchar_t)wp;
-            char utf8[8] = {0};
-            int n = WideCharToMultiByte(CP_UTF8, 0, &wc, 1, utf8, (int)sizeof(utf8), nullptr, nullptr);
-            if (n > 0 && n <= (int)sizeof(ev.text)) {
-                ev.kind = GPUI_EVENT_TEXT_INPUT;
-                memcpy(ev.text, utf8, (size_t)n);
-                ev.text_len = (uint8_t)n;
-                win32_enqueue(w, &ev);
-            }
+        case WM_CHAR:
+            win32_char(w, (wchar_t)wp, LOWORD(lp) ? LOWORD(lp) : 1U);
             return 0;
-        }
         case WM_SETFOCUS:
         case WM_KILLFOCUS:
+            w->high_surrogate = 0;
             ev.kind = GPUI_EVENT_FOCUS_CHANGE;
             ev.button = (msg == WM_SETFOCUS) ? 1U : 0U;
             win32_enqueue(w, &ev);
@@ -235,18 +293,24 @@ static gpui_status_t win32_poll(gpui_platform_window_t *win, gpui_event_queue_t 
     }
     win32_window_impl_t *w = (win32_window_impl_t *)win;
     MSG msg;
-    if (wait_timeout_ms > 0U && !PeekMessageW(&msg, nullptr, 0U, 0U, PM_NOREMOVE)) {
+    if (wait_timeout_ms > 0U && !w->pending_count && !w->close_pending && !PeekMessageW(&msg, nullptr, 0U, 0U, PM_NOREMOVE)) {
         (void)MsgWaitForMultipleObjects(0UL, nullptr, FALSE, wait_timeout_ms, QS_ALLINPUT);
     }
     while (PeekMessageW(&msg, nullptr, 0U, 0U, PM_REMOVE)) {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    if (w->input_lost) return GPUI_ERR_IO;
     while (w->pending_count > 0U) {
-        gpui_event_t ev = w->pending_evs[w->pending_head & 127U];
+        gpui_event_t ev = w->pending_evs[w->pending_head & 511U];
+        if (gpui_event_push(out_queue, &ev) != GPUI_OK) return GPUI_ERR_CAPACITY_EXCEEDED;
         w->pending_head += 1U;
         w->pending_count -= 1U;
-        (void)gpui_event_push(out_queue, &ev);
+    }
+    if (w->close_pending) {
+        if (gpui_event_push(out_queue, &(gpui_event_t){.kind = GPUI_EVENT_WINDOW_CLOSE}) != GPUI_OK)
+            return GPUI_ERR_CAPACITY_EXCEEDED;
+        w->close_pending = false;
     }
     return GPUI_OK;
 }
@@ -286,11 +350,11 @@ static gpui_status_t win32_present(gpui_platform_window_t *win, const uint32_t *
     bmi.bmiHeader.biPlanes = 1U;
     bmi.bmiHeader.biBitCount = 32U;
     bmi.bmiHeader.biCompression = BI_RGB;
-    (void)StretchDIBits(
+    int lines = StretchDIBits(
         w->hdc, 0, 0, (int)w->width, (int)w->height,
         0, 0, (int)width, (int)height,
         w->bgra_scratch, &bmi, DIB_RGB_COLORS, SRCCOPY);
-    return GPUI_OK;
+    return lines > 0 ? GPUI_OK : GPUI_ERR_IO;
 }
 
 static void win32_get_size(const gpui_platform_window_t *win, uint32_t *out_w, uint32_t *out_h, float *out_scale) {

@@ -1089,6 +1089,10 @@ cmake --build --preset release-gsap --target account_app
 ./build/release-gsap/account_app --wayland</code></pre>
 <p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. The sample accepts printable ASCII. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
+<h3>Windows x64 preview</h3>
+<p>Run <code>account_app.exe --win32</code> for experimental input. This capture uses the same proportional Noto Sans subset as the web renderer. <a href="win32-legacy.png">Compare the previous bitmap font</a>.</p>
+<a href="win32.png"><img src="win32.png" loading="lazy" width="1120" height="760" style="max-width:100%;height:auto" alt="Windows x64 sign-in form with focus on the email field, captured under Wine"></a>
+<p>Under Wine 10 and Xvfb, Tab navigation took a median of 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760, from posting the key to returning from GDI submission. <a href="win32.json">View the 510 samples per size and the rejected rendering experiment</a>. Measurements exclude the host sleep and display scanout. Physical Windows testing is pending.</p>
 <p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
 """
     prev_link = f'<a href="{rp}{prev_c["route"]}">&larr; {html.escape(prev_c["name"])}</a>' if prev_c else "<span></span>"
@@ -1620,8 +1624,7 @@ cmake --install build/release --prefix "$PWD/build/local"</code></pre>
 
 <h2 id="platforms">Platform support</h2>
 <p>For desktop and mobile applications, GPUI-C provides native C controls and platform
-backends. Linux X11 and Wayland have run in virtual displays. Windows x64 has a
-cross-build. Windows execution, macOS AppKit, Android and iOS device tests remain open.</p>
+backends. Linux X11 and Wayland have run in virtual displays. Windows x64 input has run under Wine. Native Windows execution, macOS AppKit, Android and iOS device tests remain open.</p>
 <p>The <a href="./ui/">standalone UI Kit</a> provides HTML, CSS and JavaScript modules.
 Native controls and browser examples have separate coverage. Test input, accessibility,
 fonts and layout on your target device.</p>
@@ -3145,7 +3148,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
   <tbody>
     <tr><td>Linux Native (X11 + Wayland)</td><td><code>x86_64</code></td><td>passed (GSAP ON/OFF)</td><td>passed (13/13 CTest, Xvfb X11, Headless Weston Wayland, Docker)</td><td><code>./tools/verify.sh linux</code></td></tr>
     <tr><td>Linux ARM64 + NEON</td><td><code>aarch64</code></td><td>passed (NEON verified via objdump)</td><td>passed (labeled QEMU user-mode + Docker <code>arm64-test</code>; physical hardware profiling pending)</td><td><code>docker compose run --rm arm64-test</code></td></tr>
-    <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
+    <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>x64 account fixture passed under Wine. Native sign-off blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
     <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
     <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>blocked (requires local licensed <code>ANDROID_SDK_ROOT</code>)</td><td>blocked (no <code>/dev/kvm</code> or licensed SDK in sandbox)</td><td><code>./tools/verify.sh android-emulator</code></td></tr>
     <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires macOS + <code>xcrun simctl</code>)</td><td><code>./tools/verify.sh ios-simulator</code></td></tr>
@@ -3168,8 +3171,9 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         if c["id"] == "field":
             target = Path(out_dir) / c["route"]
             target.mkdir(parents=True, exist_ok=True)
-            for view in ("desktop", "compact", "wayland"):
+            for view in ("desktop", "compact", "wayland", "win32", "win32-legacy"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
+            shutil.copyfile(Path(root) / "reports/benchmarks/win32-account.json", target / "win32.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/wayland-account.json", target / "wayland.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account.json", target / "samples.json")
         write_file(

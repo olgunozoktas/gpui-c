@@ -712,3 +712,12 @@ test_wayland_keys, the WaylandInput and AccountForm models and the isolated
 scripts/test_account_wayland.py fixture. Never direct synthetic input at a
 user session or collect field contents. Report desktop, mobile, IME and
 physical display evidence separately.
+
+### Win32 account input and typography (#94, #95)
+
+Keep control bytes on keydown separate from WM_CHAR text. Test surrogate
+boundaries, focus reset, capture loss, resize bursts, overflow and close
+in test_account_win32. Use messages on the test thread's own window only.
+Keep the Win32Text model aligned with the decoder. Confirm font glyphs
+and advance widths, package the OFL notice and check both MinGW presets.
+Keep Wine coverage separate from native Windows, IME and DPI sign-off.

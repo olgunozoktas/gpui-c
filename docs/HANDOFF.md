@@ -1968,3 +1968,40 @@ accepts printable ASCII, even though the backend emits UTF-8. Still test
 physical input, IME, fractional scale, touch and accessibility on devices.
 The browser kit remains separate. No GPU timing or cross-platform visual
 parity follows from this software compositor run.
+
+## #94 and #95 · Windows input and proportional fallback
+
+Baseline 24a5cb5 sent control edits via WM_CHAR, split supplementary
+characters, lost queued edits, and stayed suspended on restore. See
+src/platform/platform_win32.c, src/app/app.c and tests/test_account_win32.c.
+Raw VK codes survive. Keydown carries Tab, Enter, Backspace and Escape.
+Reset UTF-16 assembly across focus changes and close. Resize and motion
+coalesce independently. A genuine staging overflow fails before dispatch.
+The example uses --win32 explicitly until Windows hardware sign-off.
+
+Build win64-mingw and win64-mingw-gsap. Run test_text.exe, test_account.exe,
+test_account_win32.exe and account_app.exe --win32 --smoke on a private
+desktop. Tested with Wine 10 under Xvfb, Debian MinGW GCC 14, scale 1.
+Packages were extracted in an isolated tool directory after checking the
+Debian archive signatures and SHA-256 hashes. Wine reported unrelated RPC
+and Bluetooth service warnings. No native OS or touch input was available.
+Configure CMAKE_CROSSCOMPILING_EMULATOR with an absolute wine64 path.
+Start Wine inside the isolated display with a separate command before
+running CTest. A cold first test can hang while Wine services hold its
+pipes open. The warmed suites passed 22/22 without GSAP and 23/23 with
+GSAP. Linux passed 24/24, 25/25 with GSAP and 26/26 under ASan/UBSan.
+The fixture targets its own thread's HWND. Independent reviews covered
+key translation, tests, the model, capture and resize overflow. Win32Text
+explored 529 states covering sampled UTF-16 units and reset messages.
+AccountForm explored 1,101. AnTT Polyglot covers existing core kernels.
+See BENCHMARKS.md for the rejected GDI experiment, pictures and raw data.
+
+Win32 without FreeType now uses the web renderer's checked-in Noto Sans
+masks in src/text/text_engine.c. Ship ui_font.OFL.txt with binary releases.
+The limited glyph set includes Turkish letters. It cannot display arbitrary
+Unicode or shape complex scripts. Account edits still accept printable
+ASCII only. Preserve the four unchanged WASM artifacts.
+
+Keep #86 open for physical Win32 and AppKit. Next verify Windows native
+IME, screen readers, AltGr and multiple DPI settings, then compare the
+AppKit close and focus path. Keep #83 open for mobile work.

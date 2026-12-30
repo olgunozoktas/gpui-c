@@ -14,6 +14,7 @@ SPECS=(
     WasmHeap
     AccountForm
     WaylandInput
+    Win32Text
     AgentControls
     ModalFocus
     FocusRing

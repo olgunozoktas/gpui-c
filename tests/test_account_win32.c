@@ -1,0 +1,242 @@
+#include "../examples/account.h"
+#include "test_framework.h"
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+
+static const char title[] = "GPUI account Win32 fixture";
+static const char address[] = "probe@example.test";
+
+typedef struct fixture {
+    account_t account;
+    unsigned text_events, pairs, closes;
+    bool lost_focus, gained_focus, control_text;
+} fixture_t;
+
+/* Only consider top-level windows owned by this test thread. */
+static BOOL CALLBACK find_window(HWND hwnd, LPARAM data) {
+    char name[128];
+    if (GetWindowTextA(hwnd, name, (int)sizeof(name)) && !strcmp(name, title)) {
+        *(HWND *)data = hwnd;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+static void paint(gpui_window_t *win, void *ctx) {
+    account_paint(ctx, win);
+}
+
+static bool handle(gpui_window_t *win, const gpui_event_t *ev, void *ctx) {
+    fixture_t *f = ctx;
+    if (ev->kind == GPUI_EVENT_WINDOW_CLOSE) ++f->closes;
+    if (ev->kind == GPUI_EVENT_FOCUS_CHANGE) {
+        if (ev->button) f->gained_focus = true;
+        else f->lost_focus = true;
+    }
+    if (ev->kind == GPUI_EVENT_TEXT_INPUT) {
+        ++f->text_events;
+        if (ev->text_len == 4 && !memcmp(ev->text, "\xf0\x9f\x98\x80", 4)) ++f->pairs;
+        if (!ev->text_len || (unsigned char)ev->text[0] < 32) f->control_text = true;
+    }
+    return account_event(&f->account, win, ev);
+}
+
+static bool frame(gpui_window_t *win) {
+    bool rendered = false;
+    return gpui_window_step_frame(win, 0, &rendered) == GPUI_OK && rendered;
+}
+
+/* Let the backend pump translate control keys, including any resulting WM_CHAR. */
+static bool key(HWND hwnd, gpui_window_t *win, UINT vk) {
+    LPARAM down = 1 | ((LPARAM)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC) << 16);
+    return PostMessageW(hwnd, WM_KEYDOWN, vk, down) &&
+           PostMessageW(hwnd, WM_KEYUP, vk, down | (LPARAM)0xc0000000u) && frame(win);
+}
+
+static bool focused(gpui_window_t *win, uint64_t id) {
+    const gpui_a11y_node_t *node = gpui_window_agent_find(win, id);
+    return node && node->focused && gpui_window_focused_id(win) == id;
+}
+
+static bool reverse_tab(HWND hwnd, gpui_window_t *win) {
+    BYTE original[256], keys[256];
+    if (!GetKeyboardState(original)) return false;
+    memcpy(keys, original, sizeof(keys));
+    keys[VK_SHIFT] = 0x80;
+    if (!SetKeyboardState(keys)) return false;
+    SendMessageW(hwnd, WM_KEYDOWN, VK_TAB, 1);
+    SendMessageW(hwnd, WM_KEYUP, VK_TAB, 1);
+    return SetKeyboardState(original) && frame(win);
+}
+
+static void exercise(gpui_window_t *win, fixture_t *f) {
+    HWND hwnd = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), find_window, (LPARAM)&hwnd);
+    TEST_ASSERT(hwnd && frame(win) && focused(win, ACCOUNT_EMAIL));
+
+    SendMessageW(hwnd, WM_SIZE, SIZE_MINIMIZED, 0);
+    bool rendered = true;
+    TEST_ASSERT(gpui_window_step_frame(win, 0, &rendered) == GPUI_OK && !rendered);
+    for (int i = 0; i < 600; ++i)
+        SendMessageW(hwnd, WM_SIZE, SIZE_RESTORED, MAKELPARAM(359 + i % 2, 600));
+    TEST_ASSERT(frame(win) && focused(win, ACCOUNT_EMAIL));
+    TEST_ASSERT(reverse_tab(hwnd, win) && focused(win, ACCOUNT_SUBMIT));
+    TEST_ASSERT(key(hwnd, win, VK_TAB) && focused(win, ACCOUNT_EMAIL));
+
+    BYTE original[256], shortcut[256];
+    TEST_ASSERT(GetKeyboardState(original));
+    memcpy(shortcut, original, sizeof(shortcut));
+    shortcut[VK_CONTROL] = 0x80;
+    TEST_ASSERT(SetKeyboardState(shortcut));
+    SendMessageW(hwnd, WM_CHAR, ' ', 1);
+    TEST_ASSERT(SetKeyboardState(original));
+    SendMessageW(hwnd, WM_CHAR, 127, 1);
+    SendMessageW(hwnd, WM_CHAR, 159, 1);
+    TEST_ASSERT(gpui_window_step_frame(win, 0, nullptr) == GPUI_OK && !f->text_events);
+
+    /* U+1F600 arrives in two UTF-16 messages, possibly in different polls. */
+    SendMessageW(hwnd, WM_CHAR, 0xd83d, 1);
+    TEST_ASSERT(gpui_window_step_frame(win, 0, nullptr) == GPUI_OK && !f->text_events);
+    SendMessageW(hwnd, WM_CHAR, 0xde00, 1);
+    TEST_ASSERT(frame(win) && f->text_events == 1 && f->pairs == 1);
+    TEST_ASSERT(!f->account.email[0]); /* The example only accepts ASCII. */
+
+    const gpui_a11y_node_t *button = gpui_window_agent_find(win, ACCOUNT_SUBMIT);
+    uint32_t width;
+    gpui_window_get_size(win, &width, nullptr, nullptr);
+    TEST_ASSERT(button && button->bounds.x + button->bounds.w <= (float)width);
+    LPARAM point = MAKELPARAM((int)button->bounds.x + 5, (int)button->bounds.y + 5);
+    SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, point);
+    TEST_ASSERT(frame(win) && f->account.pressed == ACCOUNT_SUBMIT);
+    TEST_ASSERT(GetCapture() == hwnd && ReleaseCapture());
+    SendMessageW(hwnd, WM_LBUTTONUP, 0, point);
+    TEST_ASSERT(frame(win) && !f->account.pressed && !f->account.email_error);
+    SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, point);
+    TEST_ASSERT(frame(win) && f->account.pressed == ACCOUNT_SUBMIT);
+    f->lost_focus = f->gained_focus = false;
+    SendMessageW(hwnd, WM_CHAR, 0xd83d, 1);
+    SendMessageW(hwnd, WM_KILLFOCUS, 0, 0);
+    SendMessageW(hwnd, WM_SETFOCUS, 0, 0);
+    SendMessageW(hwnd, WM_CHAR, 0xde00, 1);
+    SendMessageW(hwnd, WM_LBUTTONUP, 0, point);
+    TEST_ASSERT(frame(win) && f->lost_focus && f->gained_focus && !f->account.pressed);
+    TEST_ASSERT(f->text_events == 1 && !gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+
+    /* Releasing capture on an ordinary click must still allow submission. */
+    SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, point);
+    SendMessageW(hwnd, WM_LBUTTONUP, 0, point);
+    TEST_ASSERT(frame(win) && focused(win, ACCOUNT_EMAIL));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    for (size_t i = 0; i < sizeof(address) - 1; ++i)
+        SendMessageW(hwnd, WM_CHAR, (WPARAM)address[i], 1);
+    TEST_ASSERT(frame(win) && !strcmp(f->account.email, address));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    TEST_ASSERT(key(hwnd, win, VK_TAB) && focused(win, ACCOUNT_PASSWORD));
+
+    /* A physical-space message pair must translate to exactly one edit.
+     * Backspace's generated control WM_CHAR must not undo the deletion. */
+    unsigned before = f->text_events;
+    TEST_ASSERT(key(hwnd, win, VK_SPACE) && f->account.password_length == 1);
+    TEST_ASSERT(f->text_events == before + 1);
+    TEST_ASSERT(key(hwnd, win, VK_BACK) && !f->account.password_length);
+    TEST_ASSERT(f->text_events == before + 1);
+    SendMessageW(hwnd, WM_CHAR, 'x', 8);
+    TEST_ASSERT(frame(win) && f->account.password_length == 8);
+    TEST_ASSERT(key(hwnd, win, VK_BACK) && f->account.password_length == 7);
+    TEST_ASSERT(key(hwnd, win, VK_TAB) && focused(win, ACCOUNT_SUBMIT));
+    TEST_ASSERT(key(hwnd, win, VK_RETURN) && focused(win, ACCOUNT_PASSWORD));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_SUCCESS));
+    SendMessageW(hwnd, WM_CHAR, 'x', 1);
+    TEST_ASSERT(key(hwnd, win, VK_RETURN) && focused(win, ACCOUNT_SUBMIT));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_SUCCESS) && !f->account.password_length);
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    TEST_ASSERT(!f->control_text && !f->closes);
+    /* A second close before the next poll must not trigger a second callback. */
+    SendMessageW(hwnd, WM_CLOSE, 0, 0);
+    TEST_ASSERT(PostMessageW(hwnd, WM_CLOSE, 0, 0) && frame(win) && f->closes == 1);
+}
+
+static void overflow(gpui_window_t *win, fixture_t *f) {
+    HWND hwnd = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), find_window, (LPARAM)&hwnd);
+    TEST_ASSERT(hwnd && frame(win));
+    SendMessageW(hwnd, WM_CHAR, 'x', 513);
+    SendMessageW(hwnd, WM_KEYDOWN, VK_RETURN, 1);
+    TEST_ASSERT(gpui_window_step_frame(win, 0, nullptr) == GPUI_ERR_IO);
+    TEST_ASSERT(!f->text_events && !f->account.email_error && !f->account.password_error);
+}
+
+static void account_win32(void) {
+    gpui_app_t *app = gpui_app_create(nullptr);
+    TEST_ASSERT(app);
+    gpui_window_desc_t desc = {.title = title, .width = 360, .height = 600,
+        .scale_factor = 1, .target_hz = 60, .platform = GPUI_PLATFORM_WIN32};
+    gpui_window_t *win = gpui_window_create(app, &desc);
+    TEST_ASSERT(win && gpui_window_platform_kind(win) == GPUI_PLATFORM_WIN32);
+    fixture_t f = {0};
+    account_init(&f.account);
+    gpui_window_set_render_cb(win, paint, &f.account);
+    gpui_window_set_event_handler(win, handle, &f);
+    exercise(win, &f);
+    gpui_window_destroy(win);
+    win = gpui_window_create(app, &desc);
+    TEST_ASSERT(win && gpui_window_platform_kind(win) == GPUI_PLATFORM_WIN32);
+    f = (fixture_t){0};
+    account_init(&f.account);
+    gpui_window_set_render_cb(win, paint, &f.account);
+    gpui_window_set_event_handler(win, handle, &f);
+    overflow(win, &f);
+    gpui_window_destroy(win);
+    gpui_app_destroy(app);
+}
+
+/* Measure synchronous input dispatch through GDI submission. Screen scanout
+ * and the demo host's sleep interval are outside the timed region. */
+static void sample_tabs(uint32_t width, uint32_t height) {
+    gpui_app_t *app = gpui_app_create(nullptr);
+    TEST_ASSERT(app);
+    gpui_window_t *win = gpui_window_create(app, &(gpui_window_desc_t){
+        .title = title, .width = width, .height = height, .scale_factor = 1,
+        .target_hz = 60, .platform = GPUI_PLATFORM_WIN32});
+    TEST_ASSERT(win && gpui_window_platform_kind(win) == GPUI_PLATFORM_WIN32);
+    fixture_t f = {0};
+    account_init(&f.account);
+    gpui_window_set_render_cb(win, paint, &f.account);
+    gpui_window_set_event_handler(win, handle, &f);
+    HWND hwnd = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), find_window, (LPARAM)&hwnd);
+    TEST_ASSERT(hwnd && frame(win) && focused(win, ACCOUNT_EMAIL));
+    uint64_t samples[102];
+    for (unsigned i = 0; i < 114; ++i) {
+        uint64_t start = gpui_time_now_ns();
+        bool ok = key(hwnd, win, VK_TAB);
+        uint64_t delta = gpui_time_now_ns() - start;
+        TEST_ASSERT(ok && focused(win, ACCOUNT_EMAIL + (i + 1) % 3) && !f.text_events);
+        if (i >= 12) samples[i - 12] = delta;
+    }
+    printf("{\"width\":%u,\"height\":%u,\"warmups\":12,\"tab_to_gdi_ns\":[", width, height);
+    for (unsigned i = 0; i < 102; ++i)
+        printf("%s%llu", i ? "," : "", (unsigned long long)samples[i]);
+    printf("]}");
+    gpui_window_destroy(win);
+    gpui_app_destroy(app);
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--bench")) {
+        printf("[");
+        sample_tabs(390, 640);
+        printf(",");
+        sample_tabs(1120, 760);
+        puts("]");
+        return g_test_failed ? 1 : 0;
+    }
+    RUN_TEST(account_win32);
+    TEST_SUMMARY();
+}

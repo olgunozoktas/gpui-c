@@ -2832,3 +2832,33 @@ Build account_app and test_account_wayland with xkbcommon, then run
 `python3 scripts/test_account_wayland.py --bench /tmp/wayland.json`
 with sway, swaymsg and wtype available. Add `--capture /tmp/errors.png`
 with grim for a screenshot. Only synthetic input is used.
+
+### Windows x64 account input under Wine (#94, #95)
+
+[Raw samples](reports/benchmarks/win32-account.json) from an AMD EPYC 9V74
+Linux x86-64 host, GCC MinGW 14 -O3, GSAP off, Wine 10.0 and Xvfb
+1360 × 900 × 24, scale 1. Run `cmake --preset win64-mingw`, build
+`test_account_win32` and run `test_account_win32.exe --bench` five times
+in the same display. Each process warms up 12 Tab movements and measures
+102 per window, cycling through all three fields with agent focus checks
+after each timed interval. The timer starts before posting the key pair
+and ends when the GPUI frame step returns after StretchDIBits. It excludes
+the demo sleep, compositor and physical display latency.
+
+| Client size | Median | p95 | Samples |
+|---|---:|---:|---:|
+| 390 × 640 | 0.810 ms | 1.315 ms | 510 |
+| 1120 × 760 | 1.776 ms | 2.702 ms | 510 |
+
+Percentiles pool all five processes, using nearest rank for p95.
+The Win32 Noto Sans subset increased this unstripped account executable
+from 532,556 to 562,299 bytes. [Before](docs/account-win32-legacy.png)
+and [after](docs/account-win32.png) show the same empty form.
+
+An earlier paired experiment on the legacy font directly passed RGBA
+to GDI via BITMAPV4HEADER and BI_BITFIELDS. This saved a 4-byte-per-pixel
+scratch buffer and the initial 1120 × 760 client captures matched exactly.
+Across five alternating pairs the compact median rose from 0.901 to
+1.128 ms and desktop from 2.314 to 3.265 ms. We retained BGRA conversion.
+The later font run was separate and cannot establish a font speedup.
+These measurements establish no hardware or Zed comparison.

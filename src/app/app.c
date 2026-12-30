@@ -316,9 +316,11 @@ static gpui_status_t window_step_impl(
     if (out_rendered != nullptr) { *out_rendered = false; }
     if (out_needs_next_frame != nullptr) { *out_needs_next_frame = false; }
 
-#if GPUI_HAS_WAYLAND
+#if GPUI_HAS_WAYLAND || GPUI_HAS_WIN32
     gpui_status_t poll_status = win->platform->poll_events(win->plat_win, win->events, 0U);
-    if (win->platform->kind == GPUI_PLATFORM_LINUX_WAYLAND && poll_status == GPUI_ERR_IO) return poll_status;
+    if (poll_status == GPUI_ERR_IO &&
+        (win->platform->kind == GPUI_PLATFORM_LINUX_WAYLAND || win->platform->kind == GPUI_PLATFORM_WIN32))
+        return poll_status;
 #else
     (void)win->platform->poll_events(win->plat_win, win->events, 0U);
 #endif
