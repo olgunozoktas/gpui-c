@@ -796,8 +796,10 @@ static void rasterize_sprite_tile(
                     dst_row[i] = blend_sprite_swar(dst_row[i], src_rb, src_ga, (uint32_t)cov);
                 }
             }
-            dst_row += fb_stride;
-            src_row += atlas_stride;
+            if (y + 1 < ry1) {
+                dst_row += fb_stride;
+                src_row += atlas_stride;
+            }
         }
     } else {
         const uint32_t full_inv_a = 255U - sa;
@@ -818,8 +820,10 @@ static void rasterize_sprite_tile(
                     }
                 }
             }
-            dst_row += fb_stride;
-            src_row += atlas_stride;
+            if (y + 1 < ry1) {
+                dst_row += fb_stride;
+                src_row += atlas_stride;
+            }
         }
     }
 }

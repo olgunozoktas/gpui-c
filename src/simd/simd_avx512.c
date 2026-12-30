@@ -518,8 +518,10 @@ void gpui_avx512_blit_mono_sprite_rgba8(
                         _mm256_mask_storeu_epi32((void *)(dst_row + 8), k_hi, out8);
                     }
                 }
-                dst_row += fb_stride;
-                src_row += atlas_stride;
+                if (y + 1U < rows) {
+                    dst_row += fb_stride;
+                    src_row += atlas_stride;
+                }
             }
         } else {
             const __m256i vsa256 = _mm256_set1_epi16((short)sa);
@@ -557,8 +559,10 @@ void gpui_avx512_blit_mono_sprite_rgba8(
                         _mm256_mask_storeu_epi32((void *)(dst_row + 8), k_hi, out8);
                     }
                 }
-                dst_row += fb_stride;
-                src_row += atlas_stride;
+                if (y + 1U < rows) {
+                    dst_row += fb_stride;
+                    src_row += atlas_stride;
+                }
             }
         }
         return;
@@ -586,8 +590,10 @@ void gpui_avx512_blit_mono_sprite_rgba8(
                 __m256i out8 = _mm512_cvtusepi16_epi8(_mm512_add_epi16(spm, dsc));
                 _mm256_mask_storeu_epi32((void *)(dst_row + x), k_nz, out8);
             }
-            dst_row += fb_stride;
-            src_row += atlas_stride;
+            if (y + 1U < rows) {
+                dst_row += fb_stride;
+                src_row += atlas_stride;
+            }
         }
     } else {
         for (size_t y = 0U; y < rows; ++y) {
@@ -616,8 +622,10 @@ void gpui_avx512_blit_mono_sprite_rgba8(
                 __m256i out8 = _mm512_cvtusepi16_epi8(_mm512_add_epi16(spm, dsc));
                 _mm256_mask_storeu_epi32((void *)(dst_row + x), k_nz, out8);
             }
-            dst_row += fb_stride;
-            src_row += atlas_stride;
+            if (y + 1U < rows) {
+                dst_row += fb_stride;
+                src_row += atlas_stride;
+            }
         }
     }
 }

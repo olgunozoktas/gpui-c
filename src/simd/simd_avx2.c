@@ -401,8 +401,10 @@ void gpui_avx2_blit_mono_sprite_rgba8(
                 dst_row[x] = avx2_blend_sprite_tail_px(dst_row[x], color, eff_a);
             }
         }
-        dst_row += fb_stride;
-        src_row += atlas_stride;
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+            src_row += atlas_stride;
+        }
     }
 }
 
