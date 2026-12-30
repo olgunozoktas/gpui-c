@@ -1,0 +1,90 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "chromium": "156.0.8078.79",
+  "viewport": {
+    "width": 1360,
+    "height": 900
+  },
+  "warmups": 2,
+  "samples": 12,
+  "tasks_js_sha256": "a1a20b9cce9fe48519ac34ac6023465276228033f98b0444ae5428aef7417cc3",
+  "scope": "Headless Chromium, all tasks To do. One mount per size. Reset focus to t-0 before each trial. Alternate reveal and synchronous Next clicks to the same title at 600 rows. Reveal only at one million. Time navigation through forced layout, excluding setup, reset, deferred observers, focus and page checks, paint and user input delays. Nearest-rank p95.",
+  "results": [
+    {
+      "rows": 600,
+      "pageSize": 6,
+      "target": "t-594",
+      "target_page": 100,
+      "next_clicks": 99,
+      "samples_ms": {
+        "reveal": [
+          7.2,
+          5.7,
+          3.3,
+          3.9,
+          5.7,
+          5.5,
+          3.3,
+          2.4,
+          2.7,
+          3.1,
+          2.7,
+          3.3
+        ],
+        "next": [
+          573,
+          335.8,
+          564.1,
+          368.1,
+          509.6,
+          330.5,
+          404.5,
+          403.3,
+          328.3,
+          323.3,
+          293.8,
+          340.2
+        ]
+      },
+      "summary_ms": {
+        "reveal": {
+          "median": 3.3,
+          "p95": 7.2
+        },
+        "next": {
+          "median": 354.15,
+          "p95": 573
+        }
+      }
+    },
+    {
+      "rows": 1000000,
+      "pageSize": 6,
+      "target": "t-999999",
+      "target_page": 166667,
+      "next_clicks": null,
+      "samples_ms": {
+        "reveal": [
+          4.6,
+          4.8,
+          4.9,
+          5.4,
+          4.7,
+          4.4,
+          4.8,
+          4.5,
+          4.8,
+          4.7,
+          4.5,
+          5.1
+        ]
+      },
+      "summary_ms": {
+        "reveal": {
+          "median": 4.75,
+          "p95": 5.4
+        }
+      }
+    }
+  ]
+}

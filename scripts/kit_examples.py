@@ -72,6 +72,7 @@ const board = mountTasks(document.querySelector('#preview'), {
             ("id", "Give each board a unique public slug."),
             ("tasks", "Pass unique keys, single-line titles up to 120 characters and a status of todo, doing or done."),
             ("pageSize", "Limit the visible cards in each column. Omit to show all tasks."),
+            ("board.reveal(key)", "Call board.reveal('t3') to focus the third title on page two. Only its column changes. Returns false if unavailable or editing."),
             ("board.inspect(id, options)", "Use sprint:move:t1 to read the current lane index. Request bounds or colors with true. Hidden or off-page controls return null. Draft text is excluded."),
             ("board.destroy()", "Remove the board and discard its local changes."),
         ],

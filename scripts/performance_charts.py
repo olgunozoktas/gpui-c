@@ -677,3 +677,32 @@ If several headings share the last scroll position, select one in search to disa
 following a link. The previous build (bf1d031) kept copying the starting address.
 Neither build changed browser history. Timing excludes scrolling, clipboard I/O and paint.</p>
 <a href="report-share.json">Download fragments and timings</a></details></figure>"""
+
+
+def task_reveal(report, setup):
+    if report["tasks_js_sha256"] != setup["after_sha256"]:
+        raise ValueError("Different task module builds")
+    heap = setup["heap"]["median_bytes"]
+    extra = (heap["after"] - heap["base"]) / 1024
+    small, large = report["results"]
+    if (small["rows"], small["next_clicks"], large["rows"]) != (600, 99, 1_000_000):
+        raise ValueError("Unexpected task reveal workload")
+    times = small["summary_ms"]
+    last = large["summary_ms"]["reveal"]
+    return '<h2 id="task-reveal">Jump to a task by key</h2>' + _figure(
+        "Focus the same title on page 100",
+        "Chromium 156 · 600 tasks · 6 cards per page · 12 paired rounds",
+        "From the first card to t-594",
+        [("99 Next clicks", times["next"]["median"]), ("One reveal", times["reveal"]["median"])],
+        "ms",
+        f'Both paths focus the title and force layout. With one million tasks, '
+        f'one call to <code>board.reveal("t-999999")</code> took {last["median"]:.2f} ms '
+        f'at the median and {last["p95"]:.2f} ms at p95. Only direct access was timed '
+        'at that size. Both boards were already mounted with all tasks in To do. '
+        'Moving or deleting earlier tasks can require a column scan. '
+        'Timings exclude paint, user delays and deferred observers. '
+        '<a href="../ui/tasks.html">Task board API</a> ·',
+        "task-reveal") + f"""<p>In a separate test with 100,000 tasks and ten visible
+cards, the new board retained about {extra:.0f} KiB more V8 heap after garbage collection
+than 4f547ac. This includes the row positions used for direct access.
+<a href="task-reveal-setup.json">Mount and heap samples</a></p>"""

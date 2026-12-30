@@ -935,3 +935,9 @@ For #132 preserve same-tab navigation on failed persistent theme writes.
 Accept only light or dark in sessionStorage. Clear the temporary choice on
 successful persistence or a received local preference change. Test quota,
 blocked stores and recovery with scripts/test_docs_theme.py on both sites.
+
+For #133 keep task inspection read-only. A reveal must resolve a public
+key against live lane membership, validate any cached position by identity,
+honor editing and unavailable controls, and check ownership after focus.
+Test shifted offsets, deletion, undo and remount via check_task_reveal.py.
+Report retained heap and mount costs separately from navigation latency.

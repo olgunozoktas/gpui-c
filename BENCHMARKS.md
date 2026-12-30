@@ -3432,3 +3432,30 @@ One sequence per width, no warmup. This measures correctness, not latency.
 The blocking theme script grew from 1,593 to 2,150 bytes (643 to 802 bytes
 with Python gzip level 9). Hosting compression can differ. Run
 `python3 scripts/test_docs_theme.py` for regression and quota coverage.
+
+### Direct task focus (#133)
+
+Run `python3 scripts/bench_task_reveal.py` for [navigation](reports/benchmarks/task-reveal.json)
+and `python3 scripts/bench_task_reveal_setup.py` for [setup](reports/benchmarks/task-reveal-setup.json).
+Linux x86-64 headless Chromium 156, 1360 × 900. Prebuilt To do tasks,
+six visible per page, two warmups, twelve rounds. Check the focused title,
+page and card count after every jump. Includes forced layout and excludes
+mount, reset, input delays, deferred observers and paint.
+
+| Mounted rows | Target from first page | Median ms | p95 ms |
+| ---: | --- | ---: | ---: |
+| 600 | 99 synchronous Next clicks to t-594 | 354.15 | 573.00 |
+| 600 | reveal t-594 | 3.30 | 7.20 |
+| 1,000,000 | reveal t-999999 | 4.75 | 5.40 |
+
+The first pair alternates two paths in one build. Direct access assumes
+a known key. No sequential million-row run or shifted-slot scan was timed.
+This measures a browser UI Kit workflow, not native GPUI or GPU speed.
+
+Separately, with 100,000 prebuilt records and ten visible, four warmups
+and twelve alternating mount pairs including layout gave 82.37 ms at
+4f547ac and 72.30 ms with reveal. Concurrent browser tests make these
+timings noisy. Four alternating pairs of V8 used heap deltas after forced
+GC gave medians of 6,708,760 and 7,102,762 bytes. Budget roughly four extra
+bytes per input in this engine. This excludes prebuilt inputs and does
+not measure process peak memory.

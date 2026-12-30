@@ -549,7 +549,7 @@ including disabled and invalid flags. The native select order is todo,
 doing, done. Respect hidden and inert ancestors and dispatch native events.
 Resolve a restored card again by ID. Draft text stays out of metadata.
 
-All cards remain mounted. Columns above 96 tasks use content-visibility
+By default all cards remain mounted. Columns above 96 tasks use content-visibility
 where supported. Prefer small boards, especially when editing frequently.
 
 ### Column paging
@@ -570,6 +570,15 @@ example, use sprint:previous:todo and sprint:next:todo with the previous
 and next actions. Check visibility and disabled flags before activation.
 Only current cards have controls. Resolve by ID again after paging or undo.
 Records remain local in memory. Paging bounds DOM size, not input size.
+
+Use `board.reveal("t1")` with a public task key to page its column and
+focus its title without editing. The result is true only when focus is
+confirmed. An unknown or deleted key, active draft or unavailable board
+returns false. Focus callbacks can change the page or unmount the board.
+Resolve controls again with `board.inspect("sprint:move:t1")` after success.
+Inspection alone never changes pages. A saved row position is checked
+against the live record. If an earlier deletion or move shifted that row,
+the first jump may scan its column. Only the target page needs rendering.
 
 ## [Notification inbox](https://olgunozoktas.github.io/gpui-c/ui/inbox.html)
 

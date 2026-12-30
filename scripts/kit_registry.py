@@ -15,7 +15,7 @@ def component(slug, mount, *methods, module=None, views=None, conditional=None, 
 
 COMPONENTS = {
     "inbox": component("inbox", "mountInbox", "inspect", conditional={"reload": "source"}),
-    "tasks": component("tasks", "mountTasks", "inspect"),
+    "tasks": component("tasks", "mountTasks", "inspect", "reveal"),
     "projects": component("projects", "mountProjects", "inspect", required=("onOpen",)),
     "directory": component("directory", "mountDirectory", "inspect", "reset"),
     "invitations": component("invitations", "mountInvitations", "inspect", "errors", views={

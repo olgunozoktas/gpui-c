@@ -1,8 +1,9 @@
 ----------------------------- MODULE TaskPages -----------------------------
 \* Two independent lanes, zero-based pages and row offsets. Only the lane
 \* of the latest deletion is retained. Undo overapproximates ordering by
-\* accepting every possible insertion offset in that lane. Keys, drafts,
-\* actual focus, node lifetime and event dispatch are outside this model.
+\* accepting every possible insertion offset in that lane. Reveal models
+\* a successful key lookup by its current lane and offset, without editing.
+\* Key identity, drafts, focus, node lifetime and dispatch are not modeled.
 EXTENDS Naturals, FiniteSets
 
 Lanes == 1..2
@@ -30,6 +31,12 @@ Navigate(l) ==
           /\ action' = <<"next", l, 0>>
     /\ UNCHANGED <<count, removed>>
 
+Reveal(l) ==
+    /\ \E i \in 0..(count[l] - 1) :
+        /\ action' = <<"reveal", l, i>>
+        /\ page' = [page EXCEPT ![l] = i \div Size]
+    /\ UNCHANGED <<count, removed>>
+
 Insert(l) ==
     /\ count[l] < Limit
     /\ count' = [count EXCEPT ![l] = @ + 1]
@@ -54,7 +61,7 @@ Take(l) ==
                /\ page' = [page EXCEPT ![l] = p, ![d] = Last(count'[d])]
                /\ UNCHANGED removed
 
-Next == \E l \in Lanes : Navigate(l) \/ Insert(l) \/ Take(l)
+Next == \E l \in Lanes : Navigate(l) \/ Reveal(l) \/ Insert(l) \/ Take(l)
 
 \* Check page bounds and occupancy independently using interval arithmetic.
 Bounded ==
@@ -74,6 +81,12 @@ Transitions ==
             d == Other(l)
         IN /\ op # "move" => <<count'[d], page'[d]>> = <<count[d], page[d]>>
            /\ op \notin {"undo", "delete"} => UNCHANGED removed
+           /\ op = "reveal" =>
+               /\ UNCHANGED count
+               /\ i \in 0..(count[l] - 1)
+               /\ page'[l] * Size <= i
+               /\ i < (page'[l] + 1) * Size
+               /\ i \in Visible[l] => page'[l] = page[l]
            /\ op \in {"prev", "next"} =>
                /\ UNCHANGED count
                /\ IF op = "prev" THEN page'[l] + 1 = page[l]

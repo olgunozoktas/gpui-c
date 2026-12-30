@@ -2598,3 +2598,21 @@ checks 898 distinct states with two queued notifications and an available
 session fallback. Browser tests cover both stores denied. AnTT verifies
 existing C kernels only. Follow #132 for release evidence. Next verify
 history on physical Safari with restricted storage and true cache restores.
+
+## #133 • Direct task focus from 4f547ac
+
+A host with a public key can now call board.reveal(key) before inspecting
+a card outside the current page. The task module uses the existing record
+map and an absolute slot hint. After a splice an unseen slot may be stale,
+so verify object identity and scan the lane only on mismatch. Rebuild just
+the requested page. The editor stays closed. Validate the active title
+after focus handlers and honor unavailable lists as well as pager buttons.
+Independent review caught the inert-list case. Keep ID discovery limited
+to mounted controls. The registry, API example and kit README cover reveal.
+
+Run scripts/test_ui_kit.py, test_kit_export.py and test_kit_docs.py after
+building the site. TaskPages.tla covers two lanes of up to five rows and
+page size two (2,731 states). Key identity, drafts and synchronous focus
+are browser checks. AnTT covers existing C kernels only. See BENCHMARKS.md
+and the release evidence in #133. Next measure shifted lookups under
+repeated edits before adding a more expensive order index.

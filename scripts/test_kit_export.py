@@ -39,6 +39,7 @@ from check_settings_inspect import check_settings_inspect
 from check_invitation_inspect import check_invitation_inspect
 from check_tasks import check_tasks
 from check_task_inspect import check_task_inspect
+from check_task_reveal import check_task_reveal
 from check_task_keys import check_task_keys
 from check_task_dense import check_task_dense
 from check_project_inspect import check_project_inspect
@@ -147,6 +148,7 @@ def check(tmp):
             check_inbox_cursor(page)
             check_inbox_source(page)
             check_task_inspect(page)
+            check_task_reveal(page)
             check_task_keys(page)
             check_task_dense(page)
             check_project_inspect(page)
