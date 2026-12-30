@@ -23,6 +23,10 @@
   function stop(index) {
     tabs.forEach((tab, i) => tab.tabIndex = i === index ? 0 : -1);
   }
+  function focusTab(tab) {
+    tab.focus({preventScroll:true});
+    tab.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
+  }
   function select(index) {
     const refocus = panels[active].contains(document.activeElement) ||
       list.contains(document.activeElement);
@@ -35,10 +39,24 @@
     render();
     if (refocus) tabs[active].focus({preventScroll:true});
   }
-  function restore() {
+  function restore(event) {
     const index = tabs.findIndex(tab => tab.hash === location.hash);
-    if (index >= 0 || !location.hash) select(Math.max(0, index));
-    else render();
+    if (index >= 0 || !location.hash) {
+      select(Math.max(0, index));
+      // Chromium can drop focus on the body during fragment traversal.
+      if (event?.type === "hashchange" && document.activeElement === document.body) {
+        const tab = tabs[active];
+        const rect = tab.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < innerHeight) focusTab(tab);
+      }
+      return;
+    }
+    // Keep section URLs shareable. Store only the platform in this entry.
+    const saved = tabs.findIndex(tab => tab.hash === history.state?.gpuiFieldTab);
+    if (saved < 0) {
+      history.replaceState({...history.state, gpuiFieldTab:tabs[active].hash}, "");
+    }
+    select(saved < 0 ? active : saved);
   }
 
   list.setAttribute("role", "tablist");
@@ -66,13 +84,13 @@
       if (!Number.isInteger(next)) return;
       event.preventDefault();
       stop(next);
-      tabs[next].focus();
+      focusTab(tabs[next]);
     });
   });
   list.addEventListener("focusout", event => {
     if (!list.contains(event.relatedTarget)) stop(active);
   });
-  select(Math.max(0, tabs.findIndex(tab => tab.hash === location.hash)));
+  restore();
   window.addEventListener("gpui-theme", render);
   window.addEventListener("hashchange", restore);
   window.addEventListener("pageshow", restore);

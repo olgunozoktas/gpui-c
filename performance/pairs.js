@@ -28,7 +28,7 @@ async function compare() {
   const modules = {};
   const sha256 = {};
   for (const variant of ["scalar", "simd128"]) {
-    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "a98c94f21ec56a24dbf119e91ed479beca753a5d7f151662dc2e26bd3e86e171", "simd128": "5adf42a41ba9aed2256be6add66b7d62278d9308dba9af26e2c8933331e343f0"},baseDir:"../wasm", forceScalar:variant === "scalar"});
+    const runtime = await loadGpuiWasmModule({trustedSha256:{"scalar": "5c3ba1e11eaba06d29f67631525bfdc6b313d6f2407018ec53fa697ff7421abc", "simd128": "c179f6729a38f49efa15f29b649d4ec0069c1511df7aea0c73c4caaaf563c1ae"},baseDir:"../wasm", forceScalar:variant === "scalar"});
     const {meta, exports} = runtime;
     if (meta.variant !== variant || meta.hasSimd128 !== (variant === "simd128") ||
         exports.gpui_wasm_self_test() !== 0) throw Error("Module self-test or variant check failed");

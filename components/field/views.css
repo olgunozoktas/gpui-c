@@ -11,10 +11,12 @@
 #field-views .field-tabs a {
   flex:1 0 auto; min-height:44px; justify-content:center; padding:6px 12px;
   border-radius:11px; text-decoration:none; color:var(--text-muted);
+  scroll-margin-block:calc(var(--topbar-h) + 8px) 8px;
   gap:8px; font-size:.91rem; font-weight:550;
 }
 #field-views .field-tabs a:hover { color:var(--text); background:var(--bg); }
 #field-views .field-tabs a[aria-selected=true] {
+  text-decoration:underline 2px; text-underline-offset:5px;
   background:color-mix(in srgb,var(--accent) 14%,var(--surface)); color:var(--accent);
 }
 #field-views :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
@@ -41,3 +43,5 @@
   .field-panel { scroll-margin-top:calc(var(--topbar-h) + 168px); }
 }
 .field-frames noscript img { width:auto; }
+html:has(.field-panel:target) { scroll-behavior:auto; }
+.field-frames a span { display:inline-flex; min-height:44px; align-items:center; }
