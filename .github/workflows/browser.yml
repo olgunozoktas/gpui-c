@@ -20,27 +20,9 @@ jobs:
           git -c safe.directory="$PWD" fetch --depth=1 https://github.com/olgunozoktas/gpui-c.git "$GITHUB_SHA"
           git -c safe.directory="$PWD" checkout --detach FETCH_HEAD
           python -m pip install --no-deps --require-hashes --only-binary=:all: -r requirements.txt
-      - name: Exercise history
+      - name: Exercise saved reports
         run: |
-          if HOME="$(mktemp -d)" python scripts/test_scale_history.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
-            echo "::notice::$(head -1 /tmp/report) $(tail -1 /tmp/report)"
-          else
-            echo "::error::$(head -1 /tmp/report) $(tail -48 /tmp/report | cut -c1-240 | tr '\n' ' ')"
-            exit 1
-          fi
-      - name: Exercise theme
-        if: success() || failure()
-        run: |
-          if HOME="$(mktemp -d)" python scripts/test_docs_theme.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
-            echo "::notice::$(head -1 /tmp/report) $(tail -1 /tmp/report)"
-          else
-            echo "::error::$(head -1 /tmp/report) $(tail -48 /tmp/report | cut -c1-240 | tr '\n' ' ')"
-            exit 1
-          fi
-      - name: Repair theme metadata
-        if: success() || failure()
-        run: |
-          if HOME="$(mktemp -d)" python scripts/test_theme_repair.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
+          if HOME="$(mktemp -d)" python scripts/test_saved_reports.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
             echo "::notice::$(head -1 /tmp/report) $(tail -1 /tmp/report)"
           else
             echo "::error::$(head -1 /tmp/report) $(tail -48 /tmp/report | cut -c1-240 | tr '\n' ' ')"

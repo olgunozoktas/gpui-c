@@ -62,3 +62,48 @@
   #report-finder { scroll-margin-top:var(--topbar-h); }
   #report-results { max-height:min(45dvh, 100dvh - var(--topbar-h) - 112px); }
 }
+
+#report-saved {
+  display:flex; align-items:center; gap:7px; border-radius:10px; min-height:44px;
+  font-size:.86rem; padding:0 12px;
+}
+#report-saved b { font-size:.76rem; font-variant-numeric:tabular-nums; color:var(--accent); }
+#report-saved[aria-expanded=true] { color:var(--accent); border-color:currentColor; }
+#report-saved[data-filled] svg { fill:var(--accent); stroke:var(--accent); }
+#saved-panel {
+  position:absolute; top:100%; right:0; width:min(100%,26rem); padding:10px;
+  max-height:min(32rem, 100dvh - var(--topbar-h) - 82px);
+  background:var(--surface); border-radius:16px; border:1px solid var(--border);
+  box-shadow:0 16px 42px #0003; overflow:auto; overscroll-behavior:contain;
+}
+#saved-panel button { color:var(--text); font:inherit; cursor:pointer; }
+#saved-panel #save-current {
+  display:grid; width:100%; text-align:left; gap:4px; padding:12px;
+  line-height:1.4; border-radius:10px; background:var(--elevated); border:1px solid var(--border);
+}
+#save-current span { color:var(--accent); font-weight:650; font-size:.8rem; }
+#save-current strong { font-weight:550; overflow-wrap:anywhere; }
+#saved-panel #save-current:hover { border-color:var(--accent); }
+#saved-panel #save-current:disabled { cursor:default; opacity:.75; }
+.saved-heading {
+  display:flex; justify-content:space-between; padding:16px 10px 8px;
+  color:var(--text-muted); font-size:.78rem; font-weight:650;
+}
+#saved-list > div { display:flex; align-items:center; border-top:1px solid var(--border); }
+#saved-list a {
+  flex:1; min-width:0; padding:10px; color:var(--text); line-height:1.4;
+  text-decoration:none; overflow-wrap:anywhere;
+}
+#saved-list a span { display:block; color:var(--text-muted); font-size:.77rem; margin-bottom:3px; }
+#saved-list a:hover, #saved-list a[aria-current] { color:var(--accent); }
+#saved-list button {
+  flex:none; width:44px; height:44px; border:none; border-radius:9px;
+  background:transparent; color:var(--text-muted); font-size:1.25rem;
+}
+#saved-list button:hover { background:var(--elevated); color:var(--text); }
+#saved-note { padding:10px; color:var(--text-muted); font-size:.8rem; line-height:1.5; }
+@media(max-width:660px) {
+  #report-saved span, #report-share span { display:none; }
+  #report-share { width:44px; justify-content:center; }
+  #report-saved { padding:0 8px; gap:4px; }
+}

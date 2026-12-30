@@ -723,7 +723,7 @@ function initPerformance() {
         if (!target.matches("a, input, select, button, textarea, [tabindex]")) target.tabIndex = -1;
         target.focus({preventScroll:true});
       }
-      target.scrollIntoView();
+      target.scrollIntoView({behavior:"instant"});
     }
   }
   activate(0);
