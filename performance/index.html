@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-IxMbKIjY6ujK/UsAfywNlhI+UnCe9A318ztDbmw1RicoCTwRxZza1XTlHzBwvKTL">
+  <link rel="stylesheet" href="../assets/styles.css" integrity="sha384-F+aKhtlA8Iq+ToLhqiKolH5vpgQn8J86I7uC1jD+SobS7cCO4mO6KHLviLCMjTeI">
   
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
@@ -158,7 +158,29 @@ move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and p
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody><tr><td>button</td><td>211</td><td>148</td><td>192</td><td>123</td></tr><tr><td>checkbox</td><td>217</td><td>131</td><td>156</td><td>103</td></tr><tr><td>switch</td><td>247</td><td>138</td><td>190</td><td>130</td></tr><tr><td>slider</td><td>218</td><td>148</td><td>238</td><td>210</td></tr><tr><td>progress</td><td>176</td><td>122</td><td>141</td><td>102</td></tr><tr><td>badge</td><td>286</td><td>210</td><td>220</td><td>168</td></tr><tr><td>tabs</td><td>200</td><td>140</td><td>144</td><td>107</td></tr><tr><td>accordion</td><td>248</td><td>165</td><td>185</td><td>130</td></tr><tr><td>dialog</td><td>3087</td><td>1538</td><td>981</td><td>884</td></tr><tr><td>toast</td><td>282</td><td>211</td><td>191</td><td>101</td></tr><tr><td>virtual-list</td><td>660</td><td>449</td><td>467</td><td>429</td></tr><tr><td>data-table</td><td>383</td><td>249</td><td>455</td><td>366</td></tr><tr><td>code-editor</td><td>403</td><td>323</td><td>330</td><td>257</td></tr><tr><td>dock</td><td>289</td><td>226</td><td>400</td><td>332</td></tr><tr><td>layout</td><td>395</td><td>262</td><td>324</td><td>228</td></tr><tr><td>text-engine</td><td>291</td><td>188</td><td>365</td><td>214</td></tr><tr><td>reactive</td><td>225</td><td>177</td><td>255</td><td>200</td></tr><tr><td>theme</td><td>231</td><td>168</td><td>276</td><td>214</td></tr><tr><td>accessibility</td><td>232</td><td>160</td><td>251</td><td>192</td></tr><tr><td>gsap-adapter</td><td>223</td><td>152</td><td>202</td><td>139</td></tr></tbody></table></div>
-<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="uniform">A million rows in eight live dashboards</h2>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="dashboard-idle">When the dashboard is still</h2>
+<figure class="wasm-plot mount-plot"><figcaption><strong>Time per idle step</strong>
+<span>Chromium · GSAP · 32,768 calls per block · 250 ns scale</span></figcaption>
+<div class="plot-group"><div class="plot-row"><span>scalar · Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="72.02%" height="10" rx="3"/></svg><span>180.1 ns</span></div><div class="plot-row"><span>scalar · After</span><svg aria-hidden="true" width="100%" height="10"><rect width="46.08%" height="10" rx="3"/></svg><span>115.2 ns</span></div><div class="plot-row"><span>simd128 · Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="72.02%" height="10" rx="3"/></svg><span>180.1 ns</span></div><div class="plot-row"><span>simd128 · After</span><svg aria-hidden="true" width="100%" height="10"><rect width="45.47%" height="10" rx="3"/></svg><span>113.7 ns</span></div></div></figure>
+<p>After the animation engine reports no changes, the web dashboard skips twelve
+property reads. The animation lab still checks values after a seek. Each module
+grew by 14 bytes. Bars show medians of visit medians. These forced calls measure
+JS and WebAssembly work with a stub clock. A sleeping browser normally skips them.</p>
+<details><summary>Separate list, renderer and idle changes</summary>
+<p>Median paired differences across eight blocks per visit and six visits.
+Negative means faster. Each block includes 96 redraws and eight lifecycles.
+Control compares two copies of 7d326b9. List, render and both compare a4ec94a,
+879073b and 7d326b9 to c06f3f6. Gate compares the new read check with 7d326b9.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Dashboard paired changes">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Trial</th><th>Active µs</th>
+<th>Idle ns</th><th>Lifecycle µs</th></tr></thead><tbody><tr><th>scalar</th><td>control</td><td>-10.42</td><td>+5.34</td><td>-34.38</td></tr><tr><th>scalar</th><td>list</td><td>+5.21</td><td>+4.58</td><td>-975.00</td></tr><tr><th>scalar</th><td>render</td><td>+17.45</td><td>+16.02</td><td>+118.75</td></tr><tr><th>scalar</th><td>both</td><td>+21.09</td><td>-1.53</td><td>-1050.00</td></tr><tr><th>scalar</th><td>gate</td><td>+5.21</td><td>-62.56</td><td>-6.25</td></tr><tr><th>simd128</th><td>control</td><td>+9.38</td><td>+3.05</td><td>+62.50</td></tr><tr><th>simd128</th><td>list</td><td>-1.04</td><td>-6.87</td><td>-1009.38</td></tr><tr><th>simd128</th><td>render</td><td>+10.42</td><td>+3.05</td><td>-68.75</td></tr><tr><th>simd128</th><td>both</td><td>+2.60</td><td>+9.16</td><td>-887.50</td></tr><tr><th>simd128</th><td>gate</td><td>+0.52</td><td>-60.27</td><td>-43.75</td></tr></tbody></table></div>
+<p>In separate eight-frame bursts, scalar redraw moved from 396.875 to 425 µs and
+SIMD128 from 325 to 312.5 µs after the read check. Scalar redraw also slowed
+in the renderer trial. Identical modules varied,
+so small differences need a repeat. In separate CPU samples, the following
+counts landed in gpui_gsap_get before and after the read check.</p>
+<ul><li>scalar · 1204/5669 → 106/2904</li><li>simd128 · 1374/5949 → 57/3560</li></ul></details>
+<p><a href="dashboard-idle.json" download>Download blocks, profiles and startup visits</a></p><h2 id="uniform">A million rows in eight live dashboards</h2>
 <figure class="wasm-plot"><figcaption><strong>34.2% less linear memory</strong>
 <span>One 760 × 320 dashboard with GSAP · Chromium</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>Eager</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>43.125 MiB</span></div><div class="plot-row"><span>Uniform</span><svg aria-hidden="true" width="100%" height="10"><rect width="65.80%" height="10" rx="3"/></svg><span>28.375 MiB</span></div></div></figure>
@@ -1083,11 +1105,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · ef3dc7af37e6 · Apache-2.0
+        GPUI-C v0.2.0 · 71f3bd933bab · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-/d+COE+r4l/9kEEnMyxwVz5r/G2vIP1p7bg4/5J7FD5Km/Vw+CD3YdOCNLNDhZ7A"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-XI/RAowAd49WRRz7ZfGryLoRQJm0zAD1DJOh22gbwaRtJbWc1eC32vAkzaAS42aM"></script>
 </body>
 </html>
