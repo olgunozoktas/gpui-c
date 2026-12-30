@@ -230,3 +230,94 @@ overlapped part of the recheck. Median of visit medians in µs with GSAP.</p>
                 out.append(f"<td>{value/1000:.3f}</td>")
             out.append("</tr>")
     return "".join(out) + "</tbody></table></div>" + links("release88", labels)
+
+
+def block_summary(data, target, hashes, browser):
+    if (data["modules"] != dict(zip("ab", hashes, strict=True)) or data["target"] != target
+            or data["browser"] != browser or len(data["visits"]) != 6
+            or (data["warmup"], data["blocks"], data["redraws"], data["lifecycles"],
+                data["idle_steps"]) != (4, 8, 96, 8, 32768)):
+        raise ValueError("Unexpected block trial")
+    visits = []
+    for i, visit in enumerate(data["visits"]):
+        rows = visit["rows"]
+        if len(rows) != 8 or visit["order"] != list("ba" if i % 2 else "ab"):
+            raise ValueError("Unbalanced blocks")
+        if any(row["a"]["hash"] != row["b"]["hash"] for row in rows):
+            raise ValueError("Different frames")
+        summary = {}
+        for metric in ("active", "idle", "lifecycle"):
+            a, b = [[row[key][metric] for row in rows] for key in "ab"]
+            if any(not isfinite(x) or x <= 0 for x in a + b):
+                raise ValueError("Bad sample")
+            summary[metric] = median(a), median(b), median(y-x for x, y in zip(a, b))
+        visits.append(summary)
+    return {k: tuple(median(series) for series in zip(*(v[k] for v in visits)))
+            for k in visits[0]}
+
+
+def idle_report(root):
+    base = Path(root) / "reports/benchmarks"
+    data = json.loads((base / "dashboard-idle.json").read_text())
+    startup = data["startup"]
+    isolated, merged = [json.loads((base / f"{f}-web.json").read_text())
+                        for f in ("uniform", "release88")]
+    if startup["snapshot"] != merged["snapshot"] or len(startup["snapshot"]) != 48:
+        raise ValueError("Changed dashboard")
+    rows, bars, profiles = [], [], []
+    for target in ("scalar", "simd128"):
+        old, trial = [startup["modules"][target][key] for key in KEYS]
+        if (old != merged["modules"][target]["compact"] or old["sha256"] == trial["sha256"]
+                or trial["bytes"] - old["bytes"] != 14 or trial["max_bytes"] != old["max_bytes"]):
+            raise ValueError("Unexpected release pair")
+        for metric in METRICS:
+            paired(startup, target, metric)
+        original, uniform = [isolated["modules"][target][key]["sha256"] for key in KEYS]
+        release, candidate = old["sha256"], trial["sha256"]
+        renderer = data["render-" + target]["modules"]["b"]
+        if len({original, uniform, renderer, release, candidate}) != 5:
+            raise ValueError("Missing independent builds")
+        for label, pair in (("control", (release, release)), ("list", (original, uniform)),
+                            ("render", (original, renderer)), ("both", (original, release)),
+                            ("gate", (release, candidate))):
+            result = block_summary(data[label + "-" + target], target, pair, startup["browser"])
+            cells = "".join(f"<td>{result[k][2]/scale:+.2f}</td>" for k, scale in
+                            (("active", 1000), ("idle", 1), ("lifecycle", 1000)))
+            rows.append(f"<tr><th>{target}</th><td>{label}</td>{cells}</tr>")
+        for label, value in zip(("Before", "After"), result["idle"][:2]):
+            bars.append(f'<div class="plot-row"><span>{target} · {label}</span>'
+                        f'<svg aria-hidden="true" width="100%" height="10">'
+                        f'<rect width="{value/2.5:.2f}%" height="10" rx="3"/></svg>'
+                        f'<span>{value:.1f} ns</span></div>')
+        samples = []
+        for label, digest in (("idle", release), ("after", candidate)):
+            p = data[label + "-" + target]
+            stat = p["idle"]
+            if (p["sha256"] != digest or p["target"] != target or p["interval_us"] != 100
+                    or stat["iterations"] != stat["check"] or stat["check"] != 4194304):
+                raise ValueError("Unexpected idle profile")
+            samples.append(f'{stat["self_samples"].get("gpui_gsap_get", 0)}/{stat["samples"]}')
+        profiles.append(f"<li>{target} · {' → '.join(samples)}</li>")
+    return f'''<h2 id="dashboard-idle">When the dashboard is still</h2>
+<figure class="wasm-plot mount-plot"><figcaption><strong>Time per idle step</strong>
+<span>Chromium · GSAP · 32,768 calls per block · 250 ns scale</span></figcaption>
+<div class="plot-group">{''.join(bars)}</div></figure>
+<p>After the animation engine reports no changes, the web dashboard skips twelve
+property reads. The animation lab still checks values after a seek. Each module
+grew by 14 bytes. Bars show medians of visit medians. These forced calls measure
+JS and WebAssembly work with a stub clock. A sleeping browser normally skips them.</p>
+<details><summary>Separate list, renderer and idle changes</summary>
+<p>Median paired differences across eight blocks per visit and six visits.
+Negative means faster. Each block includes 96 redraws and eight lifecycles.
+Control compares two copies of 7d326b9. List, render and both compare a4ec94a,
+879073b and 7d326b9 to c06f3f6. Gate compares the new read check with 7d326b9.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Dashboard paired changes">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Trial</th><th>Active µs</th>
+<th>Idle ns</th><th>Lifecycle µs</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p>In separate eight-frame bursts, scalar redraw moved from 396.875 to 425 µs and
+SIMD128 from 325 to 312.5 µs after the read check. Scalar redraw also slowed
+in the renderer trial. Identical modules varied,
+so small differences need a repeat. In separate CPU samples, the following
+counts landed in gpui_gsap_get before and after the read check.</p>
+<ul>{''.join(profiles)}</ul></details>
+<p><a href="dashboard-idle.json" download>Download blocks, profiles and startup visits</a></p>'''

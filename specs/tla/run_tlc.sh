@@ -47,6 +47,7 @@ SPECS=(
     InboxCursor
     InboxRequest
     PointerIdle
+    DashboardMirror
     GenerationalHandle
     IdMapTruncate
     IdMapRemoveRange

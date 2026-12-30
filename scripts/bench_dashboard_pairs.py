@@ -6,7 +6,7 @@ import shutil
 
 from bench_gsap_arena import LOAD, SNAPSHOT, encoded, inspect_wasm, sync_playwright
 
-MEASURE = """([order, expected])=>{
+MEASURE = """([order, expected, blocks, idleSteps])=>{
  const runs = [], state = {};
  function mount(e) {
    const h=e.gpui_web_create(760,320,1);
@@ -20,7 +20,7 @@ MEASURE = """([order, expected])=>{
    if(e.gpui_web_fb_hash_lo(h)!==expected) throw Error("initial frame");
    state[name]={e,h,t:16};
  }
- for(let i=-4;i<16;i++){
+ for(let i=-4;i<blocks;i++){
    const row={};
    for(const name of (i%2 ? [...order].reverse() : order)){
      const s=state[name], e=s.e, h=s.h;
@@ -37,7 +37,21 @@ MEASURE = """([order, expected])=>{
      for(let j=0;j<8;j++) e.gpui_web_destroy(mount(e));
      const lifecycle=(performance.now()-start)*1e6/8;
      if(!(active>0 && lifecycle>0)) throw Error("timer");
-     row[name]={active,lifecycle,hash};
+     const r=mount(e), skips=e.gpui_web_idle_skips(r);
+     const ids=()=>Array.from({length:e.gpui_web_a11y_count(r)},(_,j)=>
+         String(e.gpui_web_a11y_id(r,j))).join(",");
+     const initial=ids();
+     let status=0;
+     const tick=performance.now();
+     for(let j=0;j<idleSteps;j++) status|=e.gpui_web_step(r,32+16*j);
+     const idle=(performance.now()-tick)*1e6/idleSteps;
+     if(status || !(idle>0) || e.gpui_web_idle_skips(r)-skips!==idleSteps ||
+        e.gpui_web_gsap_active_tweens(r) || e.gpui_web_fb_hash_lo(r)!==expected ||
+        ids()!==initial || e.gpui_web_last_frame_allocs(r)) throw Error("idle changed");
+     if(e.gpui_web_action(r,2)<0 || e.gpui_web_step(r,32+16*idleSteps)!==3 ||
+        !e.gpui_web_gsap_active_tweens(r)) throw Error("wake");
+     e.gpui_web_destroy(r);
+     row[name]={active,lifecycle,idle,hash};
    }
    if(row.a.hash!==row.b.hash) throw Error("frame mismatch");
    if(i>=0) runs.push(row);
@@ -47,15 +61,15 @@ MEASURE = """([order, expected])=>{
 }"""
 
 
-def compare(a, b, pairs):
-    if pairs < 2 or pairs % 2:
-        raise ValueError("Use an even number of pairs")
+def compare(a, b, pairs, target="simd128", blocks=16):
+    if pairs < 2 or pairs % 2 or blocks < 2 or blocks % 2:
+        raise ValueError("Use an even number of pairs and blocks")
     modules = {}
-    data = dict(modules={}, warmup=4, blocks=16, redraws=96, lifecycles=8, visits=[])
+    data = dict(modules={}, target=target, idle_steps=32768, warmup=4, blocks=blocks, redraws=96, lifecycles=8, visits=[])
     reference = json.loads((Path(__file__).resolve().parents[1] /
                             "reports/benchmarks/gsap-cache.json").read_text())["snapshot"]
     for key, folder in (("a", a), ("b", b)):
-        path = folder / "gpui-c-simd128.wasm"
+        path = folder / f"gpui-c-{target}.wasm"
         info = inspect_wasm(path)
         if info["memories"][0]["max_pages"] != 4096:
             raise ValueError("Unexpected ceiling")
@@ -69,11 +83,11 @@ def compare(a, b, pairs):
             order = ["b", "a"] if i % 2 else ["a", "b"]
             for key in order:
                 page.evaluate(LOAD, [key, modules[key]])
-                if not page.evaluate("id=>globalThis[id].gpui_web_has_simd128()", key):
-                    raise ValueError("Expected SIMD128")
+                if page.evaluate("id=>globalThis[id].gpui_web_has_simd128()", key) != (target == "simd128"):
+                    raise ValueError("Unexpected SIMD configuration")
                 if page.evaluate(SNAPSHOT, key) != reference:
                     raise ValueError("Reference trace changed")
-            rows = page.evaluate(MEASURE, [order, reference[0][1]])
+            rows = page.evaluate(MEASURE, [order, reference[0][1], blocks, data["idle_steps"]])
             data["visits"].append(dict(order=order, rows=rows))
             browser.close()
     return data
@@ -84,5 +98,7 @@ if __name__ == "__main__":
     cli.add_argument("a", type=Path)
     cli.add_argument("b", type=Path)
     cli.add_argument("--pairs", type=int, default=10)
+    cli.add_argument("--target", choices=("scalar", "simd128"), default="simd128")
+    cli.add_argument("--blocks", type=int, default=16)
     args = cli.parse_args()
     print(json.dumps(compare(**vars(args)), allow_nan=False))

@@ -1878,3 +1878,25 @@ Continue native work separately in #83 and #86.
 - Integrated concurrent renderer work 879073b into 7d326b9 and rechecked capacity,
   timings and traces. Keep a4ec94a as the isolated trial. Check scalar redraw and idle
   timings on an otherwise idle host. See [release recheck](../BENCHMARKS.md#release-recheck).
+
+## Redraw isolation and dashboard reads (#89, #90)
+
+- [Workload, revisions and raw trials](../BENCHMARKS.md#dashboard-idle-89-90).
+  The four archived builds separate list storage from concurrent renderer changes.
+  The scalar redraw signal is stronger on the renderer branch. An unchanged binary
+  varied by about 4% on active redraw. Preserve this control when retesting.
+- CPU samples attributed 1,204/5,669 scalar and 1,374/5,949 SIMD128 idle samples
+  to gpui_gsap_get. Skip twelve reads on clean web dashboard steps. Native code
+  permits direct writes. The lab can seek immediately even while paused. Keep
+  their getters and the full scheduler, reactive flush and frame trace. Revert
+  the refresh check in examples/animated_dashboard_scene.c to roll back.
+- Independent review covered order and timers, arc costs, the GSAP adapter and
+  wake semantics. scripts/test_dashboard_idle.py compares 508 frames per variant
+  across themes including 60 seconds of synthetic suspension, reduced motion,
+  interruption, paused seek, reset, framebuffer hashes, agent nodes and properties.
+  TLC DashboardMirror checked 972 states, assuming delivery of dirty values.
+  PointerIdle and GsapBridgeLifecycle checked 6,096 and 1,116 states. These models
+  abstract actual C and browser execution. AnTT covers existing core kernels.
+- Next isolate flat interior tiles before arc work in src/renderer/sw_renderer.c.
+  Compare exact pixels across fractional bounds, clipping, border and alpha cases
+  before considering any shortcut. Keep #83 and #86 for platform verification.

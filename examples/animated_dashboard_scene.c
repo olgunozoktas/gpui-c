@@ -305,14 +305,24 @@ void gpui_dash_step_anim(
 #if defined(GPUI_HAS_GSAP) && GPUI_HAS_GSAP
     gpui_gsap_sched_hint_t hint = GPUI_GSAP_SCHED_IDLE;
     (void)gpui_gsap_step(st->gsap, dt_sec, frame_token, &changed, &hint);
-    (void)gpui_gsap_get(st->gsap, st->b_sidebar, GPUI_GSAP_PROP_WIDTH, &st->sidebar_w);
-    (void)gpui_gsap_get(st->gsap, st->b_dialog, GPUI_GSAP_PROP_OPACITY, &st->dialog_opacity);
-    (void)gpui_gsap_get(st->gsap, st->b_dialog, GPUI_GSAP_PROP_Y, &st->dialog_y);
-    (void)gpui_gsap_get(st->gsap, st->b_cta, GPUI_GSAP_PROP_COLOR_R, &st->cta_color_r);
-    (void)gpui_gsap_get(st->gsap, st->b_cta, GPUI_GSAP_PROP_COLOR_G, &st->cta_color_g);
-    (void)gpui_gsap_get(st->gsap, st->b_cta, GPUI_GSAP_PROP_COLOR_B, &st->cta_color_b);
-    for (uint32_t i = 0U; i < GPUI_DASH_BAR_COUNT; ++i) {
-        (void)gpui_gsap_get(st->gsap, st->b_bars[i], GPUI_GSAP_PROP_HEIGHT, &st->bar_heights[i]);
+    /* The web dashboard seeds these mirrors at init and writes them only
+     * through tweens. Native callers can also set bindings synchronously.
+     * Keep the animation lab separate: seek may write without a dirty tick. */
+#if defined(GPUI_WEB_BUILD) || defined(__wasm__)
+    const bool refresh = changed;
+#else
+    const bool refresh = true;
+#endif
+    if (refresh) {
+        (void)gpui_gsap_get(st->gsap, st->b_sidebar, GPUI_GSAP_PROP_WIDTH, &st->sidebar_w);
+        (void)gpui_gsap_get(st->gsap, st->b_dialog, GPUI_GSAP_PROP_OPACITY, &st->dialog_opacity);
+        (void)gpui_gsap_get(st->gsap, st->b_dialog, GPUI_GSAP_PROP_Y, &st->dialog_y);
+        (void)gpui_gsap_get(st->gsap, st->b_cta, GPUI_GSAP_PROP_COLOR_R, &st->cta_color_r);
+        (void)gpui_gsap_get(st->gsap, st->b_cta, GPUI_GSAP_PROP_COLOR_G, &st->cta_color_g);
+        (void)gpui_gsap_get(st->gsap, st->b_cta, GPUI_GSAP_PROP_COLOR_B, &st->cta_color_b);
+        for (uint32_t i = 0U; i < GPUI_DASH_BAR_COUNT; ++i) {
+            (void)gpui_gsap_get(st->gsap, st->b_bars[i], GPUI_GSAP_PROP_HEIGHT, &st->bar_heights[i]);
+        }
     }
     active_tw = gpui_gsap_stats(st->gsap).active_tweens;
     needs_next = (hint == GPUI_GSAP_SCHED_ACTIVE);

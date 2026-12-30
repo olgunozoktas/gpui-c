@@ -685,3 +685,12 @@ Keep exact prefix boundaries, agent row IDs and scroll offsets stable. Test same
 both allocation failures and retry on the first different height. Benchmark the first edit and
 jump batch alongside construction. Include a same-binary timing control before attributing small
 dashboard changes to an optimization. Preserve historical trial files and add new series separately.
+
+### Dashboard animation mirrors (#89, #90)
+
+On the web, initialize dashboard fields and their GSAP bindings to the same value.
+Every later change to a mirrored value must pass through a dirty tween step or
+explicitly keep both values synchronized. Direct writes and seeks can bypass the
+step flag. Retain native and lab reads unless those callers are audited separately.
+Check both themes and variants with scripts/test_dashboard_idle.py OLD NEW.
+Distinguish forced idle call costs from real browser scheduling and active redraw.

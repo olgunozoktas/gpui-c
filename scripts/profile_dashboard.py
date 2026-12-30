@@ -3,7 +3,7 @@ from collections import Counter
 import json
 from pathlib import Path
 import shutil
-import sys
+import argparse
 
 from bench_gsap_arena import LOAD, encoded, inspect_wasm, sync_playwright
 
@@ -21,6 +21,15 @@ WORK = """([kind,n])=>{
         return n;
     }
     const h=start();
+    if(kind==='idle'){
+        const initial=e.gpui_web_fb_hash_lo(h), before=e.gpui_web_idle_skips(h);
+        let status=0;
+        for(let i=0;i<n;i++) status|=e.gpui_web_step(h,32+i*16);
+        if(status || e.gpui_web_idle_skips(h)-before!==n ||
+           e.gpui_web_fb_hash_lo(h)!==initial) throw Error('idle');
+        e.gpui_web_destroy(h);
+        return n;
+    }
     for(let i=0;i<n;i++){
         if(i%8===0 && e.gpui_web_action(h,2)<0) throw Error('action');
         const rc=e.gpui_web_step(h,32+i*16);
@@ -32,16 +41,18 @@ WORK = """([kind,n])=>{
 }"""
 
 
-def profile(folder):
-    path = folder / "gpui-c-simd128.wasm"
-    result = {"sha256": inspect_wasm(path)["sha256"], "interval_us": 100}
+def profile(folder, target="simd128", idle_only=False):
+    path = folder / f"gpui-c-{target}.wasm"
+    result = {"target": target, "sha256": inspect_wasm(path)["sha256"], "interval_us": 100}
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         result["browser"] = browser.version
-        for phase, count in (("redraw", 4096), ("lifecycle", 512)):
+        phases = (("idle", 4194304),) if idle_only else (("redraw", 4096), ("lifecycle", 512))
+        for phase, count in phases:
             page = browser.new_page()
             page.evaluate(LOAD, ["scene", encoded(path)])
-            if not page.evaluate("()=>scene.gpui_web_has_simd128() && scene.gpui_web_gsap_enabled()"):
+            if (not page.evaluate("()=>scene.gpui_web_gsap_enabled()") or
+                    page.evaluate("()=>scene.gpui_web_has_simd128()") != (target == "simd128")):
                 raise ValueError("Wrong profile")
             page.evaluate(WORK, [phase, count // 8])
             session = page.context.new_cdp_session(page)
@@ -63,4 +74,8 @@ def profile(folder):
 
 
 if __name__ == "__main__":
-    print(json.dumps(profile(Path(sys.argv[1])), indent=2))
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("folder", type=Path)
+    cli.add_argument("--target", choices=("scalar", "simd128"), default="simd128")
+    cli.add_argument("--idle-only", action="store_true")
+    print(json.dumps(profile(**vars(cli.parse_args())), indent=2))

@@ -2707,3 +2707,53 @@ active redraw. Scalar redraw went from 378.125 to 418.750 µs. Some other checks
 overlapped this run. Separate renderer cost from host load before attribution.
 Run python3 scripts/test_uniform_trace.py OLD NEW with plain paths and again with
 GSAP paths to compare 43 list frames per target including agent geometry.
+
+## Dashboard idle (#89, #90)
+
+[Plot and trials](https://olgunozoktas.github.io/gpui-c/performance/#dashboard-idle) ·
+[Raw data](reports/benchmarks/dashboard-idle.json)
+
+Rebuild web-scalar-gsap and web-simd128-gsap with the same pins and Clang 19
+at c06f3f6 (base), a4ec94a (list), 879073b (renderer) and 7d326b9 (both).
+Collect the two WASM files in a directory per revision. The gate trial changes
+the web dashboard read path only. Check the module hashes in the raw data.
+On Linux AMD EPYC 9V74 with Chromium 156, run the following with T set to
+scalar and simd128. Start with A and B both pointing to 7d326b9. Next use
+base against each of list, renderer and both. Finally run both against the gate.
+
+```sh
+taskset -c 2,3 python3 scripts/bench_dashboard_pairs.py "$A" "$B" --pairs 6 --blocks 8 --target "$T"
+taskset -c 2,3 python3 scripts/profile_dashboard.py "$B" --target "$T" --idle-only
+taskset -c 2,3 python3 scripts/bench_gsap_arena.py --rounds 10 --stock "$A" --compact "$B" --require-eight
+python3 scripts/test_dashboard_idle.py "$A" "$B"
+```
+
+Profile only the last pair on each side. The eight-slot check and idle trace
+also use this pair. Profiles use 524,288 warmup calls and 4,194,304 measured
+calls per module at a requested 100 µs sampling interval. The startup trial
+uses separate processes and a shorter eight-frame burst. The block trial uses
+one fresh browser per visit, alternating load order and reversing execution order
+on adjacent blocks. After four warmups, each block times 96 redraws with an action
+every eight frames, eight create/step/destroy operations alongside a live dashboard,
+and 32,768 idle calls on a separate fresh handle. The hash, skip count, accessibility
+IDs, active tween count and wake are checked outside the idle timer. Each step
+advances synthetic time by 16 ms. The imported clock returns zero. The JS timer
+includes the call boundary. No presentation, energy or device latency measurement.
+
+Median of per-visit medians, scalar then SIMD128, in ns per forced idle call:
+180.1 → 115.2 and 180.1 → 113.7. Both modules grew by 14 bytes.
+The paired table takes a median of within-block differences per visit and then
+a median across visits. The difference of two plotted medians can differ from
+that paired estimate. Relative to each baseline median, paired active differences
+were +1.76% and +0.22% for the gate against −3.64% and +3.98% in identical-build
+controls. Renderer-only active differences were +5.74% and +4.09%. Both changes
+together measured +7.60% and +1.10% versus the original base. These point estimates
+suggest investigating scalar drawing. They cannot establish the exact cause.
+No comparison to Zed GPUI, native GPU rendering or mobile hardware in this series.
+
+In the separate ten-pair trial (four warmups, twelve samples per visit),
+idle medians were 248.0 → 160.2 ns scalar and 273.1 → 157.2 ns SIMD128.
+Eight-frame burst medians were 396.875 → 425 µs scalar and 325 → 312.5 µs
+SIMD128. Lifecycle was 1.500 → 1.575 ms and 1.400 → 1.350 ms respectively.
+Thus the idle improvement repeated, while the scalar burst and lifecycle
+regressions merit follow-up. The chart above uses the longer block experiment.
