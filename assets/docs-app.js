@@ -28,24 +28,38 @@ function initSearch() {
   const status = document.getElementById("search-status");
   if (!input || !box || !status) return;
   const host = input.parentElement;
-  connectControls(host);
+  const results = connectControls(box);
+  // Setting scrollTop after replacing rows can force synchronous layout.
+  // Reset only after actual scrolling, including keyboard focus movement.
+  let scrolled = false;
+  box.addEventListener("scroll", () => { scrolled = box.scrollTop !== 0; });
   const normalize = text => text.trim().toLowerCase().replace(/[-_ ]+/g, " ");
   let index;
   let loading = false;
   let dismissed = false;
 
+  // The native searchbox controls a list of real links. Keep disclosure
+  // metadata on the input without replacing its role or exposing the query.
+  function publish(expanded, text) {
+    if (expanded === box.hidden) box.hidden = !expanded;
+    if (status.textContent !== text) status.textContent = text;
+    const state = JSON.stringify({disabled:input.disabled, filled:!!input.value, expanded});
+    if (input.dataset.gpuiState !== state) input.dataset.gpuiState = state;
+  }
+
   function hide() {
-    box.hidden = true;
-    status.textContent = "";
+    if (box.firstChild) box.replaceChildren();
+    publish(false, "");
   }
 
   function message(text) {
-    const row = document.createElement("div");
-    row.className = "search-item";
-    row.textContent = text;
-    box.replaceChildren(row);
-    status.textContent = text;
-    box.hidden = false;
+    if (box.firstChild?.textContent !== text || box.firstChild?.tagName !== "DIV") {
+      const row = document.createElement("div");
+      row.className = "search-item";
+      row.textContent = text;
+      box.replaceChildren(row);
+    }
+    publish(true, text);
   }
 
   function link(item) {
@@ -58,15 +72,18 @@ function initSearch() {
     const sm = document.createElement("small");
     sm.textContent = [item.category, item.symbols.join(", ")].filter(Boolean).join(" · ");
     a.appendChild(sm);
+    // A retained reference to a removed result must not activate it.
+    a.addEventListener("click", event => {
+      if (!a.isConnected || a.parentElement !== box || box.hidden) event.preventDefault();
+    });
     item.link = a;
     return a;
   }
 
   function render() {
     const term = normalize(input.value);
-    if (!term || dismissed) {
+    if (!term || dismissed || input.disabled) {
       hide();
-      box.replaceChildren();
       return;
     }
     if (!index) {
@@ -86,11 +103,18 @@ function initSearch() {
     }
     const hits = ranks.flat().slice(0, 10);
     if (!hits.length) return message("No matches");
-    box.replaceChildren(...hits.map(link));
-    box.scrollTop = 0;
-    box.hidden = false;
-    status.textContent = hits.length + (hits.length === 1 ? " result" : " results") +
-      " shown. Use the arrow keys to navigate.";
+    if (hits.length !== box.childElementCount ||
+        hits.some((item, i) => item.link !== box.children[i])) {
+      box.replaceChildren(...hits.map(link));
+      // A caller may inspect a hit before the next observer delivery.
+      results.refresh();
+      if (scrolled) {
+        box.scrollTop = 0;
+        scrolled = false;
+      }
+    }
+    publish(true, hits.length + (hits.length === 1 ? " result" : " results") +
+      " shown. Use the arrow keys to navigate.");
   }
 
   async function load() {
@@ -115,7 +139,15 @@ function initSearch() {
     }
   }
 
+  hide();
+  new MutationObserver(() => {
+    if (input.disabled) hide();
+    else publish(!box.hidden, status.textContent);
+  }).observe(input, {attributes:true, attributeFilter:["disabled"]});
   input.addEventListener("input", () => { dismissed = false; render(); });
+  input.addEventListener("click", () => {
+    if (box.hidden && input.value.trim()) { dismissed = false; render(); }
+  });
   input.addEventListener("focus", event => {
     if (box.contains(event.relatedTarget)) return;
     dismissed = false;
@@ -124,12 +156,17 @@ function initSearch() {
   });
   if (document.activeElement === input) load();
   host.addEventListener("keydown", event => {
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Escape" && !box.hidden) {
       event.preventDefault();
       dismissed = true;
       input.focus();
       hide();
+      return;
+    }
+    if (box.contains(event.target) && (event.key === "Home" || event.key === "End")) {
+      event.preventDefault();
+      (event.key === "Home" ? box.firstElementChild : box.lastElementChild)?.focus();
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -143,7 +180,9 @@ function initSearch() {
       (next || input).focus();
     } else if (event.key === "Enter" && event.target === input && !box.hidden) {
       event.preventDefault();
-      box.querySelector("a")?.click();
+      const first = box.querySelector("a");
+      if (first) first.click();
+      else if (loading) message("Loading results… Press Enter when results appear.");
     }
   });
   host.addEventListener("focusout", event => {
@@ -153,7 +192,7 @@ function initSearch() {
     if (event.target.closest("a")) hide();
   });
   document.addEventListener("click", event => {
-    if (!host.contains(event.target)) hide();
+    if (!box.hidden && !host.contains(event.target)) hide();
   });
 }
 
