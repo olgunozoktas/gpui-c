@@ -3415,3 +3415,20 @@ paint. The functional test separately checks real clipboard and denial.
 
 This is a correctness improvement. Desktop request preparation took longer
 in this small sample. The browser timer has limited precision.
+
+### Theme retention with persistent storage blocked (#132)
+
+On Linux Chromium 156, use a fresh context at each width, throw SecurityError
+from the localStorage getter before loading scripts and leave sessionStorage
+enabled. Select Light on ui/account.html. Observe the root theme on Linux
+platform docs, reload, UI Kit account and API docs in order.
+
+| Width | 8e8f594 | #132 |
+| --- | --- | --- |
+| 390 | dark, dark, dark, dark | light, light, light, light |
+| 1360 | dark, dark, dark, dark | light, light, light, light |
+
+One sequence per width, no warmup. This measures correctness, not latency.
+The blocking theme script grew from 1,593 to 2,150 bytes (643 to 802 bytes
+with Python gzip level 9). Hosting compression can differ. Run
+`python3 scripts/test_docs_theme.py` for regression and quota coverage.

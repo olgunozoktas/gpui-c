@@ -18,10 +18,17 @@
     button.dataset.gpuiTheme = mode;
     if (changed) window.dispatchEvent(new Event("gpui-theme"));
   }
+  function clearFallback() {
+    try { sessionStorage.removeItem(key); } catch {}
+  }
   function restore() {
-    try {
-      apply(localStorage.getItem(key) === "light" ? "light" : "dark");
-    } catch { apply(root.dataset.theme); }
+    // A rejected write can leave a readable but stale persistent value.
+    let temporary;
+    try { temporary = sessionStorage.getItem(key); } catch {}
+    if (temporary === "light" || temporary === "dark") return apply(temporary);
+    let saved;
+    try { saved = localStorage.getItem(key); } catch { return apply(root.dataset.theme); }
+    apply(saved === "light" ? "light" : "dark");
   }
   restore();
   document.addEventListener("readystatechange", () => {
@@ -32,11 +39,20 @@
     button.addEventListener("click", () => {
       const mode = root.dataset.theme === "dark" ? "light" : "dark";
       apply(mode);
-      try { localStorage.setItem(key, mode); } catch {}
+      try {
+        localStorage.setItem(key, mode);
+        clearFallback();
+      } catch {
+        try { sessionStorage.setItem(key, mode); } catch {}
+      }
     });
   }, {once:true});
   window.addEventListener("storage", event => {
-    if (event.key === key || event.key === null) restore();
+    if (event.key !== key && event.key !== null) return;
+    try {
+      if (event.storageArea === localStorage) clearFallback();
+    } catch {}
+    restore();
   });
   window.addEventListener("pageshow", event => {
     if (event.persisted) restore();

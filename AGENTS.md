@@ -930,3 +930,8 @@ toolbar offset, clamped final headings, introduction, query filtering
 and clipboard denial. Do not record scroll events or mutate browser
 history on copy. Run test_report_share.py, bench_report_share.py OLD_SITE
 _site and the bounded ReportShare model after changing this behavior.
+
+For #132 preserve same-tab navigation on failed persistent theme writes.
+Accept only light or dark in sessionStorage. Clear the temporary choice on
+successful persistence or a received local preference change. Test quota,
+blocked stores and recovery with scripts/test_docs_theme.py on both sites.

@@ -2581,3 +2581,20 @@ empty ranges and termination under weak fairness. CSS and the end-of-page
 exception require browser tests. AnTT Polyglot covers existing C kernels
 only. Next check the mobile visual viewport with a physical keyboard or
 screen reader and preserve the no-scroll-listener design.
+
+## #132 • Same-tab theme fallback from 8e8f594
+
+The shared docs/kit-site/theme.js now saves a tab choice only when the
+persistent write fails. A readable local value may be stale after quota
+failure. Prefer the tab choice until another persistent write succeeds or a
+local preference event arrives. A cached page that misses an external event
+can retain its tab choice. With neither store available only the current
+page can reliably retain a toggle. No cookies, URL changes or identifiers.
+The UI Kit export includes the shared script and regenerated integrity tags.
+
+Run scripts/test_docs_theme.py against both builds, test_docs_cache.py with
+the old site, test_theme_scenes.py and test_kit_export.py. ThemeSync.tla
+checks 898 distinct states with two queued notifications and an available
+session fallback. Browser tests cover both stores denied. AnTT verifies
+existing C kernels only. Follow #132 for release evidence. Next verify
+history on physical Safari with restricted storage and true cache restores.

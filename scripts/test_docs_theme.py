@@ -82,6 +82,7 @@ def verify(browser, url):
     page.goto(url + "platforms/android/")
     check(page, "dark")
     other = context.new_page()
+    other.on("pageerror", lambda e: errors.append(str(e)))
     other.goto(url + "api/")
     other.locator("#theme-toggle").click()
     check(page, "light")
@@ -118,21 +119,61 @@ def verify(browser, url):
     assert not errors, errors
     context.close()
 
-    page = browser.new_page(viewport={"width": 390, "height": 790})
-    page.add_init_script("""Object.defineProperty(window, 'localStorage', {
-        get() { throw new DOMException('Storage unavailable', 'SecurityError'); }
-    });""")
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(url + "ui/account.html")
-    check_reference(page, "dark")
-    page.locator("#theme").click()
-    check_reference(page, "light")
-    page.goto(url + "platforms/linux/")
-    check(page, "dark")
-    page.locator("#theme-toggle").click()
-    check(page, "light")
-    assert not errors, errors
-    page.close()
+    for failure in ("blocked", "quota", "both"):
+        context = browser.new_context(viewport={"width": 390, "height": 790})
+        page = context.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script("""(() => {
+          const failure = '%s';
+          const block = name => Object.defineProperty(window, name, {
+            get() { throw new DOMException('Storage unavailable', 'SecurityError'); }
+          });
+          if (failure === 'quota') {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(key, value) {
+              if (this === localStorage && !window.allowWrite)
+                throw new DOMException('Storage full', 'QuotaExceededError');
+              write.call(this, key, value);
+            };
+          } else block('localStorage');
+          if (failure === 'both') block('sessionStorage');
+        })()""" % failure)
+        page.goto(url + "ui/account.html")
+        check_reference(page, "dark")
+        page.locator("#theme").click()
+        check_reference(page, "light")
+        page.goto(url + "platforms/linux/")
+        mode = "dark" if failure == "both" else "light"
+        check(page, mode)
+        page.reload()
+        check(page, mode)
+        page.go_back()
+        if failure != "both":
+            check_reference(page, mode)
+        page.go_forward()
+        check(page, mode)
+        if failure == "quota":
+            writer = page.context.new_page()
+            writer.goto(url + "api/")
+            writer.evaluate("localStorage.setItem('gk-docs-theme','dark')")
+            check(page, "dark")
+            assert page.evaluate("sessionStorage.getItem('gk-docs-theme')") is None
+            writer.close()
+            page.locator("#theme-toggle").click()
+            page.reload()
+            check(page, "light")
+            page.evaluate("window.allowWrite = true")
+            page.locator("#theme-toggle").click()
+            check(page, "dark")
+            assert page.evaluate("localStorage.getItem('gk-docs-theme')") == "dark"
+            assert page.evaluate("sessionStorage.getItem('gk-docs-theme')") is None
+            page.reload()
+            check(page, "dark")
+        else:
+            page.locator("#theme-toggle").click()
+            check(page, "light" if failure == "both" else "dark")
+        assert not errors, errors
+        context.close()
 
 
 if __name__ == "__main__":
