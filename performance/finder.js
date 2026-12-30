@@ -28,7 +28,12 @@ for (const target of document.querySelectorAll(".perf-panel h2[id], #desktop, #u
   index.push(report);
   reports.get(panel).push(report);
 }
-input.placeholder = "Search " + index.length + " reports";
+const compact = matchMedia("(max-width: 400px)");
+function hint() {
+  input.placeholder = compact.matches ? "Find report" : "Search " + index.length + " reports";
+}
+compact.addEventListener("change", hint);
+hint();
 
 let reset, revision = 0;
 let rendered = [];
@@ -47,9 +52,13 @@ function linkFor(item) {
   return item.link = link;
 }
 
+function alignToolbar() {
+  if (innerHeight <= 720 && finder.getBoundingClientRect().top > parseFloat(getComputedStyle(finder).top) + 1)
+    finder.scrollIntoView({block:"start", behavior:"instant"});
+}
 function fitResults() {
   if (list.hidden) return;
-  if (innerHeight <= 720) finder.scrollIntoView({block:"start", behavior:"instant"});
+  alignToolbar();
   if (list.contains(document.activeElement)) {
     document.activeElement.scrollIntoView({block:"nearest", behavior:"instant"});
   }
@@ -88,6 +97,7 @@ function setStatus(message) {
 }
 
 function dismiss() {
+  closeSaved();
   ++revision;
   clearTimeout(reset);
   status.removeAttribute("data-copied");
@@ -99,6 +109,7 @@ function dismiss() {
 }
 
 function search() {
+  closeSaved();
   ++revision;
   clearTimeout(reset);
   status.removeAttribute("data-copied");
@@ -123,8 +134,9 @@ finder.addEventListener("keydown", e => {
   if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (e.key === "Escape") {
     e.preventDefault();
+    const focus = panel.hidden ? input : savedButton;
     dismiss();
-    input.focus();
+    focus.focus();
   } else if (e.target === input && e.key === "Enter") {
     e.preventDefault();
     list.firstElementChild?.click();
@@ -150,7 +162,7 @@ list.addEventListener("click", event => {
   bar.dispatchEvent(new CustomEvent("gpui-report", {detail:id}));
 });
 document.addEventListener("pointerdown", e => {
-  if (!finder.contains(e.target) && (input.value || status.textContent)) dismiss();
+  if (!finder.contains(e.target) && (!panel.hidden || input.value || status.textContent)) dismiss();
 });
 finder.addEventListener("focusout", e => {
   if (e.relatedTarget && !finder.contains(e.relatedTarget)) dismiss();
@@ -207,6 +219,154 @@ share.addEventListener("click", async () => {
     manual.select();
     status.textContent = "Copy the selected link · " + title;
   }
+});
+// Save only catalog IDs. Never persist the query, the page URL or live results.
+const savedButton = document.getElementById("report-saved");
+const panel = document.getElementById("saved-panel");
+const toggle = document.getElementById("save-current");
+const savedList = document.getElementById("saved-list");
+const count = document.getElementById("saved-count");
+const note = document.getElementById("saved-note");
+const capacity = document.getElementById("saved-capacity");
+const storageKey = "gpui-c.saved-reports.v1";
+const limit = 12;
+const catalog = new Map(index.map(item => [item.target.id, item]));
+for (const section of panels) {
+  const target = section.querySelector(".perf-intro");
+  if (target.id === "bench-live") continue;
+  const topic = document.getElementById(section.getAttribute("aria-labelledby")).textContent;
+  catalog.set(target.id, {target, topic, title:target.querySelector("h2").textContent});
+}
+let saved = [], current, temporary = false, dirty = true, shown;
+function readSaved() {
+  if (temporary) return;
+  let raw;
+  try { raw = localStorage.getItem(storageKey); } catch { return; }
+  let ids;
+  try { ids = raw && raw.length <= 2048 ? JSON.parse(raw) : []; } catch { ids = []; }
+  const next = Array.isArray(ids) ? [...new Set(ids.filter(id => catalog.has(id)))].slice(0, limit) : [];
+  if (next.length === saved.length && next.every((id, i) => saved[i] === id)) return;
+  saved = next;
+  dirty = true;
+  updateCount();
+}
+function updateCount() {
+  count.textContent = saved.length;
+  savedButton.setAttribute("aria-label", "Saved reports, " + saved.length);
+  savedButton.toggleAttribute("data-filled", !!saved.length);
+  capacity.textContent = saved.length + " / " + limit;
+}
+function closeSaved() {
+  if (panel.hidden) return;
+  panel.hidden = true;
+  savedButton.setAttribute("aria-expanded", "false");
+  controls.refreshSubtree(savedButton);
+}
+function savedRow(id) {
+  const item = catalog.get(id);
+  const row = document.createElement("div");
+  const link = document.createElement("a");
+  link.href = "#" + id;
+  link.dataset.gpuiId = "saved-link-" + id;
+  const topic = document.createElement("span");
+  topic.textContent = item.topic;
+  link.append(topic, item.title);
+  const valid = () => !panel.hidden && row.parentNode === savedList && saved.includes(id);
+  link.addEventListener("click", e => {
+    if (!valid() || link.parentNode !== row) return e.preventDefault();
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (bar.getAttribute("role") !== "tablist") return;
+    e.preventDefault();
+    dismiss();
+    bar.dispatchEvent(new CustomEvent("gpui-report", {detail:id}));
+  });
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.dataset.gpuiId = "saved-remove-" + id;
+  remove.setAttribute("aria-label", "Remove " + item.title);
+  remove.title = "Remove from saved reports";
+  remove.textContent = "×";
+  remove.addEventListener("click", () => {
+    if (!valid() || remove.parentNode !== row) return;
+    const position = saved.indexOf(id);
+    changeSaved(id);
+    const buttons = savedList.querySelectorAll("button");
+    (buttons[position] || buttons[position - 1] || (toggle.disabled ? savedButton : toggle)).focus();
+  });
+  row.append(link, remove);
+  return row;
+}
+function showSaved() {
+  if (!dirty && shown === current) return;
+  shown = current;
+  const pinned = saved.includes(current);
+  const full = saved.length === limit && !pinned;
+  toggle.disabled = !current || full;
+  toggle.setAttribute("aria-pressed", String(pinned));
+  toggle.firstElementChild.textContent = !current ? "Run locally" : pinned ? "Remove selection" :
+    full ? "Remove a report to make room" : "+ Save selection";
+  toggle.lastElementChild.textContent = current ? catalog.get(current).title : "Choose a recorded measurement to save it.";
+  if (dirty) {
+    savedList.replaceChildren(...saved.map(savedRow));
+    dirty = false;
+  }
+  for (const row of savedList.children) {
+    const link = row.firstElementChild;
+    if (link.hash === "#" + current) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+  note.textContent = temporary ? "Storage unavailable. Changes last until this page closes." :
+    saved.length ? "Saved in this browser." : "Save reports from different topics to compare them here.";
+}
+function changeSaved(id) {
+  if (saved.includes(id)) saved.splice(saved.indexOf(id), 1);
+  else if (saved.length < limit) saved.push(id);
+  else return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(saved));
+    temporary = false;
+  } catch { temporary = true; }
+  dirty = true;
+  updateCount();
+  showSaved();
+  controls.refreshSubtree(panel);
+}
+function restoreSaved() {
+  readSaved();
+  if (!panel.hidden && dirty) {
+    const focused = savedList.contains(document.activeElement);
+    showSaved();
+    if (focused) (toggle.disabled ? savedButton : toggle).focus();
+  }
+}
+updateCount();
+readSaved();
+window.addEventListener("storage", e => {
+  if (e.key === storageKey || e.key === null) restoreSaved();
+});
+window.addEventListener("pageshow", e => { if (e.persisted) restoreSaved(); });
+savedButton.addEventListener("click", () => {
+  if (!panel.hidden) return closeSaved();
+  // Invalidate a pending clipboard promise even before its status appears.
+  if (input.value || status.textContent || !manual.hidden) dismiss();
+  else ++revision;
+  // Freeze the displayed selection while the user browses the list.
+  const id = readingTarget().target.id;
+  current = catalog.has(id) ? id : null;
+  const changed = dirty || shown !== current;
+  showSaved();
+  savedButton.setAttribute("aria-expanded", "true");
+  controls.refreshSubtree(savedButton);
+  if (changed) controls.refreshSubtree(panel);
+  panel.hidden = false;
+  panel.scrollTop = 0;
+  alignToolbar();
+});
+toggle.addEventListener("click", () => {
+  if (!panel.hidden && current && !toggle.disabled) changeSaved(current);
+});
+finder.addEventListener("focusin", e => {
+  if (e.target !== savedButton && !panel.contains(e.target)) closeSaved();
 });
 const controls = connectControls(finder);
 finder.hidden = false;
