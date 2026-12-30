@@ -24,7 +24,8 @@ def open_sidebar(page, mobile):
         expect(sidebar).to_be_hidden()
         menu.press("Enter")
         expect(menu).to_have_attribute("aria-expanded", "true")
-        expect(sidebar.locator("a").first).to_be_focused()
+        current = sidebar.locator('a[aria-current="page"]')
+        expect(current if current.count() else sidebar.locator("a").first).to_be_focused()
     expect(sidebar).to_be_visible()
     return sidebar
 
@@ -78,14 +79,51 @@ def check_guide(page, base, name, mobile):
     expect(results.locator("a")).to_have_count(0)
 
 
+def check_reference(page, base, mobile):
+    page.goto(base)
+    sidebar = open_sidebar(page, mobile)
+    expect(sidebar.locator("details[open]")).to_have_count(0)
+    expect(sidebar.locator(".references a:visible")).to_have_count(0)
+    groups = sidebar.locator("summary")
+    expect(groups).to_have_count(4)
+    ids = sidebar.locator("summary, a").evaluate_all("els => els.map(e => e.dataset.gpuiId)")
+    assert all(ids) and len(ids) == len(set(ids))
+    summary = sidebar.locator('[data-gpui-id="nav-group-engine"]')
+    if mobile:
+        summary.tap()
+    else:
+        summary.press("Enter")
+    current = sidebar.locator('[data-gpui-id="nav-page-reactive"]')
+    expect(current).to_be_visible()
+    assert summary.evaluate("el => JSON.parse(el.dataset.gpuiState).expanded")
+    current.click()
+    expect(page).to_have_url(base + "components/reactive/")
+    sidebar = open_sidebar(page, mobile)
+    expect(sidebar.locator("details[open]")).to_have_count(1)
+    expect(current).to_have_attribute("aria-current", "page")
+    expect(current).to_be_in_viewport()
+    summary.press("Space")
+    expect(current).to_be_hidden()
+    assert not summary.evaluate("el => JSON.parse(el.dataset.gpuiState).expanded")
+    if mobile:
+        page.keyboard.press("Escape")
+        open_sidebar(page, mobile)
+        page.keyboard.press("Escape")
+    page.locator("#site-search").fill("DataTable")
+    page.locator('#search-results a[href$="components/data-table/"]').click()
+    sidebar = open_sidebar(page, mobile)
+    expect(sidebar.locator("details[open]")).to_have_count(1)
+    expect(sidebar.locator('[data-gpui-id="nav-page-data-table"]')).to_be_in_viewport()
+
+
 def check(browser, base, width):
-    page = browser.new_page(has_touch=width < 900, viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page = browser.new_page(has_touch=width <= 900, viewport={"width": width, "height": 900}, reduced_motion="reduce")
     page.set_default_timeout(5000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base)
     for name in PLATFORMS:
-        check_guide(page, base, name, width < 900)
+        check_guide(page, base, name, width <= 900)
         assert not errors, (name, width, errors)
         print(width, name, flush=True)
     page.goto(base + "platforms/design/")
@@ -97,7 +135,7 @@ def check(browser, base, width):
     stage.scroll_into_view_if_needed()
     box = stage.bounding_box()
     x, y = box["x"], box["y"] + box["height"] / 2
-    if width < 900:
+    if width <= 900:
         page.touchscreen.tap(x + box["width"] * 0.25, y)
     else:
         page.mouse.move(x + box["width"] * 0.5, y)
@@ -114,6 +152,8 @@ def check(browser, base, width):
         assert stage.locator("span").evaluate("el => el.offsetLeft") == expected
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not errors, (width, errors)
+    check_reference(page, base, width <= 900)
+    assert not errors, errors
     page.close()
 
 

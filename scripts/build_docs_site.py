@@ -77,24 +77,40 @@ def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
     out = ['<nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>']
     for key, (route, label, _) in zip(("start","api","web","matrix","perf"), GUIDES, strict=True):
         out.append(platforms.nav(key, label, route, rp, active_route or "index.html"))
-    out.append(f'<a class="nav-link kit-link" href="{rp}ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>')
+    out.append(f'<a class="nav-link kit-link" data-gpui-id="nav-ui-kit" href="{rp}ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>')
 
     out.append('<nav class="nav-group" aria-label="Native platforms"><div class="nav-title">Native platforms</div>')
     for slug, data in platforms.PLATFORMS.items():
         out.append(platforms.nav(slug, data["name"], f"platforms/{slug}/", rp, active_route))
     out.append(platforms.nav("design", "Design comparison", "platforms/design/", rp, active_route))
     out.append("</nav>")
-    cats = {}
-    for c in catalog:
-        cats.setdefault(c["category"], []).append(c)
-    for cat_name, items in cats.items():
-        out.append(f'<nav class="nav-group" aria-label="{html.escape(cat_name)}"><div class="nav-title">{html.escape(cat_name)}</div>')
+    # Keep reference navigation independent from public catalog categories.
+    groups = {
+        "controls": ("UI controls", "controls"),
+        "workspace": ("Data & workspace", "workspace"),
+        "engine": ("Engine & rendering", "matrix"),
+        "native": ("Native APIs", "linux"),
+    }
+    categories = {
+        "Components": "controls", "Data & Workspace": "workspace",
+        "Fundamentals & Rendering": "engine", "Animation": "engine",
+        "Native-Only Facilities": "native",
+    }
+    out.append('<nav class="references" aria-label="Reference"><div class="nav-title">Reference</div>')
+    for key, (label, icon) in groups.items():
+        items = [item for item in catalog if categories[item["category"]] == key]
+        if not items:
+            continue
+        opened = " open" if any(c["route"] == active_route for c in items) else ""
+        out.append(f'<details class="ref-group"{opened}>'
+                   f'<summary data-gpui-id="nav-group-{key}">{platforms.icon(icon)}{label}</summary>')
         for c in items:
             cls = "nav-link active" if c["route"] == active_route else "nav-link"
             current = ' aria-current="page"' if c["route"] == active_route else ""
-            badge = "" if c["browser_capable"] else ' <span class="tag-native">native</span>'
-            out.append(f'<a class="{cls}" href="{rp}{c["route"]}"{current}>{html.escape(c["name"])}{badge}</a>')
-        out.append("</nav>")
+            out.append(f'<a class="{cls}" data-gpui-id="nav-page-{c["id"]}" '
+                       f'href="{rp}{c["route"]}"{current}>{html.escape(c["name"])}</a>')
+        out.append("</details>")
+    out.append("</nav>")
     return "\n".join(out)
 
 
@@ -282,7 +298,6 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 .account-shots.short-windows { grid-template-columns:390fr 620fr; }
 .account-shots img { width:100%; height:auto; border-radius:12px; border:1px solid var(--border); }
 @media (max-width:640px) { .account-shots, .account-shots.short-windows { grid-template-columns: 1fr; } }
-.tag-native { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .main-content { flex: 1 1 auto; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 32px 40px 64px; }
 
@@ -930,10 +945,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
+    connectControls(sidebar);
+    const current = sidebar.querySelector('a[aria-current="page"]');
+    if (current && sidebar.offsetWidth && !menuBtn.offsetWidth) {
+      const bottom = current.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
+      if (bottom > 0) sidebar.scrollTop += bottom + 16;
+    }
     function setMenu(open) {
       sidebar.classList.toggle("open", open);
       menuBtn.setAttribute("aria-expanded", String(open));
-      if (open) sidebar.querySelector("a")?.focus();
+      if (open) {
+        const group = current?.closest("details");
+        if (group) group.open = true;
+        (current || sidebar.querySelector("a"))?.focus();
+      }
     }
     menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
     sidebar.addEventListener("click", event => {

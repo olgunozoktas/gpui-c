@@ -57,6 +57,8 @@ PLATFORMS = {
         pending="Check physical display latency and GPU behavior separately. ARM64 rendering was exercised under QEMU. Full input method composition remains unverified."),
 }
 ICONS = {
+    'controls':'M3 7h4 M11 7h10 M3 17h10 M17 17h4 M7 4h4v6H7z M13 14h4v6h-4z',
+    'workspace':'M3 4h18v16H3z M3 10h18 M10 10v10',
     'android':'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4',
     'ios':'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4',
     'macos':'M4 5h16v12H4z M2 19h20',
@@ -77,7 +79,7 @@ def icon(slug):
 
 def nav(slug, name, route, rp, active):
     current = ' aria-current="page"' if active == route else ''
-    return f'<a class="nav-link nav-icon{" active" if current else ""}" href="{rp}{route}"{current}>{icon(slug)}{escape(name)}</a>'
+    return f'<a class="nav-link nav-icon{" active" if current else ""}" data-gpui-id="nav-{slug}" href="{rp}{route}"{current}>{icon(slug)}{escape(name)}</a>'
 
 
 def links(rp):
@@ -140,6 +142,16 @@ STYLE = """
 .sidebar .active { background:color-mix(in srgb,var(--accent) 14%,transparent); color:var(--accent); font-weight:650; }
 .sidebar .active svg { color:inherit; }
 .sidebar .active::after { content:''; margin-left:auto; width:5px; height:5px; border-radius:50%; background:currentColor; }
+.ref-group summary { display:flex; align-items:center; gap:12px; cursor:pointer; list-style:none; padding:8px 10px; min-height:40px; border-radius:8px; font-size:.87rem; font-weight:500; color:var(--text-muted); }
+.ref-group summary::-webkit-details-marker { display:none; }
+.ref-group summary::after { content:''; margin-left:auto; margin-right:4px; width:6px; height:6px; border-right:1.5px solid; border-bottom:1.5px solid; transform:rotate(-45deg); }
+.ref-group[open] summary::after { transform:rotate(45deg); }
+.ref-group[open] summary { color:var(--text); }
+.ref-group summary:hover { background:var(--elevated); color:var(--text); }
+.ref-group summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.ref-group .nav-link { margin-left:18px; padding-left:20px; font-size:.82rem; }
+.ref-group[open] { padding-bottom:8px; }
+@media(max-width:900px) { .ref-group summary,.ref-group .nav-link { min-height:44px; } }
 .sidebar .kit-link { margin-top:4px; border:0; color:var(--text); }
 .sidebar .nav-link:focus-visible,.os-links a:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .os-links { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }

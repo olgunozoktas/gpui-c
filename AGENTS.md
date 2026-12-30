@@ -788,3 +788,8 @@ under Chromium to exercise stale assets at the /gpui-c/ project prefix.
 Check missing routes with scripts/test_docs_recovery.py. Serve the actual
 404 response at nested paths with the configured project prefix. Verify
 noindex, search, shell assets and a JavaScript-free path back home.
+
+Keep sidebar reference groups compact on guide pages. Every catalog route
+must select its own link within exactly one open group. Keep group IDs
+stable, use native details/summary and connectControls, and exercise keyboard,
+mobile menu reopening and search in scripts/test_platform_guides.py.

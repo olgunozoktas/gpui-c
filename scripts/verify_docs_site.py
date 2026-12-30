@@ -83,12 +83,19 @@ def main():
             errors.append(f"Missing referenced example_file for {cid}: {c['example_file']}")
 
         page_path = os.path.join(site_dir, route, "index.html")
-        if not os.path.isfile(page_path):
+        present = os.path.isfile(page_path)
+        if not present:
             errors.append(f"Missing generated HTML page for {cid}: {page_path}")
 
-        elif c["browser_capable"]:
-            with open(page_path, encoding="utf-8") as f:
-                page = f.read()
+        else:
+            page = Path(page_path).read_text(encoding="utf-8")
+            groups = re.findall(r'<details class="ref-group" open>(.*?)</details>', page, re.S)
+            if len(groups) != 1 or not re.search(
+                rf'<a [^>]*data-gpui-id="nav-page-{re.escape(cid)}"[^>]*aria-current="page"', groups[0]
+            ):
+                errors.append(f"{cid} must be current in its expanded reference group")
+
+        if present and c["browser_capable"]:
             expected = [f'data-gpui-scope="{cid}"', 'data-gpui-part="controls"']
             expected += [f'data-gpui-key="{p["key"]}"' for p in c["props"]]
             expected += [f'data-gpui-action="{a["id"]}"' for a in c.get("actions", [])]

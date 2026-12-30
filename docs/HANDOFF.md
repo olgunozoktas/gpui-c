@@ -2229,3 +2229,14 @@ canonical and active state. Exercise scripts/test_docs_recovery.py with the
 matching --base-path and --site-dir. Tested /, /gpui-c/ and /docs/project/
 via serve_static.make_handler in Chromium, including a no-script return link.
 The runner uses local HTTP responses. Confirm edge behavior separately.
+
+## #105 Sidebar reference groups
+
+The flat sidebar exposed all 23 catalog links at all times. Keep guides and
+platforms visible. Four native disclosures now separate UI controls, workspace
+examples, engine internals including animation, and native APIs. Grouping is
+presentation only. Routes, search categories and the standalone UI Kit remain
+unchanged. Map new catalog categories in build_sidebar. The verifier checks
+each active link in the generated markup. Chromium tests check keyboard
+and touch, agent state, mobile focus on reopening and navigation by search.
+Revert the sidebar commit as a unit to restore the previous flat list.
