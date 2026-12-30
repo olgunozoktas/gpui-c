@@ -690,7 +690,7 @@ export class GpuiCanvasInstance {
   _readState(spec) {
     const state = {};
     for (const prop of spec.props) {
-      if (prop.key === "scroll" && spec.id === "virtual-list") {
+      if (prop.key === "scroll" && (this._table || spec.id === "virtual-list")) {
         state.scroll = this.getProp("scroll");
         continue;
       }
@@ -909,6 +909,34 @@ export class GpuiCanvasInstance {
     return Number.isSafeInteger(index) && index >= 0 && this._scroll(id, 1, index);
   }
 
+  // On disjoint jumps the header and each physical column stay in place.
+  // Rebind the read-only slots to C IDs. Never recycle a surviving row.
+  _rebindTable() {
+    const ex = this.ex, h = this.handle;
+    const slots = this._tableSlots;
+    this._nodes.clear();
+    let parent;
+    for (let i = 0; i < slots.length; ++i) {
+      const el = slots[i], role = el._tableRole;
+      const id = String(BigInt.asUintN(64, ex.gpui_web_a11y_id(h, i)));
+      this._nodes.set(id, el);
+      if (role === "table" || role === "columnheader" || el._rowIndex === -1) continue;
+      el.setAttribute("data-gpui-id", id);
+      const label = this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0);
+      attr(el, "aria-label", label);
+      if (role === "row") {
+        parent = id;
+        const node = this._nodeState(i, role, 0);
+        el._rowIndex = node.index;
+        el.setAttribute("aria-rowindex", String(node.index + 2));
+        el.setAttribute("data-gpui-state", JSON.stringify(node));
+      } else {
+        el.setAttribute("data-gpui-parent-id", parent);
+        if (el.firstChild.data !== label) el.firstChild.data = label;
+      }
+    }
+  }
+
   // Table values are immutable for a logical row and viewport layout.
   // Bounds still come from the latest C frame, even on a sub-row scroll.
   _syncTable(count, state) {
@@ -917,6 +945,13 @@ export class GpuiCanvasInstance {
     const layoutChanged = this._tableWidth !== this.canvas.width;
     this._tableWidth = this.canvas.width;
     this._tableRange = range;
+    const previous = this._tableWindow;
+    this._tableWindow = {first:state.firstRow, end:state.endRow};
+    if (!layoutChanged && previous && this._tableSlots.length === count &&
+        (state.firstRow >= previous.end || state.endRow <= previous.first)) {
+      return this._rebindTable();
+    }
+    const slots = this._tableSlots = new Array(count);
     const ex = this.ex, h = this.handle, epoch = ++this._epoch;
     // Canvas fallback content stays in the accessibility tree even when
     // a host places its general-purpose controls inside a closed inspector.
@@ -955,6 +990,7 @@ export class GpuiCanvasInstance {
         if (i) el.dataset.gpuiParentId = String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i)));
         this._nodes.set(id, el);
       }
+      slots[i] = el;
       el._gpuiIndex = i;
       el._gpuiEpoch = epoch;
       if (fresh || layoutChanged) {
@@ -1130,7 +1166,7 @@ export class GpuiCanvasInstance {
   }
 
   _clearContract() {
-    this._tableRange = this._tableTemplates = null;
+    this._tableRange = this._tableTemplates = this._tableWindow = this._tableSlots = null;
     this._table?.abort();
     this._table = null;
     if (this._tabs || this._accordion || this._dialog) {
