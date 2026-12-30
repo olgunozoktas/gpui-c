@@ -10,7 +10,7 @@
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/components/data-table/">
   <script src="../../assets/theme.js?v=ec022cdf90d39916c465b31b" integrity="sha384-7AIs35DTmRbEZbMbMQLVVzS/u1DQcg/Vz1zQVT1ZQt0b6liR1uFHydeevsR6wQTD"></script>
   <link rel="stylesheet" href="../../assets/styles.css?v=7dbe57d37182a01075d08716" integrity="sha384-fb5X03GCoBB10IcWojAAThT2UUECDKMfx/VFADOi4AqaAidvB0y6S6xg7Xb1kjnw">
-  <link rel="modulepreload" href="../../wasm/gpui-c.js?v=cf3ba268c96ca40d3d9cdc14" integrity="sha384-zzuiaMlspA09nNwUv/jD+I8lFgCwy4qK8cwNf5tZx42UjvRheNH0wyWKb2VKRhaW" media="(scripting: enabled)">
+  <link rel="modulepreload" href="../../wasm/gpui-c.js?v=736539ee770787b9054e66a4" integrity="sha384-c2U57ncHh7kFTmak62xXWp6nKOlSh6YveIzOheDvMZd6uGKCxBIcGqHg+f3MarEX" media="(scripting: enabled)">
   
 </head>
 <body data-root="../../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:111,&quot;component_id&quot;:&quot;data-table&quot;,&quot;width&quot;:760,&quot;height&quot;:320}">
@@ -108,6 +108,21 @@
 </section>
 
 
+<h2 id="cell-inspection">Read a visible cell</h2>
+<p>Try this in the browser console after the first frame. It reads the first visible
+record in the current viewport without scrolling or selecting anything.</p>
+<pre><code>const inventory = window.__gpuiDocs.instance;
+const row = inventory.describe().state.firstRow;
+const cell = inventory.inspectTableCell(row, "record");
+console.log(cell?.id, cell?.label, cell?.bounds, cell?.color);</code></pre>
+<p>In your app, use the instance returned by <code>mountCanvas</code>. Row numbers start at zero.
+Choose <code>record</code>, <code>subsystem</code>, <code>algorithm</code> or <code>status</code>.
+Use <code>status</code> even when the compact header says State. Hidden columns, offscreen
+rows and invalid requests return <code>null</code>. Cells are read-only. Keep the ID string
+and call <code>inspect</code> again after scrolling because DOM elements can change records.</p>
+<p><a href="../../performance/#table-lookup">Compare lookup methods</a> ·
+<a href="../../performance/#table-scroll">Measure scroll updates</a></p>
+
 <h2>C23 Usage Example</h2>
 <div class="code-head">
   <span>Header: <code>include/gpui/kit.h</code> · Source: <code>wasm/gpui_wasm_exports.c</code></span>
@@ -132,11 +147,11 @@ gpui_table_paint_chrome(&amp;ctx, &amp;table, bounds);</code></pre>
 <div class="pager"><a href="../../components/virtual-list/">&larr; VirtualList (1M Rows)</a><a href="../../components/code-editor/">CodeEditor &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 3a6d5851021d · Apache-2.0
+        GPUI-C v0.2.0 · 51afbb0f4f96 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../../assets/docs-app.js?v=1822ae5b9fcf34f0d8cefd9c" integrity="sha384-GCKuW5/PNPDYzv2cLS4uwJRQJy7DXflF/uT3GGrUvgCWX6gJadEsuy8BqddJy3t7"></script>
+  <script type="module" src="../../assets/docs-app.js?v=cccdf4444e41d634c5866804" integrity="sha384-zM30RE5B1jTFhmgE8f0U2KmMrphhVnsfakNxXciXQEiSO7LtTlh8Z70Ag5kvLBqj"></script>
 </body>
 </html>

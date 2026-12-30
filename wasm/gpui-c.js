@@ -909,6 +909,16 @@ export class GpuiCanvasInstance {
     return Number.isSafeInteger(index) && index >= 0 && this._scroll(id, 1, index);
   }
 
+  // Logical field IDs are independent of the responsive display order.
+  inspectTableCell(index, field) {
+    if (!this._table || !Number.isSafeInteger(index) || index < 0 || index >= 100000) return null;
+    const column = field === "record" ? 1 : field === "subsystem" ? 2 :
+      field === "algorithm" ? 3 : field === "status" ? 4 : 0;
+    if (!column) return null;
+    // Scenes 3 and 111 fit exactly in a JS integer with the 32-bit local ID.
+    return this.inspect(String(this.sceneId * 0x100000000 + (index + 2) * 8 + column));
+  }
+
   // On disjoint jumps the header and each physical column stay in place.
   // Rebind the read-only slots to C IDs. Never recycle a surviving row.
   _rebindTable() {
@@ -951,6 +961,16 @@ export class GpuiCanvasInstance {
         (state.firstRow >= previous.end || state.endRow <= previous.first)) {
       return this._rebindTable();
     }
+    // A slot group is one row followed by its visible cells. The table
+    // and header precede the data. Skip C ID conversion and DOM traversal
+    // for the contiguous intersection, even if partial rows change count.
+    const old = this._tableSlots;
+    const stride = (count - 1) / (1 + state.endRow - state.firstRow);
+    const shared = !layoutChanged && previous && Number.isInteger(stride) &&
+      old.length === 1 + stride * (1 + previous.end - previous.first);
+    const delta = shared ? state.firstRow - previous.first : 0;
+    const start = shared ? 1 + stride * (1 + Math.max(0, -delta)) : count;
+    const stop = shared ? Math.min(count, old.length - stride * delta) : count;
     const slots = this._tableSlots = new Array(count);
     const ex = this.ex, h = this.handle, epoch = ++this._epoch;
     // Canvas fallback content stays in the accessibility tree even when
@@ -971,6 +991,17 @@ export class GpuiCanvasInstance {
     };
     const templates = this._tableTemplates ??= new Map();
     for (let i = 0; i < count; ++i) {
+      if (i === start && start < stop) {
+        finishRow();
+        row = nextRow = null;
+        for (; i < stop; ++i) {
+          const kept = old[i + stride * delta];
+          kept._gpuiIndex = i;
+          kept._gpuiEpoch = epoch;
+          slots[i] = kept;
+        }
+        if (i === count) break;
+      }
       const id = String(BigInt.asUintN(64, ex.gpui_web_a11y_id(h, i)));
       let el = this._nodes.get(id);
       const fresh = !el;

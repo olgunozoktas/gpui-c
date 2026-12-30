@@ -9,12 +9,12 @@
       "sha256": "d107285b450addafe97d8c85b07b1e2df24b53e9f0ae8a70e5c4e2c4bd3ee71f"
     },
     "gpui-c.d.ts": {
-      "bytes": 4751,
-      "sha256": "d1a7fd40e10d339b0da56ea6cb93ceb4fe31ffb2534998e4855d31efc0b029f6"
+      "bytes": 4965,
+      "sha256": "279e245c3f22c021bff1d7b595e5b35e7f61f2ba06865196fcf44552202d9033"
     },
     "gpui-c.js": {
-      "bytes": 57979,
-      "sha256": "d84adb6fe918db2391d3decf301cb7092f559eb70dd290a89f299aac213878ad"
+      "bytes": 59528,
+      "sha256": "c8ae662ac4826ae278c53a5b01f433d91bce4b9f01e040430370ec9feba6b928"
     },
     "inspect-scalar.json": {
       "bytes": 11159,
@@ -29,7 +29,7 @@
       "sha256": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
     }
   },
-  "git_revision": "9286108e52c08934fcea6b6024d572b07141b485",
+  "git_revision": "27a3e9327fd11e48f3f1ea0bdbd72df8b85605a7",
   "gsap_enabled": true,
   "gsap_profile": "d6a210bd825a0d011e8dcbd9b76561537b6ec5ec6bc222e033ff351af896b14a",
   "imports": [
