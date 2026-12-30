@@ -43,6 +43,17 @@ function onReset(event) {
   }, 0);
 }
 
+// Publish only stable validation codes. Never use host or browser messages here.
+export function publishFieldError(input, code) {
+  if (!code) {
+    if (input.hasAttribute("data-gpui-error")) input.removeAttribute("data-gpui-error");
+    return;
+  }
+  if (code !== "required" && code !== "malformed" && code !== "duplicate" && code !== "too-long")
+    throw new TypeError("Unknown field error code");
+  if (input.getAttribute("data-gpui-error") !== code) input.setAttribute("data-gpui-error", code);
+}
+
 export function connectControls(host) {
   if (connected.has(host)) return connected.get(host);
   const ids = new WeakMap();

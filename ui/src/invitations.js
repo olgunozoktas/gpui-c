@@ -1,4 +1,4 @@
-import {connectControls, inspectFormControl} from "./agent.js";
+import {connectControls, publishFieldError, inspectFormControl} from "./agent.js";
 import {createButton} from "./shell.js";
 
 let instance = 0;
@@ -132,7 +132,12 @@ export function mountInvitations(host) {
     if (email.validity.typeMismatch) return {message:malformed};
     return {address, message:""};
   }
+  function errorCode(message) {
+    return message === required ? "required" : message === malformed ? "malformed" :
+      message === duplicate ? "duplicate" : "";
+  }
   function showError({email, error}, message) {
+    publishFieldError(email, errorCode(message));
     if (error.textContent === message) return;
     error.textContent = message;
     error.hidden = !message;
@@ -189,8 +194,7 @@ export function mountInvitations(host) {
       if (!message) continue;
       const id = row.key + "-email";
       if (!inspect(id)?.invalid) continue;
-      const code = message === required ? "required" : message === malformed ? "malformed" : "duplicate";
-      result.push({id, code});
+      result.push({id, code:errorCode(message)});
     }
     return result;
   }
@@ -253,7 +257,10 @@ export function mountInvitations(host) {
   }
   function clearRows() {
     validation = undefined;
-    for (const {email} of rows.values()) email.value = "";
+    for (const {email} of rows.values()) {
+      email.value = "";
+      publishFieldError(email, "");
+    }
     rows.clear();
     recipients.clear();
   }
@@ -283,6 +290,7 @@ export function mountInvitations(host) {
     const target = rows.get(next || row.previousElementSibling);
     if (!target || row.parentNode !== list || !live(target.email)) return;
     record.email.value = "";
+    publishFieldError(record.email, "");
     for (const part of ["email", "role", "remove"]) recipients.delete(record.key + "-" + part);
     rows.delete(row);
     row.remove();

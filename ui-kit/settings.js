@@ -1,4 +1,4 @@
-import {connectControls, inspectFormControl} from "./agent.js";
+import {connectControls, publishFieldError, inspectFormControl} from "./agent.js";
 import {createButton} from "./shell.js";
 
 let sequence = 0;
@@ -100,6 +100,7 @@ export function mountSettings(host, {
     save.textContent = busy ? "Saving…" : next === "rejected" ? "Retry" : "Save changes";
     error.hidden = !invalid;
     nameCode = invalid ? nameError(title.value) : "";
+    publishFieldError(title, nameCode);
     error.textContent = nameCode ? nameMessages[nameCode] : "";
     title.setAttribute("aria-invalid", String(invalid));
     title.setAttribute("aria-describedby", invalid ? hintId + " " + error.id : hintId);
@@ -124,7 +125,9 @@ export function mountSettings(host, {
   function edit(event) {
     if (phase === "saving" || !fields.includes(event.target)) return;
     const next = phase === "invalid" && nameError(title.value) ? "invalid" : dirty() ? "dirty" : "clean";
-    if (next !== phase || next === "invalid") render(next);
+    const wasInvalid = phase === "invalid";
+    if (next !== phase || wasInvalid) render(next);
+    if (wasInvalid && next !== "invalid") binding.refreshSubtree(title);
   }
   for (const event of ["input", "change"]) root.addEventListener(event, edit, {signal});
   function reset(event) {
@@ -139,10 +142,19 @@ export function mountSettings(host, {
   discard.addEventListener("click", reset, {signal});
   root.addEventListener("submit", async event => {
     event.preventDefault();
-    if (phase === "saving" || !dirty() || !root.isConnected
+    if (phase === "saving" || !root.isConnected
         || ![...fields, save].every(node => root.contains(node) && !node.matches(":disabled"))) return;
+    // A host can restore the saved values without dispatching input.
+    if (!dirty()) {
+      if (phase === "invalid" || phase === "dirty" || phase === "rejected") {
+        render("clean");
+        binding.refresh();
+      }
+      return;
+    }
     if (nameError(title.value)) {
       render("invalid");
+      binding.refreshSubtree(title);
       title.focus();
       return;
     }
@@ -151,6 +163,7 @@ export function mountSettings(host, {
     const draft = {...original, name:original.name.trim()};
     const moveFocus = root.contains(root.getRootNode().activeElement);
     render("saving");
+    binding.refresh();
     if (moveFocus) status.focus();
     if (signal.aborted) return;
     let accepted;
@@ -173,6 +186,7 @@ export function mountSettings(host, {
   return {root, inspect, errors, destroy() {
     lifetime.abort();
     binding.destroy();
+    publishFieldError(title, "");
     root.remove();
   }};
 }

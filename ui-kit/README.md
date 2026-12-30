@@ -183,8 +183,15 @@ also mean editing, unavailable controls or a destroyed editor.
 
 ## Reading form errors
 
-Use `errors()` on the handle returned by mountAccount, mountSettings
-or mountInvitations. Each call returns fresh `{id, code}` pairs in field
+For a known live input, read `field.getAttribute(agents.attributes.error)`
+with the published registry. The attribute is `data-gpui-error`. It holds
+one of the codes declared for the current view and field part, never a
+message or typed value. The field loses the attribute when the error
+clears. Its absence alone does not indicate success. A hidden field can
+still have an error. Recheck control availability before acting.
+
+Use `errors()` on the handle returned by mountAccount, mountSettings,
+mountInvitations, mountTasks or mountCombobox. Each call returns fresh `{id, code}` pairs in field
 order. Pass the ID to the same handle’s inspect method. The codes describe
 published field validation. The query does not read current input values,
 run validation, change focus or include server responses.
@@ -195,6 +202,8 @@ run validation, change focus or include server responses.
 | Login and recovery | Email | required, malformed |
 | Login | Password | required |
 | Invitations | Email | required, malformed, duplicate |
+| Tasks | Title | required, too-long |
+| Combobox | Input | required |
 
 An empty list can mean no validation has run, fields are hidden, the
 view was replaced, or an operation failed without field errors. Check

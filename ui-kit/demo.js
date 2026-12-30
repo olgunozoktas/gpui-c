@@ -1,4 +1,4 @@
-import { mountPanel } from "./modules/kit.js?v=a68cda80a29a1ac6c13f1180";
+import { mountPanel } from "./modules/kit.js?v=f8fb2fbff45946a1c0cea742";
 
 const select = document.querySelector("#kit-scene");
 const host = document.querySelector("#kit-demo");
@@ -41,34 +41,34 @@ async function mountWasm() {
 }
 void mountWasm();
 
-import { mountFields } from "./modules/fields.js?v=558c4b114c665272000181be";
-import { mountNavigation } from "./modules/navigation.js?v=518063e5f0171c09b837e5f4";
+import { mountFields } from "./modules/fields.js?v=d89bb7907fcffc2b2890b999";
+import { mountNavigation } from "./modules/navigation.js?v=f8ee310743953c876e1ca22e";
 const gallery = document.querySelector("#kit-gallery");
 const theme = () => { gallery.dataset.mode = document.documentElement.dataset.theme; };
 theme();
 new MutationObserver(theme).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
 mountFields(gallery.querySelector("#fields"));
 mountNavigation(gallery.querySelector("#navigation"));
-import {mountWorkspace} from "./modules/workspace.js?v=f5c2fc2ea1c8072f5b3be57c";
+import {mountWorkspace} from "./modules/workspace.js?v=c5db99faca0f1669e4ab4677";
 mountWorkspace(gallery.querySelector("#workspace"));
-import {mountOverlays} from "./modules/overlays.js?v=cfe3572b746a74f46ed63176";
+import {mountOverlays} from "./modules/overlays.js?v=1cfe60485a4aec51d72d28ca";
 mountOverlays(gallery.querySelector("#overlays"));
-import {mountDocuments} from "./modules/documents.js?v=406ab39cad766a4822ac023b";
+import {mountDocuments} from "./modules/documents.js?v=892272b7dc16e298d97ed63f";
 mountDocuments(gallery.querySelector("#documents"));
-import {mountMedia} from "./modules/media.js?v=6355831e7204817753152086";
+import {mountMedia} from "./modules/media.js?v=55f774c2528cec78f3261613";
 mountMedia(gallery.querySelector("#media"));
 
-import { mountChoices } from "./modules/choices.js?v=183f27b5a4fd33c0968b0c5f";
+import { mountChoices } from "./modules/choices.js?v=ddd9789e12cfa719a99974fc";
 mountChoices(gallery.querySelector("#choices"));
-import { mountScales } from "./modules/scales.js?v=cd5e24a6593ab6a35933f59c";
+import { mountScales } from "./modules/scales.js?v=fdabe0063d6acfb35627ecfa";
 mountScales(gallery.querySelector("#scales"));
-import { mountSteps } from "./modules/steps.js?v=343970319739cd783167c177";
+import { mountSteps } from "./modules/steps.js?v=cf55d68864327c4a99c23d0c";
 mountSteps(gallery.querySelector("#steps"));
 
-import { mountDirectory } from "./modules/directory.js?v=5b9176c59077119cd387210c";
+import { mountDirectory } from "./modules/directory.js?v=0805432aa8a586209716b8e8";
 mountDirectory(gallery.querySelector("#directory"));
 
-import {mountCombobox} from "./modules/combobox.js?v=dee3c5fb31d1cbd028b17b13";
+import {mountCombobox} from "./modules/combobox.js?v=5d32c5d1e51e25bf2d0b97cb";
 mountCombobox(gallery.querySelector("#location-picker"), {
   label:"Office location", placeholder:"Find an office", required:true,
   hint:"Search by city or country. Use the arrows and Enter to choose.",
@@ -84,13 +84,13 @@ mountCombobox(gallery.querySelector("#location-picker"), {
     {key:"vie",label:"Vienna",detail:"Austria"}
   ]
 });
-import { mountDateRangePicker } from "./modules/period.js?v=a16dc96012584d220d6f0565";
+import { mountDateRangePicker } from "./modules/period.js?v=c001c34ef658139006507722";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });
-import {mountInvitations} from "./modules/invitations.js?v=03649bf21cd88df97d714d46";
-import {mountSettings} from "./modules/settings.js?v=4fc3ed1a748953d2c22a512e";
-import {mountAppShell} from "./modules/app-shell.js?v=9e642f0881c6534b2d94b812";
+import {mountInvitations} from "./modules/invitations.js?v=2e2797722d53e236f3287ded";
+import {mountSettings} from "./modules/settings.js?v=40a48841282ba9b7820dd8ed";
+import {mountAppShell} from "./modules/app-shell.js?v=2369a7ac5c0151d1f3dbc796";
 const studio = mountAppShell(gallery.querySelector("#app-shell"), {
   title:"Forma Studio",
   items:[
@@ -105,8 +105,8 @@ const studio = mountAppShell(gallery.querySelector("#app-shell"), {
 const summary = document.createElement("div");
 const preferences = document.createElement("div");
 const invitations = document.createElement("div");
-import {mountProjects} from "./modules/projects.js?v=24d467ef17f7d8b149348d34";
-import {connectControls} from "./modules/agent.js?v=63ccbfe975938afd28f7b1c0";
+import {mountProjects} from "./modules/projects.js?v=26082fd38ad4be262c7efb31";
+import {connectControls} from "./modules/agent.js?v=85807da924480b2636bd35b7";
 const projects = document.createElement("div");
 const portfolio = [
   {key:"p1", name:"Atlas · Web", status:"active", pinned:true, brief:"Review the checkout flow and confirm keyboard navigation."},
@@ -142,7 +142,7 @@ mountProjects(projects, {projects:portfolio, pageSize:6, onOpen(key) {
 projects.append(details);
 connectControls(details);
 
-import { mountInbox } from './modules/inbox.js?v=8317e06358c0dae20a6e40fc';
+import { mountInbox } from './modules/inbox.js?v=c795cd8b2421fb30d33c1a09';
 
 const inbox = mountInbox(gallery.querySelector('#inbox'), {
   id: 'inbox',
@@ -158,7 +158,7 @@ const inbox = mountInbox(gallery.querySelector('#inbox'), {
       detail: 'Nora shared the project brief.' }
   ]
 });
-import {mountTasks} from "./modules/tasks.js?v=ab719078f36af454930f53c0";
+import {mountTasks} from "./modules/tasks.js?v=bf9aa909f7447c8ddaedced8";
 const tasks = document.createElement("div");
 studio.main.append(tasks);
 mountTasks(tasks, {pageSize:2, tasks:[
@@ -207,8 +207,8 @@ function showStudio(key) {
 }
 showStudio("overview");
 
-import { mountButtons } from "./modules/shell.js?v=eb4c0c5512f12acadd83eda4";
-import { mountAccount } from "./modules/account.js?v=43fcf8486f6980574a0f1f33";
+import { mountButtons } from "./modules/shell.js?v=c52346cb1c82f4ff8f0b4bc6";
+import { mountAccount } from "./modules/account.js?v=9369ab771a216af3c2eaa941";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
 // Keep fragment IDs local to this gallery, including user-initiated mode changes.

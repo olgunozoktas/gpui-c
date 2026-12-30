@@ -1,4 +1,4 @@
-import {connectControls, controlAvailability, inspectControl} from "./agent.js?v=63ccbfe975938afd28f7b1c0";
+import {connectControls, publishFieldError, controlAvailability, inspectControl} from "./agent.js?v=85807da924480b2636bd35b7";
 
 const mounts = new WeakMap();
 const stages = {todo:"To do", doing:"In progress", done:"Done"};
@@ -326,13 +326,13 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     titleCode = code;
     error.hidden = !code;
     if (code) {
-      input.dataset.gpuiError = code;
+      publishFieldError(input, code);
       error.textContent = code === "required" ? "Enter a task title." :
         "Shorten the title. The limit is 120 UTF-16 units. Some emoji count as two or more.";
       input.setAttribute("aria-invalid", "true");
       input.setAttribute("aria-describedby", error.id);
     } else {
-      delete input.dataset.gpuiError;
+      publishFieldError(input, "");
       error.textContent = "";
       input.removeAttribute("aria-invalid");
       input.removeAttribute("aria-describedby");
@@ -542,6 +542,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     if (mounts.get(host) !== api) return;
     controller.abort();
     binding.destroy();
+    publishFieldError(input, "");
     input.value = "";
     removed = draft = null;
     records.clear();

@@ -1,5 +1,5 @@
-import {connectControls, inspectFormControl} from "./agent.js?v=63ccbfe975938afd28f7b1c0";
-import {mountSplitLayout, createButton} from "./shell.js?v=eb4c0c5512f12acadd83eda4";
+import {connectControls, publishFieldError, inspectFormControl} from "./agent.js?v=85807da924480b2636bd35b7";
+import {mountSplitLayout, createButton} from "./shell.js?v=c52346cb1c82f4ff8f0b4bc6";
 
 let sequence = 0;
 
@@ -103,6 +103,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       function validate() {
         const validity = input.validity;
         record.code = validity.valueMissing ? "required" : validity.typeMismatch ? "malformed" : "";
+        publishFieldError(input, record.code);
         const message = record.code === "required" ? "Enter your " + text.toLowerCase() + "."
           : record.code === "malformed" ? "Enter a valid email address." : "";
         if (error.textContent !== message) error.textContent = message;
@@ -192,6 +193,7 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
         if (prior !== submission) return;
         for (const field of fields) {
           field.code = "";
+          publishFieldError(field.input, "");
           field.error.textContent = "";
           field.input.removeAttribute("aria-invalid");
         }
@@ -242,7 +244,10 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
         return;
       }
       if (!active()) return;
-      for (const {input} of fields) input.value = "";
+      for (const {input} of fields) {
+        input.value = "";
+        publishFieldError(input, "");
+      }
       update("success", callback
         ? (login ? "Signed in." : "If an account exists, check your email for a reset link.")
         : (login ? "Demo complete. You haven’t signed in." : "Demo complete. No email was sent."));
@@ -268,7 +273,10 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
     }
     return {email, inspect, errors, destroy() {
       events.abort();
-      for (const {input} of fields) input.value = "";
+      for (const {input} of fields) {
+        input.value = "";
+        publishFieldError(input, "");
+      }
       form.remove();
       return request;
     }};
