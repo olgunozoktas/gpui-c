@@ -489,3 +489,25 @@ preview inputs, file contents and versioned links. Chromium tests decode
 images and exercise search by name, category and C symbol at 320, 390
 and 1360 pixels with light and dark layout checks. Use physical hardware
 for native host timing, input methods and accessibility verification.
+
+### Saved row ownership (#165)
+
+From a verified generated site run the following. BASE_SITE is an extracted
+copy of the previous Pages tree. Use an absolute path for TLA_JAR.
+
+```sh
+python3 scripts/test_saved_edits.py
+python3 scripts/test_saved_edits.py --browser firefox
+python3 scripts/test_saved_edits.py --browser webkit
+python3 scripts/test_saved_reports.py
+python3 scripts/bench_saved_edits.py --baseline "$BASE_SITE" --candidate _site
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC SavedRows)
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC SavedReports)
+```
+
+SavedRows explores three keys, two generations per key and both subcontrols
+under atomic list changes. SavedReports checks bounded persistence including
+failed writes. Neither models concurrent storage writes or browser geometry.
+The browser suite uses two tabs, a temporary quota failure, a read denial,
+stale handles, real storage notifications and a 568 × 320 landscape layout
+at 150% root font size. Keep focus and hit testing assertions together.

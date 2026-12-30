@@ -1272,3 +1272,38 @@ def report_combo(report):
         f'The combined p95 was {report["p95_ms"]:.2f} ms across batch averages. '
         'This measures synthetic input and layout in an open menu. It excludes opening, keyboard delay and paint.',
         "report-combo")
+
+
+def saved_edits(previous, original):
+    before, after = (previous["results"][key] for key in ("baseline", "candidate"))
+    for run in (previous, original):
+        if run["ids"] != previous["ids"] or len(run["ids"]) != 12:
+            raise ValueError("Saved report workload changed")
+        for arm in run["results"].values():
+            for metric in ("first_open", "edit_cycle"):
+                if len(arm[metric]["samples_ms"]) != run["samples"]:
+                    raise ValueError("Incomplete Saved timing samples")
+    def changes(result):
+        cycle = result["edit_cycle"]
+        return cycle["added"] + cycle["removed"]
+
+    def plot(key, label, detail):
+        return _figure(label, f'Chromium {previous["chromium"].split(".")[0]} · Linux · {previous["samples"]} paired samples',
+                       "Time per operation", [("11ff2b0", before[key]["median_ms"]),
+                                              ("Retain rows", after[key]["median_ms"])], "ms",
+                       f'{detail} The p95 was {before[key]["p95_ms"]:.2f} ms before and '
+                       f'{after[key]["p95_ms"]:.2f} ms after.', "saved-edits")
+
+    return (f'''<h2 id="saved-edits">Editing a full list of saved reports</h2>
+<p>Keep a saved link focused while another tab edits the list. Its position can change.
+If that report disappears, focus moves to the same kind of control in the nearest remaining row.</p>
+<p>Removing the last report and saving it again previously caused {changes(before)} row insertions
+and removals. Reusing the other eleven rows reduces that total to {changes(after)}.
+The first opening still creates all twelve rows.</p>'''
+            + plot("first_open", "First opening", "One click in a fresh document after loading.")
+            + plot("edit_cycle", "Remove and save again",
+                   f'Each sample averages {previous["cycles"]} cycles using the selection button.')
+            + '''<p>These synthetic clicks include layout and agent updates. They exclude page loading,
+paint, physical input and cross-tab delivery. The plots compare against the preceding release.
+A <a href="saved-edits-164.json">separate comparison with the original Saved panel</a>
+also includes intervening documentation changes.</p>''')

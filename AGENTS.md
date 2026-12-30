@@ -1163,3 +1163,12 @@ Topic measurement menus (#166) must remain searchable by title and ID.
 Keep the plain select fallback, common fragment navigation and keyboard,
 touch, IME and agent semantics. Never persist a query. Test any new topic
 alongside existing topics with test_report_combo.py and rerun its benchmark.
+
+For #165 preserve saved report rows by ID until an observed removal,
+including across hidden panel updates. Reinsertions must get fresh controls.
+Reorder around the focused row and check the nearest replacement of the
+same kind on deletion. After a storage error keep edits page-local for
+the rest of the document. Never write the private snapshot back on retry.
+Run test_saved_edits.py in all three engines, TLC SavedRows and SavedReports,
+and bench_saved_edits.py against a verified earlier site. Report first
+opening separately from edits and record both row churn and tail times.

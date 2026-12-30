@@ -241,12 +241,17 @@ let saved = [], current, temporary = false, dirty = true, shown;
 function readSaved() {
   if (temporary) return;
   let raw;
-  try { raw = localStorage.getItem(storageKey); } catch { return; }
+  try { raw = localStorage.getItem(storageKey); }
+  catch {
+    temporary = dirty = true;
+    return;
+  }
   let ids;
   try { ids = raw && raw.length <= 2048 ? JSON.parse(raw) : []; } catch { ids = []; }
   const next = Array.isArray(ids) ? [...new Set(ids.filter(id => catalog.has(id)))].slice(0, limit) : [];
   if (next.length === saved.length && next.every((id, i) => saved[i] === id)) return;
   saved = next;
+  if (panel.hidden) dropMissingRows();
   dirty = true;
   updateCount();
 }
@@ -271,9 +276,12 @@ function savedRow(id) {
   const topic = document.createElement("span");
   topic.textContent = item.topic;
   link.append(topic, item.title);
-  const valid = () => !panel.hidden && row.parentNode === savedList && saved.includes(id);
+  const valid = (control, action) => !panel.hidden && savedRows.get(id) === row &&
+    row.parentNode === savedList && control.parentNode === row &&
+    control.dataset.gpuiId === "saved-" + action + "-" + id &&
+    !control.closest("[hidden],[inert],[aria-disabled=true]") && !control.disabled;
   link.addEventListener("click", e => {
-    if (!valid() || link.parentNode !== row) return e.preventDefault();
+    if (!valid(link, "link") || link.getAttribute("href") !== "#" + id) return e.preventDefault();
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (bar.getAttribute("role") !== "tablist") return;
     e.preventDefault();
@@ -287,14 +295,58 @@ function savedRow(id) {
   remove.title = "Remove from saved reports";
   remove.textContent = "×";
   remove.addEventListener("click", () => {
-    if (!valid() || remove.parentNode !== row) return;
+    if (!valid(remove, "remove")) return;
     const position = saved.indexOf(id);
     changeSaved(id);
-    const buttons = savedList.querySelectorAll("button");
-    (buttons[position] || buttons[position - 1] || (toggle.disabled ? savedButton : toggle)).focus();
+    const neighbor = savedList.children[Math.min(position, saved.length - 1)];
+    focusSaved(neighbor?.lastElementChild || (toggle.disabled ? savedButton : toggle));
   });
   row.append(link, remove);
   return row;
+}
+// Keep each handle only for the lifetime of its saved ID, including while closed.
+const savedRows = new Map();
+function dropMissingRows() {
+  for (const [id, row] of savedRows) {
+    if (!saved.includes(id)) {
+      savedRows.delete(id);
+      row.remove();
+    }
+  }
+}
+function reconcileRows() {
+  dropMissingRows();
+  const fresh = [];
+  const rows = saved.map(id => {
+    let row = savedRows.get(id);
+    if (!row) {
+      row = savedRow(id);
+      savedRows.set(id, row);
+      fresh.push(row);
+    }
+    return row;
+  });
+  if (fresh.length === rows.length) {
+    savedList.append(...rows);
+  } else {
+    // Moving a focused node with insertBefore blurs it. Move its siblings instead.
+    const pivot = rows.indexOf(document.activeElement?.parentElement);
+    let prev = pivot < 0 ? null : rows[pivot];
+    for (let i = pivot + 1; i < rows.length; ++i) {
+      const next = prev ? prev.nextElementSibling : savedList.firstElementChild;
+      if (next !== rows[i]) savedList.insertBefore(rows[i], next);
+      prev = rows[i];
+    }
+    for (let i = pivot - 1; i >= 0; --i) {
+      if (rows[i].nextElementSibling !== rows[i + 1])
+        savedList.insertBefore(rows[i], rows[i + 1]);
+    }
+  }
+  return fresh;
+}
+function focusSaved(target) {
+  target.focus({preventScroll:true});
+  if (panel.contains(target)) target.scrollIntoView({block:"nearest", behavior:"instant"});
 }
 function showSaved() {
   if (!dirty && shown === current) return;
@@ -306,37 +358,46 @@ function showSaved() {
   toggle.firstElementChild.textContent = !current ? "Run locally" : pinned ? "Remove selection" :
     full ? "Remove a report to make room" : "+ Save selection";
   toggle.lastElementChild.textContent = current ? catalog.get(current).title : "Choose a recorded measurement to save it.";
-  if (dirty) {
-    savedList.replaceChildren(...saved.map(savedRow));
-    dirty = false;
-  }
-  for (const row of savedList.children) {
+  const fresh = dirty ? reconcileRows() : [];
+  dirty = false;
+  for (const [id, row] of savedRows) {
     const link = row.firstElementChild;
-    if (link.hash === "#" + current) link.setAttribute("aria-current", "location");
+    if ((id === current) === link.hasAttribute("aria-current")) continue;
+    if (id === current) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
+    if (!fresh.includes(row)) controls.refreshSubtree(link);
   }
-  note.textContent = temporary ? "Storage unavailable. Changes last until this page closes." :
+  const message = temporary ? "Storage unavailable. Changes last until this page closes." :
     saved.length ? "Saved in this browser." : "Save reports from different topics to compare them here.";
+  if (note.textContent !== message) note.textContent = message;
+  controls.refreshSubtree(toggle);
+  if (fresh.length && fresh.length === saved.length) controls.refreshSubtree(savedList);
+  else for (const row of fresh) controls.refreshSubtree(row);
 }
 function changeSaved(id) {
   if (saved.includes(id)) saved.splice(saved.indexOf(id), 1);
   else if (saved.length < limit) saved.push(id);
   else return;
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(saved));
-    temporary = false;
-  } catch { temporary = true; }
+  // Never overwrite a different tab with a private, unsynchronized list.
+  if (!temporary) {
+    try { localStorage.setItem(storageKey, JSON.stringify(saved)); }
+    catch { temporary = true; }
+  }
   dirty = true;
   updateCount();
   showSaved();
-  controls.refreshSubtree(panel);
 }
 function restoreSaved() {
   readSaved();
   if (!panel.hidden && dirty) {
-    const focused = savedList.contains(document.activeElement);
+    const focused = document.activeElement;
+    const position = Array.prototype.indexOf.call(savedList.children, focused?.parentElement);
     showSaved();
-    if (focused) (toggle.disabled ? savedButton : toggle).focus();
+    if (position >= 0) {
+      const row = savedList.children[Math.min(position, saved.length - 1)];
+      const replacement = focused.localName === "a" ? row?.firstElementChild : row?.lastElementChild;
+      focusSaved(focused.isConnected ? focused : replacement || (toggle.disabled ? savedButton : toggle));
+    } else if (focused === toggle && toggle.disabled) savedButton.focus();
   }
 }
 updateCount();
@@ -353,11 +414,9 @@ savedButton.addEventListener("click", () => {
   // Freeze the displayed selection while the user browses the list.
   const id = readingTarget().target.id;
   current = catalog.has(id) ? id : null;
-  const changed = dirty || shown !== current;
   showSaved();
   savedButton.setAttribute("aria-expanded", "true");
   controls.refreshSubtree(savedButton);
-  if (changed) controls.refreshSubtree(panel);
   panel.hidden = false;
   panel.scrollTop = 0;
   alignToolbar();

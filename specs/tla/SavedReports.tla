@@ -2,7 +2,7 @@
 EXTENDS Naturals, Sequences, FiniteSets
 CONSTANT Capacity
 
-\* Three known deep links, two slots and one unknown ID. Each edit attempts
+\* Three known deep links, two slots and one unknown ID. Until a write fails, edits try
 \* to persist the entire current list. Reload can read the last good write.
 \* Abstract DOM ownership and availability by a live flag at dispatch.
 \* Excludes storage parsing, concurrent writers, focus and scroll geometry.
@@ -16,40 +16,42 @@ WellFormed(s) ==
 
 \* Alternate a bit on every dispatch so even a lost edit (a no-op)
 \* is observable to the temporal action property.
-VARIABLES saved, stored, visible, current, tick
-page == <<saved, stored, visible, current>>
+VARIABLES saved, stored, visible, current, temporary, tick
+page == <<saved, stored, visible, current, temporary>>
 vars == <<page, tick>>
 
 Init ==
-    /\ tick = FALSE
+    /\ tick = FALSE /\ temporary = FALSE
     /\ saved = <<>> /\ stored = <<>>
     /\ visible = FALSE /\ current \in Reports
 
 Show ==
-    /\ saved # <<>> /\ visible' = TRUE
-    /\ UNCHANGED <<saved, stored, current>>
+    /\ visible' = TRUE
+    /\ UNCHANGED <<saved, stored, current, temporary>>
 
 Dismiss ==
     /\ visible' = FALSE
-    /\ UNCHANGED <<saved, stored, current>>
+    /\ UNCHANGED <<saved, stored, current, temporary>>
 
 Reload ==
-    /\ saved' = stored /\ visible' = FALSE
+    /\ saved' = stored /\ visible' = FALSE /\ temporary' = FALSE
     /\ UNCHANGED <<stored, current>>
 
-\* The pin button operates on the current report, independently of the
-\* menu. A direct removal or jump requires a live, visible saved row.
+\* The selection button is active inside an open panel. A direct removal
+\* or jump additionally requires a live saved row.
 Member(t, live) == live /\ visible /\ t \in Reports /\ t \in Ids(saved)
 
 Edit(t, add, ok) ==
     /\ saved' = IF add THEN Append(saved, t)
                 ELSE SelectSeq(saved, LAMBDA id : id # t)
-    /\ stored' = IF ok THEN saved' ELSE stored
-    /\ visible' = (visible /\ saved' # <<>>)
+    /\ temporary' = (temporary \/ ~ok)
+    /\ stored' = IF temporary' THEN stored ELSE saved'
+    /\ UNCHANGED visible
     /\ UNCHANGED current
 
 Pin(ok) ==
-    IF current \in Ids(saved) THEN Edit(current, FALSE, ok)
+    IF ~visible THEN UNCHANGED page
+    ELSE IF current \in Ids(saved) THEN Edit(current, FALSE, ok)
     ELSE IF Len(saved) < Capacity THEN Edit(current, TRUE, ok)
     ELSE UNCHANGED page
 
@@ -58,13 +60,13 @@ Remove(t, live, ok) ==
 
 Jump(t, live) ==
     IF Member(t, live)
-    THEN /\ current' = t /\ visible' = FALSE /\ UNCHANGED <<saved, stored>>
+    THEN /\ current' = t /\ visible' = FALSE /\ UNCHANGED <<saved, stored, temporary>>
     ELSE UNCHANGED page
 
 \* Ordinary topic navigation need not start from a saved report.
 Visit(t) ==
     /\ current' = t /\ visible' = FALSE
-    /\ UNCHANGED <<saved, stored>>
+    /\ UNCHANGED <<saved, stored, temporary>>
 
 Dispatch ==
     \/ Show \/ Dismiss \/ Reload
@@ -77,7 +79,7 @@ Next == Dispatch /\ tick' = ~tick
 
 Valid ==
     /\ WellFormed(saved) /\ WellFormed(stored)
-    /\ visible => saved # <<>>
+    /\ (temporary \/ saved = stored)
     /\ current \in Reports
 
 \* Reference removal by splitting around the original position.
@@ -87,19 +89,20 @@ Without(t) ==
 
 Committed(s, ok) ==
     /\ saved' = s /\ UNCHANGED current
-    /\ IF ok THEN stored' = s ELSE UNCHANGED stored
+    /\ IF temporary \/ ~ok THEN temporary' /\ UNCHANGED stored ELSE ~temporary' /\ stored' = s
 
 Check ==
     /\ Dismiss => (~visible' /\ UNCHANGED <<current, saved, stored>>)
     /\ Reload => (saved' = stored /\ ~visible' /\ UNCHANGED stored)
     /\ \A ok \in BOOLEAN : Pin(ok) =>
-          IF current \in Ids(saved) THEN Committed(Without(current), ok)
+          IF ~visible THEN UNCHANGED page
+          ELSE IF current \in Ids(saved) THEN Committed(Without(current), ok)
           ELSE IF Len(saved) = Capacity THEN UNCHANGED page
           ELSE Committed(saved \o <<current>>, ok)
     /\ \A t \in Targets, live \in BOOLEAN :
           LET allowed == visible /\ live /\ (\E i \in DOMAIN saved : saved[i] = t)
           IN /\ Jump(t, live) =>
-                   IF allowed THEN current' = t /\ ~visible' /\ UNCHANGED <<saved, stored>>
+                   IF allowed THEN current' = t /\ ~visible' /\ UNCHANGED <<saved, stored, temporary>>
                    ELSE UNCHANGED page
              /\ \A ok \in BOOLEAN : Remove(t, live, ok) =>
                    IF allowed THEN Committed(Without(t), ok) ELSE UNCHANGED page

@@ -3220,3 +3220,29 @@ Final fixture a46ab87 added hit testing of the input and active option
 after rotation to 568 × 320, 480 × 280 and 390 × 760. Chromium 156 and
 Actions run 52709953185 (Firefox and WebKit) passed. Keep the secondary
 toolbar in flow during short landscape selections.
+
+### #165 — retained Saved rows and focus
+
+Replacing the entire saved report list disrupted keyboard users and
+retired every agent handle on any change. report_finder.js now holds
+at most twelve rows keyed by catalog ID. Move siblings around a focused
+row because reparenting it can blur the active link. If the focused row
+disappears, retain the control type at the old index, clamped to the last
+row. Fall back to an enabled panel control or the disclosure when empty.
+A removed key gets a fresh row on return, even after an observed removal
+while closed. Check ownership, action identity and availability on use.
+A storage error makes this document temporary until reload. A later
+successful write must never replay its unsynchronized list over another tab.
+
+TLC reached 1,086 distinct SavedRows states and 1,320 SavedReports states.
+See TESTING.md and BENCHMARKS.md for scope and reproduction. The edit path
+improved in all 30 immediate-parent pairs. Initial opening still constructs
+all entries and its p95 rose. Next profile that path without eager indexing
+or delayed action metadata. Cross-tab membership updates use storage
+notifications and are not transactional. Simultaneous writes and coalesced
+unobserved intermediate states remain outside the guarantees.
+
+The three-engine regression suite passed with Chromium 156 locally and
+Linux Firefox 153 and WebKit 26.5 on fixture e262585 in Actions run
+52711362829. #168 tracks first-open tail profiling. #83 tracks native
+UI Kit parity independently of these browser-only measurements.

@@ -4039,3 +4039,31 @@ The 20 scalar WASM reference PNGs total 368,659 bytes on disk across all
 five guides. They share versioned URLs and request lazy loading. This is
 an asset inventory, not a measured page transfer or a native benchmark.
 Recount with wc -c docs/previews/*.png after regeneration.
+
+### Saved row retention (#165)
+
+Headless Linux Chromium 156 at 1360 × 900. Run bench_saved_edits.py with
+the extracted Pages site as --baseline and the candidate as --candidate.
+Each comparison alternated the order of two arms, used 4 warmups and
+30 paired fresh documents, and timed one opening followed by 10 cycles
+removing and saving the final report in a list of 12. Each cycle restores
+exactly the input order. Samples include synthetic clicks, microtasks and
+forced layout. They exclude navigation, checks, paint, physical input and
+cross-tab delivery. Count direct list children separately with an observer.
+
+| Baseline | Operation | Median before / after (ms) | p95 before / after (ms) | Faster pairs |
+| --- | --- | --- | --- | --- |
+| 11ff2b0 | First opening | 3.85 / 3.85 | 6.80 / 7.90 | 14/30 |
+| 11ff2b0 | Remove + save | 3.845 / 1.175 | 7.72 / 3.55 | 30/30 |
+| bd8c073 | First opening | 4.30 / 4.55 | 9.50 / 12.00 | 15/30 |
+| bd8c073 | Remove + save | 4.555 / 1.445 | 19.50 / 4.60 | 29/30 |
+
+Direct row removals and additions each fell from 23 to 1 per cycle.
+All arms created 12 rows initially. First opening shows no reliable gain
+and higher observed p95 in both runs. Use saved-edits.json for the immediate
+parent comparison and saved-edits-164.json for the older baseline, which
+includes intervening changes. The timed build used the parent page before
+inserting these charts and before a read-error notice adjustment. No read
+failures were injected in timing runs. saved-warm-165.json records a separate
+bench_saved_reports.py run on the updated page. Median warm open/close
+times were 1.13 ms empty and 1.99 ms full. All files are in reports/benchmarks.
