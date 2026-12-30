@@ -1054,3 +1054,12 @@ before focus, read-only clearing, native reset cancellation, validation
 after reset, replacement nodes, multiple mounts and stale handles through
 check_otp.py in test_kit_export.py. Recheck the extracted archive and
 generated reference. Keep geometry and color reads opt-in.
+
+### Code input in forms (#152)
+
+Test the two-field Enter path with check_otp_form.py in test_kit_export.py.
+Keep the format demo offline. Test both the hosted UI and extracted example.
+Do not submit masked drafts or advertise format acceptance as authentication.
+Check native reset callbacks before and after the default action, disabled
+fieldsets, read-only blur, reassignment and disposal during Clear focus.
+Preserve synchronous metadata after a validity transition or normalization.

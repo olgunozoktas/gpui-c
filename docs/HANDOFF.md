@@ -2953,3 +2953,27 @@ and FormReset cover selection and abstract reset delivery. Browser tests
 cover actual focus, registry claims and stale instances. AnTT covers C
 kernels only. Follow up on real device composition and autofill policies
 before enabling OS suggestions. The web example keeps autocomplete off.
+
+## #152 • Masked input in native HTML forms
+
+The #151 standalone preview had no submit action. Its replacement handles
+Enter and button submission locally. A successful format check clears
+on the next edit. The form uses noValidate with explicit validate() for
+inline feedback. The independent two-field test also checks native
+constraint validation, focus order and empty FormData.
+
+Existing agent capture already publishes filled state. Avoid a second
+scan on ordinary input and change events when the invalid bit stays
+constant. Normalization, manual checks and blur still refresh as needed.
+Keep the live form owner and recheck after focus. Review caught a later
+reset listener validating an old draft. Compare published presence with
+the post-reset value before trusting the revision. Fieldsets present at
+mount are observed for disabled changes. Remount after changing owners.
+
+Run test_kit_export.py, test_kit_docs.py, test_kit_modules.py,
+test_performance_tabs.py, test_docs_cache.py and the #150 selection checks.
+TLC FormReset and CodeInsertion cover the abstract reset and selection
+contracts. The browser tests cover the actual listener ordering. AnTT
+checks existing C kernels. See BENCHMARKS.md for measurement scope.
+Next test physical mobile Enter keys, software keyboard dismissal and
+screen reader feedback. No device results are inferred from Chromium.

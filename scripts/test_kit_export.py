@@ -15,6 +15,7 @@ from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
 from check_otp import check_otp
+from check_otp_form import check_otp_form
 from check_registry_forms import check_registry_forms
 from check_registry_platforms import check_platforms
 from check_registry_mounts import check_registry_mounts
@@ -138,7 +139,10 @@ def check(tmp):
             code.focus()
             page.keyboard.insert_text("１２３ 456")
             assert code.evaluate("el => el.value === '123456'")
+            code.press("Enter")
+            assert page.locator("output").inner_text() == "Format correct. Nothing was sent."
             page.locator(".gk-otp button").click()
+            assert not page.locator("output").inner_text()
             assert code.evaluate("el => !el.value && document.activeElement === el")
             page.goto(base + "destination/")
             field = page.get_by_role("combobox")
@@ -158,6 +162,7 @@ def check(tmp):
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
             check_otp(page)
+            check_otp_form(page)
             check_registry_forms(page, registry)
             check_registry_mounts(page, registry)
             check_inbox(page)

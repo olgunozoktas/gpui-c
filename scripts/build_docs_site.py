@@ -3093,6 +3093,7 @@ Includes forced layout. Excludes sample generation, deferred observers and prese
     kit_metrics += performance_charts.kit_drawer(table_report_data("kit-drawer"))
     kit_metrics += performance_charts.period_months(table_report_data("period-months"))
     kit_metrics += performance_charts.period_keys(table_report_data("period-keys"))
+    kit_metrics += performance_charts.otp_edits(table_report_data("otp-edits"))
     kit_metrics += performance_charts.otp_input(table_report_data("otp-input"))
     kit_metrics += performance_charts.code_paste(table_report_data("code-paste"))
     kit_metrics += performance_charts.gallery_fields(table_report_data("gallery-fields"))

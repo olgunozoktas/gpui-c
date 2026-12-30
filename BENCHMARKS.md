@@ -3782,3 +3782,23 @@ deferred observers and paint are excluded. The group contains 24,252
 bytes of uncompressed source. The example archive including the license
 and host is 11,563 bytes. The [registry measurement](reports/benchmarks/platform-registry.json)
 covers 12 groups and 13 views. This establishes a browser baseline only.
+
+## Editing the masked input (#152)
+
+Run `python3 scripts/bench_otp_edits.py BEFORE_SITE AFTER_SITE` with
+7ff2aeb first. [Raw batches and source hashes](reports/benchmarks/otp-edits.json)
+cover Chromium 156. After four warmups, 40 paired batches alternate build
+and task order. Each batch repeats each sequence 20 times. The table
+shows median and p95 across batch means in microseconds per edit.
+
+| Required field | Median before → after | p95 before → after |
+| --- | ---: | ---: |
+| Enter six digits | 297.79 → 295.33 | 436.50 → 411.38 |
+| Type and erase after a required error | 295.19 → 289.73 | 481.73 → 399.65 |
+
+Time includes assigning the focused input, dispatching a synthetic event
+and a microtask checkpoint. Checks run outside the timer. No forced
+layout, paint or hardware keyboard timing. Treat the small median
+differences as inconclusive. The new implementation avoids rescanning
+the input on every edit after the capture listener updated it. The
+uncompressed module grew from 5,208 to 6,229 bytes with lifecycle guards.

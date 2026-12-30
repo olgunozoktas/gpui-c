@@ -196,8 +196,13 @@ def check_detail(page, slug):
         assert field.evaluate("el => el.required")
         identity = field.get_attribute("data-gpui-id")
         assert identity
+        submit = preview.locator('[data-gpui-id="sample-code-check"]')
+        result = preview.locator("output")
+        original = page.url
         field.fill("314")
-        field.press("Tab")
+        submit.click()
+        expect(field).to_be_focused()
+        expect(result).to_be_empty()
         expect(field).to_have_attribute("aria-invalid", "true")
         expect(field).to_have_attribute("data-gpui-error", "malformed")
         check_width(page)
@@ -205,6 +210,14 @@ def check_detail(page, slug):
         field.fill("314159")
         expect(field).to_be_focused()
         expect(field).to_have_value("314159")
+        field.press("Enter")
+        expect(result).to_have_text("Format correct. Nothing was sent.")
+        expect(page).to_have_url(original)
+        field.press("Backspace")
+        expect(result).to_be_empty()
+        field.press("9")
+        submit.click()
+        expect(result).to_have_text("Format correct. Nothing was sent.")
         expect(field).not_to_have_attribute("aria-invalid", "true")
         expect(field).to_have_attribute("data-gpui-id", identity)
         assert json.loads(component.get_attribute("data-gpui-state"))["complete"]
@@ -214,6 +227,7 @@ def check_detail(page, slug):
         component.locator('[data-gpui-action="reset"]').press("Enter")
         expect(field).to_be_focused()
         expect(field).to_have_value("")
+        expect(result).to_be_empty()
         assert not json.loads(component.get_attribute("data-gpui-state"))["complete"]
         page.locator("#theme").click()
     if slug == "directory":

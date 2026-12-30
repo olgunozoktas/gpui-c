@@ -1050,3 +1050,18 @@ def otp_input(report):
 <p>Mounting and removing the component took a median {cycle["median"]:.2f} µs per cycle
 with a p95 of {cycle["p95"]:.2f} µs across batch averages.
 <a href="../ui/otp-input.html">Try the field</a> · <a href="../ui/otp-input.zip">Download the example</a></p>"""
+
+
+def otp_edits(report):
+    old, new = (report["results"][v]["summary_us"] for v in ("before", "after"))
+    out = '<h2 id="otp-edits">Editing a verification code</h2>'
+    for key, title in (("typing", "Type six digits"), ("invalid", "Edit and erase a partial code after a required error")):
+        a, b = old[key], new[key]
+        out += _figure(
+            title, f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches',
+            "Time per edit, including agent updates",
+            [("7ff2aeb", a["median"]), ("#152", b["median"])], "µs",
+            f'The p95 of batch averages changed from {a["p95"]:.2f} to {b["p95"]:.2f} µs. '
+            'The test assigns a value, dispatches input and waits for microtasks. '
+            'It excludes keyboard latency and paint.', "otp-edits")
+    return out + '<p><a href="../ui/otp-input.html">Check a sample format offline</a></p>'
