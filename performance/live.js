@@ -1,5 +1,5 @@
 // Local-only measurements. Keep one bounded series per loaded WASM module.
-import {connectControls} from "../ui-kit/agent.js";
+import {connectControls} from "../ui-kit/modules/agent.js?v=63ccbfe975938afd28f7b1c0";
 
 const limit = 12;
 const metrics = [

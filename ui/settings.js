@@ -1,4 +1,4 @@
-import { mountSettings } from './src/settings.js';
+import { mountSettings } from './modules/settings.js?v=4fc3ed1a748953d2c22a512e';
 
 const host = document.querySelector('#preview');
 const pane = mountSettings(host, {

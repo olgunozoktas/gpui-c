@@ -1,4 +1,4 @@
-import { mountCombobox } from './src/combobox.js';
+import { mountCombobox } from './modules/combobox.js?v=dee3c5fb31d1cbd028b17b13';
 
 const picker = mountCombobox(document.querySelector('#preview'), {
   label: 'Destination',

@@ -1,4 +1,4 @@
-import { mountPanel } from "./kit.js";
+import { mountPanel } from "./modules/kit.js?v=883cee7448f8e1f6dd5c5729";
 
 const select = document.querySelector("#kit-scene");
 const host = document.querySelector("#kit-demo");
@@ -42,34 +42,34 @@ async function mountWasm() {
 }
 void mountWasm();
 
-import { mountFields } from "./fields.js";
-import { mountNavigation } from "./navigation.js";
+import { mountFields } from "./modules/fields.js?v=558c4b114c665272000181be";
+import { mountNavigation } from "./modules/navigation.js?v=518063e5f0171c09b837e5f4";
 const gallery = document.querySelector("#kit-gallery");
 const theme = () => { gallery.dataset.mode = document.documentElement.dataset.theme; };
 theme();
 new MutationObserver(theme).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
 mountFields(gallery.querySelector("#fields"));
 mountNavigation(gallery.querySelector("#navigation"));
-import {mountWorkspace} from "./workspace.js";
+import {mountWorkspace} from "./modules/workspace.js?v=f5c2fc2ea1c8072f5b3be57c";
 mountWorkspace(gallery.querySelector("#workspace"));
-import {mountOverlays} from "./overlays.js";
+import {mountOverlays} from "./modules/overlays.js?v=cfe3572b746a74f46ed63176";
 mountOverlays(gallery.querySelector("#overlays"));
-import {mountDocuments} from "./documents.js";
+import {mountDocuments} from "./modules/documents.js?v=406ab39cad766a4822ac023b";
 mountDocuments(gallery.querySelector("#documents"));
-import {mountMedia} from "./media.js";
+import {mountMedia} from "./modules/media.js?v=6355831e7204817753152086";
 mountMedia(gallery.querySelector("#media"));
 
-import { mountChoices } from "./choices.js";
+import { mountChoices } from "./modules/choices.js?v=183f27b5a4fd33c0968b0c5f";
 mountChoices(gallery.querySelector("#choices"));
-import { mountScales } from "./scales.js";
+import { mountScales } from "./modules/scales.js?v=cd5e24a6593ab6a35933f59c";
 mountScales(gallery.querySelector("#scales"));
-import { mountSteps } from "./steps.js";
+import { mountSteps } from "./modules/steps.js?v=343970319739cd783167c177";
 mountSteps(gallery.querySelector("#steps"));
 
-import { mountDirectory } from "./directory.js";
+import { mountDirectory } from "./modules/directory.js?v=5b9176c59077119cd387210c";
 mountDirectory(gallery.querySelector("#directory"));
 
-import {mountCombobox} from "./combobox.js";
+import {mountCombobox} from "./modules/combobox.js?v=dee3c5fb31d1cbd028b17b13";
 mountCombobox(gallery.querySelector("#location-picker"), {
   label:"Office location", placeholder:"Find an office", required:true,
   hint:"Search by city or country. Use the arrows and Enter to choose.",
@@ -85,13 +85,13 @@ mountCombobox(gallery.querySelector("#location-picker"), {
     {key:"vie",label:"Vienna",detail:"Austria"}
   ]
 });
-import { mountDateRangePicker } from "./period.js";
+import { mountDateRangePicker } from "./modules/period.js?v=a16dc96012584d220d6f0565";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });
-import {mountInvitations} from "./invitations.js";
-import {mountSettings} from "./settings.js";
-import {mountAppShell} from "./app-shell.js";
+import {mountInvitations} from "./modules/invitations.js?v=03649bf21cd88df97d714d46";
+import {mountSettings} from "./modules/settings.js?v=4fc3ed1a748953d2c22a512e";
+import {mountAppShell} from "./modules/app-shell.js?v=9e642f0881c6534b2d94b812";
 const studio = mountAppShell(gallery.querySelector("#app-shell"), {
   title:"Forma Studio",
   items:[
@@ -106,8 +106,8 @@ const studio = mountAppShell(gallery.querySelector("#app-shell"), {
 const summary = document.createElement("div");
 const preferences = document.createElement("div");
 const invitations = document.createElement("div");
-import {mountProjects} from "./projects.js";
-import {connectControls} from "./agent.js";
+import {mountProjects} from "./modules/projects.js?v=24d467ef17f7d8b149348d34";
+import {connectControls} from "./modules/agent.js?v=63ccbfe975938afd28f7b1c0";
 const projects = document.createElement("div");
 const portfolio = [
   {key:"p1", name:"Atlas · Web", status:"active", pinned:true, brief:"Review the checkout flow and confirm keyboard navigation."},
@@ -143,7 +143,7 @@ mountProjects(projects, {projects:portfolio, pageSize:6, onOpen(key) {
 projects.append(details);
 connectControls(details);
 
-import { mountInbox } from './inbox.js';
+import { mountInbox } from './modules/inbox.js?v=8317e06358c0dae20a6e40fc';
 
 const inbox = mountInbox(gallery.querySelector('#inbox'), {
   id: 'inbox',
@@ -159,7 +159,7 @@ const inbox = mountInbox(gallery.querySelector('#inbox'), {
       detail: 'Nora shared the project brief.' }
   ]
 });
-import {mountTasks} from "./tasks.js";
+import {mountTasks} from "./modules/tasks.js?v=65a05dcd548ad53ba9d9855b";
 const tasks = document.createElement("div");
 studio.main.append(tasks);
 mountTasks(tasks, {pageSize:2, tasks:[
@@ -208,8 +208,8 @@ function showStudio(key) {
 }
 showStudio("overview");
 
-import { mountButtons } from "./shell.js";
-import { mountAccount } from "./account.js";
+import { mountButtons } from "./modules/shell.js?v=eb4c0c5512f12acadd83eda4";
+import { mountAccount } from "./modules/account.js?v=43fcf8486f6980574a0f1f33";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
 // Keep fragment IDs local to this gallery, including user-initiated mode changes.
