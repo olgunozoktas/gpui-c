@@ -3143,3 +3143,24 @@ for overhead. Real iOS Safari and Android back gestures remain unverified.
 Next measure the fallback path separately and avoid additional storage
 reads in the common case. Keep the hash-pinned UI Kit and core copies
 identical on publication.
+
+## #163 · Repeated selection and stale button metadata
+
+A frozen page could see the same session bytes before and after two
+intervening toggles. On 3809c23 that let an older in-memory light choice
+override the latest dark selection. The shared pre-paint script now
+increments a decimal revision on fallback writes only. New readers accept
+plain themes, theme@baseline and theme@baseline#revision (24 characters
+maximum). Older scripts may ignore revisioned records until reloaded.
+A deletion followed by recreation or counter wrap after 4,294,967,295
+can still repeat a record. Storage is per tab and origin. This does not
+provide synchronization between different origins.
+
+Headers compare each visible or agent property before writing. Skipping
+all checks on matching themes left disabled state stale. The fixed set
+of JSON strings covers the two header shapes. Update them and the repair
+tests together if those controls gain more state. Chromium verified eight
+trusted cached returns. Linux Firefox and WebKit passed in Actions run
+52706124722 on fixture e159354. See TESTING.md and BENCHMARKS.md for
+commands, slower core results and limits. Next investigate real device
+navigation and a separate stale record after session removal and recreation.

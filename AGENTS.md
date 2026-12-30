@@ -1129,3 +1129,10 @@ store after a blocked read must not discard the newer in-page choice.
 Use test_theme_bfcache.py to prove actual Chromium restoration. Run
 test_docs_theme.py and test_scale_history.py with each available engine.
 Record skipped engines explicitly and distinguish Linux WebKit from Safari.
+
+For #163 preserve the same-tab fallback revision when comparing a frozen
+page with a newer selection. Read legacy and current records and never
+store user data in the record. Keep both header controls usable without
+the main module. A matching root theme does not imply correct disabled
+metadata, label or pressed state. Run test_theme_repair.py, the actual
+cache return suite and all three restore benchmark paths before release.

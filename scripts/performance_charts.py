@@ -1211,3 +1211,35 @@ examples already cached. Only the updated control downloads.</p>
 We checked versioned URLs against server requests. Zero means no new module requests.
 This excludes page scripts outside <code>ui/modules/</code>, HTML, CSS and headers.
 These counts measure neither loading time nor the live CDN cache policy.</p>''')
+
+
+def theme_paths(report):
+    old, new = (report["results"][v] for v in ("before", "after"))
+    count = report["sessions"] * report["samples"] * report["restores_per_batch"]
+    out = '''<h2 id="theme-paths">Where is the theme saved?</h2>
+<p>A saved preference normally applies across tabs. If saving fails, the current tab
+tries session storage. If both writes fail, the current page remembers the choice
+until it is discarded. A later tab-local choice can replace it on Back.</p>
+<p>Each test restores dark mode. The session and memory cases override an older light
+preference. Write failures occur during setup, outside the timed interval.</p>'''
+    for header, title in (("core", "Core documentation"), ("reference", "UI Kit reference")):
+        rows, tails = [], []
+        for path, label in (("local", "Saved"), ("session", "Tab"), ("memory", "Page")):
+            key = header + "_" + path
+            a, b = (result[key]["summary_ms_per_restore"] for result in (old, new))
+            rows.extend([(label + " · #162", a["median"] * 1000),
+                         (label + " · #163", b["median"] * 1000)])
+            tails.append(f'<tr><th scope="row">{label}</th><td>{a["p95"]*1000:.1f}</td>'
+                         f'<td>{b["p95"]*1000:.1f}</td></tr>')
+        out += _figure(title, f'Chromium · {count:,} synthetic events per path and build',
+                       "Time per unchanged restore", rows, "µs",
+                       "The p95 table shows slower batches. Results vary between runs. "
+                       "These measurements exclude actual navigation, rendering and physical input.",
+                       "theme-paths")
+        out += f'''<div class="table-wrap"><table><caption>{title} · p95 of batch means (µs)</caption>
+<thead><tr><th>Storage</th><th>#162</th><th>#163</th></tr></thead>
+<tbody>{"".join(tails)}</tbody></table></div>'''
+    return out + (f'<p>The core saved path slowed in this run. All three UI Kit medians fell. '
+                  f'The script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes. '
+                  'Both builds avoided DOM writes when the header was already correct. '
+                  'The new build also repairs stale button metadata when the theme stays the same.</p>')

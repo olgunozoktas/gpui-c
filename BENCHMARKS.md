@@ -3974,3 +3974,32 @@ per event. UI Kit went from 5.2/18.0 to 5.8/18.4 µs. The script grew from
 4,427 to 4,828 bytes. This correctness fix costs space and both medians
 rose in this run. These samples exclude navigation, painting and storage
 failure. See TESTING.md for actual browser history behavior.
+
+## Saved, tab-only and memory-only themes (#163)
+
+Run python3 scripts/bench_theme_restore.py at #163 with 3809c23 available
+for the baseline. See reports/benchmarks/theme-paths.json. To regenerate
+theme-history.json use the script at 3809c23. Four fresh Chromium sessions
+alternate build order, then each paired batch reverses the order. Each
+header runs local, session, then memory in that order. Each case uses
+four warmups and 20 samples of 250 synthetic persisted pageshow events per
+session. Timing includes event dispatch, storage reads and header repair
+checks with a DOM observer active. Failures are injected only while setting
+up the fallback, then removed. Both fallbacks restore dark over saved light.
+No DOM mutation records were observed during unchanged batches.
+
+| Header | Storage | Before median / p95 µs | After median / p95 µs |
+| --- | --- | --- | --- |
+| Core | Persistent | 4.0 / 6.8 | 4.8 / 15.2 |
+| Core | Session | 4.4 / 10.0 | 4.4 / 9.6 |
+| Core | Memory | 4.4 / 13.6 | 4.0 / 14.0 |
+| Kit | Persistent | 4.4 / 11.2 | 4.0 / 10.8 |
+| Kit | Session | 4.4 / 8.8 | 4.0 / 8.8 |
+| Kit | Memory | 4.0 / 12.8 | 3.2 / 6.8 |
+
+These are batch means, excluding navigation and paint. The core path
+now checks disabled metadata too. The shared script grew 437 bytes.
+An earlier prototype parsed session choices twice and built JSON strings
+on each event. Its core persistent median went from 4.0 to 3.6 µs,
+unlike this run. Shared-host noise and different implementations limit
+comparisons. Do not use these results to predict real Back latency.

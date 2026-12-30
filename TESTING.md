@@ -420,3 +420,22 @@ The separate blocked-read recovery case uses synthetic pageshow.
 ThemeHistory.tla checked 972 distinct states assuming readable stores and
 successful cleanup. ThemeSync checked 1,822 and ScaleHistory checked 246.
 AnTT Polyglot covers native kernels independently of browser behavior.
+
+## Restoring an unchanged theme with stale button state (#163)
+
+Run python3 scripts/test_theme_repair.py on _site and with --browser
+firefox and --browser webkit when available. Synthetic persisted events
+cover two headers, two themes, enabled/disabled and normal/blocked main
+modules. All eight core checks failed on 3809c23 with stale disabled
+metadata. Check labels, preview, ARIA, theme notifications, storage and
+agent JSON in the same turn. Run test_docs_theme.py and test_theme_loading.py
+for real navigation and streamed HTML.
+
+Run python3 scripts/test_theme_bfcache.py in Chromium. It now tests
+eight real cache returns with empty, plain, unversioned and revisioned
+session records. The old dark@missing scenario reproduced stale light
+after an intervening light then dark selection. Require an increasing
+counter and a trusted persisted pageshow. ThemeHistory.tla checks 2,716
+distinct states with at most two revisions, readable stores, successful
+cleanup, no wrap and no removal followed by recreation while observed.
+ThemeSync covers queued notifications separately. AnTT checks C kernels.

@@ -3,6 +3,7 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import re
 import shutil
 import threading
 
@@ -12,6 +13,12 @@ from playwright.sync_api import expect, sync_playwright
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
+
+
+def counter(record, mode):
+    match = re.fullmatch(mode + r"@missing#([1-9][0-9]*)", record or "")
+    assert match, f"Expected a versioned {mode} session record, got {record!r}"
+    return int(match[1])
 
 
 def check(browser, base, newer_session, seed):
@@ -37,11 +44,9 @@ def check(browser, base, newer_session, seed):
     })()""")
     try:
         start = base + "api/"
-        if seed:
-            # Exercise an unchanged readable legacy choice as well as a
-            # newer record with the same mode but a different baseline.
+        if seed is not None:
             page.goto(base + "ui/account.html")
-            page.evaluate("sessionStorage.setItem('gk-docs-theme', 'dark')")
+            page.evaluate("seed => sessionStorage.setItem('gk-docs-theme', seed)", seed)
         page.goto(start)
         root = page.locator("html")
         toggle = page.locator("#theme-toggle")
@@ -50,20 +55,22 @@ def check(browser, base, newer_session, seed):
         expect(root).to_have_attribute("data-theme", "light")
         assert page.evaluate("localStorage.getItem('gk-docs-theme')") is None
         original = page.evaluate("sessionStorage.getItem('gk-docs-theme')")
-        assert original == ("dark" if seed else None)
+        assert original == seed
 
         page.goto(base + "ui/account.html")
         expect(root).to_have_attribute("data-theme", "dark")
         if newer_session:
-            # Both pages initially default to dark. Make an explicit new
-            # dark choice on the reference page, leaving local storage empty.
+            # Return to the same theme and persistent baseline. The write
+            # counter must distinguish this choice from an untouched seed.
             theme = page.locator("#theme")
             theme.click()
             expect(root).to_have_attribute("data-theme", "light")
+            intermediate = page.evaluate("sessionStorage.getItem('gk-docs-theme')")
             theme.click()
             expect(page.locator("#preview")).to_have_attribute("data-mode", "dark")
         saved = page.evaluate("sessionStorage.getItem('gk-docs-theme')")
-        assert saved == ("dark@missing" if newer_session else original)
+        if not newer_session:
+            assert saved == original
 
         page.go_back(wait_until="commit")
         expect(page).to_have_url(start)
@@ -80,6 +87,10 @@ def check(browser, base, newer_session, seed):
         actual = root.get_attribute("data-theme")
         print(f"seed={seed}, pageshow.persisted={shows}, newer_session={newer_session}, restored={actual}", flush=True)
         assert actual == expected, f"Expected {expected} after BFCache restore, got {actual}"
+        if newer_session:
+            previous = counter(seed, "dark") if seed and "#" in seed else 0
+            assert previous < counter(intermediate, "light") < counter(saved, "dark"), (
+                seed, intermediate, saved)
         expect(toggle).to_have_attribute("data-gpui-theme", expected)
         expect(toggle).to_have_text("Light" if expected == "dark" else "Dark")
         assert not errors, errors
@@ -98,8 +109,8 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"),
                                      ignore_default_args=["--disable-back-forward-cache"])
         try:
-            for newer in (False, True):
-                for seed in (False, True):
+            for seed in ("dark@missing", "dark@missing#7", "dark", None):
+                for newer in (False, True):
                     check(browser, f"http://127.0.0.1:{server.server_port}/", newer, seed)
         finally:
             browser.close()

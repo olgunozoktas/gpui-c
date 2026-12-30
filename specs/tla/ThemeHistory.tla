@@ -3,83 +3,100 @@ EXTENDS Naturals
 
 \* One document can enter the back-forward cache repeatedly. Other pages
 \* can change either store while it is away. Both stores are readable,
-\* writes can fail, and cleanup succeeds. Model current-format records
-\* only. Rewriting identical contents leaves no observable version change.
-\* ThemeSync separately models queued storage notifications.
+\* writes can fail, and cleanup succeeds. ThemeSync models notifications.
+\* Revision 0 includes legacy choices with a baseline. Allow two writes
+\* (dark -> light -> dark) without rollover. Exclude removal followed by
+\* recreation while an old observation survives. No cross-tab counter.
+CONSTANT MaxRevision
 Themes == {"dark", "light"}
 Stored == Themes \cup {"missing", "invalid"}
 Empty == <<"none", "none">>
-Records == {Empty} \cup (Themes \X Stored)
+Choices == Themes \X Stored
+Absent == <<Empty, 0>>
+Records == {Absent} \cup (Choices \X (0..MaxRevision))
 Read(s) == IF s = "light" THEN "light" ELSE "dark"
 
-VARIABLES local, session, memory, observed, shown, cached
-vars == <<local, session, memory, observed, shown, cached>>
+VARIABLES local, session, memory, observed, shown, cached, superseded
+vars == <<local, session, memory, observed, shown, cached, superseded>>
+payload == session[1]
+revision == session[2]
 
+\* superseded is a history witness used only by the checks. It tracks
+\* writes independently of the comparison performed by PageShow.
 Init ==
     /\ local \in Stored
-    /\ session \in {Empty} \cup (Themes \X {local})
-    /\ memory = Empty /\ observed = Empty
-    /\ shown = IF session = Empty THEN Read(local) ELSE session[1]
+    /\ session \in {Absent} \cup ((Themes \X {local}) \X {0})
+    /\ memory = Empty /\ observed = Absent /\ superseded = FALSE
+    /\ shown = IF session = Absent THEN Read(local) ELSE payload[1]
     /\ cached = FALSE
 
-Forget == memory' = Empty /\ observed' = Empty
+Forget == memory' = Empty /\ observed' = Absent
+
+Write(choice) ==
+    /\ revision < MaxRevision
+    /\ session' = <<choice, revision + 1>>
 
 Toggle ==
     /\ ~cached
     /\ shown' = IF shown = "dark" THEN "light" ELSE "dark"
-    /\ UNCHANGED cached
-    /\ \/ /\ local' = shown' /\ session' = Empty /\ Forget
-       \/ /\ UNCHANGED local /\ session' = <<shown', local>> /\ Forget
+    /\ UNCHANGED <<cached, superseded>>
+    /\ \/ /\ local' = shown' /\ session' = Absent /\ Forget
+       \/ /\ UNCHANGED local /\ Write(<<shown', local>>) /\ Forget
        \/ /\ UNCHANGED <<local, session>>
           /\ memory' = <<shown', local>>
           /\ observed' = session
 
 Leave ==
     /\ ~cached /\ cached' = TRUE
-    /\ UNCHANGED <<local, session, memory, observed, shown>>
+    /\ UNCHANGED <<local, session, memory, observed, shown, superseded>>
 
-\* Include session removal and changes to the baseline alone. Any pair
-\* can be observed after several changes during one absence.
 Away ==
     /\ cached
-    /\ local' \in Stored /\ session' \in Records
     /\ UNCHANGED <<memory, observed, shown, cached>>
+    /\ \/ /\ local' \in Stored
+          /\ UNCHANGED <<session, superseded>>
+       \/ /\ UNCHANGED local
+          /\ session # Absent \/ observed = Absent
+          /\ \E t \in Themes : Write(<<t, local>>)
+          /\ superseded' = (memory # Empty)
+       \/ /\ UNCHANGED local
+          /\ session' = Absent
+          /\ superseded' = (observed # Absent)
 
 PageShow ==
     /\ cached /\ cached' = FALSE
+    /\ superseded' = FALSE
     /\ UNCHANGED local
     /\ LET keep == memory # Empty /\ session = observed
-           choice == IF keep THEN memory ELSE session
+           choice == IF keep THEN memory ELSE payload
        IN IF choice[2] = local
           THEN /\ shown' = choice[1]
                /\ UNCHANGED session
                /\ IF keep THEN UNCHANGED <<memory, observed>> ELSE Forget
           ELSE /\ shown' = Read(local)
-               /\ session' = Empty /\ Forget
+               /\ session' = Absent /\ Forget
 
 Next == Toggle \/ Leave \/ Away \/ PageShow
 
 Settled ==
-    /\ memory \in Records /\ observed \in Records /\ session \in Records
-    /\ (memory = Empty => observed = Empty)
+    /\ memory \in Choices \cup {Empty} /\ observed \in Records /\ session \in Records
+    /\ (memory = Empty => observed = Absent)
     /\ (~cached =>
           IF memory # Empty THEN memory = <<shown, local>> /\ observed = session
-          ELSE IF session # Empty THEN session = <<shown, local>>
+          ELSE IF session # Absent THEN payload = <<shown, local>>
                ELSE shown = Read(local))
 
-\* Check priority against the records before pageshow. A postcondition on
-\* the screen alone could miss accidentally deleting a newer session record
-\* or retaining stale memory when both choices have the same theme.
+\* A visible theme alone cannot show whether stale memory was discarded.
 ReturnPolicy ==
     /\ UNCHANGED local
-    /\ IF session # observed \/ memory = Empty
+    /\ IF superseded \/ memory = Empty
        THEN /\ memory' = Empty
-            /\ IF session \in Themes \X {local}
-               THEN UNCHANGED session /\ shown' = session[1]
-               ELSE session' = Empty /\ shown' = Read(local)
+            /\ IF payload \in Themes \X {local}
+               THEN UNCHANGED session /\ shown' = payload[1]
+               ELSE session' = Absent /\ shown' = Read(local)
        ELSE IF memory \in Themes \X {local}
             THEN UNCHANGED <<memory, observed, session, shown>>
-            ELSE memory' = Empty /\ session' = Empty /\ shown' = Read(local)
+            ELSE memory' = Empty /\ session' = Absent /\ shown' = Read(local)
 
 History == [][(cached /\ ~cached') => ReturnPolicy]_vars
 =============================================================================

@@ -93,3 +93,8 @@ For #162 check history after session writes recover. Preserve the last
 in-memory preference while its observed session record is unchanged.
 Test both a fresh document and real pageshow.persisted restores, including
 a pre-existing legacy record. Verify the integrity attributes after edits.
+
+For #163 new session choices include a decimal revision after #. The
+same theme can be a newer selection. Preserve plain and unversioned
+reads. Check disabled and pressed metadata after navigation, with and
+without the main module. Run test_theme_repair.py upstream.

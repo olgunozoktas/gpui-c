@@ -17,7 +17,8 @@ from playwright.sync_api import sync_playwright
 from bench_tasks import Handler, VIEWPORT
 
 
-BASE = "49dfc1e"
+BASE = "3809c23"
+PATHS = ("local", "session", "memory")
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = "docs/kit-site/theme.js"
 WORKLOAD = dict(sessions=4, warmups=4, samples=20, restores_per_batch=250)
@@ -35,7 +36,7 @@ SETUP = """count => {
   const button = document.querySelector("header button");
   const preview = document.getElementById("preview");
   const key = "gk-docs-theme";
-  let changes = 0;
+  let changes = 0, fallback = false, expectedChanges = 4;
   window.addEventListener("gpui-theme", () => changes++);
   function restore() {
     window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
@@ -45,7 +46,7 @@ SETUP = """count => {
     const state = JSON.parse(button.dataset.gpuiState);
     if (root.dataset.theme !== mode || button.dataset.gpuiTheme !== mode ||
         changes !== expected || state.disabled !== false ||
-        (expected && localStorage.getItem(key) !== mode))
+        (expected && localStorage.getItem(key) !== (fallback ? "light" : mode)))
       throw Error("Incorrect theme state or change event count");
     if (preview) {
       if (preview.dataset.mode !== mode || button.ariaPressed !== String(dark) || state.pressed !== dark)
@@ -63,6 +64,27 @@ SETUP = """count => {
     restore();
     window.check("dark", 4);
   };
+  window.configure = path => {
+    if (path === "local") return;
+    localStorage.setItem(key, "light");
+    sessionStorage.removeItem(key);
+    restore();
+    window.check("light", ++expectedChanges);
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(k, v) {
+      if (k === key && (this === localStorage || path === "memory"))
+        throw new DOMException("Full", "QuotaExceededError");
+      return write.call(this, k, v);
+    };
+    try { button.click(); } finally { Storage.prototype.setItem = write; }
+    fallback = true;
+    expectedChanges++;
+    const record = sessionStorage.getItem(key);
+    if (path === "memory" ? record !== null : !record?.startsWith("dark@light"))
+      throw Error("Unexpected fallback record");
+    restore();
+    window.check("dark", expectedChanges);
+  };
   const observer = new MutationObserver(() => {});
   observer.observe(root, {subtree:true, attributes:true, childList:true, characterData:true});
   window.batch = () => {
@@ -71,7 +93,8 @@ SETUP = """count => {
     for (let i=0; i<count; i++) restore();
     const elapsed = performance.now() - start;
     const mutations = observer.takeRecords().length;
-    window.check("dark", 4);
+    window.check("dark", expectedChanges);
+    if (mutations) throw Error("Unexpected unchanged writes");
     return {ms:+(elapsed/count).toFixed(7), mutations};
   };
 }"""
@@ -87,7 +110,8 @@ def prepare(root, version):
     for name, header in HEADERS.items():
         (directory / f"{name}.html").write_text(
             '<!doctype html><script src="theme.js"></script><body>' + header)
-        result[name] = dict(samples_ms_per_restore=[], mutations_per_batch=[])
+        for path in PATHS:
+            result[name + "_" + path] = dict(samples_ms_per_restore=[], mutations_per_batch=[])
     return result
 
 
@@ -101,13 +125,16 @@ def compare(browser, port, order, name, results):
             page.locator("header button").click()
             page.evaluate("args => window.check(...args)", [mode, n])
         page.evaluate("() => window.verifyRestore()")
-    for i in range(-WORKLOAD["warmups"], WORKLOAD["samples"]):
-        for version in reversed(order) if i % 2 else order:
-            sample = pages[version].evaluate("() => window.batch()")
-            if i >= 0:
-                row = results[version][name]
-                row["samples_ms_per_restore"].append(sample["ms"])
-                row["mutations_per_batch"].append(sample["mutations"])
+    for path in PATHS:
+        for page in pages.values():
+            page.evaluate("path => window.configure(path)", path)
+        for i in range(-WORKLOAD["warmups"], WORKLOAD["samples"]):
+            for version in reversed(order) if i % 2 else order:
+                sample = pages[version].evaluate("() => window.batch()")
+                if i >= 0:
+                    row = results[version][name + "_" + path]
+                    row["samples_ms_per_restore"].append(sample["ms"])
+                    row["mutations_per_batch"].append(sample["mutations"])
     for page in pages.values():
         page.close()
 
@@ -129,8 +156,7 @@ if __name__ == "__main__":
             finally:
                 server.shutdown()
         for result in results.values():
-            for name in HEADERS:
-                row = result[name]
+            for row in (result[name + "_" + path] for name in HEADERS for path in PATHS):
                 samples = sorted(row["samples_ms_per_restore"])
                 row["summary_ms_per_restore"] = dict(median=statistics.median(samples),
                                                       p95=samples[math.ceil(0.95 * len(samples)) - 1])
@@ -141,7 +167,8 @@ if __name__ == "__main__":
             "baseline": BASE, **WORKLOAD,
             "scope": "Headless Chromium, isolated headers and theme.js. Alternate build order per "
                      "session and batch. Time synthetic persisted pageshow creation and dispatch "
-                     "with unchanged stored dark theme and MutationObserver active. Count all "
+                     "with unchanged dark theme and MutationObserver active. Local, session then memory. "
+                     "Fallback restores override saved light. Failed writes only during setup. Count all "
                      "subtree mutation records including same-value writes. Exclude record collection, "
                      "checks, layout, paint and actual browser cache navigation. Warmups and samples "
                      "per session per header. Median and nearest-rank p95 of batch means.",
