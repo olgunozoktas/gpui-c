@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <script src="../assets/theme.js?v=c6db69f4544dacd7a386db3c" integrity="sha384-xttp9FRNrNejhts8OGkEXIyQBrY+hn9n3W1D9mp/UbRz0hGJFW7T1NhjkuqwcIGf"></script>
+  <script src="../assets/theme.js?v=ec022cdf90d39916c465b31b" integrity="sha384-7AIs35DTmRbEZbMbMQLVVzS/u1DQcg/Vz1zQVT1ZQt0b6liR1uFHydeevsR6wQTD"></script>
   <link rel="stylesheet" href="../assets/styles.css?v=66936b4e1a106317ac3de07b" integrity="sha384-ZpNrThoQYxesPeB7YUC4izOqdNNaB5fKYzzURWczauVyYCcNdvDxwfh0e+P+hjGp">
   
   
@@ -27,7 +27,7 @@
         <div id="search-results" class="search-results" hidden></div>
       </div>
       <button type="button" class="btn-ghost" id="variant-toggle" title="Switch Scalar / SIMD128 WASM">SIMD128</button>
-      <button type="button" class="btn-ghost" id="theme-toggle" data-gpui-id="docs-theme" title="Toggle Light / Dark theme">Light</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" data-gpui-id="docs-theme" data-gpui-action="activate" data-gpui-actions="[&quot;activate&quot;]" data-gpui-state="{&quot;disabled&quot;:false}" title="Toggle Light / Dark theme">Light</button>
     </div>
   </header>
 
@@ -198,7 +198,16 @@ the loader. Their controller grew by 781 bytes.</p>
 reported the same decoded script sizes on all three visits. The baseline was
 589c55e. This counts JavaScript only, excluding HTML, CSS, WASM binaries, images
 and network overhead. It measures neither compressed transfer size nor wait time.</p>
-<a href="docs-scripts.json">Sizes by route and script</a></details></figure><h2 id="tile-rows">Active dashboard redraws</h2>
+<a href="docs-scripts.json">Sizes by route and script</a></details>
+<details><summary>How much did the theme and Showcase fixes add?</summary>
+<p>Compared with 3d49266, the shared theme script grew from 184 to 1,593 bytes.
+It handles theme changes even if the main module fails to load.
+Removing duplicate handlers reduced the cost across both scripts.</p>
+<div class="table-wrap"><table><caption>Decoded JavaScript bytes per visit</caption>
+<thead><tr><th>Page</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+<tbody><tr><th scope='row'>Recorded results</th><td>36,755</td><td>37,397</td><td>+642</td></tr><tr><th scope='row'>API guide</th><td>36,755</td><td>37,397</td><td>+642</td></tr><tr><th scope='row'>Local lab</th><td>94,883</td><td>95,525</td><td>+642</td></tr><tr><th scope='row'>Button demo</th><td>86,130</td><td>86,772</td><td>+642</td></tr></tbody></table></div>
+<a href="theme-scripts.json">Inspect the three cold visits per build and route</a>
+</details></figure><h2 id="tile-rows">Active dashboard redraws</h2>
 <figure class="wasm-plot mount-plot"><figcaption><strong>Change in time per frame</strong>
 <span>Two release trials · Negative means faster · Chromium with GSAP</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>scalar · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="48.98%" height="10" rx="3"/></svg><span>-7.1%</span></div><div class="plot-row"><span>scalar · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>-14.5%</span></div><div class="plot-row"><span>simd128 · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.26%" height="10" rx="3"/></svg><span>-2.5%</span></div><div class="plot-row"><span>simd128 · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="38.60%" height="10" rx="3"/></svg><span>-5.6%</span></div></div></figure>
@@ -1296,11 +1305,11 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 3d49266e79e8 · Apache-2.0
+        GPUI-C v0.2.0 · f71c685164bb · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=0e44491739fae92f3e233e10" integrity="sha384-DkRJFzn66S8+Iz4Q6onGOu0NxfGFRppuXpecAxDSIuAN2lEHMq0R73nZD1mE6mLm"></script>
+  <script type="module" src="../assets/docs-app.js?v=5997db7e29ee3c9618709674" integrity="sha384-WZfbfinuPJYYcJZ0BgNEDFAXEvulcqspEtXe90Nj9dzV3syVDrZd01TidVtmKx4x"></script>
 </body>
 </html>

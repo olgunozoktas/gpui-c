@@ -11,10 +11,8 @@ let activeRuntime = null;
 let activeInstance = null;
 let forceScalar = new URLSearchParams(window.location.search).get("variant") === "scalar";
 
-function setTheme(mode) {
-  document.documentElement.setAttribute("data-theme", mode);
-  const btn = document.getElementById("theme-toggle");
-  if (btn) btn.textContent = mode === "dark" ? "Light" : "Dark";
+window.addEventListener("gpui-theme", () => {
+  const mode = document.documentElement.dataset.theme;
   if (activeInstance) {
     const dark = document.getElementById("ctrl-dark");
     if (dark) {
@@ -22,7 +20,7 @@ function setTheme(mode) {
       dark.dispatchEvent(new Event("input"));
     } else activeInstance.setPropI32(1, mode === "dark" ? 1 : 0);
   }
-}
+});
 
 function initSearch() {
   const input = document.getElementById("site-search");
@@ -433,27 +431,39 @@ async function mountInteractiveDemo() {
   /* 6-scene switcher on Showcase page */
   const sceneTabs = document.querySelectorAll("[data-scene-tab]");
   for (const tab of sceneTabs) {
-    tab.addEventListener("click", () => {
+    tab.onclick = () => {
       for (const t of sceneTabs) t.classList.remove("active");
       tab.classList.add("active");
       activeInstance.selectScene(Number(tab.dataset.sceneTab));
-    });
+    };
   }
 
   /* Parity trace button */
   const parityBtn = document.getElementById("btn-run-parity");
   const parityOut = document.getElementById("parity-output");
   if (parityBtn && parityOut) {
-    parityBtn.addEventListener("click", () => {
-      const rc = activeRuntime.exports.gpui_web_run_parity_trace(activeInstance.handle);
-      const len = activeRuntime.exports.gpui_web_parity_trace_len(activeInstance.handle);
-      const lastW = len > 0 ? activeRuntime.exports.gpui_web_parity_sidebar_w(activeInstance.handle, len - 1) : 0;
-      const lastB0 = len > 0 ? activeRuntime.exports.gpui_web_parity_bar0(activeInstance.handle, len - 1) : 0;
-      const hash = (activeRuntime.exports.gpui_web_parity_fb_hash_lo(activeInstance.handle) >>> 0).toString(16).padStart(8, "0");
-      parityOut.textContent =
-        `Parity 40-frame trace rc=${rc} | samples=${len} | final sidebar_w=${lastW.toFixed(4)} | final bar0=${lastB0.toFixed(4)} | fb_hash=0x${hash}`;
-      activeInstance.stepNow(performance.now());
-    });
+    connectControls(parityBtn);
+    parityBtn.onclick = () => {
+      // The native trace resets its dashboard, scene, theme and pointer state.
+      const ex = activeRuntime.exports;
+      const handle = ex.gpui_web_create(320, 180, 1);
+      if (!handle) {
+        parityOut.textContent = "No free WASM instance. Retry after closing another demo.";
+        return;
+      }
+      try {
+        const rc = ex.gpui_web_run_parity_trace(handle);
+        const len = ex.gpui_web_parity_trace_len(handle);
+        const lastW = len > 0 ? ex.gpui_web_parity_sidebar_w(handle, len - 1) : 0;
+        const lastB0 = len > 0 ? ex.gpui_web_parity_bar0(handle, len - 1) : 0;
+        const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
+        parityOut.textContent =
+          `Parity 40-frame trace rc=${rc} | samples=${len} | final sidebar_w=${lastW.toFixed(4)} | final bar0=${lastB0.toFixed(4)} | fb_hash=0x${hash}`;
+      } finally {
+        ex.gpui_web_destroy(handle);
+      }
+    };
+
   }
 
   if (document.getElementById("btn-run-benchmarks")) {
@@ -503,32 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   const themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) {
-    const key = "gk-docs-theme";
-    connectControls(themeBtn);
-    setTheme(document.documentElement.dataset.theme);
-    function restoreTheme() {
-      try {
-        const mode = localStorage.getItem(key);
-        if ((mode === "light" || mode === "dark") && mode !== document.documentElement.dataset.theme) {
-          setTheme(mode);
-        }
-      } catch {}
-    }
-    window.addEventListener("storage", event => {
-      if (event.key === key) restoreTheme();
-    });
-    window.addEventListener("pageshow", event => {
-      if (event.persisted) restoreTheme();
-    });
-    restoreTheme();
-    themeBtn.addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme") || "dark";
-      const next = cur === "dark" ? "light" : "dark";
-      setTheme(next);
-      try { localStorage.setItem(key, next); } catch {}
-    });
-  }
+  if (themeBtn) connectControls(themeBtn);
   const varBtn = document.getElementById("variant-toggle");
   if (varBtn) {
     varBtn.addEventListener("click", () => {

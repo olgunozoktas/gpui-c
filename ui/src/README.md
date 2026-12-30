@@ -294,6 +294,7 @@ import { mountPanel } from "./kit.js"
 
 const runtime = await loadGpuiWasmModule({baseDir: "/wasm"})
 const panel = mountPanel(document.querySelector("main"), runtime, 103)
+panel.setTheme(false) // Use light mode now and on the next Reset.
 panel.instance.setPropF32(5, 72)
 console.log(panel.instance.describe())
 // Call panel.destroy() when leaving the page.

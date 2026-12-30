@@ -105,7 +105,11 @@ export function mountPanel(host, runtime, sceneId, {dark = true} = {}) {
     const binding = connectControls(panel);
     observer = new ResizeObserver(() => instance.resize(width(), 320));
     observer.observe(panel);
-    return {instance, destroy() { observer.disconnect(); binding.destroy(); instance.destroy(); panel.remove(); }};
+    return {instance, setTheme(isDark) {
+      dark = Boolean(isDark);
+      instance.setPropI32(1, Number(dark));
+      panel.dataset.mode = dark ? "dark" : "light";
+    }, destroy() { observer.disconnect(); binding.destroy(); instance.destroy(); panel.remove(); }};
   } catch (error) {
     observer?.disconnect();
     instance?.destroy();
