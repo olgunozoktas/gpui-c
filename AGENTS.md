@@ -904,3 +904,11 @@ of inspectTableCell against inspect(id) including compact hidden fields.
 The numeric ID formula is exact only within the two small inventory scene
 namespaces. Use BigInt for general 64-bit IDs. Run bench_table_lookup.py
 and execute the published example in test_table_cells.py.
+
+For equal-size disjoint inventory jumps, rebuild each cell ID from the
+current C row ID and the three logical field bits captured from C. Keep
+the heap view local to the read-only pass. Record labels must equal row
+labels. Check accessible cell names from actual browser text and the AX
+tree, including compact State at the 499/500 boundary. Run
+scripts/bench_table_cells.py --profile-jump OLD_SITE _site and report both
+ordinary timing and the separate instrumented replay. Keep slower runs.

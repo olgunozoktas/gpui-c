@@ -51,7 +51,9 @@ CHECK = """offset => {
   assert(new Set(all.map(n => n.dataset.gpuiId)).size === all.length, "IDs");
   for (const el of all) {
     const d = el.dataset, info = api.inspect(d.gpuiId);
-    assert(info && info.role === el.role && info.label === el.ariaLabel, "inspection");
+    const name = el.role === "cell" ? el.textContent : el.ariaLabel;
+    assert(info && info.role === el.role && info.label === name, "inspection");
+    if (el.role === "cell") assert(!el.hasAttribute("aria-label"), "cell name overridden");
     assert(JSON.stringify(info.state) === d.gpuiState, "state");
     assert(!info.actions.length && d.gpuiActions === "[]" && !api.activate(info.id) &&
       !api.focus(info.id) && !api.setValue(info.id, 0), "unexpected action");
@@ -104,6 +106,71 @@ CHECK = """offset => {
   });
   assert(Math.abs(previous - bodyTop - bodyHeight) < 0.0001, "missing bottom");
   return all.length;
+}"""
+
+
+CHECK_JUMPS = """() => {
+  const main = window.__gpuiDocs.instance;
+  const canvas = document.body.appendChild(document.createElement("canvas"));
+  const other = main.rt.mountCanvas(canvas, {sceneId: main.sceneId, width: 800, height: 500});
+  const bodyHeight = canvas.height - (main.sceneId === 3 ? 64 : 134);
+  const original = main.inspectTableCell(0, "status");
+  const fields = ["record", "subsystem", "algorithm", "status"];
+  // The two instances share logical IDs but have independent ranges and columns.
+  for (const width of [499, 500, 499, 680, 679, 390]) {
+    other.resize(width, 500);
+    const compact = width < 500 && main.sceneId === 3;
+    const columns = compact ? [0, 1, 3] : width < 500 ? [0, 1] :
+                    width < 680 ? [0, 1, 2] : [0, 1, 2, 3];
+    for (const first of [90000, 0, 1000, 90000, 0]) {
+      if (first === 1000) {
+        // Exercise recovery if an extension cleared a text node.
+        canvas.querySelector('[role=cell]').textContent = "";
+      }
+      const ex = other.ex;
+      let ids = 0, labels = 0;
+      other.ex = {...ex,
+        gpui_web_a11y_id(h,i) { ++ids; return ex.gpui_web_a11y_id(h,i); },
+        gpui_web_a11y_label_ptr(h,i) { ++labels; return ex.gpui_web_a11y_label_ptr(h,i); }
+      };
+      other.setPropF32(23, first * 24 + 1);
+      other.stepNow(performance.now());
+      other.ex = ex;
+      const rows = [...canvas.querySelectorAll('[role=row]')].slice(1);
+      const context = main.sceneId + "/" + width + "/" + first;
+      if (first === 1000 && (ids !== rows.length || labels !== rows.length * columns.length))
+        throw Error("redundant C reads " + context);
+      if (rows.length !== Math.ceil((bodyHeight + 1) / 24))
+        throw Error("jump row count " + context);
+      rows.forEach((row, i) => {
+        const index = first + i;
+        if (row.children.length !== columns.length || row.firstChild.textContent !== "Row #" + index)
+          throw Error("jump row " + context + "/" + index);
+        fields.forEach((field, j) => {
+          const col = columns.indexOf(j), cell = other.inspectTableCell(index, field);
+          if (col < 0) {
+            if (cell !== null) throw Error("hidden field " + context + "/" + field);
+            return;
+          }
+          const el = row.children[col];
+          if (!cell || cell.id !== el.dataset.gpuiId || cell.parentId !== row.dataset.gpuiId ||
+              cell.state.column !== col || cell.label !== el.textContent ||
+              JSON.stringify(cell) !== JSON.stringify(other.inspect(el.dataset.gpuiId)))
+            throw Error("jump field " + context + "/" + index + "/" + field);
+          if (compact && field === "status" && cell.label !== (index % 7 === 3 ? "Check" : "OK"))
+            throw Error("compact status " + context + "/" + index);
+        });
+      });
+      if (other.inspectTableCell(first ? 0 : 90000, "record") !== null ||
+          main.inspectTableCell(90000, "record") !== null ||
+          JSON.stringify(main.inspectTableCell(0, "status")) !== JSON.stringify(original))
+        throw Error("stale or shared lookup " + context);
+    }
+  }
+  other.destroy();
+  canvas.remove();
+  if (other.inspectTableCell(0, "record") !== null || !main.inspect(original.id))
+    throw Error("instance teardown");
 }"""
 
 
@@ -160,6 +227,7 @@ def test(browser, base, variant):
         for offset in (6 + 2**-21, 24 - 2**-19, 24, 24 + 2**-19, 2400, 4800, 731219, 731220, 731244, 731199, 2193781, 12347, 731219, 0):
             page.evaluate(CHECK, offset)
             tree(page, cdp)
+        page.evaluate(CHECK_JUMPS)
         if path.startswith("showcase"):
             page.evaluate("""() => {
               const api = window.__gpuiDocs.instance;

@@ -557,3 +557,67 @@ and mirror updates. We counted ID reads in an untimed replay of the second run.
 Browser paint and speech are excluded.</p>
 <a href="table-scroll-first.json">First run</a> · <a href="table-scroll.json">Second run and ID counts</a>
 </details></figure>"""
+
+
+def inventory_profile(*reports):
+    """Keep wall time separate from the independently instrumented replay."""
+    from statistics import median
+
+    bars, rows, reads, writes = [], [], [], []
+    for variant in ("scalar", "simd128"):
+        for phase, label in (("before", "Previous"), ("after", "Current")):
+            runs = [r for report in reports for r in report[phase]["runs"] if r["variant"] == variant]
+            if len(runs) != 8 or any((r["cells"], r["width"], r["height"]) != (76, 800, 500)
+                                     for r in runs):
+                raise ValueError("Unexpected jump trace")
+            timings = []
+            for key in ("pixel", "row", "jump"):
+                times = [t for r in runs for t in r["samples"][key]["times"]]
+                if len(times) != 96 or min(times) <= 0:
+                    raise ValueError("Invalid frame measurements")
+                timings.append(median(times))
+            bars.append((variant.upper(), label, timings[-1]))
+            for key in ("wasm", "present", "a11y"):
+                profiles = [r["jumpProfile"] for r in runs]
+                if any(p["framesPerBatch"] != 96 or len(p[key]) != 8 for p in profiles):
+                    raise ValueError("Incomplete jump profile")
+                timings.append(median(v / 96 for p in profiles for v in p[key]))
+            for counts, key in ((reads, "idReads"), (writes, "attributes")):
+                values = {r["samples"]["jump"][key] for r in runs}
+                if len(values) != 1:
+                    raise ValueError("Unexpected jump replay counts")
+                counts.append(values.pop())
+            rows.append((variant.upper(), label, timings))
+    if reads[:2] != reads[2:] or writes[:2] != writes[2:]:
+        raise ValueError("Inconsistent jump replay across WASM variants")
+
+    def table(caption, headings, offset):
+        body = ''.join(f'<tr><th scope="row">{variant} · {label}</th>'
+                       + ''.join(f'<td>{v:,.1f}</td>' for v in times[offset:offset+3]) + '</tr>'
+                       for variant, label, times in rows)
+        return (f'<div class="table-wrap"><table><caption>{caption}</caption><thead><tr><th>Build</th>'
+                + ''.join(f'<th>{h}</th>' for h in headings)
+                + f'</tr></thead><tbody>{body}</tbody></table></div>')
+
+    return f"""<h2 id="inventory-profile">Where does time go on a distant jump?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 800 × 500 · 76 visible cells</span>
+<strong>Jump 7,919 rows and refresh the accessible table</strong></figcaption>
+<div class="plot-key">Median microseconds per update · lower is faster · shared scale</div>
+{_inventory_bars(bars)}
+<p>Each row supplies one ID. Cells keep their field numbers and take their accessible names
+from text. Across 96 jumps, ID reads fell from {reads[0]:,} to {reads[1]:,} and attribute
+writes from {writes[0]:,} to {writes[1]:,}.</p>
+<p>Results varied between runs. The SIMD128 jump took longer in the first run and less time in the second. Scalar one-row scrolling took longer in both.</p>
+<details><summary>Separate drawing, pixel upload and accessibility work</summary>
+{table("Whole update by distance (µs)", ("Pixel", "Row", "Jump"), 0)}
+{table("Distant jump replay by phase (µs)", ("WASM", "Upload", "Mirror"), 3)}
+<p>WASM runs the C frame. Upload copies pixels into the canvas. Mirror synchronizes
+the browser accessibility tree and agent attributes. The replay measures each phase
+separately. These medians exclude callbacks and other overhead and cannot be added
+to recover whole update times.</p>
+<p>Eight alternating pairs per variant against 51afbb0. Each page measured 12 batches
+of eight updates per distance after warmup. A separate replay timed eight batches of
+96 jumps. Final frame hashes matched. Browser paint and screen reader speech are excluded.</p>
+<a href="inventory-profile.json">First run</a> · <a href="inventory-repeat.json">Second run</a>
+</details></figure>"""

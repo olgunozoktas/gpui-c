@@ -1260,7 +1260,9 @@ console.log(cell?.id, cell?.label, cell?.bounds, cell?.color);</code></pre>
 Choose <code>record</code>, <code>subsystem</code>, <code>algorithm</code> or <code>status</code>.
 Use <code>status</code> even when the compact header says State. Hidden columns, offscreen
 rows and invalid requests return <code>null</code>. Cells are read-only. Keep the ID string
-and call <code>inspect</code> again after scrolling because DOM elements can change records.</p>
+and call <code>inspect</code> again after scrolling because DOM elements can change records.
+Read the snapshot’s <code>label</code> or the cell’s text content. Data cells use that
+text as their accessible name and omit a separate <code>aria-label</code>.</p>
 <p><a href="{rp}performance/#table-lookup">Compare lookup methods</a> ·
 <a href="{rp}performance/#table-scroll">Measure scroll updates</a></p>
 """
@@ -2019,6 +2021,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
+    perf_body += performance_charts.inventory_profile(table_report_data("inventory-profile"),
+                                                       table_report_data("inventory-repeat"))
     perf_body += performance_charts.table_scroll(table_report_data("table-scroll-first"),
                                                  table_report_data("table-scroll"))
     jumps = Path(root) / "reports/benchmarks/table-jumps.json"

@@ -19,7 +19,9 @@ Id(r, c) == RowId(r) + c
 Reserved == {0, 8} \cup {8 + c : c \in DOMAIN Columns} \cup {RowId(r) : r \in Indices}
 AllIds == {Id(r, c) : r \in Indices, c \in DOMAIN Columns}
 Frame(w, a, b) ==
-    {[id |-> Id(r, Slots(w)[s]), row |-> r, column |-> Columns[Slots(w)[s]], slot |-> s]
+    {LET c == Slots(w)[s]
+         id == Id(r, c)
+     IN [id |-> id, field |-> id % 8, row |-> r, column |-> Columns[c], slot |-> s]
         : r \in a..(b - 1), s \in DOMAIN Slots(w)}
 
 Init == /\ layout = "off"
@@ -56,10 +58,10 @@ Reconcile(w, a, b) ==
     ELSE ById(w, a, b)
 
 \* On a disjoint jump each physical row offset and display slot stays
-\* occupied. Replace the row and ID while retaining the old column.
-RebindCell(old, w, a) ==
+\* occupied. Add the field cached from the old C cell ID to the new C row ID.
+RebindCell(old, a) ==
     LET r == a + (old.row - first)
-    IN [old EXCEPT !.row = r, !.id = Id(r, Slots(w)[old.slot])]
+    IN [old EXCEPT !.row = r, !.id = RowId(r) + old.field]
 
 Publish(w, a, b) ==
     LET reuse == /\ layout = w
@@ -67,7 +69,7 @@ Publish(w, a, b) ==
                  /\ (a >= limit \/ b <= first)
     IN /\ layout' = w
        /\ first' = a /\ limit' = b
-       /\ cells' = IF reuse THEN {RebindCell(old, w, a) : old \in cells}
+       /\ cells' = IF reuse THEN {RebindCell(old, a) : old \in cells}
                             ELSE Reconcile(w, a, b)
 
 Next == \/ \E w \in Layouts, a \in 0..Rows :
@@ -93,5 +95,8 @@ VisibleOnly ==
 ColumnIdentity ==
     \A n \in cells :
         /\ n.column = Expected[n.slot]
-        /\ \E c \in DOMAIN Columns : Columns[c] = n.column /\ n.id = Id(n.row, c)
+        /\ n.field = n.id % 8
+        /\ n.field \in DOMAIN Columns
+        /\ Columns[n.field] = n.column
+        /\ n.id = Id(n.row, n.field)
 ========================================================================

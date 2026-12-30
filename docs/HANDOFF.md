@@ -2520,3 +2520,21 @@ outside the JS path. Keep the browser regression checking 11 ID reads
 for a one-row advance with four columns, including the header and root.
 Next isolate the disjoint jump cost with longer, interleaved traces.
 Physical screen reader and GPU presentation timing remain unmeasured.
+
+## #129 · Inventory jump profiling
+
+For disjoint fixed-layout jumps, _rebindTable reads one C ID per row and
+adds the field cached from the old cell ID. This relies on the three low
+bits, the two small scene namespaces, immutable field order and read-only
+getters. The temporary memory view must not survive heap growth. A row
+and its first cell share one label. Data cells now take accessible names
+from text content. Consumers reading aria-label directly should use
+inspect(id).label or textContent. Headers and row labels stay explicit.
+
+Chromium checks include matching AX names, two mounted tables, responsive
+breakpoints, hidden columns, missing text node recovery and stale IDs.
+TLC covered 61 distinct states across four rows and layouts. AnTT Polyglot
+covers existing C kernels only. The first experiment reduced ID traffic
+without reducing elapsed time. See BENCHMARKS.md for both final runs.
+Next verify speech output on hardware and profile smaller scrolls on a
+stable host before attributing the scalar timing increase to a cause.

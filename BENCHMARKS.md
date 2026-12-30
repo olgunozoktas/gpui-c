@@ -3351,3 +3351,33 @@ pairs. Median of 48 block means in µs per lookup, scalar and SIMD128 respective
 was 2.49 and 2.90 for precomputed selector plus inspect, 1.60 and 1.91 for
 inspectTableCell. Snapshots matched. This compares local discovery methods.
 It excludes agent IPC and does not compare with inspecting a known ID directly.
+
+## #129 · Jump cost by phase
+
+Run `python3 scripts/bench_table_cells.py --profile-jump OLD_SITE _site`
+twice using the 51afbb0 site as OLD_SITE. Chromium 156, Showcase 800 × 500,
+76 visible data cells. [First](reports/benchmarks/inventory-profile.json)
+and [second](reports/benchmarks/inventory-repeat.json) include four alternating
+pairs per variant each. The earlier [prototype](reports/benchmarks/inventory-prototype.json)
+retained duplicate cell labels. Its jump medians rose from 813 to 925 µs
+scalar and 768.5 to 881.5 µs SIMD128 despite fewer WASM ID calls.
+
+| Build | Pixel | Row | Jump | C frame | Upload | Mirror |
+|---|---:|---:|---:|---:|---:|---:|
+| Scalar previous | 512 | 550 | 800 | 409.4 | 72.4 | 291.1 |
+| Scalar current | 575 | 588 | 800 | 404.2 | 70.8 | 265.1 |
+| SIMD128 previous | 512 | 631 | 900 | 370.3 | 72.9 | 309.4 |
+| SIMD128 current | 500 | 600 | 788 | 353.6 | 67.2 | 249.0 |
+
+All numbers are microseconds. The first three columns pool 96 uninstrumented
+batch averages of eight frames. The last three are independent medians from
+64 instrumented batches of 96 jumps each. The replay records setter, WASM,
+pixel upload, semantic mirror, callback, residual and total time. These
+measurements include clock overhead. Phase medians do not add to the
+ordinary jump median. Endpoint hashes matched. Paint and speech are excluded.
+
+Across 96 jumps the mirror read 1,824 IDs instead of 9,696 and wrote 21,984
+attributes instead of 27,863. The SIMD128 jump changed from 856.5 to 887.5
+µs in run one and 956 to 731 µs in run two. The pooled result varies with
+host load. Scalar pixel and row times increased in both runs. Startup WASM
+memory stayed at 78,905,344 bytes. The JS loader grew by 981 bytes.

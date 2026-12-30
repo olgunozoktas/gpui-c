@@ -10,7 +10,7 @@ import threading
 from playwright.sync_api import sync_playwright
 from serve_static import make_handler
 
-PROBE = """() => {
+PROBE = """profileJump => {
   const {instance:api, runtime} = window.__gpuiDocs;
   const canvas = api.canvas, ex = api.ex;
   const step = offset => {
@@ -63,11 +63,59 @@ PROBE = """() => {
     Object.assign(result.samples[key], {mutations,added,removed,textWrites,attributes,idReads});
   }
   api.ex = ex;
+  if (profileJump) {
+    // Interleave phases in the real stepNow order. Sum unrounded intervals
+    // (including zero clock ticks) across a complete jump trace per batch.
+    const stride = patterns.find(([key]) => key === "jump")[1];
+    const jump = i => step(i*stride % 2399000);
+    const profile = result.jumpProfile = {framesPerBatch:96, hash:result.samples.jump.hash,
+      setter:[], wasm:[], present:[], a11y:[], onFrame:[], other:[], total:[]};
+    const expectedDOM = canvas.innerHTML;
+    const original = {setPropF32:api.setPropF32, _present:api._present,
+      _syncA11y:api._syncA11y, onFrame:api.onFrame};
+    let elapsed;
+    const timed = (key, fn) => function(...args) {
+      const start = performance.now();
+      const value = fn.apply(this, args);
+      elapsed[key] += performance.now() - start;
+      return value;
+    };
+    try {
+      api.setPropF32 = timed("setter", original.setPropF32);
+      api.ex = {...ex, gpui_web_step:timed("wasm", ex.gpui_web_step)};
+      api._present = timed("present", original._present);
+      api._syncA11y = timed("a11y", original._syncA11y);
+      if (original.onFrame) api.onFrame = timed("onFrame", original.onFrame);
+      for (let batch=0; batch<8; ++batch) {
+        elapsed = {setter:0, wasm:0, present:0, a11y:0, onFrame:0};
+        for (let i=1; i<=8; ++i) jump(i);
+        for (const key of Object.keys(elapsed)) elapsed[key] = 0;
+        const start = performance.now();
+        for (let i=9; i<9+profile.framesPerBatch; ++i) jump(i);
+        const total = performance.now() - start;
+        if ((ex.gpui_web_fb_hash_lo(api.handle)>>>0) !== profile.hash ||
+            canvas.innerHTML !== expectedDOM) throw Error("jump profile replay mismatch");
+        // Integer microseconds per batch. Other includes dispatch, callback
+        // argument construction, the loop and instrumentation overhead.
+        let other = Math.round(1000*total);
+        profile.total.push(other);
+        for (const [key, ms] of Object.entries(elapsed)) {
+          const us = Math.round(1000*ms);
+          profile[key].push(us);
+          other -= us;
+        }
+        profile.other.push(other);
+      }
+    } finally {
+      api.ex = ex;
+      Object.assign(api, original);
+    }
+  }
   return result;
 }"""
 
 
-def sample(browser, site, target):
+def sample(browser, site, target, profile_jump=False):
     class Handler(make_handler(str(site), "/gpui-c/")):
         def log_message(self, *_):
             pass
@@ -77,14 +125,14 @@ def sample(browser, site, target):
         page = browser.new_page(viewport={"width":1360,"height":900})
         page.goto(f"http://127.0.0.1:{server.server_port}/gpui-c/showcase/?variant={target}#scene=table")
         page.wait_for_function("()=>window.__gpuiDocs?.instance?.sceneId === 3")
-        row = page.evaluate(PROBE)
+        row = page.evaluate(PROBE, profile_jump)
         assert (row["width"],row["height"]) == (800,500)
         page.close()
         server.shutdown()
     return row
 
 
-def measure(before, after):
+def measure(before, after, profile_jump=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         result = dict(chromium=browser.version)
@@ -96,7 +144,7 @@ def measure(before, after):
             for i in range(4):
                 builds = [("before",before),("after",after)]
                 for key, site in (reversed(builds) if i % 2 else builds):
-                    row = sample(browser,site,target)
+                    row = sample(browser,site,target,profile_jump)
                     assert row["variant"] == ("scalar" if target=="scalar" else "simd128")
                     actual = [r["hash"] for r in row["samples"].values()]
                     if hashes is None:
@@ -111,4 +159,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument("--profile-jump", action="store_true",
+                        help="add separate phase timings in microseconds per 96-frame jump batch")
     print(json.dumps(measure(**vars(parser.parse_args())),indent=2))
