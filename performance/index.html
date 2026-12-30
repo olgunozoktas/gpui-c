@@ -158,7 +158,28 @@ move on screen. <a href="../agent-id/agent-range.json">Raw timings, faults and p
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody><tr><td>button</td><td>211</td><td>148</td><td>192</td><td>123</td></tr><tr><td>checkbox</td><td>217</td><td>131</td><td>156</td><td>103</td></tr><tr><td>switch</td><td>247</td><td>138</td><td>190</td><td>130</td></tr><tr><td>slider</td><td>218</td><td>148</td><td>238</td><td>210</td></tr><tr><td>progress</td><td>176</td><td>122</td><td>141</td><td>102</td></tr><tr><td>badge</td><td>286</td><td>210</td><td>220</td><td>168</td></tr><tr><td>tabs</td><td>200</td><td>140</td><td>144</td><td>107</td></tr><tr><td>accordion</td><td>248</td><td>165</td><td>185</td><td>130</td></tr><tr><td>dialog</td><td>3087</td><td>1538</td><td>981</td><td>884</td></tr><tr><td>toast</td><td>282</td><td>211</td><td>191</td><td>101</td></tr><tr><td>virtual-list</td><td>660</td><td>449</td><td>467</td><td>429</td></tr><tr><td>data-table</td><td>383</td><td>249</td><td>455</td><td>366</td></tr><tr><td>code-editor</td><td>403</td><td>323</td><td>330</td><td>257</td></tr><tr><td>dock</td><td>289</td><td>226</td><td>400</td><td>332</td></tr><tr><td>layout</td><td>395</td><td>262</td><td>324</td><td>228</td></tr><tr><td>text-engine</td><td>291</td><td>188</td><td>365</td><td>214</td></tr><tr><td>reactive</td><td>225</td><td>177</td><td>255</td><td>200</td></tr><tr><td>theme</td><td>231</td><td>168</td><td>276</td><td>214</td></tr><tr><td>accessibility</td><td>232</td><td>160</td><td>251</td><td>192</td></tr><tr><td>gsap-adapter</td><td>223</td><td>152</td><td>202</td><td>139</td></tr></tbody></table></div>
-<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="dashboard-idle">When the dashboard is still</h2>
+<p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p><h2 id="tile-rows">Active dashboard redraws</h2>
+<figure class="wasm-plot mount-plot"><figcaption><strong>Change in time per frame</strong>
+<span>Two release trials · Negative means faster · Chromium with GSAP</span></figcaption>
+<div class="plot-group"><div class="plot-row"><span>scalar · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="48.98%" height="10" rx="3"/></svg><span>-7.1%</span></div><div class="plot-row"><span>scalar · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>-14.5%</span></div><div class="plot-row"><span>simd128 · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.26%" height="10" rx="3"/></svg><span>-2.5%</span></div><div class="plot-row"><span>simd128 · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="38.60%" height="10" rx="3"/></svg><span>-5.6%</span></div></div></figure>
+<p>Full rows of 64 pixels use 32 paired stores in scalar WebAssembly or 16 vector
+stores in SIMD128. Clears replace every pixel. Translucent objects still blend
+with the background. Module sizes increased by 580 and 418 bytes respectively.</p>
+<details><summary>Compare the three approaches and control runs</summary>
+<p>The distance shortcut applied to 124,314 of 403,538 rounded tile rows
+but gave no clear speedup. Inlining 64 single-pixel writes slowed both variants.
+Packed writes use one shared function. The first six trials compare with 71f3bd9.
+Release trials include the same extreme-radius fixes on both sides, comparing
+3ac3c6f with cef778f.</p>
+<p>Each visit alternates eight blocks after four warmups. Each block redraws 96 frames.
+Before and after show the median of six visit medians. Change is the median of
+within-visit paired differences divided by the before value. P95 covers 48 after-block
+averages. Idle and lifecycle are paired time differences.</p>
+<div class="scroll-table" tabindex="0" role="region" aria-label="Tile experiments">
+<table class="data-tbl"><thead><tr><th>Variant</th><th>Trial</th><th>Before µs</th>
+<th>After µs</th><th>Change</th><th>P95 µs</th><th>Idle ns</th><th>Lifecycle µs</th>
+</tr></thead><tbody><tr><th>scalar</th><td>Same binary</td><td>272.9</td><td>269.0</td><td>+1.0%</td><td>408.3</td><td>-2.3</td><td>-12.5</td></tr><tr><th>scalar</th><td>Distance</td><td>306.8</td><td>321.9</td><td>+0.1%</td><td>524.0</td><td>+6.1</td><td>-3.1</td></tr><tr><th>scalar</th><td>Inline 1</td><td>304.4</td><td>338.0</td><td>+9.8%</td><td>477.1</td><td>-8.4</td><td>+71.9</td></tr><tr><th>scalar</th><td>Inline 2</td><td>294.5</td><td>311.5</td><td>+10.6%</td><td>484.4</td><td>+2.3</td><td>+121.9</td></tr><tr><th>scalar</th><td>Packed 1</td><td>298.2</td><td>253.9</td><td>-12.8%</td><td>385.4</td><td>+1.5</td><td>-93.8</td></tr><tr><th>scalar</th><td>Packed 2</td><td>324.7</td><td>250.3</td><td>-13.4%</td><td>490.6</td><td>+6.9</td><td>-109.4</td></tr><tr><th>scalar</th><td>Release 1</td><td>285.2</td><td>270.1</td><td>-7.1%</td><td>370.8</td><td>-0.0</td><td>-62.5</td></tr><tr><th>scalar</th><td>Release 2</td><td>316.9</td><td>280.2</td><td>-14.5%</td><td>367.7</td><td>+6.9</td><td>-115.6</td></tr><tr><th>simd128</th><td>Same binary</td><td>219.5</td><td>219.3</td><td>+0.1%</td><td>357.3</td><td>+2.3</td><td>+34.4</td></tr><tr><th>simd128</th><td>Distance</td><td>242.4</td><td>251.3</td><td>-1.6%</td><td>413.5</td><td>+10.7</td><td>-6.3</td></tr><tr><th>simd128</th><td>Inline 1</td><td>248.7</td><td>337.0</td><td>+31.0%</td><td>459.4</td><td>-3.1</td><td>+159.4</td></tr><tr><th>simd128</th><td>Inline 2</td><td>288.3</td><td>369.3</td><td>+29.6%</td><td>1403.1</td><td>+3.1</td><td>+150.0</td></tr><tr><th>simd128</th><td>Packed 1</td><td>229.2</td><td>231.2</td><td>-3.4%</td><td>541.7</td><td>+2.3</td><td>-37.5</td></tr><tr><th>simd128</th><td>Packed 2</td><td>271.6</td><td>235.2</td><td>-6.8%</td><td>388.5</td><td>-5.3</td><td>-121.9</td></tr><tr><th>simd128</th><td>Release 1</td><td>269.8</td><td>250.8</td><td>-2.5%</td><td>351.0</td><td>+0.8</td><td>-118.8</td></tr><tr><th>simd128</th><td>Release 2</td><td>250.5</td><td>236.5</td><td>-5.6%</td><td>319.8</td><td>+6.1</td><td>+50.0</td></tr></tbody></table></div></details>
+<p><a href="tile-rows.json" download>Download raw samples, module hashes and rejected patches</a></p><h2 id="dashboard-idle">When the dashboard is still</h2>
 <figure class="wasm-plot mount-plot"><figcaption><strong>Time per idle step</strong>
 <span>Chromium · GSAP · 32,768 calls per block · 250 ns scale</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>scalar · Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="72.02%" height="10" rx="3"/></svg><span>180.1 ns</span></div><div class="plot-row"><span>scalar · After</span><svg aria-hidden="true" width="100%" height="10"><rect width="46.08%" height="10" rx="3"/></svg><span>115.2 ns</span></div><div class="plot-row"><span>simd128 · Before</span><svg aria-hidden="true" width="100%" height="10"><rect width="72.02%" height="10" rx="3"/></svg><span>180.1 ns</span></div><div class="plot-row"><span>simd128 · After</span><svg aria-hidden="true" width="100%" height="10"><rect width="45.47%" height="10" rx="3"/></svg><span>113.7 ns</span></div></div></figure>
@@ -1105,11 +1126,11 @@ This excludes deferred observers and screen presentation.</p>
 were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 </details>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 71f3bd933bab · Apache-2.0
+        GPUI-C v0.2.0 · 15ed829ffae6 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js" integrity="sha384-XI/RAowAd49WRRz7ZfGryLoRQJm0zAD1DJOh22gbwaRtJbWc1eC32vAkzaAS42aM"></script>
+  <script type="module" src="../assets/docs-app.js" integrity="sha384-jL5AU5KhUfwEUhZ/OADVC2HiEomEEyq6UybQV0b44obTSLySrd8xS1gMuDtlFfCM"></script>
 </body>
 </html>
