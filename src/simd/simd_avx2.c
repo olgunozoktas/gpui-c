@@ -408,6 +408,78 @@ void gpui_avx2_blit_mono_sprite_rgba8(
     }
 }
 
+/* OPT-14: 2D AVX2 solid-rect overwrite & premultiplied OVER blitter */
+void gpui_avx2_fill_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const __m256i vsrc = _mm256_set1_epi32((int)color);
+    const size_t full_end = width & ~(size_t)7U;
+
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < full_end; x += 8U) {
+            _mm256_storeu_si256((__m256i *)(void *)(dst_row + x), vsrc);
+        }
+        for (size_t x = full_end; x < width; ++x) {
+            dst_row[x] = color;
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
+void gpui_avx2_blend_solid_rect_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t src_premul_rgba) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const uint32_t sa = (src_premul_rgba >> 24U) & 0xFFU;
+    if (sa == 0U) {
+        return;
+    }
+    if (sa == 255U) {
+        gpui_avx2_fill_rect_rgba8(dst_row, fb_stride, width, rows, src_premul_rgba);
+        return;
+    }
+
+    const __m256i vsrc = _mm256_set1_epi32((int)src_premul_rgba);
+    const __m256i vzero = _mm256_setzero_si256();
+    const __m256i vinv = _mm256_set1_epi16((short)(255U - sa));
+    const __m256i v128 = _mm256_set1_epi16(128);
+    const size_t full_end = width & ~(size_t)7U;
+    const size_t rem = width - full_end;
+
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < full_end; x += 8U) {
+            __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dst_row + x));
+            __m256i lo = _mm256_unpacklo_epi8(vd, vzero);
+            __m256i hi = _mm256_unpackhi_epi8(vd, vzero);
+            lo = _mm256_add_epi16(_mm256_mullo_epi16(lo, vinv), v128);
+            lo = _mm256_srli_epi16(_mm256_add_epi16(lo, _mm256_srli_epi16(lo, 8)), 8);
+            hi = _mm256_add_epi16(_mm256_mullo_epi16(hi, vinv), v128);
+            hi = _mm256_srli_epi16(_mm256_add_epi16(hi, _mm256_srli_epi16(hi, 8)), 8);
+            __m256i out = _mm256_adds_epu8(vsrc, _mm256_packus_epi16(lo, hi));
+            _mm256_storeu_si256((__m256i *)(void *)(dst_row + x), out);
+        }
+        if (rem > 0U) {
+            gpui_scalar_blend_solid_rgba8(dst_row + full_end, src_premul_rgba, rem);
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx2 = {
     .level = GPUI_SIMD_LEVEL_AVX2,
     .name = "x86_64 AVX2 + FMA (256-bit)",

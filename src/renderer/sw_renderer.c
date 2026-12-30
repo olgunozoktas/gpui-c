@@ -26,6 +26,8 @@
 
 #define TILE_SIZE 64U
 #define MAX_RENDERER_DIM 32768U
+static_assert(((MAX_RENDERER_DIM + TILE_SIZE - 1U) / TILE_SIZE) < UINT16_MAX,
+              "tile coordinates must fit in uint16_t strictly below UINT16_MAX sentinel");
 #define MAX_SW_WORKERS 3U /* + calling thread = up to 4 concurrent tile-row rasterizers */
 
 typedef enum gpu_device_state : uint8_t {
@@ -60,8 +62,10 @@ struct gpui_renderer {
     uint32_t *tile_offsets;
     uint32_t *tile_write;
     uint32_t *tile_cmds;
+    uint16_t *cmd_ranges; /* OPT-14: 4 x uint16_t {tx0, ty0, tx1, ty1} cached from Pass 1 */
     size_t tile_grid_cap;
     size_t tile_cmds_cap;
+    size_t cmd_ranges_cap;
 
     gpu_device_state_t device_state;
     gpui_backend_kind_t active_backend;
@@ -172,8 +176,16 @@ GPUI_INLINE uint32_t scale_rgba_alpha(uint32_t straight_rgba, uint32_t cov_u8) {
 }
 
 static bool rect_intersects_tile(gpui_rect_f_t r, int32_t tx0, int32_t ty0, int32_t tx1, int32_t ty1) {
-    return (r.x + r.w > (float)tx0) && (r.x < (float)tx1) &&
-           (r.y + r.h > (float)ty0) && (r.y < (float)ty1);
+    if (!GPUI_ISFINITE(r.x) || !GPUI_ISFINITE(r.y) ||
+        !GPUI_ISFINITE(r.w) || !GPUI_ISFINITE(r.h) ||
+        !(r.w > 0.0f) || !(r.h > 0.0f)) {
+        return false;
+    }
+    float rx1 = r.x + r.w;
+    float ry1 = r.y + r.h;
+    return (rx1 > r.x) && (ry1 > r.y) &&
+           (rx1 > (float)tx0) && (r.x < (float)tx1) &&
+           (ry1 > (float)ty0) && (r.y < (float)ty1);
 }
 
 GPUI_INLINE uint32_t quad_sdf_color_fast(const gpui_quad_t *q, float d, float bw, uint32_t bg_premul, uint32_t border_premul) {
@@ -215,6 +227,75 @@ GPUI_INLINE void blend_quad_row(const gpui_simd_ops_t *simd, uint32_t *dst,
     simd->blend_solid_rgba8(dst, color, width);
 }
 
+static void fill_rect_fast(
+    const gpui_simd_ops_t *simd,
+    uint32_t *dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t color) {
+    (void)simd;
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+#if defined(__x86_64__) || defined(_M_X64)
+    if (simd->level == GPUI_SIMD_LEVEL_AVX512) {
+        gpui_avx512_fill_rect_rgba8(dst_row, fb_stride, width, rows, color);
+        return;
+    }
+    if (simd->level == GPUI_SIMD_LEVEL_AVX2) {
+        gpui_avx2_fill_rect_rgba8(dst_row, fb_stride, width, rows, color);
+        return;
+    }
+#elif defined(__wasm_simd128__)
+    if (simd->level == GPUI_SIMD_LEVEL_WASM128) {
+        gpui_wasm128_fill_rect_rgba8(dst_row, fb_stride, width, rows, color);
+        return;
+    }
+#endif
+    for (size_t y = 0U; y < rows; ++y) {
+        for (size_t x = 0U; x < width; ++x) {
+            dst_row[x] = color;
+        }
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
+static void blend_solid_rect_fast(
+    const gpui_simd_ops_t *simd,
+    uint32_t *dst_row,
+    size_t fb_stride,
+    size_t width,
+    size_t rows,
+    uint32_t premul) {
+    if (width == 0U || rows == 0U || (premul >> 24U) == 0U) {
+        return;
+    }
+#if defined(__x86_64__) || defined(_M_X64)
+    if (simd->level == GPUI_SIMD_LEVEL_AVX512) {
+        gpui_avx512_blend_solid_rect_rgba8(dst_row, fb_stride, width, rows, premul);
+        return;
+    }
+    if (simd->level == GPUI_SIMD_LEVEL_AVX2) {
+        gpui_avx2_blend_solid_rect_rgba8(dst_row, fb_stride, width, rows, premul);
+        return;
+    }
+#elif defined(__wasm_simd128__)
+    if (simd->level == GPUI_SIMD_LEVEL_WASM128) {
+        gpui_wasm128_blend_solid_rect_rgba8(dst_row, fb_stride, width, rows, premul);
+        return;
+    }
+#endif
+    for (size_t y = 0U; y < rows; ++y) {
+        blend_quad_row(simd, dst_row, premul, width);
+        if (y + 1U < rows) {
+            dst_row += fb_stride;
+        }
+    }
+}
+
 static void rasterize_quad_tile(
     gpui_renderer_t *r,
     const gpui_quad_t *q,
@@ -242,21 +323,20 @@ static void rasterize_quad_tile(
     }
 
     size_t span_w = (size_t)(rx1 - rx0);
-    *pixels_shaded += span_w * (size_t)(ry1 - ry0);
+    size_t rows = (size_t)(ry1 - ry0);
+    *pixels_shaded += span_w * rows;
 
     float rad = q->corner_radius > 0.0f ? q->corner_radius : 0.0f;
     float bw = q->border_width > 0.0f ? q->border_width : 0.0f;
 
-    /* Fast path: sharp axis-aligned rectangle without border or corner radius -> SIMD span blend! */
+    /* Fast path: sharp axis-aligned rectangle without border or corner radius -> 2D SIMD rect blend! */
     if (rad <= 0.01f && bw <= 0.01f) {
         uint32_t premul = gpui_rgba8_premultiply(q->bg_rgba);
         if ((premul >> 24U) == 0U) {
             return;
         }
-        for (int32_t y = ry0; y < ry1; ++y) {
-            uint32_t *row = r->framebuffer + ((size_t)y * r->width) + (size_t)rx0;
-            blend_quad_row(simd, row, premul, span_w);
-        }
+        uint32_t *dst = r->framebuffer + ((size_t)ry0 * r->width) + (size_t)rx0;
+        blend_solid_rect_fast(simd, dst, r->width, span_w, rows, premul);
         return;
     }
 
@@ -891,10 +971,39 @@ static bool ensure_tile_cmds_cap(gpui_renderer_t *r, size_t need) {
     return true;
 }
 
+static bool ensure_cmd_ranges_cap(gpui_renderer_t *r, size_t need_cmds) {
+    if (need_cmds <= r->cmd_ranges_cap) {
+        return true;
+    }
+    size_t nc = r->cmd_ranges_cap > 0U ? r->cmd_ranges_cap * 2U : 32768U;
+    while (nc < need_cmds) {
+        if (nc > (SIZE_MAX >> 1U)) { return false; }
+        nc *= 2U;
+    }
+    size_t elems = 0U;
+    size_t nbytes = 0U;
+    if (gpui_ckd_mul_size(&elems, nc, 4U) ||
+        gpui_ckd_mul_size(&nbytes, elems, sizeof(uint16_t))) {
+        return false;
+    }
+    uint16_t *nb = (uint16_t *)r->backing.alloc(r->backing.ctx, nbytes, GPUI_CACHE_LINE_SIZE);
+    if (nb == nullptr) {
+        return false;
+    }
+    if (r->cmd_ranges != nullptr) {
+        r->backing.free(r->backing.ctx, r->cmd_ranges, r->cmd_ranges_cap * 4U * sizeof(uint16_t));
+    }
+    r->cmd_ranges = nb;
+    r->cmd_ranges_cap = nc;
+    return true;
+}
+
 #if GPUI_SW_PARALLEL
 static void rasterize_tile_row(
     gpui_renderer_t *r,
     uint32_t ty,
+    uint32_t tx_start,
+    uint32_t tx_end,
     const gpui_scene_t *scene,
     uint32_t clear_premul,
     const uint8_t *glyph_atlas,
@@ -927,6 +1036,7 @@ static void *sw_worker_main(void *arg) {
         const uint8_t *atlas = r->cur_atlas;
         uint32_t atlas_w = r->cur_atlas_w;
         uint32_t atlas_h = r->cur_atlas_h;
+        uint32_t tiles_x = r->tiles_x;
         uint32_t tiles_y = r->tiles_y;
         pthread_mutex_unlock(&r->pool_mu);
 
@@ -937,7 +1047,7 @@ static void *sw_worker_main(void *arg) {
             if (ty >= tiles_y) {
                 break;
             }
-            rasterize_tile_row(r, ty, scene, clear_premul, atlas, atlas_w, atlas_h, simd,
+            rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, atlas, atlas_w, atlas_h, simd,
                                &drawn, &skipped, &pixels);
         }
         r->slot_stats[slot].drawn = drawn;
@@ -1031,7 +1141,8 @@ gpui_renderer_t *gpui_renderer_create(
     r->fb_bytes = fb_bytes;
     r->device_state = DEV_HEALTHY;
     r->framebuffer = (uint32_t *)backing.alloc(backing.ctx, fb_bytes, GPUI_CACHE_LINE_SIZE);
-    if (r->framebuffer == nullptr || !alloc_tile_buffers(r, width, height) || !ensure_tile_cmds_cap(r, 131072U)) {
+    if (r->framebuffer == nullptr || !alloc_tile_buffers(r, width, height) ||
+        !ensure_tile_cmds_cap(r, 131072U) || !ensure_cmd_ranges_cap(r, 32768U)) {
         gpui_renderer_destroy(r);
         return nullptr;
     }
@@ -1060,6 +1171,7 @@ void gpui_renderer_destroy(gpui_renderer_t *r) {
     if (r->tile_offsets != nullptr) { b.free(b.ctx, r->tile_offsets, (r->tile_grid_cap + 1U) * sizeof(uint32_t)); }
     if (r->tile_write != nullptr) { b.free(b.ctx, r->tile_write, r->tile_grid_cap * sizeof(uint32_t)); }
     if (r->tile_cmds != nullptr) { b.free(b.ctx, r->tile_cmds, r->tile_cmds_cap * sizeof(uint32_t)); }
+    if (r->cmd_ranges != nullptr) { b.free(b.ctx, r->cmd_ranges, r->cmd_ranges_cap * 4U * sizeof(uint16_t)); }
     b.free(b.ctx, r, sizeof(gpui_renderer_t));
 }
 
@@ -1121,7 +1233,7 @@ gpui_status_t gpui_renderer_recover_device(gpui_renderer_t *r) {
 }
 
 static bool tile_is_dirty(const gpui_scene_t *scene, int32_t tx0, int32_t ty0, int32_t tx1, int32_t ty1) {
-    if (scene->full_redraw || scene->dirty_rect_count == 0U) {
+    if (scene->full_redraw || scene->dirty_rect_count == 0U || scene->dirty_rect_count > 64U) {
         return true;
     }
     for (uint32_t i = 0U; i < scene->dirty_rect_count; ++i) {
@@ -1192,9 +1304,29 @@ static bool cmd_tile_range(
     return true;
 }
 
+static bool quad_covers_tile_flat(const gpui_quad_t *q, int32_t x0, int32_t y0, int32_t x1, int32_t y1) {
+    gpui_rect_f_t b = q->bounds, c = q->clip;
+    float rad = q->corner_radius > 0.0f ? q->corner_radius : 0.0f;
+    float bw = q->border_width > 0.0f ? q->border_width : 0.0f;
+    bool sharp = (rad <= 0.01f && bw <= 0.01f);
+    if (!(c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
+          c.y <= (float)y0 && c.y + c.h >= (float)y1)) {
+        return false;
+    }
+    if (sharp) {
+        return b.x <= (float)x0 && b.x + b.w >= (float)x1 &&
+               b.y <= (float)y0 && b.y + b.h >= (float)y1;
+    }
+    return GPUI_ISFINITE(rad) && GPUI_ISFINITE(bw) &&
+           b.x + bw + 1.0f <= (float)x0 && b.x + b.w - bw - 1.0f >= (float)x1 &&
+           b.y + rad + bw + 1.0f <= (float)y0 && b.y + b.h - rad - bw - 1.0f >= (float)y1;
+}
+
 static void rasterize_tile_row(
     gpui_renderer_t *r,
     uint32_t ty,
+    uint32_t tx_start,
+    uint32_t tx_end,
     const gpui_scene_t *scene,
     uint32_t clear_premul,
     const uint8_t *glyph_atlas,
@@ -1207,12 +1339,17 @@ static void rasterize_tile_row(
     int32_t fb_w = (int32_t)r->width;
     int32_t fb_h = (int32_t)r->height;
     uint32_t tiles_x = r->tiles_x;
+    if (tx_end > tiles_x) { tx_end = tiles_x; }
+    if (tx_start > tx_end) { tx_start = tx_end; }
+    *out_skipped += tx_start + (tiles_x - tx_end);
+
     int32_t y0 = (int32_t)(ty * TILE_SIZE);
     int32_t y1 = (int32_t)((ty + 1U) * TILE_SIZE);
     if (y1 > fb_h) { y1 = fb_h; }
+    size_t th = (size_t)(y1 - y0);
     uint32_t row_off = ty * tiles_x;
 
-    for (uint32_t tx = 0U; tx < tiles_x; ++tx) {
+    for (uint32_t tx = tx_start; tx < tx_end; ++tx) {
         int32_t x0 = (int32_t)(tx * TILE_SIZE);
         int32_t x1 = (int32_t)((tx + 1U) * TILE_SIZE);
         if (x1 > fb_w) { x1 = fb_w; }
@@ -1228,38 +1365,49 @@ static void rasterize_tile_row(
         uint32_t end = r->tile_offsets[tile_id + 1U];
         uint32_t fill = clear_premul;
         size_t tw = (size_t)(x1 - x0);
-        /* Fuse clear and the first fill only for a fully covered tile.
-           Stay inside the same flat band as rasterize_quad_tile. */
-        if (start < end) {
+
+        /* OPT-14: Back-to-front full-tile opaque quad occlusion culling.
+         * If an opaque quad's flat interior covers the entire tile, skip every
+         * occluded command beneath it and fuse the tile clear directly with it. */
+        bool occluded = false;
+        for (uint32_t k = end; k > start; --k) {
+            const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k - 1U]];
+            if (cmd->kind == GPUI_PRIM_QUAD) {
+                const gpui_quad_t *q = &scene->quads[cmd->index];
+                if (((q->bg_rgba >> 24U) == 255U) && quad_covers_tile_flat(q, x0, y0, x1, y1)) {
+                    fill = q->bg_rgba; /* Already premultiplied when alpha == 255 */
+                    *out_pixels += tw * th;
+                    start = k;
+                    occluded = true;
+                    break;
+                }
+            }
+        }
+        /* Otherwise fuse clear and the first translucent full-tile quad. */
+        if (!occluded && start < end) {
             const gpui_scene_cmd_t *first = &scene->commands[r->tile_cmds[start]];
             if (first->kind == GPUI_PRIM_QUAD) {
                 const gpui_quad_t *q = &scene->quads[first->index];
-                gpui_rect_f_t b = q->bounds, c = q->clip;
-                float rad = q->corner_radius > 0 ? q->corner_radius : 0;
-                float bw = q->border_width > 0 ? q->border_width : 0;
-                bool sharp = rad <= 0.01f && bw <= 0.01f;
-                if (c.x <= (float)x0 && c.x + c.w >= (float)x1 &&
-                    c.y <= (float)y0 && c.y + c.h >= (float)y1 &&
-                    ((sharp && b.x <= (float)x0 && b.x + b.w >= (float)x1 &&
-                      b.y <= (float)y0 && b.y + b.h >= (float)y1) ||
-                    (b.x + bw + 1 <= (float)x0 && b.x + b.w - bw - 1 >= (float)x1 &&
-                    b.y + rad + bw + 1 <= (float)y0 && b.y + b.h - rad - bw - 1 >= (float)y1))) {
+                if (quad_covers_tile_flat(q, x0, y0, x1, y1)) {
                     fill = blend_pixel_premul(clear_premul, gpui_rgba8_premultiply(q->bg_rgba));
-                    *out_pixels += tw * (size_t)(y1 - y0);
+                    *out_pixels += tw * th;
                     ++start;
                 }
             }
         }
-        for (int32_t y = y0; y < y1; ++y) {
-            uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
-#if defined(__wasm__)
-            if (tw == TILE_SIZE) {
-                overwrite_tile_row(row, fill);
-                continue;
+
+        uint32_t *tile_dst = r->framebuffer + (size_t)y0 * r->width + (size_t)x0;
+#if defined(__wasm__) && !defined(__wasm_simd128__)
+        if (tw == TILE_SIZE) {
+            for (int32_t y = y0; y < y1; ++y) {
+                overwrite_tile_row(r->framebuffer + (size_t)y * r->width + (size_t)x0, fill);
             }
-#endif
-            for (size_t x = 0; x < tw; ++x) { row[x] = fill; }
+        } else {
+            fill_rect_fast(simd, tile_dst, r->width, tw, th, fill);
         }
+#else
+        fill_rect_fast(simd, tile_dst, r->width, tw, th, fill);
+#endif
 
         for (uint32_t k = start; k < end; ++k) {
             const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k]];
@@ -1300,15 +1448,107 @@ gpui_status_t gpui_renderer_render(
     int32_t fb_w = (int32_t)r->width;
     int32_t fb_h = (int32_t)r->height;
 
-    /* Pass 1: Count commands intersecting each tile (2-pass CSR binning -> O(T + C)!) */
-    memset(r->tile_counts, 0, num_tiles * sizeof(uint32_t));
+    /* OPT-14: Compute dirty-rect bounding tile box once so dirty-rect frames
+     * cull off-region commands in Pass 1 and skip clean tile rows/columns in O(1).
+     * Guard dirty_rect_count <= 64U to match gpui_scene_t::dirty_rects[64] (Audit MEDIUM-3). */
+    bool has_dirty = (!scene->full_redraw && scene->dirty_rect_count > 0U && scene->dirty_rect_count <= 64U);
+    uint32_t dtx0 = 0U, dty0 = 0U, dtx1 = tiles_x - 1U, dty1 = tiles_y - 1U;
+    bool dirty_any = true;
+    if (has_dirty) {
+        dirty_any = false;
+        uint32_t ux0 = tiles_x, uy0 = tiles_y, ux1 = 0U, uy1 = 0U;
+        for (uint32_t i = 0U; i < scene->dirty_rect_count; ++i) {
+            gpui_rect_f_t dr = scene->dirty_rects[i];
+            if (!GPUI_ISFINITE(dr.x) || !GPUI_ISFINITE(dr.y) ||
+                !GPUI_ISFINITE(dr.w) || !GPUI_ISFINITE(dr.h) ||
+                !(dr.w > 0.0f) || !(dr.h > 0.0f)) {
+                continue;
+            }
+            float drx1 = dr.x + dr.w;
+            float dry1 = dr.y + dr.h;
+            if (!(drx1 > dr.x) || !(dry1 > dr.y)) {
+                continue;
+            }
+            int32_t ix0 = clamp_f_to_i32(dr.x, 0, fb_w, false);
+            int32_t iy0 = clamp_f_to_i32(dr.y, 0, fb_h, false);
+            int32_t ix1 = clamp_f_to_i32(drx1, 0, fb_w, true);
+            int32_t iy1 = clamp_f_to_i32(dry1, 0, fb_h, true);
+            if (ix1 <= ix0 || iy1 <= iy0) {
+                continue;
+            }
+            uint32_t rx0 = (uint32_t)ix0 / TILE_SIZE;
+            uint32_t ry0 = (uint32_t)iy0 / TILE_SIZE;
+            uint32_t rx1 = (uint32_t)(ix1 - 1) / TILE_SIZE;
+            uint32_t ry1 = (uint32_t)(iy1 - 1) / TILE_SIZE;
+            if (rx1 >= tiles_x) { rx1 = tiles_x - 1U; }
+            if (ry1 >= tiles_y) { ry1 = tiles_y - 1U; }
+            if (!dirty_any) {
+                ux0 = rx0; uy0 = ry0; ux1 = rx1; uy1 = ry1;
+                dirty_any = true;
+            } else {
+                if (rx0 < ux0) { ux0 = rx0; }
+                if (ry0 < uy0) { uy0 = ry0; }
+                if (rx1 > ux1) { ux1 = rx1; }
+                if (ry1 > uy1) { uy1 = ry1; }
+            }
+        }
+        dtx0 = ux0; dty0 = uy0; dtx1 = ux1; dty1 = uy1;
+    }
+
+    uint32_t drawn = 0U;
+    uint32_t skipped = 0U;
+    uint64_t pixels_shaded = 0U;
+
+    if (!dirty_any) {
+        skipped = (uint32_t)num_tiles;
+        uint64_t t1 = gpui_time_now_ns();
+        r->stats.frames_rendered += 1U;
+        r->stats.last_draw_calls = scene->batch_count;
+        r->stats.last_tiles_drawn = 0U;
+        r->stats.last_tiles_skipped = skipped;
+        r->stats.last_pixels_shaded = 0U;
+        r->stats.last_render_ms = (double)(t1 - t0) / 1e6;
+        return GPUI_OK;
+    }
+
+    /* Pass 1: Count commands intersecting active tiles & cache ranges once (O(T + C)) */
+    if (has_dirty) {
+        for (uint32_t ty = dty0; ty <= dty1; ++ty) {
+            uint32_t row_off = ty * tiles_x;
+            for (uint32_t tx = dtx0; tx <= dtx1; ++tx) {
+                r->tile_counts[row_off + tx] = 0U;
+            }
+        }
+    } else {
+        memset(r->tile_counts, 0, num_tiles * sizeof(uint32_t));
+    }
+
     size_t total_refs = 0U;
-    if (scene->commands != nullptr) {
+    if (scene->commands != nullptr && scene->cmd_count > 0U) {
+        if (!ensure_cmd_ranges_cap(r, (size_t)scene->cmd_count)) {
+            return GPUI_ERR_OUT_OF_MEMORY;
+        }
+        uint16_t *ranges = r->cmd_ranges;
         for (uint32_t ci = 0U; ci < scene->cmd_count; ++ci) {
             uint32_t tx0 = 0U, ty0 = 0U, tx1 = 0U, ty1 = 0U;
             if (!cmd_tile_range(scene, &scene->commands[ci], fb_w, fb_h, tiles_x, tiles_y, &tx0, &ty0, &tx1, &ty1)) {
+                ranges[(size_t)ci * 4U] = UINT16_MAX;
                 continue;
             }
+            if (has_dirty) {
+                if (tx1 < dtx0 || tx0 > dtx1 || ty1 < dty0 || ty0 > dty1) {
+                    ranges[(size_t)ci * 4U] = UINT16_MAX;
+                    continue;
+                }
+                if (tx0 < dtx0) { tx0 = dtx0; }
+                if (tx1 > dtx1) { tx1 = dtx1; }
+                if (ty0 < dty0) { ty0 = dty0; }
+                if (ty1 > dty1) { ty1 = dty1; }
+            }
+            ranges[(size_t)ci * 4U + 0U] = (uint16_t)tx0;
+            ranges[(size_t)ci * 4U + 1U] = (uint16_t)ty0;
+            ranges[(size_t)ci * 4U + 2U] = (uint16_t)tx1;
+            ranges[(size_t)ci * 4U + 3U] = (uint16_t)ty1;
             for (uint32_t ty = ty0; ty <= ty1; ++ty) {
                 uint32_t row_off = ty * tiles_x;
                 for (uint32_t tx = tx0; tx <= tx1; ++tx) {
@@ -1325,23 +1565,41 @@ gpui_status_t gpui_renderer_render(
 
     /* Prefix sum into CSR offsets */
     uint32_t acc = 0U;
-    for (size_t t = 0U; t < num_tiles; ++t) {
-        r->tile_offsets[t] = acc;
-        r->tile_write[t] = acc;
-        acc += r->tile_counts[t];
+    if (has_dirty) {
+        for (uint32_t ty = dty0; ty <= dty1; ++ty) {
+            uint32_t row_off = ty * tiles_x;
+            for (uint32_t tx = dtx0; tx <= dtx1; ++tx) {
+                uint32_t tid = row_off + tx;
+                r->tile_offsets[tid] = acc;
+                r->tile_write[tid] = acc;
+                acc += r->tile_counts[tid];
+            }
+            r->tile_offsets[row_off + dtx1 + 1U] = acc;
+        }
+    } else {
+        for (size_t t = 0U; t < num_tiles; ++t) {
+            r->tile_offsets[t] = acc;
+            r->tile_write[t] = acc;
+            acc += r->tile_counts[t];
+        }
+        r->tile_offsets[num_tiles] = acc;
     }
-    r->tile_offsets[num_tiles] = acc;
 
     if (total_refs > 0U) {
         if (!ensure_tile_cmds_cap(r, total_refs)) {
             return GPUI_ERR_OUT_OF_MEMORY;
         }
-        /* Pass 2: Bin command indices into exact Z-ordered per-tile CSR slices */
+        /* Pass 2: Bin command indices from cached ranges (zero second cmd_tile_range pass) */
+        const uint16_t *ranges = r->cmd_ranges;
         for (uint32_t ci = 0U; ci < scene->cmd_count; ++ci) {
-            uint32_t tx0 = 0U, ty0 = 0U, tx1 = 0U, ty1 = 0U;
-            if (!cmd_tile_range(scene, &scene->commands[ci], fb_w, fb_h, tiles_x, tiles_y, &tx0, &ty0, &tx1, &ty1)) {
+            uint16_t rtx0 = ranges[(size_t)ci * 4U + 0U];
+            if (rtx0 == UINT16_MAX) {
                 continue;
             }
+            uint32_t tx0 = (uint32_t)rtx0;
+            uint32_t ty0 = (uint32_t)ranges[(size_t)ci * 4U + 1U];
+            uint32_t tx1 = (uint32_t)ranges[(size_t)ci * 4U + 2U];
+            uint32_t ty1 = (uint32_t)ranges[(size_t)ci * 4U + 3U];
             for (uint32_t ty = ty0; ty <= ty1; ++ty) {
                 uint32_t row_off = ty * tiles_x;
                 for (uint32_t tx = tx0; tx <= tx1; ++tx) {
@@ -1354,13 +1612,8 @@ gpui_status_t gpui_renderer_render(
 
     /* Pass 3: Rasterize ONLY dirty tiles using ONLY their binned commands
      * (dynamic parallel tile-row dispatch for full frames; zero-wakeup inline for dirty rects) */
-    uint32_t drawn = 0U;
-    uint32_t skipped = 0U;
-    uint64_t pixels_shaded = 0U;
-
 #if GPUI_SW_PARALLEL
-    bool use_parallel = (r->worker_count > 0U && tiles_y >= 4U &&
-                         (scene->full_redraw || scene->dirty_rect_count == 0U));
+    bool use_parallel = (r->worker_count > 0U && tiles_y >= 4U && !has_dirty);
     if (use_parallel) {
         pthread_mutex_lock(&r->pool_mu);
         r->cur_scene = scene;
@@ -1381,7 +1634,7 @@ gpui_status_t gpui_renderer_render(
             if (ty >= tiles_y) {
                 break;
             }
-            rasterize_tile_row(r, ty, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
+            rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
                                &drawn, &skipped, &pixels_shaded);
         }
 
@@ -1399,9 +1652,18 @@ gpui_status_t gpui_renderer_render(
     } else
 #endif
     {
-        for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
-            rasterize_tile_row(r, ty, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                               &drawn, &skipped, &pixels_shaded);
+        if (has_dirty) {
+            skipped += dty0 * tiles_x;
+            for (uint32_t ty = dty0; ty <= dty1; ++ty) {
+                rasterize_tile_row(r, ty, dtx0, dtx1 + 1U, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
+                                   &drawn, &skipped, &pixels_shaded);
+            }
+            skipped += (tiles_y - 1U - dty1) * tiles_x;
+        } else {
+            for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
+                rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
+                                   &drawn, &skipped, &pixels_shaded);
+            }
         }
     }
 

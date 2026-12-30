@@ -224,3 +224,27 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, and Node-free WASM Scalar + SIMD128.
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-14: 2D Vectorized Solid-Rect & Tile-Fill Blitters, Single-Pass CSR Range Cache, Dirty-Rect Binning Cull & Back-to-Front Full-Tile Opaque Occlusion
+
+- **Problem**:
+  1. `gpui_renderer_render` computed `cmd_tile_range` twice per command (Pass 1 counting + Pass 2 binning) and binned every scene command across all 510 (1080p) / 2,040 (4K) tiles even when only a small 128×128 dirty rect needed repainting (`78–81 µs`).
+  2. `rasterize_quad_tile` called `simd->blend_solid_rgba8` indirectly per row for sharp quads (re-broadcasting SIMD constants and recomputing tail masks on every row), and `rasterize_tile_row` cleared tiles with a scalar loop and only fused the very first full-tile quad rather than culling occluded commands beneath a topmost full-tile opaque quad.
+- **Proposed Solution**:
+  - Add ABI-preserving 2D vectorized `fill_rect_rgba8` & `blend_solid_rect_rgba8` kernels for AVX-512, AVX2, and WebAssembly SIMD128 (`src/simd/simd_internal.h`), hoisting vector broadcasts and tail masks once outside the row loop with strict ISO C23 §6.5.6p9 final-row pointer-advance guards.
+  - Add a reusable zero-steady-alloc `uint16_t *cmd_ranges` cache (`4 × uint16_t` per command) to `gpui_renderer_t`, computing `cmd_tile_range` once in Pass 1 and intersecting with the dirty-rect bounding tile box `[dtx0..dtx1, dty0..dty1]` so Pass 2 never recomputes bounds and dirty-rect frames skip off-region commands, tile-count clears, prefix sums, and clean tile rows in O(1).
+  - Add back-to-front full-tile opaque quad occlusion culling in `rasterize_tile_row` (skipping all commands beneath a topmost opaque quad whose flat interior covers `[x0, x1) × [y0, y1)`).
+  - Evaluated an adaptive parallel work gate (`total_refs >= 4096`) and **reverted it** after A/B measurement showed it regressed `1080p 1K quads (FULL)` by disabling 4-thread parallel 8 MB framebuffer clearing (`min 0.76 ms → 3.47 ms`).
+- **Before / After Measurements (Matched Idle A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 2×60 runs)**:
+  - `Render 1080p 1K quads (DIRTY 128x128)`: **`78.20–78.40 µs → 29.67–29.84 µs` median (`2.63×–2.64×` faster; min `75.16–75.34 µs → 29.42–29.48 µs`)**
+  - `Render 4K 1K quads (DIRTY 128x128)`: **`79.23–80.84 µs → 25.69–25.76 µs` median (`3.08×–3.15×` faster; min `77.39–77.57 µs → 25.46–25.52 µs`)**
+  - `Render 1080p 10K quads (FULL)`: **`min 5,307.55–5,627.52 µs → 4,170.71 µs` (`1.27×–1.35×` faster; med `11,838.07–12,139.74 µs → 11,538.06–11,546.02 µs`; P90 `17,070.36–17,666.84 µs → 15,168.87–16,133.21 µs`)**
+  - `Render 1080p 12K glyphs opaque (FULL)`: **`min 2,665.36–2,700.24 µs → 2,346.14 µs`**
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness Verification**:
+  - Added `test_opt14_rect_blit_occlusion_and_dirty_cull` in `tests/test_scene_renderer.c` covering AVX-512 & AVX2 `fill`/`blend_solid` width sweeps `w ∈ [1..33]`, opaque occlusion vs. translucent non-occlusion, disjoint/offscreen/`NaN` dirty rects, and exact `drawn + skipped == tiles_x * tiles_y` accounting: **0 mismatches**.
+  - Verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, and Node-free WASM Scalar + SIMD128.
+- **Final Decision**: **KEPT**.
+
+
