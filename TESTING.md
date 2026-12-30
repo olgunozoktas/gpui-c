@@ -357,3 +357,15 @@ and an injected button. The first interaction discovers siblings once.
 A repeat and an arrow selection should introduce no additional root
 queries. Adding a button should introduce one. Check RatingDelivery.tla
 and its cfg for cancellation and subsequent timer behavior.
+
+## Portable module boundaries (#160)
+
+Build to a fresh output directory when retiring a module. The docs builder
+intentionally refuses to remove unknown output files. Run test_kit_modules.py
+for transitive cache keys and test_kit_export.py for check_scale_modules.py,
+the offline examples and the trusted event tests. Use test_kit_docs.py for
+network dependencies, test_ui_kit.py and test_range_touch.py for the gallery.
+Test theme navigation, cache upgrades from #159 and #kit-payload deep links
+with test_docs_theme.py, test_docs_cache.py and test_performance_tabs.py.
+Repeat the RangeOwner and RatingDelivery TLC checks for reset and event
+ordering. Neither model exercises browser module resolution.

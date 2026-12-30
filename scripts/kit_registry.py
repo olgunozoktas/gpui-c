@@ -14,8 +14,8 @@ def component(slug, mount, *methods, module=None, views=None, conditional=None, 
 
 
 COMPONENTS = {
-    "rating": component("rating", "mountRating", "inspect", "select", module="scales.js"),
-    "range-slider": component("range-slider", "mountRangeSlider", "inspect", "setValue", module="scales.js"),
+    "rating": component("rating", "mountRating", "inspect", "select", module="rating.js"),
+    "range-slider": component("range-slider", "mountRangeSlider", "inspect", "setValue", module="range-slider.js"),
     "otp-input": component("otp-input", "mountOtpInput", "inspect", "errors", "reset", "validate", views={
         "otp-input": {"input": ["required", "malformed"]},
     }),

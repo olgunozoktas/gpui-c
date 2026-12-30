@@ -3,8 +3,8 @@
 
 # Import only these local modules, independently of the registry under test.
 MOUNTS = {
-    "rating": ("scales.js", "mountRating"),
-    "range-slider": ("scales.js", "mountRangeSlider"),
+    "rating": ("rating.js", "mountRating"),
+    "range-slider": ("range-slider.js", "mountRangeSlider"),
     "account": ("account.js", "mountAccount"),
     "app-shell": ("app-shell.js", "mountAppShell"),
     "combobox": ("combobox.js", "mountCombobox"),

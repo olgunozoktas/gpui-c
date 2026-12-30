@@ -5,7 +5,7 @@ from pathlib import Path
 from dashboard_report import block_summary
 
 
-def _figure(title, sample, metric, rows, unit, note, source):
+def _figure(title, sample, metric, rows, unit, note, source, *, key='Median time · Shorter bars are faster'):
     longest = max(value for _, value in rows)
     bars = "".join(
         f'<div class="plot-row"><span>{label}</span>'
@@ -16,7 +16,7 @@ def _figure(title, sample, metric, rows, unit, note, source):
     )
     return f'''<figure class="wasm-plot">
 <figcaption><strong>{title}</strong><span>{sample}</span></figcaption>
-<div class="plot-key">Median time · Shorter bars are faster</div>
+<div class="plot-key">{key}</div>
 <div class="plot-group"><div class="plot-name">{metric}</div>{bars}</div>
 <p>{note} <a href="{source}.json">Raw samples (JSON)</a></p>
 </figure>'''
@@ -1134,3 +1134,39 @@ def rating_delivery(report):
             'had a higher mouse p95 on the new build (1,230 vs 950 µs). '
             'Tail timings varied between runs. These results describe one browser on a shared host.</p>')
     return out + '<p><a href="../ui/rating.html">Try the rating</a> · <a href="#rating-input">Compare the synthetic change test</a></p>'
+
+
+def kit_payload(report, delivery):
+    before, after = (report[k] for k in ("before", "after"))
+    rows = []
+    for slug, label in (("rating", "Rating"), ("range-slider", "Price filter")):
+        for version, data in ((report["baseline"], before), ("#160", after)):
+            rows.append((f"{label} · {version}", data["groups"][slug]["zip_bytes"] / 1024))
+    a, b = (data["sums"]["zip_bytes"] for data in (before, after))
+    count = len(after["groups"])
+    out = '<h2 id="kit-payload">What comes with a component?</h2>'
+    out += _figure(
+        "Offline example downloads", f'{count} groups · ZIP archives', "Archive size",
+        rows, "KiB",
+        f'Downloading all {count} examples separately takes {b:,} bytes instead of {a:,} '
+        f'({100 * (a - b) / a:.1f}% smaller). Each ZIP includes the example, license and its own '
+        'copy of shared files. This is a file size comparison. Network speed and browser caching vary.',
+        "kit-payload", key="Shorter bars mean smaller downloads")
+    out += ('<p>The <a href="../ui/rating.html">rating</a> and '
+            '<a href="../ui/range-slider.html">price filter</a> share form reset logic. '
+            'Each now imports only its own control. Other examples skip the star selection code. '
+            'The full kit still supports importing both from <code>scales.js</code>.</p>')
+    timings = []
+    for method, name in (("mouse", "Mouse"), ("keyboard", "Keys")):
+        for k, label in (("before", delivery["baseline"]), ("after", "#160")):
+            t = delivery["results"][k]["summary_us"][method]
+            timings.append(f'<tr><th scope="row">{name} · {label}</th><td>{t["median"]:g}</td><td>{t["p95"]:g}</td></tr>')
+    return out + f'''<h3>Did the smaller rating package respond faster?</h3>
+<p>Mouse median time held steady. Both p95 values increased in this run.
+The p95 is the time at or below which 95% of selections finished the measured work.</p>
+<div class="table-wrap"><table><thead><tr><th>Input · build</th><th>Median (µs)</th>
+<th>p95 (µs)</th></tr></thead><tbody>{"".join(timings)}</tbody></table></div>
+<p>Headless Chromium · {delivery["samples"]} selections per input and build.
+We sum the capture-to-bubble intervals of click, input and change events.
+This excludes gaps, physical input, deferred work and paint.
+<a href="rating-modules.json">Selection samples (JSON)</a></p>'''

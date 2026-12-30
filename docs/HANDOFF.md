@@ -3094,3 +3094,16 @@ disposal. AnTT checks existing C kernels. See BENCHMARKS.md for both
 runs and TESTING.md for validation. Next compare the added shared module
 size with a rating-specific module and test a physical browser's input
 to presentation latency independently of event processing time.
+
+## #160 · Portable rating and range
+
+The #159 fast path shipped with unrelated controls via agent.js. Move the
+specialized tracker into rating.js, install it only for that group and
+share card creation and reset routing via scale-base.js. Keep scales.js
+for full installs. The portable registry, source manifest, examples,
+offline downloads and benchmark harnesses must agree on the imports.
+See TESTING.md and BENCHMARKS.md. All 14 ZIPs shrank at the cost of one
+extra module request for each scales example. TLC covered 500 distinct
+RatingDelivery and 1,433 RangeOwner states. AnTT covers C kernels only.
+Next measure cold and cached browser requests separately and investigate
+trusted input tail variability before claiming a latency improvement.

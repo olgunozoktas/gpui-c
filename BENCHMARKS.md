@@ -3921,3 +3921,22 @@ from 397.5 to 352.5 µs and p95 from 900 to 825 µs. Tail improvements
 were not consistent. Uncompressed agent.js grew from 10,555 to 13,160
 bytes. The rating ZIP grew from 14,600 to 15,388 bytes. All portable
 groups include agent.js.
+
+## Portable modules (#160)
+
+Run python3 scripts/bench_kit_payload.py OLD/ui NEW/ui on fresh docs
+builds from a8bb94a and #160. The script pins the earlier registry and
+checks manifests, imports, stylesheet order and archive contents. See
+reports/benchmarks/kit-payload.json. Across 14 separate downloads ZIP bytes
+fell from 219,969 to 210,036. Rating went from 15,388 to 13,915 and range
+from 15,576 to 14,268. Each remaining archive saved 596 bytes. Per-file
+gzip totals fell from 175,651 to 165,536 bytes. These sums count shared
+files once per group and do not predict loading time. The two scales
+examples each require an additional JavaScript module.
+
+Run python3 scripts/bench_rating_delivery.py OLD/ui-kit for rating-modules.json.
+Use the harness at a8bb94a to reproduce the earlier #159 comparison.
+For 300 trusted selections per input per build after 20 warmups, mouse
+median/p95 in µs moved from 325/1025 to 325/1105, arrows from 310/895
+to 315/960. Both tails worsened in this run. This measures three event
+intervals in headless Chromium, excluding physical input and paint.

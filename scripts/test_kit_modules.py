@@ -17,6 +17,9 @@ def main():
         for name, affected in (
             ("agent.js", set(MODULES)),
             ("shell.js", {"shell.js", "account.js", "settings.js", "invitations.js"}),
+            ("scale-base.js", {"scale-base.js", "rating.js", "range-slider.js", "scales.js"}),
+            ("rating.js", {"rating.js", "scales.js"}),
+            ("range-slider.js", {"range-slider.js", "scales.js"}),
             ("account.js", {"account.js"}),
         ):
             source = (KIT / name).read_bytes()

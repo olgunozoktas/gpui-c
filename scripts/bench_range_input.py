@@ -116,6 +116,11 @@ def prepare(directory, baseline):
             '<!doctype html><link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="scales.css">'
             '<main class="gk" style="width:760px"></main>')
         results[version] = dict(sha256=digest, bytes=len(data), samples_us=dict(same=[], change=[]))
+    dependencies = results["after"]["dependencies"] = {}
+    for name in ("rating.js", "range-slider.js", "scale-base.js"):
+        data = (ROOT / "ui-kit" / name).read_bytes()
+        (directory / "after" / name).write_bytes(data)
+        dependencies[name] = hashlib.sha256(data).hexdigest()
     shared = {}
     for name in ("agent.js", "kit.css", "scales.css"):
         data = (ROOT / "ui-kit" / name).read_bytes()

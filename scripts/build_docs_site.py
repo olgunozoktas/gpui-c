@@ -3094,6 +3094,7 @@ Includes forced layout. Excludes sample generation, deferred observers and prese
     kit_metrics += performance_charts.period_months(table_report_data("period-months"))
     kit_metrics += performance_charts.period_keys(table_report_data("period-keys"))
     table_report_data("rating-delivery-pilot")
+    kit_metrics += performance_charts.kit_payload(table_report_data("kit-payload"), table_report_data("rating-modules"))
     kit_metrics += performance_charts.rating_delivery(table_report_data("rating-delivery"))
     kit_metrics += performance_charts.rating_input(table_report_data("rating-input"))
     kit_metrics += performance_charts.range_input(table_report_data("range-input"))

@@ -12,8 +12,8 @@ from verify_kit import KIT, PUBLIC, verify
 
 BASE = ["kit.css", "agent.js"]
 GROUPS = {
-    "rating": BASE + ["scales.css", "scales.js"],
-    "range-slider": BASE + ["scales.css", "scales.js"],
+    "rating": BASE + ["scales.css", "scale-base.js", "rating.js"],
+    "range-slider": BASE + ["scales.css", "scale-base.js", "range-slider.js"],
     "otp-input": BASE + ["otp-input.css", "code-edit.js", "otp-input.js"],
     "inbox": BASE + ["inbox.css", "inbox.js"],
     "tasks": BASE + ["tasks.css", "tasks.js"],

@@ -293,7 +293,7 @@ layout.main.append(panel);""",
         "title": "Star rating",
         "category": "Forms",
         "description": "Choose a star to see how your rating changes the average. Use the arrow keys to adjust your score. The other 24 ratings are sample data.",
-        "code": """import { mountRating } from './src/scales.js';
+        "code": """import { mountRating } from './src/rating.js';
 
 const form = document.createElement('form');
 form.className = 'gk-review';
@@ -363,7 +363,7 @@ refresh();""",
         "title": "Range slider",
         "category": "Forms",
         "description": "Filter sample stays by nightly price. Drag either handle or focus it and use the arrow keys. Each bar counts stays at one price.",
-        "code": """import { mountRangeSlider } from './src/scales.js';
+        "code": """import { mountRangeSlider } from './src/range-slider.js';
 
 const counts = [1,2,3,5,4,7,9,11,8,13,12,9,11,14,12,9,8,6,7,5,4,6,3,4,3,2,1,3,2,1,1];
 const form = document.createElement('form');

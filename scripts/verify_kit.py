@@ -8,7 +8,7 @@ import theme_tokens
 
 KIT = Path(__file__).resolve().parents[1] / 'ui-kit'
 LOCK = KIT.parent / 'deps/ui-kit.sha256.json'
-PUBLIC = ('LICENSE', 'account.css', 'account.js', 'agent.js', 'app-shell.css', 'app-shell.js', 'choices.css', 'choices.js', 'combobox.css', 'combobox.js', 'directory.css', 'directory.js', 'documents.css', 'documents.js', 'fields.js', 'code-edit.js', 'otp-input.js', 'otp-input.css', 'inbox.css', 'inbox.js', 'invitations.css', 'invitations.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'period.css', 'period.js', 'projects.css', 'projects.js', 'scales.css', 'scales.js', 'settings.css', 'settings.js', 'shell.css', 'shell.js', 'steps.css', 'steps.js', 'tasks.css', 'tasks.js', 'workspace.css', 'workspace.js')
+PUBLIC = ('LICENSE', 'account.css', 'account.js', 'agent.js', 'app-shell.css', 'app-shell.js', 'choices.css', 'choices.js', 'combobox.css', 'combobox.js', 'directory.css', 'directory.js', 'documents.css', 'documents.js', 'fields.js', 'code-edit.js', 'otp-input.js', 'otp-input.css', 'inbox.css', 'inbox.js', 'invitations.css', 'invitations.js', 'kit.css', 'kit.js', 'layout.css', 'media.js', 'navigation.js', 'overlays.css', 'overlays.js', 'period.css', 'period.js', 'projects.css', 'projects.js', 'scales.css', 'scales.js', 'scale-base.js', 'range-slider.js', 'rating.js', 'settings.css', 'settings.js', 'shell.css', 'shell.js', 'steps.css', 'steps.js', 'tasks.css', 'tasks.js', 'workspace.css', 'workspace.js')
 SITE_FILES = PUBLIC + ("demo.js", "README.md")
 FILES = PUBLIC + ('package.json', 'README.md', 'layout.html', 'demo.js')
 

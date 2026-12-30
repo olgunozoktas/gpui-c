@@ -1107,3 +1107,11 @@ Run check_rating_delivery.py via test_kit_export.py and RatingDelivery
 with TLC. Measure both trusted input paths against pinned 17dd4b2 files,
 including the pilot when discussing tail variability. Changes to agent.js
 require checking all module hashes, portable ZIPs and cached site updates.
+
+For #160 keep scales.js as the full package compatibility entry. The
+rating and range ZIPs each use only their own entry and scale-base.js.
+Keep agent.js independent of star state and keep the shared reset listener
+single per tree. Check transitive module hashes, standalone imports,
+legacy export identity and group sizes whenever moving a dependency.
+Run historical #159 measurements at a8bb94a. The latest delivery harness
+uses a8bb94a as its baseline.

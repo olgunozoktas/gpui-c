@@ -1,4 +1,4 @@
-"""Compare trusted radio events against the saved 17dd4b2 ui-kit directory."""
+"""Compare trusted radio events against the saved a8bb94a ui-kit directory."""
 import argparse
 from functools import partial
 import hashlib
@@ -19,8 +19,8 @@ from bench_gallery_fields import IsolatedHandler, VIEWPORT
 
 KIT = Path(__file__).resolve().parents[1] / "ui-kit"
 PINS = {
-    "scales.js": "3da66afa23e680ee6482fee09914cc7627172aac1797c520b10571e868ac8e55",
-    "agent.js": "2367bc1a735351dd53714a418640661a8b1c07e54fb1fcdfa14ba36df109418a",
+    "scales.js": "c85657e78d047ebc767f4b82f4354ef48e28460ec90984af27554380ba481312",
+    "agent.js": "d1d33a00f79d5803a8d877bb9da4a60d51910c157037bc35800b89aaec2ffb1f",
 }
 WARMUPS, SAMPLES = 20, 300
 PATH = (2, 3, 4, 5, 4, 3, 2, 1, 2, 1)
@@ -92,11 +92,12 @@ def prepare(root, source, version):
     dest = root / version
     dest.mkdir()
     hashes, sizes = {}, {}
-    for name in (*PINS, "kit.css", "scales.css"):
+    extra = ("rating.js", "range-slider.js", "scale-base.js") if version == "after" else ()
+    for name in (*PINS, "kit.css", "scales.css", *extra):
         data = (source / name).read_bytes()
         hashes[name] = hashlib.sha256(data).hexdigest()
         if version == "before" and name in PINS and hashes[name] != PINS[name]:
-            raise ValueError("Expected 17dd4b2 baseline for " + name)
+            raise ValueError("Expected a8bb94a baseline for " + name)
         sizes[name] = len(data)
         (dest / name).write_bytes(data)
     (dest / "index.html").write_text(
@@ -158,7 +159,7 @@ if __name__ == "__main__":
                 compare(browser, server.server_port, results)
                 print(json.dumps({
                     "platform": platform.platform(), "chromium": browser.version, "viewport": VIEWPORT,
-                    "baseline": "17dd4b2", "warmups": WARMUPS, "samples": SAMPLES, "path": PATH,
+                    "baseline": "a8bb94a", "warmups": WARMUPS, "samples": SAMPLES, "path": PATH,
                     "scope": "Cross-origin isolated headless Chromium. Alternate paired build order "
                              "per interaction and reverse starting order each cycle. Mouse clicks then left/right arrows from rating 1. "
                              "Microseconds per selection, sum of document capture-to-bubble intervals "

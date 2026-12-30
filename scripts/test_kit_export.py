@@ -15,6 +15,7 @@ from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
 from check_split import check_split
+from check_scale_modules import check_scale_modules
 from check_rating import check_rating
 from check_rating_delivery import check_rating_delivery
 from check_range_owner import check_range_owner
@@ -111,11 +112,11 @@ def check(tmp):
     site.mkdir()
     with ZipFile(source / "docs/rating.zip") as example:
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
-                                           "src/kit.css", "src/scales.js", "src/scales.css"}
+                                           "src/kit.css", "src/rating.js", "src/scale-base.js", "src/scales.css"}
         example.extractall(site / "rating")
     with ZipFile(source / "docs/range-slider.zip") as example:
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
-                                           "src/kit.css", "src/scales.js", "src/scales.css"}
+                                           "src/kit.css", "src/range-slider.js", "src/scale-base.js", "src/scales.css"}
         example.extractall(site / "range")
     with ZipFile(source / "docs/otp-input.zip") as example:
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
@@ -129,7 +130,7 @@ def check(tmp):
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
                                            "src/kit.css", "src/directory.js", "src/directory.css"}
         example.extractall(site / "directory")
-    files = set().union(*registry["groups"].values())
+    files = {"scales.js"}.union(*registry["groups"].values())
     for name in files:
         shutil.copyfile(source / name, site / name)
     css = "".join(f'<link rel="stylesheet" href="{name}">' for name in sorted(files) if name.endswith(".css"))
@@ -190,6 +191,7 @@ def check(tmp):
             page.locator('[data-gpui-part="previous"]').press("Enter")
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
+            check_scale_modules(page)
             check_rating(page)
             check_rating_delivery(page)
             check_range_agent(page)
