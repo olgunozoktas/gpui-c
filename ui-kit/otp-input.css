@@ -25,3 +25,17 @@
 .gk-otp [data-gpui-part=hint] { color:color-mix(in srgb,var(--gk-fg) 77%,var(--gk-bg)); }
 .gk-otp [data-gpui-part=error] { font-weight:550; color:var(--otp-error); }
 .gk-otp [data-gpui-part=error]:empty { display:none; }
+
+.gk-code-example { max-width:25rem; margin:1rem auto; }
+.gk-code-example > button {
+  width:100%; min-height:46px; padding:10px 14px; border:0; border-radius:12px;
+  background:var(--gk-accent); color:var(--gk-bg); font:inherit; font-weight:650;
+  cursor:pointer;
+}
+.gk-code-example > button:hover { filter:brightness(1.08); }
+.gk-code-example > output {
+  display:block; min-height:1.6em; margin-top:10px;
+  text-align:center; font-size:.9rem; overflow-wrap:anywhere;
+}
+/* Keep the submit target still when blur reveals feedback during a click. */
+.gk-code-example .gk-otp [data-gpui-part=error] { display:block; min-height:1.5em; }

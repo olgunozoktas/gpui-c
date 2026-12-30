@@ -41,11 +41,17 @@ export function mountOtpInput(host, {label = "Verification code", required = fal
   const binding = connectControls(root);
   const live = () => !lifetime.signal.aborted && root.parentNode === host &&
     input.parentNode === root && input.form === form;
-  let code = "", revision = 0;
+  let code = "", revision = 0, filled = false;
   const availability = new MutationObserver(() => {
+    if (!live()) return;
     clear.disabled = input.disabled || input.readOnly || input.getAttribute("aria-disabled") === "true";
+    if (code && !input.willValidate) sync(false);
+    binding.refresh();
   });
   availability.observe(input, {attributes:true, attributeFilter:["disabled","readonly","aria-disabled"]});
+  // A fieldset can disable both controls without mutating either one.
+  for (let node = host.closest("fieldset"); node; node = node.parentElement?.closest("fieldset"))
+    availability.observe(node, {attributes:true, attributeFilter:["disabled"]});
   function inspect(key, config) {
     if (!live()) return null;
     const field = key === inputId;
@@ -58,18 +64,22 @@ export function mountOtpInput(host, {label = "Verification code", required = fal
     }
     if (result && field) {
       result.complete = /^[0-9]{6}$/.test(input.value);
-      result.invalid = !!code;
+      result.invalid = !!code && input.willValidate;
       result.readOnly = input.readOnly;
     }
     return result;
   }
   function errors() {
-    return code && inspect(inputId) ? [{id:inputId, code}] : [];
+    return code && inspect(inputId)?.invalid ? [{id:inputId, code}] : [];
   }
-  function sync(check) {
+  function sync(check, captured = false) {
+    if (!live()) return false;
     ++revision;
-    const complete = /^[0-9]{6}$/.test(input.value);
-    const next = !check || complete ? "" : input.value ? "malformed" : input.required ? "required" : "";
+    const value = input.value;
+    filled = !!value;
+    const complete = /^[0-9]{6}$/.test(value);
+    const wasInvalid = !!code;
+    const next = !check || complete || !input.willValidate ? "" : filled ? "malformed" : input.required ? "required" : "";
     if (code !== next) {
       code = next;
       publishFieldError(input, code);
@@ -79,12 +89,14 @@ export function mountOtpInput(host, {label = "Verification code", required = fal
     }
     const state = JSON.stringify({complete, invalid:!!code});
     if (root.dataset.gpuiState !== state) root.dataset.gpuiState = state;
-    binding.refreshSubtree(input);
+    // Capture already published filled and disabled. Only a validity
+    // transition requires a second publication during input or change.
+    if (!captured || wasInvalid !== !!code) binding.refreshSubtree(input);
     return !code;
   }
   function validate() {
     const current = inspect(inputId);
-    if (!current || current.disabled) return false;
+    if (!current || current.disabled || current.readOnly) return false;
     const valid = sync(true);
     if (!valid) input.focus();
     return valid;
@@ -95,8 +107,8 @@ export function mountOtpInput(host, {label = "Verification code", required = fal
     sync(false);
   }
   bindCodeInput(input, options, () => binding.refreshSubtree(input));
-  input.addEventListener("input", () => sync(!!code), options);
-  input.addEventListener("change", () => sync(true), options);
+  input.addEventListener("input", () => sync(!!code, true), options);
+  input.addEventListener("change", () => sync(true, true), options);
   input.addEventListener("blur", () => sync(true), options);
   input.addEventListener("invalid", () => sync(true), options);
   clear.addEventListener("click", () => {
@@ -104,12 +116,16 @@ export function mountOtpInput(host, {label = "Verification code", required = fal
     if (!field || field.disabled || field.readOnly || inspect(resetId)?.disabled !== false) return;
     reset();
     input.focus();
-    input.dispatchEvent(new Event("input", {bubbles:true}));
+    // Focusing may synchronously unmount or reassign this field.
+    if (live()) input.dispatchEvent(new Event("input", {bubbles:true}));
   }, options);
   form?.addEventListener("reset", event => {
     const token = revision;
     setTimeout(() => {
-      if (revision === token && live() && !event.defaultPrevented) sync(false);
+      if (!live() || event.defaultPrevented) return;
+      // A reset listener can validate the old draft before the browser
+      // empties the input. Preserve later checks against the new value.
+      if (revision === token || filled !== !!input.value) sync(false);
     }, 0);
   }, options);
   sync(false);

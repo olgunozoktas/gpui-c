@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="describedby" type="application/json" href="src/registry.json">
-<title>One-time code · GPUI-C UI Kit</title><script src="theme.js?v=e60a98d2d3c1870c5899e629" integrity="sha384-tzr9T9/OvsjDwOLrCZflkonjrQL4xzBYOBUCJnKCs2SiYTeOttPidjkPp9t+IfYC"></script><link rel="stylesheet" href="docs.css?v=54253ec8a77f0549761270f5" integrity="sha384-cfberCZjmpJN+zdONg1JCcIcupTGqlQ7i8WpnhDpglFkriIje2KWgNPNby4Wbete"><link rel="stylesheet" href="src/kit.css?v=c80979d04ef514b9720508de" integrity="sha384-b6s94jvI2SV1dkH44/tNO9lTU9nBQ7/5aBf3ChN5Wv/qtZjVA/Wfp2wenV+DpaVs"><link rel="stylesheet" href="src/otp-input.css?v=9a95e1bca0194bda90d0dc9b" integrity="sha384-6MfSG8lUFoiYXeka36q5e87e4py2tjTO3T8iRcJk3wQI7wRDQtbvgYkebSr8OZw5"><script type="module" src="docs.js?v=75d46a6c47351a8f7612a27e" integrity="sha384-DsUVnirDwH5ZNUuY8sfm4LvV/TWS5dg+C0/ZGKuSBFkyBZWCYfdK8mCsZAAC0SDN"></script><script type="module" src="otp-input.js?v=01a7cb61392ddb651c573e39" integrity="sha384-FU+lu1ybO1Orw0fmwVb3GHSZxeuCtiEL2pzTdV/qpPnXGJoowhQT2DaCzAwgzKrs"></script></head>
+<title>One-time code · GPUI-C UI Kit</title><script src="theme.js?v=e60a98d2d3c1870c5899e629" integrity="sha384-tzr9T9/OvsjDwOLrCZflkonjrQL4xzBYOBUCJnKCs2SiYTeOttPidjkPp9t+IfYC"></script><link rel="stylesheet" href="docs.css?v=54253ec8a77f0549761270f5" integrity="sha384-cfberCZjmpJN+zdONg1JCcIcupTGqlQ7i8WpnhDpglFkriIje2KWgNPNby4Wbete"><link rel="stylesheet" href="src/kit.css?v=c80979d04ef514b9720508de" integrity="sha384-b6s94jvI2SV1dkH44/tNO9lTU9nBQ7/5aBf3ChN5Wv/qtZjVA/Wfp2wenV+DpaVs"><link rel="stylesheet" href="src/otp-input.css?v=22a04329b2605ed46e0739bc" integrity="sha384-Xf9uJi51slSr+HbIHeYaiXgc6O/iqwoaAc8iHLcvW80ngmUcmj4L5FRFS/+LewFG"><script type="module" src="docs.js?v=75d46a6c47351a8f7612a27e" integrity="sha384-DsUVnirDwH5ZNUuY8sfm4LvV/TWS5dg+C0/ZGKuSBFkyBZWCYfdK8mCsZAAC0SDN"></script><script type="module" src="otp-input.js?v=22358ee1a658ab6fe223817a" integrity="sha384-kULIWbUmNi82N33qr81EtH7CqFIYZ+XYzze8kg1v8hqaeU+Ayh/8WSdQ9aHzKeet"></script></head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 <a data-gpui-key="home" class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
@@ -17,7 +17,7 @@ tabindex="-1" hidden data-gpui-id="docs-dismiss-menu" data-gpui-action="dismiss"
 <a data-gpui-key="core" class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
 <main>
 <p class="crumb">Forms / Component</p>
-<h1>One-time code</h1><p class="intro">Try six sample digits. Leave the field early to see feedback, then correct the code or clear it. This offline example checks format only.</p>
+<h1>One-time code</h1><p class="intro">Enter six sample digits and press Enter to check the format. This offline example never sends or verifies a code.</p>
 <div class="switcher">
 <button id="show-preview" aria-pressed="true" aria-controls="preview">Preview</button>
 <button id="show-code" aria-pressed="false" aria-controls="source-code">Code</button>
@@ -25,16 +25,43 @@ tabindex="-1" hidden data-gpui-id="docs-dismiss-menu" data-gpui-action="dismiss"
 <div class="stage"><div class="gk" id="preview" data-mode="dark"></div>
 <pre hidden tabindex="0" id="source-code" aria-label="JavaScript example"><code>import { mountOtpInput } from &#x27;./src/otp-input.js&#x27;;
 
-const code = mountOtpInput(document.querySelector(&#x27;#preview&#x27;), {
-  label: &#x27;Verification code&#x27;,
-  required: true
-});</code></pre></div>
+const form = document.createElement(&#x27;form&#x27;);
+form.className = &#x27;gk-code-example&#x27;;
+form.noValidate = true;
+form.setAttribute(&#x27;aria-label&#x27;, &#x27;Check a sample code&#x27;);
+document.querySelector(&#x27;#preview&#x27;).append(form);
+const code = mountOtpInput(form, { required: true });
+
+const submit = document.createElement(&#x27;button&#x27;);
+submit.type = &#x27;submit&#x27;;
+submit.textContent = &#x27;Check format&#x27;;
+Object.assign(submit.dataset, {
+  gpuiId: &#x27;sample-code-check&#x27;, gpuiComponent: &#x27;button&#x27;,
+  gpuiPart: &#x27;submit&#x27;, gpuiAction: &#x27;submit&#x27;,
+  gpuiActions: &#x27;[&quot;submit&quot;]&#x27;, gpuiState: &#x27;{&quot;disabled&quot;:false}&#x27;
+});
+const feedback = document.createElement(&#x27;output&#x27;);
+feedback.dataset.gpuiId = &#x27;sample-code-result&#x27;;
+feedback.dataset.gpuiComponent = &#x27;status&#x27;;
+feedback.dataset.gpuiPart = &#x27;result&#x27;;
+form.append(submit, feedback);
+
+function showResult(valid) {
+  feedback.textContent = valid ? &#x27;Format correct. Nothing was sent.&#x27; : &#x27;&#x27;;
+  feedback.dataset.gpuiState = JSON.stringify({ valid });
+}
+showResult(false);
+form.addEventListener(&#x27;submit&#x27;, event =&gt; {
+  event.preventDefault();
+  showResult(code.validate());
+});
+form.addEventListener(&#x27;input&#x27;, () =&gt; showResult(false));</code></pre></div>
 <h2 id="install">Installation</h2>
 <p>Extract the example and serve it over local HTTP. To use your own page, copy the files below
 into <code>src/</code>. Load the stylesheets in order and run the example as a module.</p>
 <div class="files"><a data-gpui-key="source-kit-css" class="file" data-gpui-action="download" download href="src/kit.css">kit.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-agent-js" class="file" data-gpui-action="download" download href="src/agent.js">agent.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-otp-input-css" class="file" data-gpui-action="download" download href="src/otp-input.css">otp-input.css <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-code-edit-js" class="file" data-gpui-action="download" download href="src/code-edit.js">code-edit.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a><a data-gpui-key="source-otp-input-js" class="file" data-gpui-action="download" download href="src/otp-input.js">otp-input.js <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a></div>
 <div class="download"><a data-gpui-key="example-otp-input" class="solid" data-gpui-action="download" download href="otp-input.zip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download example</a>
-<span class="size">24,252 bytes of component source</span></div>
+<span class="size">25,908 bytes of component source</span></div>
 <h2>Host element</h2><pre><code>&lt;div id="preview" class="gk"&gt;&lt;/div&gt;</code></pre>
 <h2>API reference</h2><dl><dt>label</dt><dd>Use a nonempty visible label. The default is Verification code.</dd><dt>required</dt><dd>Set true to reject an empty field. A nonempty code always needs six digits.</dd><dt>code.validate()</dt><dd>Check the format and focus an invalid field. Returns a boolean. Verify the code separately in your application.</dd><dt>code.errors()</dt><dd>Read the published field ID and error code. The two reasons are required and malformed.</dd><dt>code.inspect(id, options)</dt><dd>Read live focus, availability and completion. Request bounds or colors with true. No digits are returned.</dd><dt>code.reset()</dt><dd>Clear the value and validation state. The field also follows its enclosing form’s reset.</dd><dt>code.destroy()</dt><dd>Clear the input, release listeners and remove the component.</dd></dl>
 <h2 id="agents">Agent controls</h2><p>Use sample data only. Identify the input by its set action. Read complete and invalid through inspect. The Clear button has action reset. Never log the field value or include it in a snapshot.</p>
