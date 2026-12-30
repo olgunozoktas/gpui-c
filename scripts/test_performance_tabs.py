@@ -82,11 +82,7 @@ def check(browser, url, width):
             expect(page.locator("#variant-toggle")).to_be_visible()
             run = page.locator("#btn-run-benchmarks")
             expect(run).to_be_enabled(timeout=15000)
-            # A short seek batch can fall between browser clock ticks.
-            for _ in range(3):
-                run.click()
-                if "List seek failed or ran below clock resolution" not in page.locator("#bench-output").inner_text():
-                    break
+            run.click()
             expect(page.locator("#bench-output")).to_contain_text("Dashboard 40 frames")
             expect(page.locator("#local-blend")).to_be_visible()
             assert page.locator("#local-blend rect").evaluate_all(

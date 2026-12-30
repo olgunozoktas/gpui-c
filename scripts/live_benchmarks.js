@@ -128,7 +128,7 @@ document.addEventListener("gpui-benchmark-ready", ({detail:runtime}) => {
     const report = {
       schema:1, variant, wasmBytes:runtime.meta.wasmBytes,
       wasmSha256:runtime.meta.manifest?.[variant]?.sha256 ?? null,
-      workload:{blendPixels:518400, layoutNodes:1051, listRows:200000, dashboardFrames:40},
+      workload:{blendPixels:518400, layoutNodes:1051, listRows:200000, seeksPerPass:4000, seekPasses:64, dashboardFrames:40},
       limit, accepted, rejected, samples, summary:summarize(samples)
     };
     const blob = new Blob([JSON.stringify(report, null, 2)], {type:"application/json"});

@@ -1958,17 +1958,23 @@ WASM_EXPORT double gpui_wasm_bench_vlist_us(uint32_t items) {
     if (gpui_vlist_init(&vl, items, 28.0, 900.0f, 5U, gpui_allocator_system()) != GPUI_OK) { return -1.0; }
     uint64_t t0 = gpui_time_now_ns();
     uint64_t acc = 0U;
-    const uint32_t rounds = 4000U;
-    for (uint32_t r = 0U; r < rounds; ++r) {
-        gpui_vlist_scroll_to(&vl, (double)((r * 19937U) % (items * 20U)));
-        gpui_visible_range_t vr = gpui_vlist_visible_range(&vl);
-        acc += vr.start_index + vr.end_index;
+    /* Repeat the same trace under one clock interval. Resetting r preserves
+       the original offset distribution and keeps r * 19937 in uint32_t. */
+    const uint32_t seeks = 4000U;
+    const uint32_t passes = 64U;
+    for (uint32_t pass = 0U; pass < passes; ++pass) {
+        for (uint32_t r = 0U; r < seeks; ++r) {
+            gpui_vlist_scroll_to(&vl, (double)((r * 19937U) % (items * 20U)));
+            gpui_visible_range_t vr = gpui_vlist_visible_range(&vl);
+            acc += vr.start_index + vr.end_index;
+        }
     }
     uint64_t t1 = gpui_time_now_ns();
     volatile uint64_t sink = acc;
     (void)sink;
     gpui_vlist_destroy(&vl);
-    return (double)(t1 - t0) / ((double)rounds * 1e3);
+    if (t1 <= t0) { return -1.0; }
+    return (double)(t1 - t0) / ((double)(passes * seeks) * 1e3);
 }
 
 /* Self-contained in-WASM verification test (returns 0 on full PASS) */

@@ -19,6 +19,7 @@ SPECS=(
     AndroidAccount
     AndroidIme
     BenchSeries
+    SeekBatch
     WaylandInput
     Win32Text
     FontFallback

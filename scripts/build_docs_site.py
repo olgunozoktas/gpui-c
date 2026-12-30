@@ -3224,7 +3224,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
   <details><summary>What does one run include?</summary>
     <p>The two blend paths alternate starting order after each successful run. Scalar B repeats the scalar path when SIMD128 is off. Each bar shows the median of the last 12 valid runs or all available runs if fewer. For even counts the middle two values are averaged.</p>
     <p>Failed timings and different final frame hashes are excluded. Save JSON exports the retained samples and summary locally. Reloading or changing modules clears the series.</p>
-    <p>Blending averages ten passes over 518,400 pixels after a warmup. Layout resizes a tree of 1,051 nodes between two widths. The list test averages 4,000 seeks across 200,000 rows.</p>
+    <p>Blending averages ten passes over 518,400 pixels after a warmup. Layout resizes a tree of 1,051 nodes between two widths. The 200,000-row list repeats the same 4,000 scroll offsets 64 times under one timer. Each seek includes a visible range query. The offset domain covers the first 4 million pixels of a 5.6 million pixel list. Setup and painting are excluded.</p>
     <p>The dashboard timer includes reset, creating an 800 × 500 window, 40 frame steps including idle work, hashing the final image and destroying the window. The 32-bit hash helps detect output changes. These timings exclude presenting the image on a display.</p>
   </details>
 </section>

@@ -44,7 +44,8 @@ def real(browser, base, site, scalar, output):
     assert not requests, requests
     variant = data["variant"]
     assert variant in ("scalar", "simd128") and (not scalar or variant == "scalar")
-    assert data["accepted"] + data["rejected"] == 6 and data["accepted"] >= 2
+    assert data["accepted"] == 6 and data["rejected"] == 0
+    assert data["workload"]["seekPasses"] * data["workload"]["seeksPerPass"] == 256000
     assert data["wasmSha256"] == hashlib.sha256((site / "wasm" / f"gpui-c-{variant}.wasm").read_bytes()).hexdigest()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.locator("#bench-download").evaluate("e => JSON.parse(e.dataset.gpuiState).disabled === false")
