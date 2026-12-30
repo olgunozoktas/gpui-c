@@ -2142,6 +2142,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     shutil.copyfile(theme_report, Path(out_dir) / "performance/theme-scripts.json")
     perf_body += performance_charts.docs_scripts(json.loads(scripts_report.read_text()),
                                                  json.loads(theme_report.read_text()))
+    perf_body += performance_charts.report_updates(table_report_data("report-updates"))
     perf_body += performance_charts.docs_search(table_report_data("docs-search-layout"), table_report_data("docs-search"))
     perf_body += performance_charts.core_drawer(table_report_data("core-drawer"))
     perf_body += performance_charts.theme_restore(table_report_data("theme-restore"))

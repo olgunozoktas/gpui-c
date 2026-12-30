@@ -1012,3 +1012,13 @@ cancel clicks on detached links and preserve unchanged results. Run
 test_docs_search.py and test_search_updates.py against both generated
 indexes. Run DocsSearch in TLC and measure with and without forced layout
 before reporting speed changes.
+
+### Report search updates (#147)
+
+Reuse links by report identity only. Keep exact IDs first, preserve scroll
+for unchanged results and expose the first result when the order changes.
+Ignore detached clicks. Publish live agent actions before input dispatch
+returns. Keep Home and End available for text editing in the field.
+Run scripts/test_report_updates.py and scripts/test_report_viewport.py
+alongside the #130 checks. Include a resize with the last hit focused.
+Benchmark the two built scripts against one unchanged report corpus.

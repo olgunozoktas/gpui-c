@@ -2848,3 +2848,20 @@ visibility, focus, delayed completion, retry and stale activation across
 71 distinct states. It abstracts ranking and browser event scheduling.
 Next verify assistive technology feedback for changed result sets with
 the same count and exercise input method composition on real devices.
+
+### #147 — Performance report search
+
+The finder recreated every match on input. Detached anchors could still
+navigate and new links lacked agent actions until a microtask ran.
+Cache one anchor per matching report, reconcile changed sets and refresh
+the agent binding synchronously. Keep the same DOM on equivalent queries.
+Home and End jump between result boundaries while the input keeps its
+native caret behavior. Short viewports scroll the finder into view and
+reveal the focused link again on resize.
+
+Run the #130 and #147 checks in AGENTS.md. See BENCHMARKS.md for the
+identical-corpus comparison. The ReportFinder TLA+ model checks abstract
+navigation and live startup. Browser tests cover actual focus, metadata,
+detached activation and scroll position. AnTT checks C kernels only.
+Next measure cold search memory and test phone keyboards that resize only
+the visual viewport. Layout viewport emulation cannot establish either.

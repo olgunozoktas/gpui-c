@@ -951,26 +951,52 @@ def docs_search(report, dispatch):
     before, after = (report["results"][k]["workloads"] for k in ("before", "after"))
     rows = [("typing", "Type “data table”"), ("deletes", "Delete one character at a time"),
             ("aliases", "Change case or separators"), ("misses", "Edit a query with no results")]
+    bars = _input_bars(before, after, rows, "e28191b", "#146")
+    return f"""<h2 id="docs-search">Searching the documentation</h2>
+<figure class="wasm-plot">
+<figcaption><strong>How quickly do results update as you type?</strong>
+<span>Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches per task</span></figcaption>
+<div class="plot-key">Median time per input through layout · shorter is faster</div>
+{bars}
+<p>With the index loaded, each input updates the results and agent metadata before a layout check.
+Equivalent spellings keep the same links. Repeated misses reuse the empty state.
+The charts use batch averages and exclude network, device input and paint.
+<a href="docs-search-layout.json">Raw samples with layout</a> ·
+<a href="docs-search.json">Separate run without forced layout</a></p>
+</figure>"""
+
+
+def _input_bars(before, after, rows, baseline, candidate):
     maximum = max(data[k]["summary_ms_per_input"]["median"] for k, _ in rows for data in (before, after))
     groups = []
     for key, name in rows:
         bars = []
-        for data, label in ((before, "e28191b"), (after, "#146")):
+        for data, label in ((before, baseline), (after, candidate)):
             value = data[key]["summary_ms_per_input"]["median"]
             bars.append(f'<div class="plot-row"><span>{label}</span>'
                         f'<svg aria-hidden="true" width="100%" height="10">'
                         f'<rect width="{100*value/maximum:.2f}%" height="10" rx="3"/></svg>'
                         f'<span>{1000*value:.1f} µs</span></div>')
         groups.append(f'<div class="plot-group"><div class="plot-name">{name}</div>{"".join(bars)}</div>')
-    return f"""<h2 id="docs-search">Searching the documentation</h2>
+    return "".join(groups)
+
+
+def report_updates(report):
+    before, after = (report["results"][k]["workloads"] for k in ("before", "after"))
+    rows = [("typing", "Type “dashboard”"), ("deletes", "Delete back to an empty field"),
+            ("equivalent", "Change case, spaces or punctuation"), ("misses", "Edit an unmatched query")]
+    bars = _input_bars(before, after, rows, "f1bba44", "#147")
+    return f"""<h2 id="report-updates">Searching performance reports</h2>
 <figure class="wasm-plot">
-<figcaption><strong>How quickly do results update as you type?</strong>
+<figcaption><strong>How fast does this page filter reports?</strong>
 <span>Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches per task</span></figcaption>
 <div class="plot-key">Median time per input through layout · shorter is faster</div>
-{"".join(groups)}
-<p>With the index loaded, each input updates the results and agent metadata before a layout check.
-Equivalent spellings keep the same links. Repeated misses reuse the empty state.
-The charts use batch averages and exclude network, device input and paint.
-<a href="docs-search-layout.json">Raw samples with layout</a> ·
-<a href="docs-search.json">Separate run without forced layout</a></p>
+{bars}
+<p>Both versions searched the same report list. Typing “dashboard” one character at a time
+created {before["typing"]["links_created"]} links in the original finder and
+{after["typing"]["links_created"]} in the updated finder during a separate warm pass.
+The finder now keeps one link per visited report and reuses it when the report matches again.</p>
+<p>Each sample averages input events, agent updates and layout over three runs.
+These desktop measurements exclude screen painting, physical keyboards and network time.
+<a href="report-updates.json">Raw samples and link counts (JSON)</a></p>
 </figure>"""

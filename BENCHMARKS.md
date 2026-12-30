@@ -3684,3 +3684,25 @@ dispatch and observer work. It excludes network, device latency and paint.
 Without forced layout the typing median was 530.0 → 72.5 µs. This includes
 incidental layout and is not a measure of display latency. The uncompressed
 docs-app.js grew from 26,943 to 28,933 bytes.
+
+### Performance report search (#147)
+
+Run `python3 scripts/bench_report_updates.py BEFORE_SITE AFTER_SITE` with
+the f1bba44 site first. Both modules use its HTML, CSS and agent library.
+[Raw timings and script hashes](reports/benchmarks/report-updates.json)
+come from headless Chromium 156 at 1360 × 900. After three warmups,
+24 paired batches alternated build order. Each batch averages three passes
+per task. The setup query is excluded.
+
+| Task | Median ms per input | p95 ms per input | Links created in one warm pass |
+| --- | ---: | ---: | ---: |
+| Type dashboard | 1.539 → 0.880 | 1.944 → 1.567 | 139 → 0 |
+| Delete to empty | 1.344 → 0.793 | 2.856 → 1.281 | 133 → 0 |
+| Equivalent spelling | 0.783 → 0.258 | 1.808 → 0.400 | 24 → 0 |
+| Repeated misses | 0.383 → 0.279 | 0.642 → 0.608 | 0 → 0 |
+
+Samples include synthetic input, agent metadata updates and forced layout.
+They exclude paint, network and hardware events. The separate creation
+audit compares ordered results and control state. New reports still
+allocate on first match. Retention is bounded by report count for the
+page lifetime. Uncompressed finder.js grew from 6,851 to 8,673 bytes.
