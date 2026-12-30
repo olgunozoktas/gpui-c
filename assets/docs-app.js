@@ -567,6 +567,36 @@ document.addEventListener("DOMContentLoaded", () => {
           !sidebar.contains(event.target)) setMenu(false);
     });
   }
+  const catalog = document.querySelector(".native-catalog");
+  if (catalog) {
+    const search = catalog.querySelector("#native-filter");
+    const status = catalog.querySelector("[role=status]");
+    const groups = Array.from(catalog.querySelectorAll("section"), group => {
+      const category = group.querySelector("h3").textContent;
+      const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
+        link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
+      }));
+      return {group, entries};
+    });
+    function filterCatalog() {
+      const words = search.value.trim().toLowerCase().split(/\s+/);
+      let count = 0;
+      for (const {group, entries} of groups) {
+        const before = count;
+        for (const {link, terms} of entries) {
+          link.hidden = !words.every(word => terms.includes(word));
+          if (!link.hidden) count++;
+        }
+        group.hidden = count === before;
+      }
+      status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
+    }
+    search.oninput = filterCatalog;
+    catalog.querySelector("header").hidden = false;
+    connectControls(catalog);
+    connectControls(document.querySelector('.native-path a[href="#components"]'));
+    filterCatalog();
+  }
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) connectControls(themeBtn);
   const varBtn = document.getElementById("variant-toggle");
@@ -690,6 +720,7 @@ function initPerformance() {
       jump.hidden = false;
       connectControls(jump);
       jump.addEventListener("change", e => {
+        if (e.target.tagName !== "SELECT") return;
         const chosen = e.target.value;
         if (!chosen) return;
         e.target.selectedIndex = 0;
