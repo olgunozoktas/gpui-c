@@ -244,7 +244,7 @@ function writeHashConfig(values) {
 
 async function loadDemoRuntime(forceScalar) {
   const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "ccd56dbb43ab4a5492ccb903d545fc4d976a9728f3b0ac9886197df9eed1308d", "simd128": "a1e04471b79d900bd0da3196e04d909d1ca8eec1d30df99a8090b9307d2ca644"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "2078fc346a7e4d4c83749fd52fe1b2017495e784f6cc35adedfbeaded387c40c", "simd128": "06fd3ea8114bd8877dc5cf819caea36def3096d7440db90ac6b0ff0aeabd0fa2"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
@@ -603,6 +603,8 @@ document.addEventListener("DOMContentLoaded", () => {
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
+  const iosGuide = document.querySelector('[data-gpui-id="agent-ios-account"]');
+  if (iosGuide) connectControls(iosGuide);
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) connectControls(themeBtn);
   const varBtn = document.getElementById("variant-toggle");
