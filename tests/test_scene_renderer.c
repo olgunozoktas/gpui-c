@@ -359,6 +359,86 @@ static float ref_sdf(float px, float py, float cx, float cy, float hx, float hy,
     return sqrtf(mx * mx + my * my) + inside - rad;
 }
 
+/* Scan the frame without tile or span shortcuts. Scene clips round outwards. */
+static void ref_draw_rounded_quad(uint32_t *ref, uint32_t w, uint32_t h,
+                                  const gpui_quad_t *q, gpui_rect_f_t clip) {
+    float hx = q->bounds.w * 0.5f, hy = q->bounds.h * 0.5f;
+    float cx = q->bounds.x + hx, cy = q->bounds.y + hy;
+    float radius = fminf(q->corner_radius, fminf(hx, hy));
+    for (uint32_t y = 0U; y < h; ++y) {
+        if ((float)y < floorf(clip.y) || (float)y >= ceilf(clip.y + clip.h)) continue;
+        for (uint32_t x = 0U; x < w; ++x) {
+            if ((float)x < floorf(clip.x) || (float)x >= ceilf(clip.x + clip.w)) continue;
+            float d = ref_sdf((float)x + 0.5f, (float)y + 0.5f, cx, cy, hx, hy, radius);
+            if (d >= 0.5f) continue;
+            bool border = q->border_width > 0.0f && d > -q->border_width;
+            uint32_t color = border ? q->border_rgba : q->bg_rgba;
+            uint32_t src = d <= -0.5f ? gpui_rgba8_premultiply(color)
+                                      : ref_scale_alpha(color, (uint32_t)((0.5f - d) * 255.0f));
+            ref[y * w + x] = ref_blend_premul(ref[y * w + x], src);
+        }
+    }
+}
+
+static void test_rounded_quad_clipped_tiles_bit_exact(void) {
+    const uint32_t W = 265U, H = 139U;
+    const uint32_t bg = gpui_rgba8(27U, 83U, 154U, 147U);
+    const gpui_rect_f_t frame = {0, 0, (float)W, (float)H};
+    const struct {
+        gpui_rect_f_t bounds, clip;
+        float radius, border;
+        uint8_t fill_alpha, border_alpha;
+    } cases[] = {
+        /* Interior tiles cut through both edge bands and the flat middle. */
+        {{-31.3f, 3.7f, 329.8f, 130.6f}, {63.8f, 0, 129.4f, 139}, 28.4f, 0, 177, 0},
+        {{-8.5f, -8.5f, 288, 164}, {64, 64, 128, 64}, 32, 2, 255, 255},
+        {{2.25f, 62.75f, 259.5f, 66.5f}, {7.5f, 63.5f, 249, 65}, 33.25f, 0.25f, 1, 223},
+        /* Border equality, transparent fill, and a border wider than the radius. */
+        {{60, 0, 140, 128}, {64, 0, 128, 128}, 4, 8, 255, 191},
+        {{56, 0, 140, 128}, {64, 0, 128, 128}, 4, 8, 255, 191},
+        {{64.25f, 0, 127.5f, 128}, frame, 0.25f, 0, 255, 0},
+        {{63, 1, 130, 128}, frame, 18, 1.5f, 0, 191},
+        {{0.75f, 61.25f, 263.5f, 19.5f}, frame, 4, 32, 255, 87},
+        {{63.5f, 63.5f, 129, 65}, frame, 11.5f, 4, 213, 0},
+        /* Subpixel shapes straddle tile seams and force radius clamping. */
+        {{63.625f, 63.625f, 0.75f, 0.75f}, frame, 8, 0, 255, 0},
+        {{127.25f, 126.75f, 1.5f, 3.5f}, frame, 4, 0.5f, 139, 255},
+    };
+    gpui_arena_t arena;
+    TEST_ASSERT(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U) == GPUI_OK);
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+    uint32_t *ref = malloc((size_t)W * H * sizeof(*ref));
+    TEST_ASSERT(ref != nullptr);
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        gpui_quad_t q = {
+            .bounds = cases[i].bounds,
+            .corner_radius = cases[i].radius, .border_width = cases[i].border,
+            .bg_rgba = gpui_rgba8(241U, 56U, 123U, cases[i].fill_alpha),
+            .border_rgba = gpui_rgba8(41U, 234U, 75U, cases[i].border_alpha),
+        };
+        gpui_scene_t scene;
+        TEST_ASSERT(gpui_scene_begin(&scene, &arena, (float)W, (float)H, 16U, 4U) == GPUI_OK);
+        TEST_ASSERT(gpui_scene_push_clip(&scene, cases[i].clip) == GPUI_OK);
+        TEST_ASSERT(gpui_scene_push_quad(&scene, &q) == GPUI_OK);
+        gpui_scene_pop_clip(&scene);
+        gpui_scene_finish(&scene);
+        TEST_ASSERT(gpui_renderer_render(r, &scene, bg, nullptr, 0U, 0U) == GPUI_OK);
+        const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+        for (uint32_t j = 0U; j < W * H; ++j) ref[j] = gpui_rgba8_premultiply(bg);
+        ref_draw_rounded_quad(ref, W, H, &q, cases[i].clip);
+        for (uint32_t j = 0U; j < W * H; ++j) {
+            if (fb[j] != ref[j]) {
+                printf("Rounded quad case %zu at (%u, %u)\n", i, j % W, j / W);
+                TEST_ASSERT_EQ_U64(fb[j], ref[j]);
+            }
+        }
+    }
+    free(ref);
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+}
+
 static void test_rounded_quad_and_shadow_bit_exact_reference(void) {
     const uint32_t W = 160U, H = 128U;
     gpui_arena_t arena;
@@ -435,23 +515,7 @@ static void test_rounded_quad_and_shadow_bit_exact_reference(void) {
                 }
             }
         }
-        const gpui_quad_t *q = &quads[k];
-        float qhx = q->bounds.w * 0.5f, qhy = q->bounds.h * 0.5f;
-        float qcx = q->bounds.x + qhx, qcy = q->bounds.y + qhy;
-        uint32_t bg_pr = gpui_rgba8_premultiply(q->bg_rgba);
-        uint32_t bd_pr = gpui_rgba8_premultiply(q->border_rgba);
-        for (uint32_t y = 0U; y < H; ++y) {
-            for (uint32_t x = 0U; x < W; ++x) {
-                float d = ref_sdf((float)x + 0.5f, (float)y + 0.5f, qcx, qcy, qhx, qhy, q->corner_radius);
-                if (d < 0.5f) {
-                    bool is_b = (q->border_width > 0.0f && d > -q->border_width);
-                    uint32_t sc = (d <= -0.5f) ? (is_b ? bd_pr : bg_pr)
-                                               : ref_scale_alpha(is_b ? q->border_rgba : q->bg_rgba,
-                                                                 (uint32_t)((0.5f - d) * 255.0f));
-                    ref[y * W + x] = ref_blend_premul(ref[y * W + x], sc);
-                }
-            }
-        }
+        ref_draw_rounded_quad(ref, W, H, &quads[k], (gpui_rect_f_t){0, 0, (float)W, (float)H});
     }
 
     uint32_t mismatches = 0U;
@@ -475,5 +539,6 @@ int main(void) {
     RUN_TEST(test_fractional_shadow_pixels);
     RUN_TEST(test_mono_sprite_swar_bit_exact_and_clipping);
     RUN_TEST(test_rounded_quad_and_shadow_bit_exact_reference);
+    RUN_TEST(test_rounded_quad_clipped_tiles_bit_exact);
     TEST_SUMMARY();
 }

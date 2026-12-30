@@ -48,6 +48,7 @@ SPECS=(
     InboxRequest
     PointerIdle
     DashboardMirror
+    FlatTile
     GenerationalHandle
     IdMapTruncate
     IdMapRemoveRange

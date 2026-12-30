@@ -3,6 +3,9 @@
 #include "gpui/scheduler.h"
 #include "gpui/simd.h"
 
+#if defined(__wasm_simd128__)
+#  include <wasm_simd128.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -171,6 +174,34 @@ GPUI_INLINE uint32_t quad_sdf_color_fast(const gpui_quad_t *q, float d, float bw
     return scale_rgba_alpha(col, (uint32_t)(cov * 255.0f));
 }
 
+/* A complete tile row has a compile-time trip count. Keep overwrite
+ * (including translucent clears) separate from source-over blending. */
+#if defined(__wasm__)
+/* One copy of the unrolled stores. Partial framebuffer rows can start at
+ * odd word offsets, so do not assume alignment beyond a single pixel. */
+static GPUI_NOINLINE void overwrite_tile_row(uint32_t *dst, uint32_t color) {
+    static_assert(TILE_SIZE % 4U == 0U, "tile must contain whole vectors");
+#  if defined(__wasm_simd128__)
+    v128_t four = wasm_i32x4_splat((int32_t)color);
+    for (size_t x = 0; x < TILE_SIZE; x += 4U) wasm_v128_store(dst + x, four);
+#  else
+    uint64_t two = ((uint64_t)color << 32U) | color;
+    for (size_t x = 0; x < TILE_SIZE; x += 2U) __builtin_memcpy(dst + x, &two, sizeof(two));
+#  endif
+}
+#endif
+
+GPUI_INLINE void blend_quad_row(const gpui_simd_ops_t *simd, uint32_t *dst,
+                                uint32_t color, size_t width) {
+#if defined(__wasm__)
+    if (width == TILE_SIZE && (color >> 24U) == 255U) {
+        overwrite_tile_row(dst, color);
+        return;
+    }
+#endif
+    simd->blend_solid_rgba8(dst, color, width);
+}
+
 static void rasterize_quad_tile(
     gpui_renderer_t *r,
     const gpui_quad_t *q,
@@ -211,7 +242,7 @@ static void rasterize_quad_tile(
         }
         for (int32_t y = ry0; y < ry1; ++y) {
             uint32_t *row = r->framebuffer + ((size_t)y * r->width) + (size_t)rx0;
-            simd->blend_solid_rgba8(row, premul, span_w);
+            blend_quad_row(simd, row, premul, span_w);
         }
         return;
     }
@@ -309,7 +340,7 @@ static void rasterize_quad_tile(
             if (sc != 0U) { row[x] = blend_pixel_premul(row[x], sc); }
         }
         if (span_x1 > span_x0 && (color >> 24U) != 0U) {
-            simd->blend_solid_rgba8(row + span_x0, color, (size_t)(span_x1 - span_x0));
+            blend_quad_row(simd, row + span_x0, color, (size_t)(span_x1 - span_x0));
         }
         for (int32_t x = span_x1; x < arc_x1; ++x) {
             float qx = fabsf(((float)x + 0.5f) - cx) - hx_r;
@@ -1105,6 +1136,12 @@ static void rasterize_tile_row(
         }
         for (int32_t y = y0; y < y1; ++y) {
             uint32_t *row = r->framebuffer + (size_t)y * r->width + (size_t)x0;
+#if defined(__wasm__)
+            if (tw == TILE_SIZE) {
+                overwrite_tile_row(row, fill);
+                continue;
+            }
+#endif
             for (size_t x = 0; x < tw; ++x) { row[x] = fill; }
         }
 

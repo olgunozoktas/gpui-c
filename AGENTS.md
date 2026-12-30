@@ -694,3 +694,11 @@ explicitly keep both values synchronized. Direct writes and seeks can bypass the
 step flag. Retain native and lab reads unless those callers are audited separately.
 Check both themes and variants with scripts/test_dashboard_idle.py OLD NEW.
 Distinguish forced idle call costs from real browser scheduling and active redraw.
+
+### Software tile rendering (#91, #92)
+
+Preserve exact premultiplied pixels and shaded counts. A complete clear always
+overwrites. A quad may overwrite only when its source is opaque. Partial rows
+must respect clipping. Assume no vector alignment for odd framebuffer strides.
+Run scripts/test_tile_pixels.py OLD NEW after building both web GSAP targets.
+Measure real active frames and the same-binary control before keeping a shortcut.

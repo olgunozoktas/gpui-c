@@ -1905,3 +1905,14 @@ Continue native work separately in #83 and #86.
   headings with IDs. Check /performance/#dashboard-idle at 390 and 1360 px in
   light and dark mode. The heading top must be below the bottom of .topbar.
   #91 tracks the separate renderer experiment.
+
+## Tile experiments (#91, #92)
+
+The 71f3bd9 dashboard spends most scalar redraw samples in the renderer.
+Tested a rounded-quad shortcut and unrolled stores independently. Rejected
+both. The selected WASM experiment uses fixed-width stores for full clears
+and opaque spans. Native and translucent blends retain existing dispatch.
+See scripts/probe_flat_tiles.py, tests/test_scene_renderer.c, scripts/test_tile_pixels.py
+and tests/wasm_tile_rows.c for eligibility and boundary checks. FlatTile models
+only the rejected distance shortcut. Recheck after integrating concurrent
+extreme-radius fixes from 3ac3c6f. Preserve the new corner tests on both sides.
