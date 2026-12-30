@@ -1017,3 +1017,20 @@ def gallery_fields(report):
             f'{note} The p95 of batch averages changed from {a["p95"]:g} to {b["p95"]:g} µs. '
             'Isolated HTML controls exclude deferred observers, layout and paint.', "gallery-fields")
     return out + '<p><a href="../ui-kit/#example-number-input">Try the quantity field</a></p>'
+
+
+def code_paste(report):
+    old, new = (report["results"][v]["summary_us"] for v in ("before", "after"))
+    out = '<h2 id="code-paste">Pasting a formatted code</h2>'
+    for key, label in (("formatted", "Six digits with separators"),
+                       ("long", f'Same code followed by {report["extra_digits"]:,} extra digits')):
+        a, b = old[key], new[key]
+        out += _figure(
+            label, f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches',
+            "Synthetic paste into a fully selected field",
+            [("59697c3", a["median"]), ("#150", b["median"])], "µs",
+            f'The p95 of batch averages changed from {a["p95"]:g} to {b["p95"]:g} µs. '
+            'Timing includes synchronous input handling and excludes system clipboard access and paint.',
+            "code-paste")
+    return out + """<p>The filter stops once six digits fit. Reading the supplied text can still
+take longer for large inputs. <a href="../ui-kit/#example-otp-input">Try a sample code</a></p>"""

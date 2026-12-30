@@ -3742,3 +3742,24 @@ The timed reset follows a single quantity edit. Separate audits change all
 Observer callbacks, layout, paint and error rendering are outside the timer.
 The reset uses one full binding refresh in place of 14. Quantity p95 rose
 slightly in this run. The uncompressed module grew from 6,376 to 9,672 bytes.
+
+## Formatted code paste (#150)
+
+Run `python3 scripts/bench_code_paste.py BEFORE_SITE AFTER_SITE` with
+59697c3 first. [Raw batches and fixture hashes](reports/benchmarks/code-paste.json)
+cover Chromium 156, four warmups and 40 paired batches of 20 synthetic
+pastes per case and build. Each paste replaces a fully selected sample.
+The harness checks caret, selection, value, event count and agent metadata
+outside the timer. No code contents appear in the results.
+
+| Payload | Median µs per dispatch | p95 µs per dispatch |
+| --- | ---: | ---: |
+| Six digits with separators | 71.25 → 66.625 | 167.75 → 182 |
+| Same plus 16,384 trailing digits | 109.375 → 78.625 | 224 → 169 |
+
+The percentiles summarize batch means. The short case has a higher p95.
+The new filter stops at capacity. Reading the clipboard payload or scanning
+a long prefix without digits can still scale with input size. The timer
+includes synchronous input handling and excludes system clipboard access,
+deferred observers, layout and paint. The uncompressed fields.js module
+grew from 9,672 to 10,904 bytes.

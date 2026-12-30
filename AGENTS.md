@@ -1034,3 +1034,13 @@ metadata. Check formatted paste, correction, invalid drafts, keyboard reset,
 native cancellation and stale handles with check_gallery_fields.py through
 test_ui_kit.py. Reconcile one card on button reset and batch the whole mount
 on reset(). Verify all 14 defaults and immediate agent state before timing.
+
+### Formatted code insertion (#150)
+
+Keep ordinary digit typing and deletion native. Check formatted text
+before maxlength truncates separators. Preserve unselected digits and
+reject empty replacements without moving the selection. Never log or
+publish code contents. Check keyboard, paste and composition in
+scripts/check_code_input.py through test_ui_kit.py. Run CodeInsertion
+with TLC and compare built sites with bench_code_paste.py. Keep synthetic
+dispatch measurements separate from device and system clipboard latency.

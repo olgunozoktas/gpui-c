@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright, expect
 
 from check_choices import check_choices
 from check_gallery_fields import check_gallery_fields
+from check_code_input import check_code_input
 from check_registry_gallery import check_registry_gallery
 from verify_kit import KIT, PUBLIC
 from check_scales import check_scales
@@ -118,6 +119,7 @@ def check(browser, url, width, variant):
     expect(query).to_have_value("Copenhagen")
     expect(page.locator("#example-datalist input")).to_have_attribute("list", re.compile("languages$"))
     check_gallery_fields(page)
+    check_code_input(page)
     otp = page.locator('[data-gpui-scope="otp-input"]')
     otp.locator("input").fill("123456")
     for item in [otp, otp.locator("input")]:

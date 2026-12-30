@@ -2907,3 +2907,25 @@ and error snapshots. They do not model clipboard or browser validity.
 AnTT checks C kernels only. Follow up with system clipboard and partial
 date/time input on mobile Safari and Android. These fields remain HTML
 gallery examples, outside the portable group and native inventories.
+
+## #150 • Selected code replacement
+
+On 59697c3 formatted keyboard insertion lost a digit before the input
+listener ran. A letter could also delete selected digits. The gallery
+now handles cancelable formatted insertions before maxlength is applied,
+normalizes four digit ranges and stops filtering when the available
+slots are filled. Plain typing and plain trusted paste use the browser
+editing path. The gallery keeps codes masked and uses no SMS service.
+
+The browser test in check_code_input.py exercises 84 starting selections
+with zero to seven incoming digits each, plus keyboard, composition,
+silent drafts and control restrictions. CodeInsertion checked 609 distinct
+states with TLC. The model abstracts normalized digits and excludes IME
+and DOM event ordering. AnTT covers only existing C kernels.
+See BENCHMARKS.md for paste samples. Verify both generated repositories,
+gallery startup, prior cache and performance routes on release.
+
+Next check native undo and change events after transformed edits on real
+mobile keyboards. The custom path dispatches input and uses setRangeText,
+which need not record native undo history. A noncancelable edit already
+truncated by the browser cannot recover omitted characters.
