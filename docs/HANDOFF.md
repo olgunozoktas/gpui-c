@@ -3396,3 +3396,21 @@ Merged 7e53454 into 203fef4 after the captures. Release and sanitizer
 results repeated, including the Vulkan skip. Four portable views remained
 byte-identical and 20 WASM previews matched across variants. The web
 performance tab shows the separate CPU-pinned repeat from BENCHMARKS.md.
+
+### #173 · Native galleries follow the site theme
+
+The #167 catalog had one dark reference per browser scene. Use the
+shared theme property (i32 1) for both variants, including the dashboard
+without an exposed theme control. Preserve the open dialog and the ninth
+animation frame. All 40 packaged scalar frames matched SIMD128 byte for
+byte. The five guides retain 23 individual reference links each. Only
+the 20 browser scenes have shared 760 × 320 WASM thumbnails. Field, X11
+and Vulkan still need separate host evidence.
+
+An early dark src fetched four extra images (56,896 bytes) on a saved
+light Linux guide. scripts/native_previews.js now sets the source once
+the shared theme is known, independently of docs-app.js. With scripting
+disabled the noscript markup supplies dark images. The same listener
+updates #172 iOS full-size links. See BENCHMARKS.md for the measured
+tradeoff. Continue native captures separately and label each device,
+backend and runtime. Keep real host images distinct from WASM examples.

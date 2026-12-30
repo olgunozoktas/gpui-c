@@ -113,19 +113,21 @@ def main():
     previews = {}
     for item in comps:
         if item["browser_capable"]:
-            filename = item["id"] + ".png"
-            version = sha256_file(Path(root, "docs/previews", filename))
-            published = Path(site_dir, "platforms/previews", filename)
-            if not published.is_file() or sha256_file(published) != version:
-                errors.append(f"Stale published preview for {filename}")
-            previews[filename] = version[:24]
+            for prefix in ("", "light/"):
+                filename = prefix + item["id"] + ".png"
+                version = sha256_file(Path(root, "docs/previews", filename))
+                published = Path(site_dir, "platforms/previews", filename)
+                if not published.is_file() or sha256_file(published) != version:
+                    errors.append(f"Stale published preview for {filename}")
+                previews[filename] = version[:24]
     for slug in PLATFORMS:
         guide = Path(site_dir, "platforms", slug, "index.html").read_text()
         links = re.findall(r'<a href="\.\./\.\./([^"]+)" data-native-id="([^"]+)"', guide)
         if sorted(links) != sorted((c["route"], c["id"]) for c in comps):
             errors.append(f"Stale component inventory for {slug}")
         for filename, version in previews.items():
-            if guide.count(f'src="../previews/{filename}?v={version}"') != 1:
+            attrs = ("data-light",) if filename.startswith("light/") else ("src", "data-dark")
+            if any(guide.count(f'{attr}="../previews/{filename}?v={version}"') != 1 for attr in attrs):
                 errors.append(f"Missing or duplicate {slug} preview for {filename}")
 
     missing_kit = [s for s in discovered_kit_syms if s not in catalog_syms]

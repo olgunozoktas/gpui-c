@@ -4179,3 +4179,28 @@ All ten repeat visits favored the new build for redraws. The shared host
 remained noisy. This comparison spans several revisions. It does not
 isolate OPT-15 or establish device latency. GSAP scalar and SIMD128
 modules grew to 290,296 and 302,639 bytes.
+
+### Native guide gallery downloads (#173)
+
+[Raw Chromium measurements](reports/benchmarks/native-previews.json)
+from scripts/bench_native_previews.py on the Linux guide, 1280 × 800,
+Chromium 156.0.8078.79. One fresh local context per saved theme and
+build, HTTP caching disabled by routing. Values include all completed
+nonempty HTTP bodies after content decoding, excluding headers. Full
+includes initial and forces every lazy image to decode. Switch counts
+only additional bytes after that forced load.
+
+| Build and saved theme | Initial bytes | Full bytes | Wrong previews out of 20 | Switch bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 39369c4 light | 189,976 | 501,739 | 20 | 0 |
+| 39369c4 dark | 189,976 | 501,739 | 0 | 0 |
+| #173 light | 193,599 | 497,345 | 0 | 368,659 |
+| #173 dark | 194,869 | 506,632 | 0 | 359,372 |
+
+The old guide always showed dark images. Both new sessions loaded four
+previews initially and only the selected theme. The new script and
+markup add one request and 4,893 bytes outside the PNGs. Full light
+PNGs save 9,287 bytes compared with dark. The switch cost reflects all
+20 previews being eager in the test. Ordinary scrolling can defer work.
+These are loading costs for documentation. They measure neither device
+rendering nor frame latency.

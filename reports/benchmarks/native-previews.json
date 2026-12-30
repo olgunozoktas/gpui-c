@@ -1,0 +1,137 @@
+{
+  "chromium": "156.0.8078.79",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "sites": {
+    "39369c4": {
+      "light": {
+        "initial": {
+          "requests": 11,
+          "decoded_bytes": 189976,
+          "previews": 4,
+          "preview_bytes": 56896,
+          "wrong_downloads": 4,
+          "wrong_bytes": 56896
+        },
+        "full": {
+          "requests": 27,
+          "decoded_bytes": 501739,
+          "previews": 20,
+          "preview_bytes": 368659,
+          "wrong_downloads": 20,
+          "wrong_bytes": 368659,
+          "images": 20,
+          "wrong_displayed": 20
+        },
+        "switch_to": "dark",
+        "switched": {
+          "requests": 0,
+          "decoded_bytes": 0,
+          "previews": 0,
+          "preview_bytes": 0,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 0
+        }
+      },
+      "dark": {
+        "initial": {
+          "requests": 11,
+          "decoded_bytes": 189976,
+          "previews": 4,
+          "preview_bytes": 56896,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0
+        },
+        "full": {
+          "requests": 27,
+          "decoded_bytes": 501739,
+          "previews": 20,
+          "preview_bytes": 368659,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 0
+        },
+        "switch_to": "light",
+        "switched": {
+          "requests": 0,
+          "decoded_bytes": 0,
+          "previews": 0,
+          "preview_bytes": 0,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 20
+        }
+      }
+    },
+    "issue-173": {
+      "light": {
+        "initial": {
+          "requests": 12,
+          "decoded_bytes": 193599,
+          "previews": 4,
+          "preview_bytes": 55626,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0
+        },
+        "full": {
+          "requests": 28,
+          "decoded_bytes": 497345,
+          "previews": 20,
+          "preview_bytes": 359372,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 0
+        },
+        "switch_to": "dark",
+        "switched": {
+          "requests": 20,
+          "decoded_bytes": 368659,
+          "previews": 20,
+          "preview_bytes": 368659,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 0
+        }
+      },
+      "dark": {
+        "initial": {
+          "requests": 12,
+          "decoded_bytes": 194869,
+          "previews": 4,
+          "preview_bytes": 56896,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0
+        },
+        "full": {
+          "requests": 28,
+          "decoded_bytes": 506632,
+          "previews": 20,
+          "preview_bytes": 368659,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 0
+        },
+        "switch_to": "light",
+        "switched": {
+          "requests": 20,
+          "decoded_bytes": 359372,
+          "previews": 20,
+          "preview_bytes": 359372,
+          "wrong_downloads": 0,
+          "wrong_bytes": 0,
+          "images": 20,
+          "wrong_displayed": 0
+        }
+      }
+    }
+  }
+}

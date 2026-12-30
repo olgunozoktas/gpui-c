@@ -8,7 +8,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 site = Path(__file__).resolve().parents[1] / "_site"
-entries = ("platforms/catalog.css", "performance/finder.css", "performance/finder.js", "performance/pairs.js", "performance/live.js", "ui/theme.js", "ui/docs.js", "ui/docs.css", "assets/styles.css", "assets/docs-app.js", "assets/theme.js",
+entries = ("platforms/previews.js", "platforms/catalog.css", "performance/finder.css", "performance/finder.js", "performance/pairs.js", "performance/live.js", "ui/theme.js", "ui/docs.js", "ui/docs.css", "assets/styles.css", "assets/docs-app.js", "assets/theme.js",
            "wasm/gpui-c.js", "wasm/manifest.json", "wasm/gpui-c-scalar.wasm",
            "wasm/gpui-c-simd128.wasm")
 

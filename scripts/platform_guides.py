@@ -94,14 +94,21 @@ def snippet(cmd, key):
 <pre id="{key}"><code>{escape(cmd)}</code></pre>'''
 
 
+def themed_image(width, height, dark, alt="", attrs=""):
+    # Avoid starting the default download before the saved theme is known.
+    image = f'<img loading="lazy" decoding="async" width="{width}" height="{height}" alt="{alt}"'
+    return f'{image}{attrs}><noscript>{image} src="{dark}"></noscript>'
+
+
 def catalog(slug, components, versions):
     groups = {}
     for item in components:
         key = item["id"]
         preview = ""
         if item["browser_capable"]:
-            preview = (f'<img loading="lazy" decoding="async" width="760" height="320" '
-                       f'src="../previews/{key}.png?v={versions[key]}" alt="">')
+            dark = f"../previews/{key}.png?v={versions[key + '.png']}"
+            light = f"../previews/light/{key}.png?v={versions['light/' + key + '.png']}"
+            preview = themed_image(760, 320, dark, attrs=f' data-dark="{dark}" data-light="{light}"')
         description = escape(item["summary"])
         if key == "x11-platform":
             description = "Linux X11 window backend. " + ("Requires Xlib." if slug == "linux" else "For Linux hosts only.")
@@ -125,7 +132,7 @@ def catalog(slug, components, versions):
     return f"""<section class="native-catalog" id="components" data-gpui-scope="native-{slug}" data-gpui-component="catalog">
 <h2>Component reference</h2>
 <p>Explore all {len(components)} GPUI-C entries. Filter by name, category or C symbol. Open a card for examples.
-The images below come from the shared WebAssembly renderer. See the host tests above for evidence on {escape(PLATFORMS[slug]["name"])}.</p>
+Switch the site theme to view the light or dark version of each WebAssembly preview. See the host tests above for evidence on {escape(PLATFORMS[slug]["name"])}.</p>
 <header hidden><label><span class="sr-only">Filter components</span>
 <input type="search" id="native-filter" data-gpui-id="native-{slug}-filter" placeholder="Name or C symbol" maxlength="100" autocomplete="off"></label>
 <span role="status" data-gpui-id="native-{slug}-count"></span></header>
@@ -138,7 +145,7 @@ def ios_example(report, captures):
         family = {"iPhone": "phone", "iPad": "tablet"}.get(device, device)
         return f'''<figure>
 <a data-gpui-id="ios-preview-{family}" data-light="{light}" data-dark="{dark}" href="{dark}">
-<img loading="lazy" width="{w}" height="{h}" src="{dark}" alt="Open full-size {device} sign-in form"></a>
+{themed_image(w, h, dark, f"Open full-size {device} sign-in form")}</a>
 <figcaption><strong>{escape(device)}</strong> · {w} × {h}</figcaption>
 </figure>'''
 

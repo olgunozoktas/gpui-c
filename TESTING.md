@@ -575,3 +575,16 @@ site and run scripts/test_platform_guides.py in Chromium to decode each
 image and check its dimensions, theme, tonal range, full-size link and
 corresponding source bytes. Inspect the composition, orientation and type
 manually before publishing.
+
+### Themed native guides (#173)
+
+After packaging dist/web-gsap, run `python3 scripts/render_catalog.py`
+then `python3 scripts/render_catalog.py --check`. Rebuild and verify
+_site. Run `python3 scripts/test_platform_guides.py` and
+`python3 scripts/test_docs_cache.py /path/to/previous/site`. The guide
+test covers all catalog routes at 320, 390 and 1360 CSS pixels, decoded
+image URLs and sizes, filtered theme changes, cold light startup without
+the docs module, storage events, keyboard focus and disabled scripting.
+Run `python3 scripts/bench_native_previews.py /path/to/previous/site _site`
+to compare both initial themes. Check wrong_downloads and wrong_displayed
+are zero in the new build. Active viewport counts vary by browser.

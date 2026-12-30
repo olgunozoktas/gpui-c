@@ -1206,3 +1206,12 @@ empty fields. Record device, runtime, revision, dimensions and theme.
 Verify PNG decoding, nonblank content, theme switching, agent IDs and
 full-size destinations in the generated guide. Never describe app-view
 renders as physical screenshots or as measurements of device sharpness.
+
+### Native guide images (#173)
+
+Generate and inspect both themes for every browser-capable catalog entry.
+Keep the dark no-script fallback, version both PNGs and bind each card's
+data-gpui-theme to the shared theme event. Never fetch both themes on
+startup. Preserve link destinations, focus and filter state. Check a
+cold saved light load with the docs module blocked, then change themes
+from another tab. Record the initial and full gallery costs separately.

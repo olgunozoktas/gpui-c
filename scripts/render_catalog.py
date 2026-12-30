@@ -1,4 +1,4 @@
-"""Capture 760×320 dark reference frames from the packaged scalar GSAP-C WASM.
+"""Capture 760×320 light and dark reference frames from the packaged scalar GSAP-C WASM.
 
 Run after packaging dist/web-gsap with Playwright and Chromium installed.
 --check needs only Python's standard library and the checked-in sources.
@@ -44,7 +44,7 @@ CAPTURE = """async ({encoded, width, height, scenes}) => {
                 if (ex["gpui_web_set_prop_" + kind](h, key, value))
                     throw Error("Invalid property " + key + " for " + id);
             }
-            const animated = id === "gsap-adapter";
+            const animated = id.split("/").pop() === "gsap-adapter";
             if (animated && ex.gpui_web_action(h, 7)) throw Error("Playback failed");
             for (let frame = 1; frame <= (animated ? 9 : 1); frame++) {
                 now = frame * 1000 / 60;
@@ -77,9 +77,15 @@ def inputs():
         slug = item["id"]
         if not re.fullmatch("[a-z0-9-]+", slug):
             raise ValueError(slug)
-        props = [[p["kind"], p["id"], 1 if slug == "dialog" and p["key"] == "open" else p["default"]]
-                 for p in item["props"]]
-        scenes.append(dict(id=slug, scene=item["scene_id"], props=props))
+        if any(p["id"] == 1 and (p["key"], p["kind"]) != ("dark", "i32") for p in item["props"]):
+            raise ValueError(f"{slug} conflicts with the theme ABI")
+        base = [[p["kind"], p["id"], 1 if slug == "dialog" and p["key"] == "open" else p["default"]]
+                 for p in item["props"] if p["id"] != 1]
+        # Theme property 1 is supported by the shared ABI, including the
+        # animated dashboard, which does not list a theme control.
+        for prefix, dark in (("", 1), ("light/", 0)):
+            scenes.append(dict(id=prefix + slug, scene=item["scene_id"],
+                               props=[["i32", 1, dark], *base]))
     if not scenes or len({s["id"] for s in scenes}) != len(scenes):
         raise ValueError("Expected distinct browser component IDs")
     # Hash rendering inputs only. Editorial copy and per-build revisions
@@ -119,7 +125,8 @@ def main():
     if args.check:
         record = json.loads(RECORD.read_text())
         source = record["renderer"]
-        images = {p.stem: p.read_bytes() for p in PREVIEWS.glob("*.png")}
+        images = {p.relative_to(PREVIEWS).with_suffix("").as_posix(): p.read_bytes()
+                  for p in PREVIEWS.rglob("*.png")}
     else:
         source, images = render(args.wasm_dir, scenes)
     if images.keys() != ids:
@@ -135,7 +142,7 @@ def main():
         if record != expected:
             raise SystemExit("Stale catalog previews. Rebuild web-gsap and run scripts/render_catalog.py")
     else:
-        PREVIEWS.mkdir(exist_ok=True)
+        (PREVIEWS / "light").mkdir(parents=True, exist_ok=True)
         for slug, data in images.items():
             (PREVIEWS / (slug + ".png")).write_bytes(data)
         RECORD.write_text(json.dumps(expected, indent=2, sort_keys=True) + "\n")

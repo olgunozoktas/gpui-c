@@ -197,6 +197,7 @@ def page_shell(
     </main>
   </div>
 
+  {'<script src="../previews.js"></script>' if native_css else ''}
   <script type="module" src="{rp}assets/docs-app.js"></script>
 </body>
 </html>
@@ -1166,23 +1167,7 @@ document.addEventListener("DOMContentLoaded", () => {
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
     const account = document.querySelector('[data-gpui-scope="ios-account"]');
-    if (account) {
-      const previews = account.querySelectorAll("a[data-dark][data-light]");
-      function syncCaptureTheme() {
-        const mode = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-        for (const link of previews) {
-          const src = link.dataset[mode];
-          if (link.getAttribute("href") !== src) {
-            link.setAttribute("href", src);
-            link.querySelector("img").src = src;
-          }
-          link.dataset.gpuiTheme = mode;
-        }
-      }
-      syncCaptureTheme();
-      window.addEventListener("gpui-theme", syncCaptureTheme);
-      connectControls(account);
-    }
+    if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
@@ -1566,11 +1551,14 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
     previews = Path(out_dir) / "platforms/previews"
     previews.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(Path(root) / "scripts/native_catalog.css", previews.parent / "catalog.css")
+    shutil.copyfile(Path(root) / "scripts/native_previews.js", previews.parent / "previews.js")
+    (previews / "light").mkdir(exist_ok=True)
     for item in components:
         if item["browser_capable"]:
-            filename = item["id"] + ".png"
-            shutil.copyfile(Path(root) / "docs/previews" / filename, previews / filename)
-            preview_versions[item["id"]] = hashlib.sha256((previews / filename).read_bytes()).hexdigest()[:24]
+            for prefix in ("", "light/"):
+                filename = prefix + item["id"] + ".png"
+                shutil.copyfile(Path(root) / "docs/previews" / filename, previews / filename)
+                preview_versions[filename] = hashlib.sha256((previews / filename).read_bytes()).hexdigest()[:24]
 
     for slug, data in [*platforms.PLATFORMS.items(), ("design", None)]:
         route = f"platforms/{slug}/"

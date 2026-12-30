@@ -1,4 +1,5 @@
 """Exercise the generated native platform guides in Chromium."""
+import hashlib
 import json
 import re
 import shutil
@@ -73,6 +74,23 @@ def check_components(page):
     expect(field).to_be_focused()
 
 
+def check_gallery_sources(page, base, theme):
+    # Check the browser's decoded selection, including cards hidden by the filter.
+    previews = page.locator("#components a[data-native-id] img")
+    loaded = previews.evaluate_all("""images => images.map(img => [
+        img.closest('a').dataset.nativeId, img.currentSrc, img.naturalWidth, img.naturalHeight
+    ])""")
+    expected = {item["id"] for item in COMPONENTS if item["browser_capable"]}
+    assert sorted(row[0] for row in loaded) == sorted(expected), (page.url, theme)
+    for key, url, width, height in loaded:
+        path = ("light/" if theme == "light" else "") + key + ".png"
+        source = (SITE.parent / "docs/previews" / path).read_bytes()
+        version = hashlib.sha256(source).hexdigest()[:24]
+        assert url == f"{base}platforms/previews/{path}?v={version}", (page.url, theme, key, url)
+        assert (SITE / "platforms/previews" / path).read_bytes() == source, path
+        assert (width, height) == (760, 320), (url, width, height)
+
+
 def check_guide(page, base, name, mobile):
     route = f"platforms/{name.lower()}/"
     selector = f'a[href$="{route}"]'
@@ -121,14 +139,28 @@ def check_guide(page, base, name, mobile):
             assert response.ok and response.body() == (SITE.parent / source).read_bytes()
     images = page.locator("main img")
     expect(images.first).to_be_visible()
-    for theme in ("dark", "light"):
+    field = page.locator("#native-filter")
+    visible = page.locator("#components a[data-native-id]:visible")
+    nodes = "#components, #native-filter, #components a[data-native-id], #components img"
+    original = page.evaluate_handle("selector => Array.from(document.querySelectorAll(selector))", nodes)
+    for theme in ("dark", "light", "dark"):
+        field.fill("DataTable")
         if page.locator("html").get_attribute("data-theme") != theme:
             page.locator("#theme-toggle").click()
         expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        expect(field).to_have_value("DataTable")
+        expect(visible).to_have_count(1)
+        expect(visible).to_have_attribute("data-native-id", "data-table")
+        assert page.locator(nodes).evaluate_all("""(current, original) =>
+            current.length === original.length && current.every((node, i) => node === original[i])
+        """, original), (page.url, theme)
         images.evaluate_all("""images => Promise.all(images.map(image => {
             image.loading = 'eager';
             return image.decode();
         }))""")
+        check_gallery_sources(page, base, theme)
+        field.clear()
+        expect(visible).to_have_count(len(COMPONENTS))
         if name == "iOS":
             source = SITE.parent / "docs/ios"
             expect(section).to_contain_text("iOS 18.5 Simulator")
@@ -162,6 +194,7 @@ def check_guide(page, base, name, mobile):
             page.url, page.viewport_size, theme
         )
 
+    original.dispose()
     search = page.locator("#site-search")
     search.fill(name)
     results = page.locator("#search-results")
@@ -259,11 +292,46 @@ def check(browser, base, width):
     page.close()
 
 
+def check_startup(browser, base):
+    route = base + "platforms/ios/#components"
+    with browser.new_context() as context:
+        source = context.new_page()
+        source.goto(base + "platforms/linux/")
+        source.evaluate("localStorage.setItem('gk-docs-theme', 'light')")
+        page = context.new_page()
+        page.route("**/assets/docs-app.js*", lambda route: route.abort())
+        requests = []
+        page.on("request", lambda request: requests.append(request.url))
+        page.goto(route, wait_until="networkidle")
+        card = page.locator('[data-native-id="button"]')
+        expect(card).to_have_attribute("data-gpui-theme", "light")
+        page.locator("#components img, #account img").evaluate_all("""images =>
+            Promise.all(images.map(img => { img.loading = 'eager'; return img.decode(); }))""")
+        check_gallery_sources(page, base, "light")
+        assert not any(re.search(r"/previews/[^/]+\.png|-dark\.png", url) for url in requests), requests
+        card.focus()
+        source.evaluate("localStorage.setItem('gk-docs-theme', 'dark')")
+        expect(card).to_have_attribute("data-gpui-theme", "dark")
+        expect(card).to_be_focused()
+        expect(page.locator('[data-gpui-id="ios-preview-phone"]')).to_have_attribute(
+            "href", re.compile(r"^iPhone-dark\.png\?v="))
+        page.locator("#components img").evaluate_all("imgs => Promise.all(imgs.map(img => img.decode()))")
+        check_gallery_sources(page, base, "dark")
+    with browser.new_context(java_script_enabled=False) as context:
+        page = context.new_page()
+        page.goto(route)
+        expect(page.locator("#components img:visible")).to_have_count(
+            sum(item["browser_capable"] for item in COMPONENTS))
+        expect(page.locator("#account img:visible")).to_have_count(2)
+        expect(page.locator("#components a[data-native-id]")).to_have_count(len(COMPONENTS))
+
+
 if __name__ == "__main__":
     handler = partial(Handler, directory=str(SITE))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+        check_startup(browser, f"http://127.0.0.1:{server.server_port}/")
         for width in (320, 390, 1360):
             check(browser, f"http://127.0.0.1:{server.server_port}/", width)
         browser.close()
