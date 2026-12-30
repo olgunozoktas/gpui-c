@@ -2822,3 +2822,29 @@ cell text, exact agreement with inspect and no overriding aria-label.
 Keep role, action, pixel and geometry checks for every mirror and the
 existing aria-label checks for other roles. Run both suites when changing
 the mirror contract. No change to the WASM binaries or renderer was needed.
+
+## #146 — Core documentation search
+
+At e28191b Escape hid live anchors, the first click on a focused search
+field could leave results closed, and a new hit could have an ID before
+its action and state were ready. Agents now read disabled, filled and
+expanded on docs-search. The native searchbox controls a list of links.
+The list binding refreshes synchronously when its children change. Hidden
+results are detached. Retained links reject clicks while outside the
+visible list. Keep generated IDs independent of query text.
+
+Home and End on results focus the first and last link. In the input they
+keep native text editing. Enter during loading explains when to retry.
+No deferred navigation is queued. Escape preserves the query. Click or
+use an arrow to reopen. Delayed completion cannot reopen a dismissed list.
+Check a failed index request followed by a successful edit as well as
+the separate gallery index with scripts/test_search_updates.py.
+
+Only replace results when the ordered matches change. Unchanged aliases
+retain scroll position. Track actual scrolling to avoid resetting
+scrollTop after every render. This avoids forcing layout during ordinary
+typing. Compare both scopes in BENCHMARKS.md. DocsSearch models settled
+visibility, focus, delayed completion, retry and stale activation across
+71 distinct states. It abstracts ranking and browser event scheduling.
+Next verify assistive technology feedback for changed result sets with
+the same count and exercise input method composition on real devices.

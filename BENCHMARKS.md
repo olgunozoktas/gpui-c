@@ -3656,3 +3656,31 @@ offscreen links. The default portrait header grew from 89 to 101 px,
 while the 568 px landscape header shrank from 89 to 53 px. Uncompressed
 docs-app.js grew by 1,543 bytes and styles.css by 1,302 bytes. This is
 a geometry check. It measures neither input latency nor native Android UI.
+
+## Core documentation search (#146)
+
+Build sites at e28191b and this change. Run
+`python3 scripts/bench_docs_search.py BEFORE_SITE AFTER_SITE --layout`
+for [samples through layout](reports/benchmarks/docs-search-layout.json).
+Omit --layout for the [separate dispatch run](reports/benchmarks/docs-search.json).
+The measured page is the Android guide on Linux Chromium 156 at 1360 × 850.
+The index is warm. Four warmup batches precede 40 measured paired batches,
+alternating order. Each batch repeats the sequence eight times with the
+first value as an untimed seed. Audits compare ordered hit IDs, text,
+destinations, shared metadata and focus before and after timing.
+
+| Workload | Median before → after | p95 before → after | Result list mutations before → after |
+| --- | ---: | ---: | ---: |
+| Type data table | 639.4 → 434.4 µs | 871.3 → 642.5 µs | 9,280 → 6,400 |
+| Delete to empty | 607.5 → 422.5 µs | 967.5 → 608.8 µs | 9,600 → 6,720 |
+| Equivalent query variants | 510.9 → 175.0 µs | 703.1 → 237.5 µs | 1,280 → 0 |
+| Repeated misses | 307.8 → 165.6 µs | 418.8 → 240.6 µs | 1,280 → 0 |
+
+The table uses per-input batch means with forced layout after every event.
+Count direct child list mutation records including removals, not frames.
+Typing and deleting each cover 3,200 measured inputs per build. Each
+other workload covers 1,280. Timing includes input assignment, synthetic
+dispatch and observer work. It excludes network, device latency and paint.
+Without forced layout the typing median was 530.0 → 72.5 µs. This includes
+incidental layout and is not a measure of display latency. The uncompressed
+docs-app.js grew from 26,943 to 28,933 bytes.

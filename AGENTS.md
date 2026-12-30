@@ -1004,3 +1004,11 @@ Keep the compact focus-exit assertions in test_accordion_keys.py.
 Check both test_component_previews.py and test_table_cells.py after
 changes to table names. Cells take their accessible name from their text.
 Keep the inspected label equal to that text without an aria-label override.
+
+For #146 keep the native docs searchbox and navigable links. Read the
+expanded flag on docs-search from data-gpui-state. Keep raw queries out
+of metadata and URLs. Initialize hit actions before dispatch returns,
+cancel clicks on detached links and preserve unchanged results. Run
+test_docs_search.py and test_search_updates.py against both generated
+indexes. Run DocsSearch in TLC and measure with and without forced layout
+before reporting speed changes.
