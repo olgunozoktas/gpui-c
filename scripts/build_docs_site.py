@@ -12,6 +12,7 @@ from combobox_report import mount_report
 from gsap_report import gsap_report
 from arena_report import arena_report
 from interner_report import interner_report
+from tile_report import tile_report
 from dashboard_report import dashboard_report, uniform_report, release_report, idle_report
 from wasm_mount_report import wasm_mount_report
 from gsap_cache_report import cache_report
@@ -1813,6 +1814,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
     perf_body += """</tbody></table></div>
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
+    perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)
     perf_body += release_report(root)
@@ -1831,7 +1833,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += cache_report(json.load(src))
     with open(os.path.join(root, "reports/benchmarks/gsap-pair.json"), encoding="utf-8") as src:
         perf_body += gsap_report(json.load(src))
-    for file in ("dashboard-idle.json", "release88-web.json", "release88-plain.json", "release88-cycles.json", "release88-profile.json",
+    for file in ("tile-rows.json", "dashboard-idle.json", "release88-web.json", "release88-plain.json", "release88-cycles.json", "release88-profile.json",
                  "uniform-native.json", "uniform-web.json", "uniform-plain.json", "uniform-cycles.json",
                  "uniform-profile.json", "dashboard-control.json", "dashboard-change.json", "dashboard-same.json",
                  "dashboard-paired.json", "dashboard-profile.json", "dashboard-heap.json",

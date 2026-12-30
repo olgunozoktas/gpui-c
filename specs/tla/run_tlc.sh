@@ -49,6 +49,7 @@ SPECS=(
     PointerIdle
     DashboardMirror
     FlatTile
+    TileStores
     GenerationalHandle
     IdMapTruncate
     IdMapRemoveRange

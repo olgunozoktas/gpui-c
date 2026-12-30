@@ -2757,3 +2757,63 @@ Eight-frame burst medians were 396.875 → 425 µs scalar and 325 → 312.5 µs
 SIMD128. Lifecycle was 1.500 → 1.575 ms and 1.400 → 1.350 ms respectively.
 Thus the idle improvement repeated, while the scalar burst and lifecycle
 regressions merit follow-up. The chart above uses the longer block experiment.
+
+## WASM tile rows (#91, #92)
+
+[Release plot](https://olgunozoktas.github.io/gpui-c/performance/#tile-rows) ·
+[Raw data including the two rejected patches](reports/benchmarks/tile-rows.json)
+
+Linux AMD EPYC 9V74, Chromium 156.0.8078.79, Clang 19 wasm32 -O3. For each
+revision, build web-scalar-gsap and web-simd128-gsap and put both modules
+in one directory. The first control runs 71f3bd9 against itself. Compare
+71f3bd9 against each rejected patch separately and against cc4ed57. For
+the final two comparisons use 3ac3c6f against cef778f so both sides include
+the concurrent extreme-radius corrections. Set T to scalar and simd128 in turn.
+
+```sh
+taskset -c 2,3 python3 scripts/bench_dashboard_pairs.py "$A" "$B" --target "$T" --pairs 6 --blocks 8
+python3 scripts/test_tile_pixels.py "$A" "$B"
+python3 scripts/test_dashboard_idle.py "$A" "$B"
+python3 scripts/test_uniform_trace.py "$A" "$B"
+```
+
+Run scripts/probe_flat_tiles.py against the original 71f3bd9 build before
+applying a patch. This temporary instrumented build does no timing. One first
+paint and 96 redraws yielded 124,314 eligible rounded rows of 403,538,
+including 25,326 of 66,140 rows in the outer arc bands. Separately,
+scripts/profile_dashboard.py BASE --target scalar sampled gpui_renderer_render
+at 9,242 of 9,922 redraw leaf samples. The distance shortcut changed scalar
+redraw time by +0.1% and SIMD128 by −1.6%, inconclusive. Inline constant
+loops generated 192 extra i32.store instructions across three call sites
+even in SIMD128. Both repeats were slower. The shipped helper is out of
+line, with 32 i64.store or 16 v128.store instructions in the measured builds.
+Inspect with llvm-objdump -d. Source-over retains ordinary blending unless
+the incoming quad is fully opaque and exactly 64 pixels wide after clipping.
+
+Block timing uses the 760 × 320 workload and estimator in the dashboard
+idle section. Six Chromium processes alternate load order. Four warmups
+precede eight measured blocks of 96 redraws per variant in each process.
+The paired change is the median across visits of the median within-block
+differences, divided by the baseline median of visit medians. The same-binary
+control moved +1.0% scalar and +0.1% SIMD128. Individual visits vary more.
+P95 describes block averages, not individual frames. There is no display
+or GPU measurement here.
+
+| Active paired change | Scalar | SIMD128 |
+| --- | ---: | ---: |
+| Before concurrent fixes, first | −12.8% | −3.4% |
+| Before concurrent fixes, repeat | −13.4% | −6.8% |
+| Release, first | −7.1% | −2.5% |
+| Release, repeat | −14.5% | −5.6% |
+
+On the release repeat, idle increased by 6.9 ns scalar and 6.1 ns SIMD128.
+SIMD128 lifecycle moved −118.8 µs then +50.0 µs. The release modules grew
+580 and 418 bytes respectively. The native Release bench_renderer executable
+had identical SHA-256 before and after packed writes in each comparison.
+We make no native speed claim.
+
+A separate taskset -c 2,3 run of scripts/bench_gsap_arena.py --rounds 10
+--require-eight --stock BASE --compact WIDE compared 71f3bd9 with cc4ed57.
+Its shorter eight-frame bursts measured 425 → 340.625 µs scalar and
+325 → 300 µs SIMD128. SIMD128 creation rose from 1,050 to 1,100 µs.
+Use the paired release trials for the final integrated renderer.

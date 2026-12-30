@@ -6,6 +6,7 @@
 [Native account example](https://olgunozoktas.github.io/gpui-c/components/field/) · [C source](examples/account.c) · [Measurements](BENCHMARKS.md#native-account-example)
 [One million uniform rows](https://olgunozoktas.github.io/gpui-c/performance/#uniform) · [Method and costs](BENCHMARKS.md#uniform-lists-88) · [Allocator trial](https://olgunozoktas.github.io/gpui-c/performance/#remount)
 [Dashboard idle costs](https://olgunozoktas.github.io/gpui-c/performance/#dashboard-idle) · [Controls and limits](BENCHMARKS.md#dashboard-idle-89-90)
+[Active redraw trials](https://olgunozoktas.github.io/gpui-c/performance/#tile-rows) · [Tile workloads](BENCHMARKS.md#wasm-tile-rows-91-92)
 
 
 GPUI-C is in **alpha**. APIs, component contracts and layouts may change between revisions. Pin a tested revision before integrating.

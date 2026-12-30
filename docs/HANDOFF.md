@@ -1916,3 +1916,21 @@ See scripts/probe_flat_tiles.py, tests/test_scene_renderer.c, scripts/test_tile_
 and tests/wasm_tile_rows.c for eligibility and boundary checks. FlatTile models
 only the rejected distance shortcut. Recheck after integrating concurrent
 extreme-radius fixes from 3ac3c6f. Preserve the new corner tests on both sides.
+
+The integrated source is cef778f. [Methods and data](../BENCHMARKS.md#wasm-tile-rows-91-92)
+include module hashes and rejected diffs against 71f3bd9. The native benchmark
+remained byte-identical to 3ac3c6f. To roll back the WASM-only change, revert
+the src/renderer/sw_renderer.c diff from 3ac3c6f to cef778f while retaining
+the extreme-radius fixes and tests. Four independent reviews covered clipped
+pixel oracles, the distance model, guard assumptions and negative cases.
+The existing rounded scalar reference now includes 11 additional scenes.
+Odd strides, partial widths, translucent clears, exact source-over alpha and
+pixel counters have a separate freestanding fixture. Compare the complete
+framebuffers across all browser catalog components and the dashboard in both
+themes before publishing. Each target compares 252 frames and 46,593,792 pixels.
+
+TLC checked 24,163 FlatTile cases for the unshipped SDF alternative and 30,640
+TileStores cases for overwrite eligibility and word ranges. Neither model
+proves compiler behavior or floating-point blend output. AnTT covers existing
+core kernels. Next revisit the scalar and SIMD128 idle shifts on a quiet host
+and the SIMD128 lifecycle spread before changing allocation or scheduling.
