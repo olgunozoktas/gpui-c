@@ -59,18 +59,6 @@ set(GPUI_REPRO_FLAGS
     "-ffile-prefix-map=${CMAKE_BINARY_DIR}=build"
 )
 
-# Capture exact git revision for package metadata
-find_package(Git QUIET)
-set(GPUI_GIT_REVISION "unknown")
-if(Git_FOUND)
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse HEAD
-        OUTPUT_VARIABLE GPUI_GIT_REVISION
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-    )
-endif()
-
 # Dependencies (strictly gated so host libraries/headers NEVER leak into cross/wasm32 builds)
 set(GPUI_DEP_LIBS "")
 set(GPUI_DEP_INCS "")
@@ -624,18 +612,26 @@ if(GPUI_WEB)
         set(_simd_json "false")
     endif()
     file(GENERATE OUTPUT "${GPUI_WASM_META_FILE}.in" CONTENT
-"{\n  \"variant\": \"${GPUI_WASM_OUT_NAME}\",\n  \"git_revision\": \"${GPUI_GIT_REVISION}\",\n  \"gsap_enabled\": ${_gsap_json},\n  \"gsap_profile\": \"${GPUI_GSAP_PROFILE}\",\n  \"simd128\": ${_simd_json},\n  \"compiler\": \"${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}\"\n}\n")
+"{\n  \"variant\": \"${GPUI_WASM_OUT_NAME}\",\n  \"gsap_enabled\": ${_gsap_json},\n  \"gsap_profile\": \"${GPUI_GSAP_PROFILE}\",\n  \"simd128\": ${_simd_json},\n  \"compiler\": \"${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}\"\n}\n")
 
-    # A configure-only run must never relabel an older binary.
+    # Sample HEAD at build time. A changed stamp requires an actual link
+    # before POST_BUILD may attest the new revision and binary digest.
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_custom_target(gpui_web_revision
+        COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DSTAMP=${GPUI_WASM_META_FILE}.revision"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/web_revision.cmake"
+        BYPRODUCTS "${GPUI_WASM_META_FILE}.revision"
+        VERBATIM)
+    add_dependencies(gpui_web_module gpui_web_revision)
     set_property(TARGET gpui_web_module APPEND PROPERTY LINK_DEPENDS
-        "${GPUI_WASM_META_FILE}.in" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/wasm_metadata.cmake")
+        "${GPUI_WASM_META_FILE}.in" "${GPUI_WASM_META_FILE}.revision"
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/wasm_metadata.cmake")
     add_custom_command(TARGET gpui_web_module POST_BUILD
         COMMAND "${CMAKE_COMMAND}" "-DMODULE=$<TARGET_FILE:gpui_web_module>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/wasm_metadata.cmake"
         BYPRODUCTS "${GPUI_WASM_META_FILE}"
         VERBATIM)
-
-    find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
     # Determine exact matching scalar + simd128 build dirs (NEVER silently fall back across GSAP configs!)
     if(GPUI_ENABLE_GSAP)

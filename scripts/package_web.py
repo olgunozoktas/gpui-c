@@ -12,6 +12,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,13 +65,34 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def git_rev_with_dirty(root: str) -> str:
-    try:
-        rev = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
-        dirty = subprocess.check_output(["git", "-C", root, "status", "--porcelain"], text=True).strip()
-        return f"{rev}-dirty" if dirty else rev
-    except Exception:
+def valid_revision(value):
+    return re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", value) is not None
+
+
+def revision(root):
+    # A vendored archive may live inside an unrelated repository. Worktrees
+    # and submodules, on the other hand, use a .git file instead of a directory.
+    if not (Path(root) / ".git").exists():
         return "unknown"
+    try:
+        value = subprocess.check_output(
+            ["git", "-C", root, "rev-parse", "--verify", "HEAD^{commit}"], text=True).strip()
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise SystemExit("Cannot determine the WebAssembly source revision. Check Git and HEAD.") from error
+    if not valid_revision(value):
+        raise SystemExit("Invalid Git revision")
+    return value
+
+
+def git_rev_with_dirty(root: str) -> str:
+    rev = revision(root)
+    if rev == "unknown":
+        return rev
+    try:
+        dirty = subprocess.check_output(["git", "-C", root, "status", "--porcelain"])
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise SystemExit("PACKAGE_FAIL: could not read Git status") from error
+    return f"{rev}-dirty" if dirty else rev
 
 
 def run_inspector(root: str, wasm_path: str, expect_simd: str, expect_gsap: str, json_out: str):
@@ -120,9 +142,12 @@ def cmd_package(args):
         sys.stderr.write("PACKAGE_FAIL: scalar and SIMD128 builds are from different revisions!\n")
         sys.exit(4)
 
+    rev_str = git_rev_with_dirty(root)
+    if scalar_meta.get("git_revision") != rev_str.removesuffix("-dirty"):
+        sys.stderr.write("PACKAGE_FAIL: stale build revision. Rebuild both scalar and SIMD128 modules.\n")
+        sys.exit(4)
     gsap_enabled = bool(scalar_meta.get("gsap_enabled"))
     verify_profile(root, gsap_enabled, scalar_meta, simd_meta)
-    rev_str = git_rev_with_dirty(root)
     from component_contract import generated
     loader = (Path(root) / "wasm/gpui-c.js").read_text()
     components = json.loads((Path(root) / "docs/catalog.json").read_text())["components"]
@@ -130,6 +155,9 @@ def cmd_package(args):
         sys.exit("PACKAGE_FAIL: run python3 scripts/component_contract.py to refresh the agent contract")
     with staged_output(out_dir, root, [scalar_src, simd_src]) as stage:
         sbom, prov = build_package(root, stage, scalar_src, simd_src, scalar_meta, simd_meta, rev_str)
+
+        if revision(root) != scalar_meta["git_revision"]:
+            sys.exit("PACKAGE_FAIL: revision changed during packaging. Rebuild both modules.")
 
     write_reports(root, gsap_enabled, sbom, prov, args.canonical_reports)
     print(f"[web_package] Packaged {out_dir} (gsap={gsap_enabled})")
@@ -287,6 +315,18 @@ def verify_profile(root, enabled, *entries):
         sys.exit("Unknown or inconsistent GSAP build profile")
 
 
+def verify_revision(m, prov, properties):
+    # Historical releases verify against their own source, never the local HEAD.
+    source = prov.get("source_revision")
+    if (not isinstance(source, str) or source != m.get("git_revision")
+            or source != properties.get("git_revision")
+            or (source != "unknown" and not valid_revision(source.removesuffix("-dirty")))):
+        sys.exit("VERIFY_FAIL: invalid or inconsistent source revision")
+    for variant in ("scalar_meta", "simd128_meta"):
+        if prov[variant].get("git_revision") != source.removesuffix("-dirty"):
+            sys.exit("VERIFY_FAIL: module revision differs from package source")
+
+
 def cmd_verify(args):
     root = os.path.abspath(args.root)
     out_dir = os.path.abspath(args.out_dir)
@@ -306,6 +346,7 @@ def cmd_verify(args):
     prov = json.loads((Path(out_dir) / "provenance.json").read_text())
     sbom = json.loads((Path(out_dir) / "sbom.cdx.json").read_text())
     properties = {p["name"]: p["value"] for p in sbom["metadata"]["component"]["properties"]}
+    verify_revision(m, prov, properties)
     verify_profile(root, m["gsap_enabled"], m, prov, properties, prov["scalar_meta"], prov["simd128_meta"])
     for variant in ("scalar", "simd128"):
         if prov[variant + "_meta"]["sha256"] != m[variant]["sha256"]:

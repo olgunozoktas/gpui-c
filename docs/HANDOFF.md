@@ -3544,3 +3544,22 @@ remove/restore cycles. Trace clocks sometimes disagree. Next isolate CSS
 invalidation from the ownership checks with crossed builds, keep both
 negative controls, and repeat on an otherwise idle machine. Never use
 difference of clock readings as a direct measurement of scheduler delay.
+
+## #182 · WebAssembly source revision
+
+The two modules used to agree with each other even when CMake still held
+an old configure-time HEAD. The build now samples the checkout into a
+content-stable link dependency. The post-link hook records that sample
+alongside the digest. Both matching stale builds and one-sided rebuilds
+fail before replacing a distribution. The packager rechecks HEAD before
+publishing staged output. Read-only verification checks the manifest,
+SBOM, provenance and both modules against each other.
+
+Four independent reviews covered build ordering, historical callers, stale
+pair fixtures and a TLC model. See TESTING.md and BENCHMARKS.md. The model
+assumes successful atomic link and metadata writes. Concurrent source edits,
+unsigned metadata and uncommitted content remain outside its guarantees.
+The docs retain the already verified OPT-16 release and its original
+provenance. All 40 previews matched. The independent review found an older
+matrix compatibility gap tracked separately in #183. Isolate adaptations
+to the local fixtures and keep production verification strict.

@@ -1270,3 +1270,13 @@ viewport bounds, including landscape. When comparing renderer CPU and
 elapsed time use a separate profile_saved_thread.py trace and keep normal
 first-click samples available. Do not compare trace and ordinary timings
 as if they came from the same run.
+
+### Web package revisions (#182)
+
+Keep revision sampling on the build path. A configure or stamp update alone
+must never change a linked module's metadata. Exercise both GSAP profiles
+across two commits in reused build trees and ensure unchanged builds skip
+relinking. Reject two equally stale modules as well as mixed pairs before
+staging. Verify historical distributions against their own records. Keep
+archive identity explicit and run WebRevision, test_wasm_package.py and
+the offline supply-chain checks after changing packaging.

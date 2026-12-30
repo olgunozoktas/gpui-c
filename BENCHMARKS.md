@@ -4358,3 +4358,22 @@ CSS and ownership changes in another paired study before attributing cost.
 intervals, 15 renderer durations exceeded elapsed durations. Independent
 clock readings and marker overhead limit interpretation. Do not subtract
 these readings to infer scheduling costs or use them to claim CPU savings.
+
+## Incremental WebAssembly revision check (#182)
+
+[Raw nanoseconds](reports/benchmarks/web-revision.json) for 40 paired
+unchanged revision checks on Linux x86-64, pinned to CPU 2 after four
+warmup pairs. Alternate execution order. Each process reads Git HEAD
+and leaves a matching stamp untouched. The isolated Python 3.12 prototype
+used pathlib, subprocess and a hexadecimal revision check. The shipped
+CMake script uses the native CMAKE_COMMAND executable and file(CONFIGURE).
+Both output files matched after every pair.
+
+| Check | Median ms | Nearest-rank p95 ms |
+|---|---:|---:|
+| Python prototype with -IS | 62.91 | 128.49 |
+| Native CMake script | 14.24 | 26.03 |
+
+CMake was faster in 40 of 40 pairs. This measures process startup and
+stamp checking only. The old configure-only implementation omitted this
+per-build check. The result does not imply a faster full compilation.

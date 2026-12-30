@@ -88,6 +88,7 @@ SPECS=(
     UniformRows
     UniformMaterialize
     NativePlatformLifecycle
+    WebRevision
 )
 
 FAIL=0

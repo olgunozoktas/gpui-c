@@ -1,4 +1,6 @@
 file(READ "${MODULE}.meta.json.in" metadata)
+file(STRINGS "${MODULE}.meta.json.revision" revision LIMIT_COUNT 1)
+string(JSON metadata SET "${metadata}" git_revision "\"${revision}\"")
 file(SHA256 "${MODULE}" digest)
 string(JSON metadata SET "${metadata}" sha256 "\"${digest}\"")
 file(WRITE "${MODULE}.meta.json" "${metadata}\n")

@@ -728,3 +728,28 @@ durations and benchmark metadata. The trace brackets a synthetic click,
 one promise continuation and forced layout. The tts clock counts CPU on
 that thread and ts measures elapsed time. Both include marker overhead.
 Neither measures display latency. Use the ordinary run for release comparisons.
+
+### Incremental WebAssembly provenance (#182)
+
+Run these checks from the project root with the pinned dependency prepared.
+
+```sh
+python3 tests/test_wasm_package.py
+python3 scripts/test_gsap_profile.py
+bash scripts/test_supply_chain_failures.sh
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC WebRevision)
+```
+
+In a disposable copy configure web-scalar and web-simd128, then build both.
+Repeat with the -gsap presets. Run web_package and web_verify on the scalar
+tree in each pair. Without .git, the source and module revisions must be
+unknown even in a parent checkout. Initialize a test repository in that
+copy, commit the sources and reuse all four build trees. Verify an unchanged
+repeat leaves both module and sidecar timestamps intact. Advance the test
+repository with an empty commit. Direct package_web.py package calls must
+reject the two old artifacts with exit 4 and preserve the existing output.
+After building only scalar, web_package must reject mixed revisions. Build
+SIMD128 too and confirm packaging succeeds. Repeat with detached HEAD and
+check web_verify accepts the previous consistent distribution before a new
+package is made. A modified tracked file marks the package dirty while
+module revisions remain the plain commit. Use a clean tree for release.
