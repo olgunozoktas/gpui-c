@@ -155,8 +155,7 @@ entered text. The C model keeps only a character count for the password.</p>
 Moving to password with Next and activating email again took {timings["focus"]:.2f} ns.
 These are medians of 101 batch averages. They exclude UIKit, rendering and keyboard latency.</p>
 <p><a data-gpui-id="ios-timing" href="account.json">Raw timings</a> ·
-<a data-gpui-id="ios-guide" href="account.txt">Build and test guide</a> ·
-<a data-gpui-id="ios-proof" href="https://github.com/olgunozoktas/gpui-c/actions/runs/52718698605">Simulator test run</a></p></section>'''
+<a data-gpui-id="ios-guide" href="account.txt">Build and test guide</a></p></section>'''
 
 
 def guide(slug, data, components, versions, example=""):
