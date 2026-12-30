@@ -37,7 +37,32 @@ jobs:
                   name = f"{device}-{theme}.png"
                   frame = pathlib.Path(name).read_bytes()
                   assert frame.startswith(b"\x89PNG\r\n\x1a\n") and len(frame) < 180000
-                  encoded = base64.b64encode(frame).decode()
-                  for i in range(0,len(encoded),40000):
-                      print("::notice::frame", name, hashlib.sha256(frame).hexdigest(), i, encoded[i:i+40000])
+                  import lzma, zlib, struct
+                  pos = 8
+                  chunks = []
+                  while pos < len(frame):
+                      n = int.from_bytes(frame[pos:pos+4], "big")
+                      kind = frame[pos+4:pos+8]
+                      if kind == b'IDAT':
+                          chunks.append(frame[pos+8:pos+8+n])
+                      pos += n+12
+                  filtered = zlib.decompress(b''.join(chunks))
+                  def chunk(t, data):
+                      return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data))
+                  packed = zlib.compress(filtered, 9)
+                  assert zlib.decompress(packed)==filtered
+                  stream = frame[:8]
+                  pos = 8
+                  while pos < len(frame):
+                      n = int.from_bytes(frame[pos:pos+4], "big")
+                      if frame[pos+4:pos+8] != b'IDAT':
+                          stream += frame[pos:pos+12+n]
+                      elif packed:
+                          stream += chunk(b'IDAT', packed)
+                          packed = None
+                      pos += n+12
+                  frame = stream
+                  encoded = base64.b64encode(lzma.compress(frame)).decode()
+                  for i in range(0,len(encoded),3800):
+                      print("::notice::frame", name, hashlib.sha256(frame).hexdigest(), i, encoded[i:i+3800])
           PY
