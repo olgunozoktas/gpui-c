@@ -20,5 +20,5 @@ gcc -std=c2x -shared -fPIC -O2 -I"$d" -Itests/android_host -Iinclude -Iexamples 
         sed 's/Surface surface/Object surface/'
     cat tests/android_host/body.java.in
 } > "$d/GpuiActivity.java"
-java -m jdk.compiler/com.sun.tools.javac.Main -d "$d" "$d/GpuiActivity.java"
+java -m jdk.compiler/com.sun.tools.javac.Main -d "$d" "$d/GpuiActivity.java" ports/android/app/src/main/java/io/gpui/c/ImeTail.java
 java -ea -Xcheck:jni -Djava.library.path="$d" -cp "$d" io.gpui.c.GpuiActivity

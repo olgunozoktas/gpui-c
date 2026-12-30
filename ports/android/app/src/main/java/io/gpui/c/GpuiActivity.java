@@ -11,12 +11,19 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
-public final class GpuiActivity extends Activity implements SurfaceHolder.Callback, Choreographer.FrameCallback {
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.FrameLayout;
+
+public class GpuiActivity extends Activity implements SurfaceHolder.Callback, Choreographer.FrameCallback {
     static { System.loadLibrary("gpui_android_app"); }
 
     private static final int EV_SUSPEND = 12, EV_RESUME = 13, EV_MEMORY_WARNING = 16;
@@ -30,7 +37,9 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
     private static native boolean nativeSurface(long handle, Surface surface, int width, int height, float density);
     private static native int nativeStepFrame(long handle, double nowSec);
     private static native void nativeOnLifecycle(long handle, int kind);
-    private static native void nativeOnTouch(long handle, int action, float x, float y);
+    private static native int nativeField(long handle);
+    private static native boolean nativeReplace(long handle, int field, int erase, char[] text);
+    private static native boolean nativeOnTouch(long handle, int action, float x, float y);
     private static native boolean nativeKey(long handle, int keyCode, int unicode, boolean shift);
     private static native int[] nativeIds(long handle);
     private static native String nativeNode(long handle, int id, int[] data);
@@ -42,11 +51,23 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        account = getIntent().getBooleanExtra("account", false);
+        account = this instanceof AccountActivity || getIntent().getBooleanExtra("account", false);
         handle = nativeCreate(account);
         view = new Dashboard();
         view.getHolder().addCallback(this);
-        setContentView(view);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(view);
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                            | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                    v.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                    return insets;
+                }
+            });
+        }
+        setContentView(root);
     }
 
     private void requestFrame() {
@@ -60,6 +81,7 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
         if (posted) Choreographer.getInstance().removeFrameCallback(this);
         posted = false;
         view.pointer = NONE;
+        view.dropEditor();
         // Old bounds must not be used between a lifecycle change and the first new frame.
         if (ready) {
             ready = false;
@@ -118,7 +140,10 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
         int result = nativeStepFrame(handle, time / 1_000_000_000.0);
         boolean wasReady = ready;
         ready = (result & READY) != 0;
-        if (!ready) view.pointer = NONE;
+        if (!ready) {
+            view.pointer = NONE;
+            view.dropEditor();
+        } else if (!wasReady && account && view.hasFocus()) view.syncEditor(false);
         if (wasReady != ready || (result & TREE_CHANGED) != 0) view.treeChanged();
         if ((result & NEXT_FRAME) != 0) requestFrame();
     }
@@ -133,6 +158,8 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
             boolean printable = Character.isValidCodePoint(unicode) && !Character.isISOControl(unicode)
                     && Character.getType(unicode) != Character.SURROGATE;
             if ((command || printable) && nativeKey(handle, code, unicode, event.isShiftPressed())) {
+                view.finishMark();
+                view.syncEditor(false);
                 requestFrame();
                 return true;
             }
@@ -146,7 +173,122 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
 
         Dashboard() {
             super(GpuiActivity.this);
+            setFocusableInTouchMode(account);
+            setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
             setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        }
+
+        private Editor editor;
+        private int editorField;
+
+        void dropEditor() {
+            editor = null;
+            editorField = 0;
+        }
+
+        void finishMark() {
+            if (editor != null) editor.tail.finish();
+        }
+
+        void syncEditor(boolean show) {
+            if (!ready || !account) return;
+            int field = nativeField(handle);
+            InputMethodManager ime = getSystemService(InputMethodManager.class);
+            if (field == 0) {
+                dropEditor();
+                ime.hideSoftInputFromWindow(getWindowToken(), 0);
+                return;
+            }
+            if (show) requestFocus();
+            if (!hasFocus()) return;
+            if (editorField != field || editor == null) {
+                dropEditor();
+                editorField = field;
+                ime.restartInput(this);
+            }
+            if (show) ime.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT);
+        }
+
+        @Override public boolean onCheckIsTextEditor() { return account; }
+
+        @Override public InputConnection onCreateInputConnection(EditorInfo info) {
+            if (!account || !ready || !hasFocus()) return null;
+            int field = nativeField(handle);
+            if (field == 0) return null;
+            editorField = field;
+            info.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS |
+                    (field == PASSWORD ? InputType.TYPE_TEXT_VARIATION_PASSWORD :
+                            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+            info.imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI |
+                    (field == PASSWORD ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_NEXT);
+            info.initialSelStart = info.initialSelEnd = 0;
+            editor = new Editor(field);
+            return editor;
+        }
+
+        // Append-only editor. The IME sees an empty surrounding buffer. Only
+        // the length of the provisional suffix survives a composing callback.
+        private final class Editor extends BaseInputConnection {
+            final int field;
+
+            Editor(int field) {
+                super(Dashboard.this, true);
+                this.field = field;
+            }
+
+            private boolean current() {
+                return editor == this && ready && resumed && attached && hasWindowFocus()
+                        && Dashboard.this.hasFocus() && nativeField(handle) == field;
+            }
+
+            final ImeTail tail = new ImeTail() {
+                @Override boolean apply(int erase, char[] units) {
+                    if (!current() || !nativeReplace(handle, field, erase, units)) return false;
+                    requestFrame();
+                    return true;
+                }
+            };
+
+            @Override public boolean commitText(CharSequence text, int cursor) {
+                return tail.write(text, false);
+            }
+            @Override public boolean setComposingText(CharSequence text, int cursor) {
+                return tail.write(text, true);
+            }
+            @Override public boolean finishComposingText() {
+                tail.finish();
+                return current();
+            }
+            @Override public boolean deleteSurroundingText(int before, int after) {
+                return after == 0 && tail.delete(before);
+            }
+            @Override public boolean deleteSurroundingTextInCodePoints(int before, int after) {
+                return deleteSurroundingText(before, after);
+            }
+            @Override public boolean performEditorAction(int action) {
+                if (!current()) return false;
+                boolean next = action == EditorInfo.IME_ACTION_NEXT && field == EMAIL;
+                if (!next && action != EditorInfo.IME_ACTION_DONE) return false;
+                if (!nativeKey(handle, next ? KeyEvent.KEYCODE_TAB : KeyEvent.KEYCODE_ENTER, 0, false))
+                    return false;
+                tail.finish();
+                requestFrame();
+                syncEditor(next);
+                return true;
+            }
+            @Override public boolean sendKeyEvent(KeyEvent event) {
+                if (!current()) return false;
+                if (event.getAction() == KeyEvent.ACTION_UP) return true;
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (event.getKeyCode() == KeyEvent.KEYCODE_DEL) return deleteSurroundingText(1, 0);
+                if (event.getKeyCode() == KeyEvent.KEYCODE_ENTER)
+                    return performEditorAction(field == EMAIL ? EditorInfo.IME_ACTION_NEXT : EditorInfo.IME_ACTION_DONE);
+                return GpuiActivity.this.dispatchKeyEvent(event);
+            }
+            @Override public void closeConnection() {
+                if (editor == this) dropEditor();
+                super.closeConnection();
+            }
         }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
@@ -161,8 +303,15 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
             if (pointer == NONE) return true;
             int i = e.findPointerIndex(pointer);
             if (i < 0) action = MotionEvent.ACTION_CANCEL;
-            nativeOnTouch(handle, action, i < 0 ? 0 : e.getX(i), i < 0 ? 0 : e.getY(i));
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) pointer = NONE;
+            boolean hit = nativeOnTouch(handle, action, i < 0 ? 0 : e.getX(i), i < 0 ? 0 : e.getY(i));
+            if (account && hit && action == MotionEvent.ACTION_DOWN) {
+                if (nativeField(handle) != 0) syncEditor(true);
+                else dropEditor(); // Defer hiding until release so the button cannot move under a press.
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                pointer = NONE;
+                if (account) syncEditor(false);
+            }
             requestFrame();
             return true;
         }
@@ -280,6 +429,7 @@ public final class GpuiActivity extends Activity implements SurfaceHolder.Callba
                 boolean focus = action == AccessibilityNodeInfo.ACTION_FOCUS && data[4] == TEXT_INPUT && data[7] == 0;
                 if ((action == AccessibilityNodeInfo.ACTION_CLICK || focus) && data[5] == 0 && nativeClick(handle, id)) {
                     pointer = NONE;
+                    if (account) syncEditor(data[4] == TEXT_INPUT);
                     requestFrame();
                     notifyNode(id, focus ? AccessibilityEvent.TYPE_VIEW_FOCUSED : AccessibilityEvent.TYPE_VIEW_CLICKED);
                     return true;

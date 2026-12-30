@@ -46,6 +46,57 @@ static uint64_t hit(const account_t *a, gpui_window_t *win, const gpui_event_t *
     return 0;
 }
 
+static bool portable_scalar(unsigned cp) {
+    if (cp < 128) return cp >= 32 && cp <= 126;
+    const size_t extras = sizeof(ui_extra) / sizeof(ui_extra[0]);
+    for (size_t k = 0; k < extras; ++k) if (ui_extra[k] == cp) return true;
+    return false;
+}
+
+/* The portable repertoire is entirely BMP. Validate the complete update
+ * before mutating either field. Password edits only change the count. */
+bool account_replace_tail(account_t *a, uint64_t field, size_t erase,
+                          const uint16_t *units, size_t length) {
+    if ((field != ACCOUNT_EMAIL && field != ACCOUNT_PASSWORD) ||
+        length >= sizeof(a->email) || erase >= sizeof(a->email) || (length && !units)) return false;
+    bool email = field == ACCOUNT_EMAIL;
+    size_t n = email ? strlen(a->email) : a->password_length;
+    if (!length && (!erase || !n)) return true;
+    while (erase && n) {
+        --erase;
+        --n;
+        if (email) while (n && ((unsigned char)a->email[n] & 0xc0U) == 0x80U) --n;
+    }
+    size_t end = n;
+    for (size_t i = 0; i < length; ++i) {
+        unsigned cp = units[i];
+        if (!portable_scalar(cp)) return false;
+        end += !email || cp < 128 ? 1U : cp < 2048 ? 2U : 3U;
+        if (end >= sizeof(a->email)) return false;
+    }
+    if (email) {
+        for (size_t i = 0; i < length; ++i) {
+            unsigned cp = units[i];
+            if (cp < 128) a->email[n++] = (char)cp;
+            else {
+                if (cp < 2048) a->email[n++] = (char)(0xc0U | (cp >> 6));
+                else {
+                    a->email[n++] = (char)(0xe0U | (cp >> 12));
+                    a->email[n++] = (char)(0x80U | ((cp >> 6) & 63U));
+                }
+                a->email[n++] = (char)(0x80U | (cp & 63U));
+            }
+        }
+        memset(a->email + n, 0, sizeof(a->email) - n);
+        a->email_error = false;
+    } else {
+        a->password_length = end;
+        a->password_error = false;
+    }
+    a->success = false;
+    return true;
+}
+
 /* The offline form accepts only scalars we can display on every host.
  * Check the complete event before touching either field or its errors.
  * Every non-ASCII entry in the portable subset fits in two or three bytes. */
@@ -66,10 +117,7 @@ static size_t portable_count(const gpui_event_t *ev) {
             cp = (cp << 6U) | (byte & 63U);
         }
         if (tail == 2 && cp < 0x800) return 0;
-        const size_t extras = sizeof(ui_extra) / sizeof(ui_extra[0]);
-        size_t k = 0;
-        while (k < extras && ui_extra[k] < cp) ++k;
-        if (k == extras || ui_extra[k] != cp) return 0;
+        if (!portable_scalar(cp)) return 0;
     }
     return count;
 }

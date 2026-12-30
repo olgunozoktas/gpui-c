@@ -17,6 +17,8 @@ typedef struct account {
 } account_t;
 
 void account_init(account_t *state);
+bool account_replace_tail(account_t *state, uint64_t field, size_t erase,
+                          const uint16_t *units, size_t length);
 void account_paint(account_t *state, gpui_window_t *win);
 bool account_event(account_t *state, gpui_window_t *win, const gpui_event_t *event);
 #endif

@@ -2167,3 +2167,17 @@ No KVM or connected device was available. IME composition, TalkBack,
 safe insets, rotation, focus and physical display timing remain open.
 The sample only supports hardware keyboard text. Keep dashboard as the
 fallback. Revert the #99 commit and rebuild the app and Pages to roll back.
+
+## #100 Android account keyboard
+
+Two launcher entries keep the dashboard available while making the offline
+form reachable without ADB. The old intent extra still works. ImeTail tracks
+composition length and the C adapter validates the entire replacement before
+editing the suffix. Passwords retain only a count. Revert the Android keyboard
+commit as a unit to return to the hardware-only adapter.
+
+AndroidIme TLC explored 3,618 states. Native, sanitizer and JVM checks passed.
+The AnTT Polyglot checks cover core kernels only. See BENCHMARKS.md for the
+Linux cost of a replacement cycle. The dual-ABI build passed packaging checks.
+Next run the device checklist in ports/android/README.md under #83 and #4.
+Check Next, Done, Turkish composition, TalkBack and rotation on a real device.

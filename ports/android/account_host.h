@@ -72,6 +72,16 @@ static inline bool android_account_click(android_account_t *host, gpui_window_t 
            android_account_touch(host, win, 1, x, y);
 }
 
+static inline bool android_account_replace(android_account_t *host, gpui_window_t *win,
+                                           uint64_t field, int erase,
+                                           const uint16_t *units, size_t length) {
+    if (!host->ready || !android_account_current(host, win) || erase < 0 ||
+        field != gpui_window_focused_id(win)) return false;
+    if (!account_replace_tail(&host->form, field, (size_t)erase, units, length)) return false;
+    gpui_window_invalidate(win);
+    return true;
+}
+
 static inline bool android_account_key(android_account_t *host, gpui_window_t *win,
                                        int code, int scalar, bool shift) {
     gpui_event_t ev = {.kind=GPUI_EVENT_KEY_DOWN, .text_len=1,

@@ -29,12 +29,13 @@ for abi in arm64-v8a x86_64; do
         END { exit (!segments || bad) }'
 done
 java -m jdk.compiler/com.sun.tools.javac.Main -proc:none -source 8 -target 8 -bootclasspath "$platform" \
-    -d "$stage/classes" "$src/java/io/gpui/c/GpuiActivity.java"
+    -d "$stage/classes" "$src/java/io/gpui/c/"*.java
 "$tools/d8" --min-api 26 --lib "$platform" --output "$stage/dex" "$stage/classes/io/gpui/c/"*.class
 sed 's/<manifest /<manifest package="io.gpui.c" /' "$src/AndroidManifest.xml" > "$stage/AndroidManifest.xml"
+"$tools/aapt2" compile --dir "$src/res" -o "$stage/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$stage/AndroidManifest.xml" \
     --min-sdk-version 26 --target-sdk-version 35 --version-code 1 --version-name 0.2.0 \
-    -A "$stage/assets" -o "$stage/base.apk"
+    -A "$stage/assets" -o "$stage/base.apk" "$stage/resources.zip"
 python3 - "$stage" <<'PY'
 from pathlib import Path
 import sys, zipfile

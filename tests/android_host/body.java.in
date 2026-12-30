@@ -1,11 +1,72 @@
+static void unavailable(long h) {
+  assert nativeField(h)==0;
+  assert !nativeReplace(h,8301,0,new char[]{'x'});
+  assert !nativeReplace(h,8302,0,new char[]{'x'});
+}
+
+static void runIme() {
+  long h=nativeCreate(true);
+  assert h!=0;
+  nativeOnLifecycle(h,13);
+  assert nativeSurface(h,new Object(),390,640,1);
+  assert (nativeStepFrame(h,1)&4)!=0;
+  assert nativeField(h)==8301;
+  char[] empty=new char[0];
+  char[] full=new char[127];
+  java.util.Arrays.fill(full,'x');
+  char[] over=java.util.Arrays.copyOf(full,128);
+  over[127]='x';
+  assert !nativeReplace(h,8302,0,full);
+  assert !nativeReplace(h,8301,0,null);
+  assert !nativeReplace(h,8301,-1,empty);
+  assert !nativeReplace(h,8301,128,empty);
+  assert !nativeReplace(h,8301,0,over);
+  assert nativeReplace(h,8301,0,full);
+  assert !nativeReplace(h,8301,1,new char[]{0x15f});
+  assert nativeReplace(h,8301,127,empty);
+
+  // Only the final composition should survive. An extra @ fails validation.
+  assert nativeReplace(h,8301,0,new char[]{'x','@'});
+  assert nativeReplace(h,8301,1,new char[]{'@',0x15f});
+  assert nativeReplace(h,8301,2,new char[]{'@','x','.','x'});
+  for(char[] invalid:new char[][]{{'@',0},{'@',0xd800},{'@',0xdc00},{'@',0xd83d,0xde00}}) {
+    assert !nativeReplace(h,8301,4,invalid);
+  }
+  assert nativeKey(h,61,0,false);
+  assert nativeField(h)==8302;
+  assert !nativeReplace(h,8301,4,empty);
+
+  // Check length indirectly through validation, without reading private text.
+  java.util.Arrays.fill(full,(char)0x15f);
+  assert nativeReplace(h,8302,0,full);
+  assert !nativeReplace(h,8302,0,new char[]{'x'});
+  assert nativeReplace(h,8302,120,empty);
+  assert (nativeStepFrame(h,2)&4)!=0;
+  int[] info=new int[8];
+  assert nativeNode(h,8301,info).equals("Email address");
+  assert nativeNode(h,8302,info).equals("Password")&&info[7]!=0;
+  assert nativeKey(h,66,0,false);
+  assert (nativeStepFrame(h,3)&4)!=0;
+  assert nativeField(h)==8302&&nativeNode(h,8305,info)!=null;
+  assert nativeReplace(h,8302,1,new char[]{0x15f,'x'});
+  assert !nativeReplace(h,8302,2,new char[]{'x','\n'});
+  assert nativeKey(h,66,0,false);
+  assert (nativeStepFrame(h,4)&4)!=0;
+  assert nativeNode(h,8306,info)!=null;
+  unavailable(h);
+  nativeDestroy(h);
+}
+
 static void run(boolean form) {
   long h=nativeCreate(form);
   assert h!=0;
   nativeOnLifecycle(h,13);
   assert nativeSurface(h,new Object(),390,640,1);
+  unavailable(h);
   assert nativeIds(h).length == 0;
   assert (nativeStepFrame(h,1)&4)!=0;
   assert nativeIds(h).length>=3;
+  if(!form) unavailable(h);
   if(form) {
     int[] info=new int[8];
     assert nativeNode(h,8301,info).equals("Email address")&&info[4]==7;
@@ -20,19 +81,25 @@ static void run(boolean form) {
     assert (nativeStepFrame(h,3)&4)!=0;
     assert nativeNode(h,8302,info).equals("Password")&&info[7]!=0;
     nativeOnLifecycle(h,12);
+    unavailable(h);
     assert !nativeClick(h,8301)&&nativeIds(h).length==0;
     nativeOnLifecycle(h,13);
+    unavailable(h);
     assert !nativeKey(h,61,0,false);
     assert (nativeStepFrame(h,4)&4)!=0;
+    assert nativeField(h)==8302;
     assert nativeSurface(h,new Object(),720,280,1);
+    unavailable(h);
     assert !nativeClick(h,8303);
     assert (nativeStepFrame(h,5)&4)!=0;
     int before = nativeIds(h).length;
     assert nativeNode(h,8303,info)!=null;
     nativeOnTouch(h,0,info[0]+10,info[1]+10);
     assert !nativeSurface(h,null,0,0,1);
+    unavailable(h);
     assert nativeIds(h).length==0;
     assert nativeSurface(h,new Object(),720,280,1);
+    unavailable(h);
     assert (nativeStepFrame(h,6)&4)!=0;
     nativeOnTouch(h,1,info[0]+10,info[1]+10);
     assert (nativeStepFrame(h,7)&4)!=0;
@@ -42,8 +109,23 @@ static void run(boolean form) {
   nativeDestroy(h);
 }
 public static void main(String[] args) {
+  ImeTail tail = new ImeTail() {
+    int i;
+    final int[] expected = {0,1,1,1,0};
+    @Override boolean apply(int erase, char[] units) {
+      assert erase == expected[i++];
+      return i != 3;
+    }
+  };
+  assert tail.write("ab",true);
+  assert tail.delete(1);
+  assert !tail.write("invalid",true);
+  assert tail.write("ac",false);
+  assert tail.write("a",true);
+  unavailable(0);
   run(false);
   run(true);
+  runIme();
   run(false);  // Verify teardown released the previous surface reference.
   System.out.println("JVM JNI passed");
 }

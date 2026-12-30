@@ -3031,3 +3031,12 @@ Two consecutive local builds produced identical 559,129-byte unsigned APKs
 This covers one build directory and toolchain. The test-signed APK was
 565,872 bytes. Its stripped arm64-v8a and x86_64 libraries were 251,144
 and 280,168 bytes respectively. See [build guide](ports/android/README.md).
+
+### Android composition adapter (#100)
+
+On Linux x86-64 with GCC 14.2 at -O3, bench_android_account --ime measured
+69.27 ns median and 138.78 ns p95 per insert, replace and clear cycle across
+[101 batch averages](reports/benchmarks/android-ime.json) of 2,048 cycles.
+This excludes Java, JNI, keyboard events, rendering and display. Two local
+builds produced identical 577,615-byte unsigned APKs. A 586,494-byte test
+package passed v2/v3 signature checks and 16 KB alignment checks.

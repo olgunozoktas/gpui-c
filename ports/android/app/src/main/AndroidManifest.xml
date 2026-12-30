@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="GPUI-C" android:allowBackup="false">
+    <application android:icon="@drawable/dashboard" android:label="GPUI-C" android:allowBackup="false">
         <activity
             android:name=".GpuiActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".AccountActivity" android:exported="true"
+            android:icon="@drawable/account" android:label="GPUI Account"
+            android:taskAffinity="io.gpui.c.account" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

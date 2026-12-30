@@ -770,3 +770,8 @@ adapter with test_android_account, the JNI bridge with tests/android_host/check.
 and the lifecycle with AndroidAccount TLC. Run ports/android/build_local.sh
 with a local SDK and confirm 16 KB alignment for both ABIs. Never commit
 signing material. Record actual device, IME and TalkBack results separately.
+
+Exercise both launcher entries and the legacy account extra after Android
+changes. Invalidate stale input connections on focus and lifecycle changes.
+Test composition replacement, deletion, unsupported input and failed edits
+with AndroidIme TLC, the JVM harness and native tests. Never log field values.

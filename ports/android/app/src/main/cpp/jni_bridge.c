@@ -153,14 +153,13 @@ static bool actionable(const gpui_a11y_node_t *n) {
     return n && !n->disabled && (n->role == GPUI_A11Y_BUTTON || n->role == GPUI_A11Y_SWITCH);
 }
 
-JNIEXPORT void JNICALL Java_io_gpui_c_GpuiActivity_nativeOnTouch(
+JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeOnTouch(
     JNIEnv *env, jclass cls, jlong handle, jint action, jfloat x, jfloat y) {
     (void)env; (void)cls;
     android_app_state_t *s = state(handle);
-    if (!s || !s->revision) return;
+    if (!s || !s->revision) return JNI_FALSE;
     if (s->form) {
-        (void)android_account_touch(&s->account, s->win, action, x, y);
-        return;
+        return android_account_touch(&s->account, s->win, action, x, y) ? JNI_TRUE : JNI_FALSE;
     }
     gpui_dash_state_t *d = &s->dash;
     d->ptr_x = x;
@@ -181,6 +180,7 @@ JNIEXPORT void JNICALL Java_io_gpui_c_GpuiActivity_nativeOnTouch(
         s->pressed = 0;
     } else if (action != 2) cancel(s);
     gpui_window_invalidate(s->win);
+    return JNI_TRUE;
 }
 
 JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeKey(
@@ -190,6 +190,29 @@ JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeKey(
     return s && s->revision && s->form &&
            android_account_key(&s->account, s->win, code, scalar, shift != JNI_FALSE)
            ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jint JNICALL Java_io_gpui_c_GpuiActivity_nativeField(JNIEnv *env, jclass cls, jlong handle) {
+    (void)env; (void)cls;
+    android_app_state_t *s = state(handle);
+    if (!s || !s->revision || !s->form || !s->account.ready) return 0;
+    uint64_t id = gpui_window_focused_id(s->win);
+    return id == ACCOUNT_EMAIL || id == ACCOUNT_PASSWORD ? (jint)id : 0;
+}
+
+JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeReplace(
+    JNIEnv *env, jclass cls, jlong handle, jint field, jint erase, jcharArray text) {
+    (void)cls;
+    android_app_state_t *s = state(handle);
+    if (!s || !s->revision || !s->form || !text || field <= 0) return JNI_FALSE;
+    jsize length = (*env)->GetArrayLength(env, text);
+    if (length > 127) return JNI_FALSE;
+    jchar units[127];
+    if (length) (*env)->GetCharArrayRegion(env, text, 0, length, units);
+    bool ok = !(*env)->ExceptionCheck(env) &&
+              android_account_replace(&s->account, s->win, (uint64_t)field, erase, units, (size_t)length);
+    for (jsize i = 0; i < length; ++i) ((volatile jchar *)units)[i] = 0;
+    return ok ? JNI_TRUE : JNI_FALSE;
 }
 
 /* Map the agent's reserved anonymous labels above the dashboard's positive control IDs. */
