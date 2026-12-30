@@ -1,4 +1,4 @@
-import { connectControls, controlAvailability, inspectControl } from "./agent.js?v=85807da924480b2636bd35b7";
+import { connectControls, controlAvailability, inspectControl } from "./agent.js?v=2367bc1a735351dd53714a41";
 
 let serial = 0;
 const dayMs = 86400000;
@@ -31,15 +31,23 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
     return el;
   };
   const slots = new Map();
-  const button = (parent, part, text, key = part) => {
+  const button = (parent, part, text) => {
     const el = node(parent, "button", part, text);
     el.type = "button";
-    el.dataset.gpuiId = id + "-" + key;
-    el.dataset.gpuiAction = part === "day" ? "select" : part;
-    slots.set(el.dataset.gpuiId, {el, part, action:el.dataset.gpuiAction,
-      parent:part === "day" ? grid : parent, date:part === "day" ? key : null});
+    el.dataset.gpuiId = id + "-" + part;
+    el.dataset.gpuiAction = part;
+    slots.set(el.dataset.gpuiId, {el, part, action:part, parent});
     return el;
   };
+  // Clone only static attributes. Never reuse an exposed day or copy host edits.
+  const dayButton = document.createElement("button");
+  dayButton.type = "button";
+  dayButton.dataset.gpuiPart = "day";
+  dayButton.dataset.gpuiComponent = "button";
+  dayButton.dataset.gpuiAction = "select";
+  dayButton.dataset.gpuiActions = '["select"]';
+  dayButton.setAttribute("aria-pressed", "false");
+  dayButton.tabIndex = -1;
   const root = node(host, "section", "root");
   root.className = "gk-period gk-panel gk-rounded";
   root.dataset.gpuiId = id;
@@ -104,12 +112,19 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
     for (const label of ["Mo","Tu","We","Th","Fr","Sa","Su"])
       node(fragment, "span", "weekday", label).setAttribute("aria-hidden","true");
     for (let i = (first.getUTCDay()+6)%7; i > 0; --i) node(fragment, "span", "pad");
+    const firstMs = +first;
     days = Array.from({length:length(month)}, (_, i) => {
       const date = month + "-" + String(i+1).padStart(2,"0");
-      const el = button(fragment, "day", i+1, date);
+      const el = dayButton.cloneNode();
+      const key = id + "-" + date;
+      el.textContent = i+1;
+      el.dataset.gpuiId = key;
       el.dataset.date = date;
-      el.setAttribute("aria-label", dates.format(utc(date)));
-      return slots.get(el.dataset.gpuiId);
+      el.setAttribute("aria-label", dates.format(firstMs + i * dayMs));
+      fragment.append(el);
+      const slot = {el, part:"day", action:"select", parent:grid, date};
+      slots.set(key, slot);
+      return slot;
     });
     grid.replaceChildren(fragment);
   }
@@ -146,11 +161,21 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
     if (date.length !== 10 || date < "1000-01-01" || date > "9999-12-31") return;
     const index = Number(date.slice(-2)) - 1;
     if (month !== date.slice(0,7)) {
+      const dialog = focus && grid.closest("dialog:modal");
       cursor = date;
       month = date.slice(0,7);
       paint();
       // Replacing a focused month may synchronously invoke host blur handlers.
       if (events.signal.aborted || cursor !== date) return;
+      // A focused day was removed. Only the browser may restore focus in the
+      // originating modal when the document temporarily has no focused dialog.
+      const doc = grid.ownerDocument;
+      if (dialog && doc.activeElement === doc.body && dialog.matches(":modal") && dialog.contains(grid)) {
+        const el = days[index].el;
+        if (slotFor(el.dataset.gpuiId)?.el === el && el.dataset.gpuiAction === "select" &&
+            !el.closest("[aria-disabled=true],[aria-hidden=true],[hidden],[inert]")) el.focus();
+        return;
+      }
     }
     const target = days[index].el;
     if (!enabled(target)) return;
@@ -161,12 +186,12 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
     }
     if (focus) target.focus();
   }
-  function page(delta, focus) {
+  function page(delta, focus, source = cursor) {
     if (!enabled(delta < 0 ? prev : next)) return;
     const date = utc(month + "-01");
     date.setUTCMonth(date.getUTCMonth()+delta);
     const target = iso(date).slice(0,7);
-    move(target + "-" + String(Math.min(length(target), Number(cursor.slice(-2)))).padStart(2,"0"), focus);
+    move(target + "-" + String(Math.min(length(target), Number(source.slice(-2)))).padStart(2,"0"), focus);
   }
   listen(prev, "click", () => page(-1,false));
   listen(next, "click", () => page(1,false));
@@ -176,7 +201,7 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
     const weekday = (utc(date).getUTCDay()+6)%7;
     const delta = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7, Home:-weekday, End:6-weekday}[e.key];
     if (typeof delta === "number") move(shift(date,delta),true);
-    else if (e.key === "PageUp" || e.key === "PageDown") page(e.key === "PageUp" ? -1 : 1,true);
+    else if (e.key === "PageUp" || e.key === "PageDown") page(e.key === "PageUp" ? -1 : 1,true,date);
     else return;
     e.preventDefault();
   });
