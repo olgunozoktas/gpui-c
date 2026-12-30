@@ -89,8 +89,8 @@
     <main class="main-content" id="main-content" tabindex="-1">
       <h1>Performance lab</h1>
 <p class="lead">Explore recorded benchmarks or run a test in your browser.</p>
-<link rel="stylesheet" href="./finder.css?v=124c33d5363952657e1be278" integrity="sha384-Ekwz1TY5UmV+G+J4o1XtZs15RjO7aZJPCHyPAOMe5Ti9fYXk+x8wlGBj0e0ttdgy">
-<script type="module" src="./finder.js?v=3c90984183dd8b4fc33cb942" integrity="sha384-PJCYQYPdi0/DPLlCxNVWGLZ45Ove85G5L0L2YOeWaUd6bI0g1+F372a4o8gjDiMH"></script>
+<link rel="stylesheet" href="./finder.css?v=3780bfca9cc012b9f03bb643" integrity="sha384-N4C/ypzAErnwO7ZDC3uumTUErVDr5eduULEqSnFfdaMxo/DMtf81RyQSAZJHk/Ul">
+<script type="module" src="./finder.js?v=6f8c7df2fa2b18d6afc2484e" integrity="sha384-b4x98vorGNavwkhO3DcWKmgHOF3VVjgBrRrkzTh5RzoYYkGoCbf17twsM9G5Us6f"></script>
 <search id="report-finder" aria-label="Recorded benchmarks" data-gpui-scope="bench-finder" data-gpui-component="report-finder" hidden>
 <label><span class="sr-only">Search benchmark reports</span>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
@@ -529,7 +529,33 @@ going first. Timings include synthetic clicks and layout, including work after t
 They exclude loading, paint and physical input.</p>
 <p>Compare instrumented traces for the <a href="saved-profile-before.json">original</a>,
 <a href="saved-profile-scan.json">single scan</a> and
-<a href="saved-profile-after.json">updated layout</a>. Their phase medians do not add up to a total.</p><h2 id="tile-rows">Active dashboard redraws</h2>
+<a href="saved-profile-after.json">updated layout</a>. Their phase medians do not add up to a total.</p><h3>How much of the wait uses the CPU?</h3>
+<p>After fixing detached Saved controls and the copy confirmation, we repeated the
+first-click test against 9968aef. The panel still builds its rows on demand.
+In <a href="saved-wall.json">40 alternating pairs</a> the p95 changed
+from 7.10 to 6.30 ms with no rows and from 13.70 to 9.80 ms with twelve.
+A <a href="saved-guard-edits.json">separate edit test</a> recorded
+10.10 to 14.00 ms on opening a full list. Removing and restoring a report
+took a median 1.60 ms before and 2.05 ms after.
+That edit cost increased. These runs do not show a consistent speedup.</p><figure class="wasm-plot">
+<figcaption><strong>Previous toolbar</strong><span>30 traced openings · twelve reports</span></figcaption>
+<div class="plot-key">Median time · Shorter bars are faster</div>
+<div class="plot-group"><div class="plot-name">Median click through layout</div><div class="plot-row"><span>Thread CPU</span><svg aria-hidden="true" width="100%" height="10"><rect width="99.754%" height="10" rx="3"/></svg><span>4.87 ms</span></div><div class="plot-row"><span>Elapsed</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>4.88 ms</span></div></div>
+<p>At p95, renderer CPU took 12.75 ms and elapsed time was 12.75 ms. <a href="saved-thread.json">Raw samples (JSON)</a></p>
+</figure><figure class="wasm-plot">
+<figcaption><strong>Updated toolbar</strong><span>30 traced openings · twelve reports</span></figcaption>
+<div class="plot-key">Median time · Shorter bars are faster</div>
+<div class="plot-group"><div class="plot-name">Median click through layout</div><div class="plot-row"><span>Thread CPU</span><svg aria-hidden="true" width="100%" height="10"><rect width="97.368%" height="10" rx="3"/></svg><span>5.16 ms</span></div><div class="plot-row"><span>Elapsed</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>5.30 ms</span></div></div>
+<p>At p95, renderer CPU took 12.60 ms and elapsed time was 13.00 ms. <a href="saved-thread.json">Raw samples (JSON)</a></p>
+</figure><p>Chromium trace marks bracket the same click and layout. Thread CPU
+counts execution on the renderer thread. Elapsed time also includes waiting. The probes
+add work. In 15 of 120 intervals the thread clock even exceeded
+the elapsed clock. Treat these as separate clock readings and avoid subtracting them
+to estimate waiting. Paint is excluded.</p>
+<p>A <a href="saved-long.json">longer historical repeat</a> of the earlier releases
+(120 pairs) measured a twelve-row p95 change from 22.30 to 15.80 ms.
+Other tests shared the host during that repeat. These runs cannot establish a stable
+worst-case latency on a dedicated device.</p><h2 id="tile-rows">Active dashboard redraws</h2>
 <figure class="wasm-plot mount-plot"><figcaption><strong>Change in time per frame</strong>
 <span>Two release trials · Negative means faster · Chromium with GSAP</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>scalar · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="48.98%" height="10" rx="3"/></svg><span>-7.1%</span></div><div class="plot-row"><span>scalar · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>-14.5%</span></div><div class="plot-row"><span>simd128 · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.26%" height="10" rx="3"/></svg><span>-2.5%</span></div><div class="plot-row"><span>simd128 · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="38.60%" height="10" rx="3"/></svg><span>-5.6%</span></div></div></figure>
@@ -1816,7 +1842,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 00b1453e29ae · Apache-2.0
+        GPUI-C v0.2.0 · 614a333af932 · Apache-2.0
       </footer>
     </main>
   </div>
