@@ -1471,3 +1471,12 @@ pixel, allocation and semantic checks. Track the scalar exception in #206.
 Keep native row addresses within the object even after the final copy,
 and preserve alignment of both AVX-512 scale arrays in both blend paths.
 Run release and instrumented builds with SIMD dispatch enabled.
+
+### Saved action identity (#207)
+
+Keep the toolbar, save selection, links and remove buttons bound to their
+published agent IDs and primary actions. Use controlAvailability together
+with the existing ownership checks. Treat metadata as a consistency check.
+It does not authorize privileged actions. Test stale rows after reattachment,
+changed destinations, unavailable ancestors and mismatched actions on the
+real controls. Preserve unchanged selection text nodes during storage sync.

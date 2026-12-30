@@ -1223,3 +1223,28 @@ WideRedraw covers the successful 8-visit and 16-visit schedules, exclusion
 of the warmup pairs, equal order counts and balanced first slots in each
 phase. TLC checked 650 distinct states. This model omits browser behavior,
 timings and raster arithmetic. AnTT Polyglot covers gpui_verified.c only.
+
+### Saved action identity and timing (#207, #168)
+
+The paired fixtures are the 85bcd3e site (Pages a433d96) and site/ from
+5158b69 on checks/browser-history-162. Only performance/finder.js and its
+HTML version and integrity references differ. The archived #165 site (Pages afa5d8f) is
+identified by its HTML hash in saved_identity. Use a separate idle run
+for each command on Linux with Chromium 156 and affinity to CPUs 1–4.
+
+```sh
+taskset -c 1-4 python3 scripts/bench_saved_open.py --baseline "$OLD" --candidate "$NEW" --samples 40 > open.json
+taskset -c 1-4 python3 scripts/bench_saved_edits.py --baseline "$OLD" --candidate "$NEW" --samples 30 > edit.json
+taskset -c 1-4 python3 scripts/bench_saved_open.py --baseline "$OLD" --candidate "$OLD" --samples 20 > same.json
+taskset -c 1-4 python3 scripts/profile_saved_open.py "$OLD" > before.json
+taskset -c 1-4 python3 scripts/profile_saved_open.py "$NEW" > after.json
+taskset -c 1-4 python3 scripts/bench_saved_edits.py --baseline "$ARCHIVE" --candidate "$NEW" --samples 30 > earlier.json
+```
+
+Bundle the six JSON objects by filename stem in saved-identity.json.
+Run python3 -BS scripts/test_native_catalog.py for the offline checks.
+Run test_saved_edits.py in all three engines. On 85bcd3e the changed
+action on report-saved still closed the panel. The regression test also
+checks retained rows swapped into the live list after removal and re-add.
+The TLC models SavedRows and SavedReports cover logical lifetime and
+membership. DOM attachment and event behavior require browser tests.

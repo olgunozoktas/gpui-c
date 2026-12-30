@@ -3919,3 +3919,23 @@ a second browser and device with separate compilation telemetry before
 attributing any difference to V8 or the cache layout. The dashboard
 sidebar changes the node count during the trace. Compare ordered IDs
 between builds at matching steps and check initial counts separately.
+
+### #207 and the #168 repeat · Saved action identity
+
+Four independent reviewers covered JS, timing, lifecycle models and test
+gaps. A synthetic click with an obsolete primary action closed Saved
+on 85bcd3e. All four control types now check their stable ID, action,
+availability and connected ownership before acting. Rows still validate
+the live map entry, parent and destination. Storage-driven reorders keep
+unchanged selection text nodes. The browser test swaps a retired row into
+its original list to separate live identity from document attachment.
+Firefox and WebKit passed all six jobs on fixture 5158b69 in Actions
+run 52788657031. TLC checked 1,086 SavedRows and 1,320 SavedReports states.
+These checks cover logical and UI consistency. Do not rely on DOM metadata
+to authorize writes outside the local UI.
+
+Use the fixtures pinned in TESTING.md to repeat the measurement before
+changing the selection or toolbar again. The public report is appended
+after measurement, so its page hash differs from the measured document.
+Keep the checks even when investigating timing. A whole-script comparison
+cannot identify the cost of an individual availability check.

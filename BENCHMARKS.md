@@ -4939,3 +4939,38 @@ The final phase was slower in six of eight cross-build visits. Same-build
 right/left ratios across all phases spanned 0.76–1.26. These controls
 give context, not confidence intervals. Phase boundaries do not identify
 JIT tier changes. Keep the 1023 case in future experiments.
+
+### Saved action identity (#207, #168)
+
+[Combined measurements](reports/benchmarks/saved-identity.json) from
+headless Chromium 156 on Linux, 1360×900, reduced motion, CPUs 1–4.
+Comparing Pages a433d96 with fixture 5158b69 holds CSS and page content
+fixed apart from the finder module reference. Alternate which build
+runs first, discard four warmups, and time synthetic input through
+microtasks and forced layout. Navigation, paint and physical input are
+excluded. Nearest-rank p95 is sensitive to a few slow visits.
+
+| Workload | Pairs | Median before → after (ms) | p95 before → after (ms) |
+|---|---:|---:|---:|
+| First open, empty | 40 | 4.10 → 5.25 | 14.00 → 12.50 |
+| First open, twelve | 40 | 5.35 → 5.95 | 11.60 → 18.00 |
+| First open, separate edit trial | 30 | 6.00 → 6.00 | 19.10 → 10.60 |
+| Remove and restore, ten cycles averaged | 30 | 5.41 → 5.01 | 12.41 → 12.01 |
+
+The full first-open p95 was 16.9 → 38.9 ms with the original script
+first and 9.8 → 13.4 ms in the opposite order. The separate edit trial
+reversed the direction. That trial still added 12 rows on first open
+and replaced one per remove/restore cycle. There is no stable tail
+improvement here. The identity fix is retained for correctness.
+
+In 20 original-vs-original pairs the empty p95 went from 12.9 to 11.1 ms
+and the full p95 from 11.0 to 17.3 ms. This variation is comparable to
+the matched change. Separate 12-sample profiles measured median remaining
+layout at 4.6 → 3.8 ms and dispatch plus target detection at 0.75 → 0.95 ms.
+They include probes and their phase medians cannot be added.
+
+In the separate 30-pair comparison with archived #165 (afa5d8f), the full
+first-open median went from 4.75 to 5.85 ms and p95 from 12.3 to 20.3 ms.
+Edit-cycle median went from 1.605 to 4.81 ms and p95 from 6.68 to 12.04 ms.
+This comparison spans different page sizes, scripts and styles. It does
+not isolate the cost of checking toolbar actions.

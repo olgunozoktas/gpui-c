@@ -151,6 +151,25 @@ class NativeCatalog(unittest.TestCase):
                         "revisit_gets": 0,
                     })
 
+    def test_saved_identity(self):
+        from performance_charts import saved_identity
+        data = json.loads((ROOT / "reports/benchmarks/saved-identity.json").read_text())
+        html = saved_identity(data)
+        for size in ("empty", "twelve"):
+            self.assertEqual(html.count(f'data-gpui-id="plot-saved-identity-{size}-samples"'), 1)
+        for mutation in (
+            lambda r: r["open"]["results"]["baseline"]["empty"]["samples_ms"].pop(),
+            lambda r: r["open"]["results"]["candidate"]["twelve"]["candidate_first"].update(p95_ms=0),
+            lambda r: r["same"]["results"]["candidate"].update(finder_sha256="wrong"),
+            lambda r: r["edit"].update(cycles=1),
+            lambda r: r["earlier"]["results"]["baseline"]["edit_cycle"].update(median_ms=0),
+            lambda r: r["after"]["median_ms"].update(remaining_layout=-1),
+        ):
+            bad = copy.deepcopy(data)
+            mutation(bad)
+            with self.assertRaises(ValueError):
+                saved_identity(bad)
+
     def test_wide_redraw(self):
         from wide_redraw_report import chart, summarize
         original, direct = [json.loads((ROOT / f"reports/benchmarks/wide-{name}.json").read_text())

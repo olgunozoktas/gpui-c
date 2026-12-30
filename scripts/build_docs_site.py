@@ -2380,6 +2380,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.saved_thread(
         table_report_data("saved-long"), table_report_data("saved-wall"),
         table_report_data("saved-thread"), table_report_data("saved-guard-edits"))
+    perf_body += performance_charts.saved_identity(table_report_data("saved-identity"))
     perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)

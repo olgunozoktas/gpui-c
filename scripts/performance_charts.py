@@ -1754,3 +1754,84 @@ def guide_startup(report):
         "Each group covers six guide and width combinations in both themes. These are controlled "
         "browser visits, not device measurements or field rates.",
         "guide-startup", digits=0, key="Fewer affected visits are better")
+
+
+def saved_identity(data):
+    """Check the matched JS-only pair, identical-build control and archive."""
+    from math import ceil, isfinite
+    from statistics import median
+
+    base = "68652b299e1840ce0c6181c1af0a28a8211c2fc0847694f78439e1741c2ea2e3"
+    patch = "d091bb6f798575bcc5926a9b20890a75a5e49f41e799e7f7e14a696f66a857af"
+    archive = "1929e8485cb0123e29a664f9a0e4efd497954e2833351d5cc9bb06e43b2d9a0d"
+    scripts = {base: "0ee9784a0f2a8e7494a7e0ae4cb0600aa7ebd1c4feabfa45e2d93a0ab1bb3f7a",
+               patch: "cf5901d7fca65c4fb30c12e2a8235827a9def271b001051b172b177b637a35d4"}
+    css = "daa92fc64f453f74326062cc793d4720b3235025ea630021e3e5ad6080800d82"
+    ids = data["open"]["ids"]
+    if len(set(ids)) != 12 or any(run["ids"] != ids or run["chromium"] != "156.0.8078.79"
+                                 for run in data.values()):
+        raise ValueError("Different browser or Saved selection")
+
+    def check_stats(row, samples):
+        if (any(type(t) not in (int, float) or not isfinite(t) or t <= 0 for t in samples)
+                or round(row["median_ms"], 6) != round(median(samples), 6)
+                or row["p95_ms"] != sorted(samples)[ceil(.95 * len(samples)) - 1]):
+            raise ValueError("Incorrect Saved timing summary")
+
+    for name, n, pair in (("open", 40, (base, patch)), ("same", 20, (base, base)),
+                          ("edit", 30, (base, patch)), ("earlier", 30, (archive, patch))):
+        run = data[name]
+        edits = name in ("edit", "earlier")
+        if (run["samples"] != n or run["warmups"] != 4 or run["current"] != ids[-1]
+                or run["viewport"] != {"width": 1360, "height": 900}
+                or (edits and run["cycles"] != 10)):
+            raise ValueError("Unexpected Saved workload")
+        for arm, digest in zip(("baseline", "candidate"), pair):
+            result = run["results"][arm]
+            if result["html_sha256"] != digest or (not edits and (
+                    result["finder_sha256"] != scripts[digest] or result["css_sha256"] != css)):
+                raise ValueError("Unexpected Saved assets")
+            for metric in (("first_open", "edit_cycle") if edits else ("empty", "twelve")):
+                row = result[metric]
+                samples = row["samples_ms"]
+                if len(samples) != n:
+                    raise ValueError("Incomplete Saved pair")
+                check_stats(row, samples)
+                if not edits:
+                    check_stats(row["baseline_first"], samples[::2])
+                    check_stats(row["candidate_first"], samples[1::2])
+
+    for name, digest in (("before", base), ("after", patch)):
+        profile = data[name]
+        if (profile["finder_sha256"] != scripts[digest] or profile["css_sha256"] != css
+                or len(profile["samples_ms"]) != 12):
+            raise ValueError("Unexpected Saved profile")
+        for key, value in profile["median_ms"].items():
+            values = [row[key] for row in profile["samples_ms"]]
+            if any(not isfinite(t) or t < 0 for t in values) or round(median(values), 3) != value:
+                raise ValueError("Incorrect Saved phase median")
+
+    def pair(name, metric, stat):
+        return [data[name]["results"][arm][metric][stat] for arm in ("baseline", "candidate")]
+
+    def change(name, metric, stat="p95_ms"):
+        a, b = pair(name, metric, stat)
+        return f"{a:.2f} to {b:.2f} ms"
+
+    html = """<h3>What changed when we checked Saved actions?</h3>
+<p>Buttons and links now check their identity and action before use. Unchanged selection
+labels keep their text nodes across edits. We changed only the finder script and its
+version and integrity references. Chromium 156 timed the first click in each fresh
+document through layout, excluding page load, paint and physical input.</p>"""
+    for size, title in (("empty", "Empty panel"), ("twelve", "Twelve reports")):
+        rows = [(label, v) for stat, metric in (("median_ms", "Median"), ("p95_ms", "p95"))
+                for label, v in zip((metric + " · before", metric + " · after"), pair("open", size, stat))]
+        html += _figure(title, "40 pairs · alternating order", "Click through layout", rows, "ms",
+                        f"In 20 control pairs using the same original script on both sides, "
+                        f"p95 went from {change('same', size)}. Small changes can reflect run variation.",
+                        "saved-identity", series=size, key="Shorter is faster · p95 is the 95th percentile")
+    return html + f"""<p>A separate 30-pair trial recorded a full-panel p95 of
+{change("edit", "first_open")}. Median time to remove and restore the current report
+changed from {change("edit", "edit_cycle", "median_ms")}. Each sample averaged ten cycles.
+The download includes the archived site comparison and separate phase profiles.
+The archived page also had different content.</p>"""
