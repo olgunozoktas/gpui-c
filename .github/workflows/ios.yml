@@ -64,5 +64,21 @@ jobs:
                   frame = stream
                   encoded = base64.b64encode(lzma.compress(frame)).decode()
                   for i in range(0,len(encoded),3800):
-                      print("::notice::frame", name, hashlib.sha256(frame).hexdigest(), i, encoded[i:i+3800])
+                      with open("parts.txt", "a") as f:
+                          print("::notice::frame", name, hashlib.sha256(frame).hexdigest(), i, encoded[i:i+3800], file=f)
           PY
+          test "$(wc -l <parts.txt)" -le 70
+      - name: Reference frame checks 1
+        run: sed -n '1,10p' "$RUNNER_TEMP/frames/parts.txt"
+      - name: Reference frame checks 2
+        run: sed -n '11,20p' "$RUNNER_TEMP/frames/parts.txt"
+      - name: Reference frame checks 3
+        run: sed -n '21,30p' "$RUNNER_TEMP/frames/parts.txt"
+      - name: Reference frame checks 4
+        run: sed -n '31,40p' "$RUNNER_TEMP/frames/parts.txt"
+      - name: Reference frame checks 5
+        run: sed -n '41,50p' "$RUNNER_TEMP/frames/parts.txt"
+      - name: Reference frame checks 6
+        run: sed -n '51,60p' "$RUNNER_TEMP/frames/parts.txt"
+      - name: Reference frame checks 7
+        run: sed -n '61,70p' "$RUNNER_TEMP/frames/parts.txt"
