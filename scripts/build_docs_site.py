@@ -1122,6 +1122,11 @@ cmake --build --preset release-gsap --target account_app
 <p>Appending and deleting <code>ş</code> took a median 22.50 ns in the email handler and 15.16 ns in the password handler on Linux x86-64. These batch averages exclude platform events and drawing. <a href="edits.json">Raw test timings</a>.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
 <p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
+<h3 id="android-account">Android account demo · alpha</h3>
+<p>The Android sample opens the dashboard by default. On an installed test build, launch the offline form with the command below. Use sample data only. Tap a field, enter text on a hardware keyboard and press Enter to validate. Tab and Shift+Tab move focus. The password field stores a count and the accessibility tree omits both field values.</p>
+<pre><code>adb shell am start -S -n io.gpui.c/.GpuiActivity --ez account true</code></pre>
+<p>Built for Android 8.0 and later, targeting API 35 on arm64-v8a and x86_64. The 565,872-byte local test APK passed v2/v3 signature and 16 KB alignment checks. Device execution, TalkBack, rotation and touch still need verification. This version has no soft keyboard integration.</p>
+<p>On Linux x86-64 the portable adapter took a median 27.31 ns to append and delete a Turkish character and 73.07 ns to focus the password field and return to email. These are batch averages excluding JNI and drawing. <a href="android-account.json">Raw timings</a> · <a href="android-guide.txt">Build and test guide</a></p>
 <h3 id="appkit">macOS input verification</h3>
 <p>Portable tests cover Shift+Tab, Return, Backspace, Option characters, shortcut filtering and close delivery when queues fill. The C code translated and delivered a synthetic key in 25.43 ns per key at the median and 35.09 ns at p95 across batch averages on Linux x86-64. This excludes AppKit, drawing and display latency. <a href="macos-events.json">Raw batch timings</a></p>
 <p>The interactive account demo is still gated on macOS. The following opt-in test opens its own window on a logged-in Mac and checks synthetic input, resizing, frame replacement and closure. The Apple SDK build, Retina display and physical keyboard checks are pending.</p>
@@ -3189,7 +3194,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     <tr><td>Linux ARM64 + NEON</td><td><code>aarch64</code></td><td>passed (NEON verified via objdump)</td><td>passed (labeled QEMU user-mode + Docker <code>arm64-test</code>; physical hardware profiling pending)</td><td><code>docker compose run --rm arm64-test</code></td></tr>
     <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>x64 account fixture passed under Wine. Native sign-off blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
     <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
-    <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>blocked (requires local licensed <code>ANDROID_SDK_ROOT</code>)</td><td>blocked (no <code>/dev/kvm</code> or licensed SDK in sandbox)</td><td><code>./tools/verify.sh android-emulator</code></td></tr>
+    <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>passed (NDK r27c, API 35, APK and 16 KB alignment)</td><td>pending device or emulator</td><td><code>ports/android/build_local.sh</code></td></tr>
     <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires macOS + <code>xcrun simctl</code>)</td><td><code>./tools/verify.sh ios-simulator</code></td></tr>
     <tr><td>Browser WebAssembly</td><td><code>wasm32</code> Scalar + SIMD128</td><td>passed (Node-free, 2-dir reproducible)</td><td>passed (Chromium SIMD128 3.13&times; blend, bit-exact parity; Firefox/Safari skipped)</td><td><code>docker compose run --rm web-test</code></td></tr>
   </tbody>
@@ -3218,6 +3223,8 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
             for view in ("desktop", "compact", "portable", "wayland", "win32", "win32-legacy", "short", "landscape", "low"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account-edit.json", target / "edits.json")
+            shutil.copyfile(Path(root) / "ports/android/README.md", target / "android-guide.txt")
+            shutil.copyfile(Path(root) / "reports/benchmarks/android-account.json", target / "android-account.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/macos-events.json", target / "macos-events.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/account-viewport.json", target / "viewports.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/win32-account.json", target / "win32.json")

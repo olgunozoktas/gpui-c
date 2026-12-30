@@ -16,6 +16,7 @@ SPECS=(
     AccountEdits
     AccountViewport
     AppKitClose
+    AndroidAccount
     WaylandInput
     Win32Text
     FontFallback

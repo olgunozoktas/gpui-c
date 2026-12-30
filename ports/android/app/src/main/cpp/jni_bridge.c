@@ -1,4 +1,5 @@
 #include "animated_dashboard_scene.h"
+#include "account_host.h"
 
 #if defined(__ANDROID__)
 #include <android/native_window_jni.h>
@@ -7,13 +8,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern bool gpui_platform_android_attach(gpui_platform_window_t *, ANativeWindow *, uint32_t, uint32_t, float);
-
 /* One owner per activity. All calls, including accessibility queries, run on the UI thread. */
 typedef struct android_app_state {
     gpui_app_t *app;
     gpui_window_t *win;
-    gpui_dash_state_t dash;
+    union {
+        gpui_dash_state_t dash;
+        android_account_t account;
+    };
+    bool form, attached, resumed;
     uint64_t pressed;
     uint64_t revision;
 } android_app_state_t;
@@ -23,18 +26,24 @@ static android_app_state_t *state(jlong handle) {
 }
 
 static void cancel(android_app_state_t *s) {
+    if (s->form) {
+        android_account_reset(&s->account);
+        return;
+    }
     s->pressed = 0;
     s->dash.ptr_down = s->dash.ptr_clicked = false;
     s->dash.ptr_x = s->dash.ptr_y = -1;
 }
 
-JNIEXPORT jlong JNICALL Java_io_gpui_c_GpuiActivity_nativeCreate(JNIEnv *env, jclass cls) {
+JNIEXPORT jlong JNICALL Java_io_gpui_c_GpuiActivity_nativeCreate(JNIEnv *env, jclass cls, jboolean account) {
     (void)env; (void)cls;
     android_app_state_t *s = calloc(1, sizeof(*s));
     if (!s) return 0;
+    s->form = account != JNI_FALSE;
+    if (s->form) account_init(&s->account.form);
     gpui_app_config_t cfg = gpui_app_config_default();
     s->app = gpui_app_create(&cfg);
-    if (!s->app || gpui_dash_init(&s->dash, gpui_allocator_system()) != GPUI_OK) {
+    if (!s->app || (!s->form && gpui_dash_init(&s->dash, gpui_allocator_system()) != GPUI_OK)) {
         gpui_app_destroy(s->app);
         free(s);
         return 0;
@@ -48,7 +57,7 @@ JNIEXPORT void JNICALL Java_io_gpui_c_GpuiActivity_nativeDestroy(JNIEnv *env, jc
     android_app_state_t *s = state(handle);
     if (!s) return;
     gpui_window_destroy(s->win);
-    gpui_dash_destroy(&s->dash);
+    if (!s->form) gpui_dash_destroy(&s->dash);
     gpui_app_destroy(s->app);
     free(s);
 }
@@ -59,14 +68,15 @@ JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeSurface(
     android_app_state_t *s = state(handle);
     if (!s) return JNI_FALSE;
     cancel(s);
-    if (!surface || width <= 0 || height <= 0 || density <= 0) {
+    s->attached = false;
+    s->revision = 0;
+    if (!surface || width <= 0 || height <= 0 || !isfinite(density) || density <= 0) {
         if (s->win && gpui_window_platform_kind(s->win) == GPUI_PLATFORM_ANDROID) {
             gpui_platform_android_attach(gpui_window_platform_window(s->win), nullptr, 0, 0, 1);
             gpui_event_t ev = {.kind = GPUI_EVENT_SURFACE_LOST};
             (void)gpui_window_inject_event(s->win, &ev);
         }
-        gpui_a11y_begin_frame(&s->dash.a11y);
-        s->revision = 0;
+        if (!s->form) gpui_a11y_begin_frame(&s->dash.a11y);
         return JNI_FALSE;
     }
     uint32_t w = (uint32_t)width, h = (uint32_t)height;
@@ -77,8 +87,11 @@ JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeSurface(
         };
         s->win = gpui_window_create(s->app, &desc);
         if (!s->win) return JNI_FALSE;
-        gpui_window_set_render_cb(s->win, gpui_dash_render, &s->dash);
-        gpui_window_set_animation_cb(s->win, gpui_dash_step_anim, &s->dash);
+        if (s->form) gpui_window_set_render_cb(s->win, android_account_paint, &s->account);
+        else {
+            gpui_window_set_render_cb(s->win, gpui_dash_render, &s->dash);
+            gpui_window_set_animation_cb(s->win, gpui_dash_step_anim, &s->dash);
+        }
     } else if (gpui_window_resize(s->win, w, h, density) != GPUI_OK) return JNI_FALSE;
     if (gpui_window_platform_kind(s->win) != GPUI_PLATFORM_ANDROID) return JNI_FALSE;
     ANativeWindow *nw = ANativeWindow_fromSurface(env, surface);
@@ -87,35 +100,51 @@ JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeSurface(
     ANativeWindow_release(nw);
     if (!ok) return JNI_FALSE;
     gpui_event_t ev = {.kind = GPUI_EVENT_SURFACE_RECREATED};
-    (void)gpui_window_inject_event(s->win, &ev);
-    return JNI_TRUE;
+    s->attached = gpui_window_inject_event(s->win, &ev) == GPUI_OK;
+    return s->attached ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jint JNICALL Java_io_gpui_c_GpuiActivity_nativeStepFrame(
     JNIEnv *env, jclass cls, jlong handle, jdouble now) {
     (void)env; (void)cls;
     android_app_state_t *s = state(handle);
-    if (!s || !s->win) return 0;
-    bool needs = false, clicked = s->dash.ptr_clicked;
-    (void)gpui_window_step_frame_timed(s->win, now, 0xFF0C0E13U, nullptr, &needs);
+    if (!s || !s->win || !s->attached || !s->resumed) return 0;
+    bool needs = false, rendered = false, clicked = !s->form && s->dash.ptr_clicked;
+    if (gpui_window_step_frame_timed(s->win, now, 0xFF0C0E13U, &rendered, &needs) != GPUI_OK) {
+        cancel(s);
+        s->revision = 0;
+        return 0;
+    }
     /* A click can start an animation or change the theme during painting. */
     if (clicked) {
         cancel(s);
         gpui_window_invalidate(s->win);
     }
     gpui_agent_snapshot_t snapshot;
-    uint64_t revision = gpui_window_agent_snapshot(s->win, &snapshot) == GPUI_OK ? snapshot.revision : 0;
+    uint64_t revision = s->revision;
+    if (rendered) {
+        revision = gpui_window_agent_snapshot(s->win, &snapshot) == GPUI_OK ? snapshot.revision : 0;
+        if (s->form && (!revision || !android_account_publish(&s->account, s->win))) {
+            android_account_reset(&s->account);
+            revision = 0;
+        }
+    }
     bool changed = revision != s->revision;
     s->revision = revision;
-    return ((needs || clicked) ? 1 : 0) | (changed ? 2 : 0);
+    return ((needs || clicked) ? 1 : 0) | (changed ? 2 : 0) | (revision ? 4 : 0);
 }
 
 JNIEXPORT void JNICALL Java_io_gpui_c_GpuiActivity_nativeOnLifecycle(
     JNIEnv *env, jclass cls, jlong handle, jint kind) {
     (void)env; (void)cls;
     android_app_state_t *s = state(handle);
-    if (!s || !s->win) return;
-    if (kind == GPUI_EVENT_APP_SUSPEND) cancel(s);
+    if (!s) return;
+    if (kind == GPUI_EVENT_APP_SUSPEND || kind == GPUI_EVENT_APP_RESUME) {
+        s->resumed = kind == GPUI_EVENT_APP_RESUME;
+        s->revision = 0;
+        cancel(s);
+    }
+    if (!s->win) return;
     gpui_event_t ev = {.kind = (gpui_event_kind_t)kind};
     (void)gpui_window_inject_event(s->win, &ev);
 }
@@ -128,7 +157,11 @@ JNIEXPORT void JNICALL Java_io_gpui_c_GpuiActivity_nativeOnTouch(
     JNIEnv *env, jclass cls, jlong handle, jint action, jfloat x, jfloat y) {
     (void)env; (void)cls;
     android_app_state_t *s = state(handle);
-    if (!s || !s->win) return;
+    if (!s || !s->revision) return;
+    if (s->form) {
+        (void)android_account_touch(&s->account, s->win, action, x, y);
+        return;
+    }
     gpui_dash_state_t *d = &s->dash;
     d->ptr_x = x;
     d->ptr_y = y;
@@ -150,6 +183,15 @@ JNIEXPORT void JNICALL Java_io_gpui_c_GpuiActivity_nativeOnTouch(
     gpui_window_invalidate(s->win);
 }
 
+JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeKey(
+    JNIEnv *env, jclass cls, jlong handle, jint code, jint scalar, jboolean shift) {
+    (void)env; (void)cls;
+    android_app_state_t *s = state(handle);
+    return s && s->revision && s->form &&
+           android_account_key(&s->account, s->win, code, scalar, shift != JNI_FALSE)
+           ? JNI_TRUE : JNI_FALSE;
+}
+
 /* Map the agent's reserved anonymous labels above the dashboard's positive control IDs. */
 static const gpui_a11y_node_t *lookup(android_app_state_t *s, jint id) {
     if (!s || !s->revision || id <= 0 || id == INT32_MAX) return nullptr;
@@ -162,8 +204,15 @@ JNIEXPORT jintArray JNICALL Java_io_gpui_c_GpuiActivity_nativeIds(JNIEnv *env, j
     android_app_state_t *s = state(handle);
     jint ids[128];
     jsize count = 0;
-    if (s && s->revision) for (uint32_t i = 0; i < s->dash.a11y.count && count < 128; ++i) {
-        uint64_t id = s->dash.a11y.nodes[i].id;
+    gpui_agent_snapshot_t snapshot = {0};
+    if (s && s->revision && s->form &&
+        gpui_window_agent_snapshot(s->win, &snapshot) != GPUI_OK) return nullptr;
+    if (s && s->revision && !s->form) {
+        snapshot.nodes = s->dash.a11y.nodes;
+        snapshot.count = s->dash.a11y.count;
+    }
+    for (uint32_t i = 0; i < snapshot.count && count < 128; ++i) {
+        uint64_t id = snapshot.nodes[i].id;
         if (id && id < INT32_MAX - 512) ids[count++] = (jint)id;
         else if (id > UINT64_MAX - 512) ids[count++] = INT32_MAX - 1 - (jint)(UINT64_MAX - id);
     }
@@ -192,6 +241,7 @@ JNIEXPORT jboolean JNICALL Java_io_gpui_c_GpuiActivity_nativeClick(
     android_app_state_t *s = state(handle);
     if (!s || !s->win || id <= 0) return JNI_FALSE;
     const gpui_a11y_node_t *n = lookup(s, id);
+    if (s->form) return n && android_account_click(&s->account, s->win, n->id) ? JNI_TRUE : JNI_FALSE;
     if (!actionable(n)) return JNI_FALSE;
     cancel(s);
     s->dash.ptr_x = n->bounds.x + n->bounds.w / 2;

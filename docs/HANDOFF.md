@@ -2130,3 +2130,40 @@ enabling the interactive account demo, check actual dispatch, focus loss,
 keyboard layouts, composition, Retina pointer alignment, screen changes
 and close on a Mac. Record OS, SDK and scale under #86. Track #83 and #11
 for devices. Revert this AppKit change and rebuild Pages for rollback.
+
+### #99 · Android account adapter after 6573581
+
+The Android launcher still opens the dashboard. The account intent extra
+selects the same C form used on desktop. The JNI bridge stores one scene
+in a union and uses the window agent snapshot for account nodes. Touch
+and hardware keys go directly to account_event on the UI thread. A fresh
+presented frame gates input after pause, surface loss or rotation. The
+Java accessibility provider exposes field roles, focus, errors and
+password semantics while keeping values private. Avoid real credentials.
+
+Independent work covered Java, C tests, lifecycle modeling and integration
+review. The initial NDK build failed under -Wmissing-prototypes. Declaring
+the existing surface function under __ANDROID__ in platform.h fixed it.
+The existing Gradle project remains available. The new offline SDK script
+packages both native libraries with D8, AAPT2, the font notice and zipalign.
+No runtime dependency was added. Tool archives came from Google's Android
+repository and matched repository2-3.xml checksums. Observed SHA-256 values
+
+- platform-35_r02.zip 0988cacad01b38a18a47bac14a0695f246bc76c1b06c0eeb8eb0dc825ab0c8e0
+- android-ndk-r27c-linux.zip 59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc
+- build-tools_r35_linux.zip bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88
+
+Run tests/android_host/check.sh with ANDROID_HOME set on Linux. This uses
+OpenJDK 21 with -Xcheck:jni, real NDK JNI declarations and a stand-in for
+the native surface. The synthetic JVM class exercises native methods,
+excluding Android UI dispatch. Local test signing used an ephemeral key
+and v2/v3 verification. No private key or APK is in Git. See BENCHMARKS.md
+for sizes and host timings. Linux, sanitizer, QEMU ARM64 and Wine tests
+passed. AndroidAccount TLC explored 553 distinct states assuming serialized
+callbacks. AnTT Polyglot covered existing core kernels only.
+
+Restart with ports/android/README.md on a device under #83, #4 and #11.
+No KVM or connected device was available. IME composition, TalkBack,
+safe insets, rotation, focus and physical display timing remain open.
+The sample only supports hardware keyboard text. Keep dashboard as the
+fallback. Revert the #99 commit and rebuild the app and Pages to roll back.

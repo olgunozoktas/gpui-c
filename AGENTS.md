@@ -759,3 +759,14 @@ resize and a single close request across backpressure. Run test_macos_keys,
 test_macos_events and AppKitClose. On a logged-in Mac, run the opt-in
 test_appkit fixture from docs/HANDOFF.md. Portable test success alone does
 not qualify the interactive account app or establish Retina and IME support.
+
+### Android account host (#99)
+
+Preserve the default dashboard and the explicit account launch flag. Gate
+touch, keys and virtual actions on a successfully presented snapshot after
+every attach, resize and resume. Keep field contents out of accessibility
+nodes, event queues and traces. Use synthetic samples only. Verify the C
+adapter with test_android_account, the JNI bridge with tests/android_host/check.sh
+and the lifecycle with AndroidAccount TLC. Run ports/android/build_local.sh
+with a local SDK and confirm 16 KB alignment for both ABIs. Never commit
+signing material. Record actual device, IME and TalkBack results separately.

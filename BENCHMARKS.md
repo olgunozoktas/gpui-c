@@ -3006,3 +3006,28 @@ dispatch, rendering, presentation and display latency. The previous host
 did not normalize controls, so it has no equivalent workload. Profile
 AppKit frame allocation and retained bytes on a Mac before tuning the
 new immutable image storage.
+
+### Android account adapter (#99)
+
+On the Linux x86-64 host (AMD EPYC 9V74, GCC 14.2, release -O3, no LTO),
+the headless adapter used one rendered 780 × 480 frame at 2×. Each sample
+measures 2048 operation pairs with state checks. After 10 warmup batches
+per case the process recorded 101 batches. Divide the sorted batch_ns
+entries 50 and 95 (zero-based) by 2048 for median and p95 of batch means.
+
+| Pair | Median ns | p95 ns |
+|---|---:|---:|
+| Append ş and delete it | 27.31 | 53.12 |
+| Activate password then email by ID | 73.07 | 114.90 |
+
+[Raw batch data](reports/benchmarks/android-account.json). Run
+`cmake --build build/release --target bench_android_account` and
+`build/release/bench_android_account` after configuring the release preset.
+The host checks the agent snapshot and focus and invalidates the window.
+JNI, device dispatch, rendering, IME and physical input latency are excluded.
+
+Two consecutive local builds produced identical 559,129-byte unsigned APKs
+(SHA-256 da97a10555ab0947815640855a99124d7839c2d33eb39b2a05eeeff81fb56220).
+This covers one build directory and toolchain. The test-signed APK was
+565,872 bytes. Its stripped arm64-v8a and x86_64 libraries were 251,144
+and 280,168 bytes respectively. See [build guide](ports/android/README.md).

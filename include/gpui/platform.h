@@ -52,6 +52,12 @@ GPUI_API const gpui_platform_vtable_t *gpui_platform_macos(void);
 GPUI_API bool gpui_platform_macos_available(void);
 GPUI_API const gpui_platform_vtable_t *gpui_platform_android(void);
 GPUI_API bool gpui_platform_android_available(void);
+#if defined(__ANDROID__)
+struct ANativeWindow;
+/* Retains one surface reference until replacement, detach or destroy. */
+GPUI_API bool gpui_platform_android_attach(gpui_platform_window_t *win, struct ANativeWindow *surface,
+                                           uint32_t width, uint32_t height, float density);
+#endif
 GPUI_API const gpui_platform_vtable_t *gpui_platform_ios(void);
 GPUI_API bool gpui_platform_ios_available(void);
 GPUI_API const gpui_platform_vtable_t *gpui_platform_web(void);
