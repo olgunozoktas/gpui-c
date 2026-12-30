@@ -2284,3 +2284,23 @@ and a separate controlled fixture for rollover, hash and timer failures,
 teardown and clearing. BenchSeries TLC checked 466 distinct states with a
 12-sample limit and 15 attempts per sequence. AnTT Polyglot covers only
 the verified C kernels. See BENCHMARKS.md for measured examples and caveats.
+
+### Clock resolution and cached releases (#110–112)
+
+The short seek trace sometimes completed within one clock tick. See
+BENCHMARKS.md for the comparison and reproduction procedure. The Web
+panel links #seek-clock to the local lab. Keep reporting failed intervals
+even on browsers with coarser clocks. SeekBatch TLC (1,053 distinct
+states) models batching, not the browser or CPU. AnTT checks cover C
+kernels. Neither establishes a timing guarantee.
+
+WASM packages were generated from ffae9af. Pages versions the loader
+import and the pinned manifest and binary URLs. Keep SHA checks active.
+Run scripts/test_docs_cache.py with a previous generated site as its
+argument. The gallery test now holds versioned requests. Chromium cleared
+email focus when resolving a direct form fragment. The gallery restores
+it once after initial navigation if the same form is still targeted and
+no control has focus. The standalone export is unchanged. Retest
+scripts/check_gallery_startup.py and scripts/test_docs_theme.py after
+navigation changes. Follow up with physical mobile keyboard tests and
+browser clocks coarser than 1 ms before extending the measurement claims.

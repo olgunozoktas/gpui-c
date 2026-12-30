@@ -1,4 +1,4 @@
-"""Compare GPUI-C seek timing resolution on two local WebAssembly releases."""
+"""Compare GPUI-C seek timing resolution on local WebAssembly builds."""
 import argparse
 import base64
 import hashlib
@@ -44,7 +44,7 @@ RUN = """async modules => {
 
 def run(paths):
     report = dict(rows=200000, warmup=8, samples=64, order="rotating",
-                  unit="us per seek", variants={})
+                  unit="us per seek", variants={}, seeksPerPass=4000)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         report["chromium"] = browser.version
@@ -68,4 +68,13 @@ def run(paths):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("packages", nargs="+", type=Path)
-    print(json.dumps(run(parser.parse_args().packages), separators=(",", ":")))
+    parser.add_argument("--passes", nargs="+", type=int, help="Pass count for each package in order")
+    args = parser.parse_args()
+    if args.passes and (len(args.passes) != len(args.packages) or any(n < 1 for n in args.passes)):
+        parser.error("Supply one positive pass count per package")
+    report = run(args.packages)
+    if args.passes:
+        report["passes"] = args.passes
+        if 64 in args.passes:
+            report["selectedPasses"] = 64
+    print(json.dumps(report, separators=(",", ":")))

@@ -808,3 +808,10 @@ Keep local lab results in memory and export only on explicit user action.
 Do not combine incompatible frame hashes or count failed samples. Run
 scripts/test_live_benchmarks.py and BenchSeries TLC after series changes.
 Keep the median, retained sample count, units and measurement limits visible.
+
+Keep the virtual-list benchmark's 4,000-offset trace and 64 passes in sync
+with the live export and SeekBatch model. Count zero-duration attempts in
+clock comparisons. When loader assets change, test the preceding site with
+scripts/test_docs_cache.py and run scripts/check_gallery_startup.py with
+both delayed and failed WASM requests. Match URL paths independently of
+cache query parameters.

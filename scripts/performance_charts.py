@@ -66,3 +66,57 @@ def charts(root):
             "matches. Timing excludes entering the prefix and displaying the result.",
             "combobox"),
     }
+
+
+def seek_clock(report):
+    """Count failed measurements without silently dropping zero-duration batches."""
+    from statistics import median
+
+    samples = report["samples"]
+    passes = report["passes"]
+    chosen = passes.index(report["selectedPasses"])
+    if samples <= 0 or passes[0] != 1 or not chosen:
+        raise ValueError("Missing seek timer comparison")
+    pairs = []
+    for variant in ("scalar", "simd128"):
+        timings = report["variants"][variant]["timings"]
+        for name, clock in (("Browser", "browser"), ("1 ms clock", "floor_ms")):
+            traces = timings[clock]
+            if len(traces) != len(passes) or any(len(row) != samples for row in traces):
+                raise ValueError("Incomplete seek timing series")
+            bars = []
+            for caption, i in (("Before", 0), ("Now", chosen)):
+                missed = sum(t <= 0 for t in traces[i])
+                bars.append(f'<div class="plot-row"><span>{caption}</span>'
+                            f'<svg aria-hidden="true" width="100%" height="10">'
+                            f'<rect width="{100 * missed / samples:.3f}%" height="10" rx="3"/></svg>'
+                            f'<span>{missed} / {samples}</span></div>')
+            pairs.append(f'<div class="plot-group"><div class="plot-name">{variant.upper()} · {name}</div>'
+                         + "".join(bars) + "</div>")
+    costs = []
+    for i, count in enumerate(passes[1:], 1):
+        values = []
+        for variant in ("scalar", "simd128"):
+            raw = report["variants"][variant]["timings"]["browser"][i]
+            if not all(t > 0 for t in raw):
+                raise ValueError("Incomplete browser timing for batched seeks")
+            values.append(f'<td>{median(raw) * count * report["seeksPerPass"] / 1000:.2f} ms</td>')
+        costs.append(f'<tr><th scope="row">{count}</th>{"".join(values)}</tr>')
+    return f"""
+<h2 id="seek-clock">Why repeat the same list movements?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium {report["chromium"]} · Linux · 200,000 rows</span>
+<strong>Runs that produced no measurable duration</strong></figcaption>
+<p>A single pass of 4,000 seeks can finish before the browser clock advances.
+The local test now repeats the same pass 64 times before reading the clock again.</p>
+<div class="plot-key">Fewer missed runs is better · Full width represents {samples} attempts</div>
+<div class="trace-grid seek-grid">{"".join(pairs)}</div>
+<details><summary>Time spent per batch and clock settings</summary>
+<p>The browser clock uses performance.now(). The second trial rounds that same clock down to whole milliseconds.
+Each build ran eight warmups and 64 timed batches in rotating order. The table shows median time per complete batch on the browser clock.</p>
+<div class="scroll-table"><table class="data-tbl"><thead><tr><th>Passes</th><th>Scalar</th><th>SIMD128</th></tr></thead>
+<tbody>{"".join(costs)}</tbody></table></div>
+<p>All three larger batches avoided missed runs here. We chose 64 passes for finer timing than 32 at about half the cost of 128.
+The extra work improves the measurement. It does not speed up the list itself.</p></details>
+<p><a href="seek-clock.json">Raw timings and build hashes</a> · <a href="#bench-live">Measure this browser</a></p>
+</figure>"""

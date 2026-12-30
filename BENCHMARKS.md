@@ -3080,3 +3080,36 @@ sizes. Do not infer a speedup or tail latency from these samples. During
 development some seek batches fell below clock resolution. A failed measurement
 excludes the entire run. The UI reports the exclusion and preserves prior data.
 Reproduce with scripts/test_live_benchmarks.py --output /tmp/gpui-local.
+
+### Virtual list clock resolution (#110)
+
+[Chart](https://olgunozoktas.github.io/gpui-c/performance/#seek-clock) ·
+[Samples, module hashes and sizes](reports/benchmarks/seek-clock.json)
+
+On Linux x86-64 with Chromium 156.0.8078.79 and Clang 19.1.7 -O3 GSAP
+builds, one pass of 4,000 seeks over 200,000 rows returned no measurable
+duration in 31/64 scalar and 29/64 SIMD128 trials. Repeating the same
+offsets 64 times per clock interval reduced those counts to 0/64 each.
+Rounding the clock down to 1 ms in a separate simulation changed the
+combined count from 123/128 to 0/128. This improves timing resolution.
+It adds work and does not demonstrate faster list access.
+
+| Passes | Scalar median batch | SIMD128 median batch |
+| ---: | ---: | ---: |
+| 32 | 1.80 ms | 1.90 ms |
+| 64 | 3.60 ms | 3.75 ms |
+| 128 | 7.50 ms | 8.00 ms |
+
+All three longer variants returned positive durations on both clocks in
+this run. We chose 64 to double the work per tick relative to 32 while
+keeping the interval near half that of 128. Each module grew by 42 bytes.
+The timed loop excludes setup and drawing. It reuses offsets in the first
+four million layout units and reports microseconds per seek. It does not
+measure scrolling latency or cold-cache behavior.
+
+Run `python3 scripts/bench_seek_clock.py old p32 p64 p128 --passes 1 32 64 128`
+with four directories containing the corresponding scalar and SIMD128
+builds. The old pair is from d72d1ed. Vary the outer pass count in the
+benchmark and its normalization together. Each clock uses eight warmups
+and 64 rotating samples per build. Record host and compiler metadata with
+the JSON before publication.

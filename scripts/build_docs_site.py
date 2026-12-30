@@ -488,6 +488,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 
 /* Open Design RS 0.6.0, f2ba09d. Use the site's theme tokens for both modes. */
 .trace-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 18px 32px; }
+.trace-grid.seek-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(285px, 45%)), 1fr)); }
 /* Open Design RS 0.7.0, 6c9c531. Keep both pointer positions on the same row. */
 .accordion-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(290px, 45%)), 1fr)); }
 .trace-grid .plot-group { margin: 0; padding: 12px 0; border-top: 1px solid var(--border); }
@@ -2022,6 +2023,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
         perf_body += f"<tr><td>{html.escape(cid)}</td>" + "".join(f'<td>{row["median_us"]:.0f}</td>' for row in rows) + "</tr>"
     perf_body += """</tbody></table></div>
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
+    clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
+    shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
+    perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
     perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)
