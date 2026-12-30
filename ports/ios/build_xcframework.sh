@@ -46,7 +46,8 @@ xcrun --sdk iphonesimulator clang -fsyntax-only -fobjc-arc -std=c2x \
     -target "arm64-apple-ios${MIN_IOS}-simulator" \
     -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
     -I"${ROOT_DIR}/include" -I"${ROOT_DIR}/examples" \
-    "${ROOT_DIR}/ports/ios/GpuiAppDelegate.m"
+    "${ROOT_DIR}/ports/ios/GpuiAppDelegate.m" \
+    "${ROOT_DIR}/ports/ios/GpuiAccount.m"
 
 # 3. Package XCFramework cleanly (device and simulator remain separate slices)
 xcodebuild -create-xcframework \
