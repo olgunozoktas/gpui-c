@@ -985,3 +985,10 @@ Do not replace a partial label during parsing or overwrite the current
 choice at interactive. Avoid unchanged writes to the preview, label and
 agent metadata on persisted pageshow. Check mobile Tab exit and modal
 exclusion with test_kit_docs.py before publishing both sites.
+
+For #143 keep the CSS and matchMedia drawer breakpoint aligned. Use a
+real, agent-addressable dismissal control behind the mobile navigation.
+Check taps over underlying interactive content, current link focus, Tab
+exit, Escape, breakpoint changes and short landscape search with
+scripts/test_kit_drawer.py and scripts/test_kit_docs.py. Run KitDrawer
+in TLC. A synthetic dispatch benchmark cannot validate hit testing.

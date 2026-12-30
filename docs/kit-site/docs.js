@@ -14,21 +14,41 @@ const labels = results.map(link => ({
 let matches = results;
 const preview = byId("preview");
 
+const compact = matchMedia("(max-width:950px)");
+const dismiss = byId("dismiss-menu");
+const current = sidebar.querySelector('a[aria-current="page"]') || sidebar.querySelector("a");
+connectControls(dismiss);
+
 function navigation(open) {
+  if (sidebar.classList.contains("expanded") === open) return;
   menu.setAttribute("aria-expanded", String(open));
   sidebar.classList.toggle("expanded", open);
+  dismiss.hidden = !open;
+}
+function closeMenu() {
+  navigation(false);
+  menu.focus({preventScroll:true});
 }
 menu.addEventListener("click", () => {
-  navigation(!sidebar.classList.contains("expanded"));
-  if (sidebar.classList.contains("expanded")) sidebar.querySelector("a").focus();
+  if (!compact.matches || finder.open) return;
+  if (sidebar.classList.contains("expanded")) return closeMenu();
+  navigation(true);
+  current.focus({preventScroll:true});
+  current.scrollIntoView({block:"nearest"});
 });
-sidebar.addEventListener("click", () => navigation(false));
+dismiss.addEventListener("click", () => {
+  if (!dismiss.hidden) closeMenu();
+});
+compact.addEventListener("change", () => navigation(false));
+sidebar.addEventListener("mousedown", event => {
+  if (compact.matches && !event.target.closest("a")) event.preventDefault();
+});
+sidebar.addEventListener("click", event => {
+  if (event.target.closest("a")) navigation(false);
+});
 document.addEventListener("focusin", event => {
   if (sidebar.classList.contains("expanded") && !sidebar.contains(event.target) &&
-      !menu.contains(event.target)) navigation(false);
-});
-document.addEventListener("click", event => {
-  if (!sidebar.contains(event.target) && !menu.contains(event.target)) navigation(false);
+      event.target !== dismiss && !menu.contains(event.target)) navigation(false);
 });
 
 function filter() {
@@ -43,6 +63,7 @@ function filter() {
   matches = primary.concat(secondary);
   // Keep visual, Tab and arrow order identical without replacing agent-bound nodes.
   const nav = finder.querySelector("nav");
+  if (finder.open) nav.scrollTop = 0;
   let cursor = nav.firstElementChild;
   for (const link of matches) {
     while (cursor?.hidden) cursor = cursor.nextElementSibling;
@@ -61,10 +82,17 @@ function openSearch() {
   navigation(false);
   resetSearch();
   finder.showModal();
+  finder.querySelector("nav").scrollTop = 0;
   query.focus();
 }
 byId("search").addEventListener("click", openSearch);
 byId("close").addEventListener("click", () => finder.close());
+finder.addEventListener("click", event => {
+  if (event.target !== finder) return;
+  const box = finder.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom) finder.close();
+});
 finder.addEventListener("close", () => { if (!finder.open) resetSearch(); });
 query.addEventListener("input", filter);
 finder.addEventListener("keydown", event => {
@@ -91,8 +119,7 @@ finder.addEventListener("keydown", event => {
 document.addEventListener("keydown", event => {
   if (finder.open || event.defaultPrevented) return;
   if (event.key === "Escape" && sidebar.classList.contains("expanded")) {
-    navigation(false);
-    menu.focus();
+    closeMenu();
   }
   if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey ||
       event.target.closest("input,select,textarea,[contenteditable]")) return;

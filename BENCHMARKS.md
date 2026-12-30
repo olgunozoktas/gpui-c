@@ -3614,3 +3614,24 @@ The shared blocking script grew from 2,150 to 3,384 bytes uncompressed.
 The measured handler work excludes script loading, actual history
 navigation, layout and paint. Use scripts/test_theme_loading.py to
 check clicks during HTML loading separately.
+
+## UI Kit closed menu (#143)
+
+Build the site at af8f7be and at this revision. Run
+`python3 scripts/bench_kit_drawer.py BEFORE_SITE AFTER_SITE` with the two
+site roots. [Raw results and hashes](reports/benchmarks/kit-drawer.json)
+cover the account reference in headless Chromium 156 at 390 × 790.
+After five warmups, alternate order over 80 paired batches of 100
+synthetic clicks on main. Each build checks opening, expected link focus,
+Escape and metadata before and after the timing loop.
+
+| Build | Median per click | p95 per click | Menu mutations over 8,000 clicks |
+| --- | ---: | ---: | ---: |
+| af8f7be | 8 µs | 16 µs | 8,000 |
+| #143 | 5 µs | 10 µs | 0 |
+
+Percentiles use batch means. Timing includes event creation and dispatch
+with an observer installed. It excludes deferred observers, record
+collection, layout, paint, real input and menu opening. Uncompressed
+docs.js grew from 5,326 to 6,320 bytes and docs.css from 7,540 to 9,157.
+The browser regression suite checks actual pointer targeting separately.

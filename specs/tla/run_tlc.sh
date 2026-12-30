@@ -24,6 +24,7 @@ SPECS=(
     ReportShare
     KitModuleCache
     ThemeSync
+    KitDrawer
     Showcase
     TableSeek
     TableCells

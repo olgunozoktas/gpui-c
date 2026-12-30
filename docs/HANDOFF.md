@@ -2762,3 +2762,25 @@ the open reference finder. Close the sidebar on outside focus, keeping
 the menu button available for normal toggles. Check the finder before
 changing the theme. Next run the streaming and mobile focus checks with
 other browser engines, including VoiceOver navigation on iOS.
+
+## #143 — Mobile reference navigation
+
+At af8f7be, tapping next to the open drawer on the account page could
+toggle the password reveal control. Resizing through desktop left the
+mobile drawer open. Every unrelated click wrote aria-expanded. The
+generated reference now includes a dismissal button behind the drawer.
+The button is outside the Tab sequence. Escape and dismissal return
+focus to the menu. The active link receives focus on open. Section
+headings keep the drawer open. Reset at the 950 px breakpoint and allow
+ordinary Tab exit. Keep header actions accessible. The shield covers the
+content below the header and each mobile link is at least 44 CSS px tall.
+
+Independent tests also found the close button scrolled out of view on
+short displays. Only the result list scrolls now. Reset its position
+after showModal because a hidden list can retain its old offset. See
+test_kit_drawer.py for mouse, emulated touch, narrow and landscape cases.
+The KitDrawer model checks settled disclosure state, focus, finder
+exclusion and click interception across 28 distinct states. Browser
+tests cover geometry and publication. See BENCHMARKS.md for costs.
+Next verify iOS Safari with a physical keyboard, large text and a
+visible software keyboard. Physical rotation remains unverified.

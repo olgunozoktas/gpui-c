@@ -15,6 +15,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "docs/kit-site"
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
           "connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
 ICONS = {
+    "dismiss":"M5 5l14 14M19 5 5 19",
     "menu":"M3 6h18M3 12h18M3 18h18",
     "search":"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6",
     "theme":"M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z",
@@ -167,12 +168,14 @@ revision before using it. Run <code>sha256sum -c SHA256SUMS</code> inside the ex
 <link rel="describedby" type="application/json" href="src/registry.json">
 <title>{esc(title)} · GPUI-C UI Kit</title>{assets}</head>
 <body><header class="mast"><div class="mast-inner">
-<button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">{icon("menu")}</button>
+<button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">{icon("menu")}{icon("dismiss")}</button>
 <a data-gpui-key="home" class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
 <button id="search" aria-haspopup="dialog" aria-controls="finder" aria-label="Search components">{icon("search")}<span>Search components</span><kbd>/</kbd></button>
 <a data-gpui-key="core" class="core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a>
 <button id="theme" data-gpui-id="docs-mast-theme-button-1" data-gpui-action="activate" data-gpui-actions='[&quot;activate&quot;]' aria-label="Toggle theme" aria-pressed="false">{icon("theme")}</button></div></header>
-<div class="layout"><nav id="sidebar" aria-label="Components">{nav}
+<div class="layout"><button type="button" id="dismiss-menu" aria-label="Close navigation" aria-controls="sidebar"
+tabindex="-1" hidden data-gpui-id="docs-dismiss-menu" data-gpui-action="dismiss"></button>
+<nav id="sidebar" aria-label="Components">{nav}
 <a data-gpui-key="core" class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
 <main>{body}<footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>
 <dialog id="finder" aria-label="Search components"><div><input type="search" autocomplete="off"

@@ -899,3 +899,19 @@ def theme_restore(report):
             'Timing excludes navigation, layout and paint.', "theme-restore")
     return out + (f'<p>The shared script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes before compression. '
                   'It now accepts clicks as soon as the header appears during loading.</p>')
+
+
+def kit_drawer(report):
+    old, new = (report["results"][v] for v in ("before", "after"))
+    count = report["batches"] * report["clicks_per_batch"]
+    a, b = old["summary_ms_per_click"], new["summary_ms_per_click"]
+    return '<h2 id="kit-drawer">Mobile navigation while the menu is closed</h2>' + _figure(
+        "Does a click in the page update the closed menu?",
+        f'Chromium {report["chromium"].split(".")[0]} · {count:,} synthetic clicks per build',
+        "Time per click on the account page",
+        [("af8f7be", a["median"] * 1000), ("#143", b["median"] * 1000)], "µs",
+        f'The menu received {old["mutations_total"]:,} DOM writes before and {new["mutations_total"]:,} after. '
+        f'The 95th percentile of batch averages went from {a["p95"]*1000:g} to {b["p95"]*1000:g} µs. '
+        'The test creates and dispatches clicks on the main element at 390 × 790. '
+        'It excludes menu opening, touch input, layout and paint. '
+        '<a href="../ui/account.html">Try mobile navigation</a> ·', "kit-drawer")

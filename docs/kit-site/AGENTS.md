@@ -35,3 +35,7 @@ choices must stay local. Run scripts/test_docs_theme.py upstream.
 Test the streamed header with scripts/test_theme_loading.py upstream.
 Keep the mobile sidebar from covering focus and block theme activation
 behind the open reference finder. Verify both with test_kit_docs.py.
+
+For the reference drawer, check the visible current link, dismiss action,
+keyboard return, rotation and short landscape search. Run the upstream
+scripts/test_kit_drawer.py against this distribution with --site docs.
