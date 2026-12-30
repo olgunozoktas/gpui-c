@@ -4776,3 +4776,56 @@ and geometry read limit comparisons. The timings exclude physical input,
 network fetches, compositing and presentation. Compared with 7b9c7cc,
 the Linux guide HTML grew by 2,163 bytes, shared catalog CSS by 964 and
 preview JS by 701 before compression. No extra files are fetched.
+
+### Restoring preview groups on the Linux guide (#198)
+
+[Paired timings](reports/benchmarks/catalog-restore.json) ·
+[Visibility and shifts](reports/benchmarks/catalog-restore-visibility.json) ·
+[Performance chart](https://olgunozoktas.github.io/gpui-c/performance/#catalog-restore)
+
+Chromium 156 on Linux x86-64 used one browser with a fresh context per
+visit. A uses the 594ee05 stylesheet. B keeps the hidden groups' layout
+trees with content-visibility in supporting engines (+608 CSS bytes).
+Each width ran AB, AA, BA, BB, BA, AB in sequence, alternating widths
+between pairs. Thumbnails were decoded before switching. The first
+Native only → All transition is separate from 15 warm transitions per
+visit. Times are medians across four comparative visits per arm, using
+each visit's median for warm samples. B/A is the median paired ratio.
+
+| Width | First A → B (ms) | Warm A → B (ms) | Warm B/A | Warm AA | Warm BB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320 | 12.85 → 2.60 | 8.65 → 3.00 | 0.280 | 0.387 | 0.839 |
+| 1360 | 9.55 → 2.85 | 9.65 → 2.30 | 0.237 | 0.892 | 0.864 |
+
+B took less synchronous time on all eight warm restoration pairs.
+Identical-build controls are second/first and noisy, particularly at
+320 px. These small samples cannot establish a universal speedup.
+The reverse transition had mixed results. First hide at 1360 rose from
+3.00 to 4.10 ms, while warm hide went from 2.75 to 2.35 ms.
+
+The timer includes synthetic click dispatch, a computed color read
+and a forced height read. These reads may share engine work. The warm
+height read alone fell from 5.55 to 0.50 ms at 320 and 6.05 to 0.50 ms
+at 1360. Readiness includes pending loads and decode. The subsequent
+animation frame wait grew from 8.00 to 14.15 ms at 320 and 9.50 to 14.40 ms
+at 1360. No claim about display latency follows from these measurements.
+The earlier #197 benchmark performs three switches in one frame and uses
+a different timer, so its values are not interchangeable with A.
+
+Separate A/B/B/A visits used real browser input, normal lazy loading and
+nine queries. All visible heading offsets and catalog heights matched
+at each width. Initial thumbnail request counts were 5, 5 and 14 for
+320, 390 and 1360 respectively. No extra requests occurred during the
+native-only check. All 12 interaction CLS values were zero after excluding
+recent input. The raw events still show expected movement. Full session
+CLS ranged from 0 to 0.0641. A preliminary concurrent run saw 0.925 at
+startup. Investigate startup independently under #199.
+
+### Chart agent metadata (#200)
+
+On the generated performance page, 47 shared chart links gained unique
+static IDs and action metadata. Removing only these plot scopes, component
+and anchor metadata from the same generated document reduced its size by
+12,575 bytes raw and 980 bytes with Python gzip level 9. This estimates
+markup cost, excluding response headers and transport compression settings.
+No script or additional asset downloads are required to expose the metadata.

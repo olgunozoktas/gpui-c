@@ -120,11 +120,31 @@ def check(browser, url, width):
     requests.clear()
     # Exercise a fresh arrival, same-document navigation and history traversal.
     page.goto("about:blank")
-    for fragment, key in (("win32-tabs", "desktop"), ("kit-drawer", "kit"), ("period-months", "kit"), ("period-keys", "kit"), ("scale-cache", "kit"), ("kit-payload", "kit"), ("rating-delivery", "kit"), ("rating-input", "kit"), ("range-input", "kit"), ("split-resize", "kit"), ("otp-edits", "kit"), ("otp-input", "kit"), ("code-paste", "kit"), ("gallery-fields", "kit"), ("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("saved-reports", "web"), ("saved-edits", "web"), ("saved-open", "web"), ("report-combo", "web"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("report-updates", "web"), ("docs-search", "web"), ("core-drawer", "web"), ("catalog-startup", "web"), ("viewer-wait", "web"), ("viewer-pairs", "web"), ("theme-paths", "web"), ("theme-history", "web"), ("theme-restore", "web"), ("docs-scripts", "web"), ("scene-mount", "web"), ("dashboard-lifecycle", "web"), ("opt18-isolated", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
+    for fragment, key in (("win32-tabs", "desktop"), ("kit-drawer", "kit"), ("period-months", "kit"), ("period-keys", "kit"), ("scale-cache", "kit"), ("kit-payload", "kit"), ("rating-delivery", "kit"), ("rating-input", "kit"), ("range-input", "kit"), ("split-resize", "kit"), ("otp-edits", "kit"), ("otp-input", "kit"), ("code-paste", "kit"), ("gallery-fields", "kit"), ("field-codes", "kit"), ("task-errors", "kit"), ("task-focus", "kit"), ("task-mutation", "kit"), ("task-reveal", "kit"), ("saved-reports", "web"), ("saved-edits", "web"), ("saved-open", "web"), ("report-combo", "web"), ("report-sharing", "web"), ("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("report-updates", "web"), ("docs-search", "web"), ("core-drawer", "web"), ("catalog-startup", "web"), ("catalog-restore", "web"), ("viewer-wait", "web"), ("viewer-pairs", "web"), ("theme-paths", "web"), ("theme-history", "web"), ("theme-restore", "web"), ("docs-scripts", "web"), ("scene-mount", "web"), ("dashboard-lifecycle", "web"), ("opt18-isolated", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
         page.goto(url + "#" + fragment)
         expect(page).to_have_url(url + "#" + fragment)
         check_selection(page, key)
         expect(page.locator(f"#perf-panel-{key} #{fragment}")).to_be_visible()
+        if fragment == "catalog-restore":
+            assert page.evaluate("""() => {
+              const figures = [...document.querySelectorAll('figure[data-gpui-scope^="plot-"]')];
+              return figures.length >= 47 && figures.every(fig => {
+                const scope = fig.dataset.gpuiScope;
+                const link = fig.querySelector('a[data-gpui-part="samples"]');
+                const id = scope + "-samples";
+                return link && link.dataset.gpuiId === id &&
+                  document.querySelectorAll('[data-gpui-id="' + id + '"]').length === 1 &&
+                  link.dataset.gpuiAction === "navigate" && link.dataset.gpuiComponent === "link" &&
+                  link.dataset.gpuiActions === '["navigate"]' &&
+                  JSON.parse(link.dataset.gpuiState).disabled === false &&
+                  link.getAttribute("href").endsWith(".json");
+              });
+            }""")
+            chart = page.locator("#catalog-restore + figure")
+            expect(chart.locator(".plot-row")).to_have_count(4)
+            expect(chart.locator("a")).to_have_attribute("data-gpui-action", "navigate")
+            expect(chart.locator("a")).to_have_attribute("href", "catalog-restore.json")
+            check_layout(page)
         if fragment == "scene-mount":
             chart = page.locator("#scene-mount + figure")
             expect(chart.locator(".plot-row")).to_have_count(4)

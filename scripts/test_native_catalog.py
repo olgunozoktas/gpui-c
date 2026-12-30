@@ -28,6 +28,41 @@ class NativeCatalog(unittest.TestCase):
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
 
+    def test_restore_geometry(self):
+        data = json.loads((ROOT / "reports/benchmarks/catalog-restore-visibility.json").read_text())
+        self.assertEqual(set(data), {"a", "b", "b2", "a2"})
+        for visits in data.values():
+            self.assertEqual([visit["width"] for visit in visits], [320, 390, 1360])
+            for visit, baseline in zip(visits, data["a"]):
+                self.assertEqual(len(visit["geometry"]), 9)
+                self.assertEqual(visit["geometry"], baseline["geometry"])
+                self.assertEqual(visit["initial_requests"], baseline["initial_requests"])
+                self.assertEqual(visit["interaction_cls"], 0)
+                self.assertFalse(any(t >= visit["interaction_start"] and value and not recent
+                                     for t, value, recent in visit["events"]))
+
+    def test_catalog_restore(self):
+        from performance_charts import catalog_restore
+        data = json.loads((ROOT / "reports/benchmarks/catalog-restore.json").read_text())
+        chart = catalog_restore(data)
+        for value in ("8.65", "3.00", "9.65", "2.30"):
+            self.assertIn(f">{value} ms</span>", chart)
+        for invalid in ("css", "order", "missing", "negative", "sum"):
+            bad = copy.deepcopy(data)
+            rows = bad["runs"][0]["visits"][0]["rows"]
+            if invalid == "css":
+                bad["css"]["A"] = data["css"]["B"]
+            elif invalid == "order":
+                bad["runs"][0]["order"] = "BA"
+            elif invalid == "missing":
+                rows.pop()
+            elif invalid == "negative":
+                rows[0][0][4] = -1
+            else:
+                rows[1][1][3] += 1
+            with self.assertRaises(ValueError):
+                catalog_restore(bad)
+
     def test_scene_mount_report(self):
         from scene_mount_report import chart, summarize
         report = json.loads((ROOT / "reports/benchmarks/scene-mount.json").read_text())

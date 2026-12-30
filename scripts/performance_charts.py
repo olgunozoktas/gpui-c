@@ -5,7 +5,8 @@ from pathlib import Path
 from dashboard_report import block_summary
 
 
-def _figure(title, sample, metric, rows, unit, note, source, *, digits=2, key='Median time · Shorter bars are faster'):
+def _figure(title, sample, metric, rows, unit, note, source, *, series=None, digits=2, key='Median time · Shorter bars are faster'):
+    scope = f"plot-{source}" if series is None else f"plot-{source}-{series}"
     longest = max(value for _, value in rows)
     bars = "".join(
         f'<div class="plot-row"><span>{label}</span>'
@@ -14,11 +15,13 @@ def _figure(title, sample, metric, rows, unit, note, source, *, digits=2, key='M
         f'<span>{value:.{digits}f} {unit}</span></div>'
         for label, value in rows
     )
-    return f'''<figure class="wasm-plot">
+    return f'''<figure class="wasm-plot" data-gpui-scope="{scope}" data-gpui-component="benchmark">
 <figcaption><strong>{title}</strong><span>{sample}</span></figcaption>
 <div class="plot-key">{key}</div>
 <div class="plot-group"><div class="plot-name">{metric}</div>{bars}</div>
-<p>{note} <a href="{source}.json">Raw samples (JSON)</a></p>
+<p>{note} <a href="{source}.json" data-gpui-id="{scope}-samples"
+data-gpui-component="link" data-gpui-part="samples" data-gpui-action="navigate"
+data-gpui-actions='["navigate"]' data-gpui-state='{{"disabled":false}}'>Raw samples (JSON)</a></p>
 </figure>'''
 
 
@@ -905,7 +908,7 @@ def theme_restore(report, *, history=False):
             f'DOM mutations per event went from {a["mutations_per_restore"]:g} to {b["mutations_per_restore"]:g}. '
             f'The 95th percentile of batch averages was {x["p95"]*1000:g} µs before and {y["p95"]*1000:g} µs after. '
             'The isolated header receives a persisted pageshow with the same dark preference. '
-            'Timing excludes navigation, layout and paint.', "theme-history" if history else "theme-reconcile")
+            'Timing excludes navigation, layout and paint.', "theme-history" if history else "theme-reconcile", series=key)
     return out + (f'<p>The shared script grew from {old["bytes"]:,} to {new["bytes"]:,} bytes before compression. '
                   'When a theme cannot be saved permanently, the tab keeps a temporary choice. '
                   'On return, a changed saved preference takes priority. This test measures the common path without a temporary choice.</p>')
@@ -1024,7 +1027,7 @@ def gallery_fields(report):
             "Synchronous work per operation",
             [("06717c3", a["median"]), ("#149", b["median"])], "µs",
             f'{note} The p95 of batch averages changed from {a["p95"]:g} to {b["p95"]:g} µs. '
-            'Isolated HTML controls exclude deferred observers, layout and paint.', "gallery-fields")
+            'Isolated HTML controls exclude deferred observers, layout and paint.', "gallery-fields", series=key)
     return out + '<p><a href="../ui-kit/#example-number-input">Try the quantity field</a></p>'
 
 
@@ -1040,7 +1043,7 @@ def code_paste(report):
             [("59697c3", a["median"]), ("#150", b["median"])], "µs",
             f'The p95 of batch averages changed from {a["p95"]:g} to {b["p95"]:g} µs. '
             'Timing includes synchronous input handling and excludes system clipboard access and paint.',
-            "code-paste")
+            "code-paste", series=key)
     return out + """<p>The filter stops once six digits fit. Reading the supplied text can still
 take longer for large inputs. <a href="../ui-kit/#example-otp-input">Try a sample code</a></p>"""
 
@@ -1072,7 +1075,7 @@ def otp_edits(report):
             [("7ff2aeb", a["median"]), ("#152", b["median"])], "µs",
             f'The p95 of batch averages changed from {a["p95"]:.2f} to {b["p95"]:.2f} µs. '
             'The test assigns a value, dispatches input and waits for microtasks. '
-            'It excludes keyboard latency and paint.', "otp-edits")
+            'It excludes keyboard latency and paint.', "otp-edits", series=key)
     return out + '<p><a href="../ui/otp-input.html">Check a sample format offline</a></p>'
 
 
@@ -1106,7 +1109,7 @@ def range_input(report):
             f'to {new["audit"][case]["mutations_per_event"]:g}. '
             'The test assigns native slider values and dispatches input events. '
             'It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint.',
-            "range-input")
+            "range-input", series=case)
     return out + '<p><a href="../ui/range-slider.html">Try the price range</a></p>'
 
 
@@ -1138,7 +1141,7 @@ def rating_delivery(report):
             'The browser delivers a click, input and change on the radio. '
             'We sum the time from document capture to bubbling for these three events. '
             'This excludes time between events, physical input latency, deferred work and paint.',
-            "rating-delivery")
+            "rating-delivery", series=method)
     out += ('<p>The 100-selection <a href="rating-delivery-pilot.json">pilot run</a> '
             'had a higher mouse p95 on the new build (1,230 vs 950 µs). '
             'Tail timings varied between runs. These results describe one browser on a shared host.</p>')
@@ -1235,7 +1238,7 @@ preference. Write failures occur during setup, outside the timed interval.</p>''
                        "Time per unchanged restore", rows, "µs",
                        "The p95 table shows slower batches. Results vary between runs. "
                        "These measurements exclude actual navigation, rendering and physical input.",
-                       "theme-paths")
+                       "theme-paths", series=header)
         out += f'''<div class="table-wrap"><table><caption>{title} · p95 of batch means (µs)</caption>
 <thead><tr><th>Storage</th><th>#162</th><th>#163</th></tr></thead>
 <tbody>{"".join(tails)}</tbody></table></div>'''
@@ -1292,7 +1295,7 @@ def saved_edits(previous, original):
                        "Time per operation", [("11ff2b0", before[key]["median_ms"]),
                                               ("Retain rows", after[key]["median_ms"])], "ms",
                        f'{detail} The p95 was {before[key]["p95_ms"]:.2f} ms before and '
-                       f'{after[key]["p95_ms"]:.2f} ms after.', "saved-edits")
+                       f'{after[key]["p95_ms"]:.2f} ms after.', "saved-edits", series=key)
 
     return (f'''<h2 id="saved-edits">Editing a full list of saved reports</h2>
 <p>Keep a saved link focused while another tab edits the list. Its position can change.
@@ -1337,7 +1340,7 @@ def saved_open(report, baseline_profile, candidate_profile, scan, repeat):
         return _figure(title, f'Linux Chromium {report["chromium"].split(".")[0]} · {count} pairs',
                        "Time to first layout", [("aa8af67", old["median_ms"]), ("Updated", new["median_ms"])],
                        "ms", f'The p95 went from {old["p95_ms"]:.2f} to {new["p95_ms"]:.2f} ms. '
-                       f'The new panel opened faster in {faster} of {count} pairs.', "saved-open")
+                       f'The new panel opened faster in {faster} of {count} pairs.', "saved-open", series=size)
 
     def tails(data, metric):
         a, b = (data["results"][name][metric]["p95_ms"] for name in ("baseline", "candidate"))
@@ -1417,7 +1420,7 @@ It excludes monitor refresh and physical keyboard latency.</p>''']
             "Tab to GDI submission",
             [("Full frame", before["median_ns"] / 1e6), ("Changed rows", after["median_ns"] / 1e6)],
             "ms", f'Median time fell {reduction:.1f}%. The p95 went from {before["p95_ns"]/1e6:.2f} ms '
-            f'to {after["p95_ns"]/1e6:.2f} ms.', "win32-paired"))
+            f'to {after["p95_ns"]/1e6:.2f} ms.', "win32-paired", series=width))
     parts.append('''<p>We also repeated the earlier comparison between a9162ca and a70af99.
 The previous slowdown did not recur in that paired run. The charts compare a70af99
 with the changed-row build in a separate run. Shared CPU load can affect both series.
@@ -1479,7 +1482,7 @@ That edit cost increased. These runs do not show a consistent speedup.</p>"""]
                              "Median click through layout",
                              [("Thread CPU", row["thread"]["median_ms"]), ("Elapsed", row["wall"]["median_ms"])],
                              "ms", f'At p95, renderer CPU took {row["thread"]["p95_ms"]:.2f} ms '
-                             f'and elapsed time was {row["wall"]["p95_ms"]:.2f} ms.', "saved-thread"))
+                             f'and elapsed time was {row["wall"]["p95_ms"]:.2f} ms.', "saved-thread", series=name))
     parts.append(f"""<p>Chromium trace marks bracket the same click and layout. Thread CPU
 counts execution on the renderer thread. Elapsed time also includes waiting. The probes
 add work. In {inversions} of {4 * trace["samples"]} intervals the thread clock even exceeded
@@ -1515,7 +1518,7 @@ enlarged image decodes, including a forced layout. It excludes display latency.<
             f'B was faster in {data["first"]["faster"]} of 12 pairs on first open and '
             f'{data["median"]["faster"]} of 12 on repeat medians. Across 120 repeats per build, '
             f'p95 was {tail["A"]:.2f} ms for A and {tail["B"]:.2f} ms for B.',
-            "viewer-pairs")
+            "viewer-pairs", series=theme)
     dark = earlier["dark"]["open_decode_ms"]["pooled_p95"]
     return html + f"""<p>We switched the order each round and used a fresh browser context per build.
 First bars show the median across sessions. Repeat bars show the median of session medians.
@@ -1599,7 +1602,7 @@ Bars show the median of four session medians.</p>"""
             rows, "ms",
             f'Viewer p95 was {a["p95"]:.2f} ms for A and {b["p95"]:.2f} ms for B. '
             f'Waits of at least 16 ms occurred {sum(a["slow_waits"])} times for A '
-            f'and {sum(b["slow_waits"])} times for B.', "viewer-wait")
+            f'and {sum(b["slow_waits"])} times for B.', "viewer-wait", series=theme)
     probe = stats[True, "dark", "B", "viewer"]
     return html + f"""<p>In four separate diagnostic sessions we posted a message at layout
 and timed its callback alongside decode. On B in dark mode, {sum(probe["slow_waits"])}
@@ -1670,3 +1673,41 @@ P95 is the 152nd sorted average. Individual frame latency and screen presentatio
 and wake-up behavior. No other browser test ran alongside these trials. The host was shared.</p></details>
 <p><a href="opt18-isolated.json" data-gpui-id="opt18-samples">Raw samples and module hashes (JSON)</a></p>
 </figure>"""
+
+
+def catalog_restore(report):
+    from math import isfinite
+    from statistics import median
+
+    expected = [(order, w) for order in ("AB", "AA", "BA", "BB", "BA", "AB") for w in (320, 1360)]
+    if (report["css"] != {"A": "911404fabe525b7c4e0df095e926b632ec3d2614b7d4a473ff029be1358d244c",
+                         "B": "ae70ef44348fadffc65e716e6ab1a86eaf89e42ede5e10d8246f273421bd230e"}
+            or report["rows"] != ["native", "all"]
+            or report["columns"] != ["click_ms", "style_read_ms", "layout_read_ms", "total_ms",
+                                      "next_raf_ms", "height_px", "scroll_y"]
+            or [(run["order"], run["width"]) for run in report["runs"]] != expected):
+        raise ValueError("Unexpected filter trial")
+    samples = {(w, arm): [] for w in (320, 1360) for arm in "AB"}
+    for run in report["runs"]:
+        for arm, visit in zip(run["order"], run["visits"], strict=True):
+            if len(visit["rows"]) != 16:
+                raise ValueError("Incomplete filter trial")
+            for pair in visit["rows"]:
+                if len(pair) != 2 or any(
+                    len(row) != 7 or any(type(v) not in (float, int) or not isfinite(v) or v < 0 for v in row)
+                    or row[3] <= 0 or abs(sum(row[:3]) - row[3]) > 0.001 or row[5] <= 0 for row in pair
+                ):
+                    raise ValueError("Invalid filter sample")
+            if run["order"] in ("AB", "BA"):
+                samples[run["width"], arm].append(median(pair[1][3] for pair in visit["rows"][1:]))
+    bars = [(f'{w} px · {label}', median(samples[w, arm]))
+            for w in (320, 1360) for arm, label in (("A", "Original"), ("B", "Reuse"))]
+    return '<h2 id="catalog-restore">How quickly do the previews return?</h2>' + _figure(
+        "Restoring 20 preview cards", "Linux guide · Chromium 156",
+        "Native only → All", bars, "ms",
+        "The original stylesheet removes hidden groups from layout. The revised version keeps their "
+        "layout trees and skips their contents. Each bar summarizes four visits with 15 warm switches "
+        "per visit. We measured a synthetic click through style and layout reads with decoded thumbnails. "
+        "The first switch, identical-build controls and next animation frame waits appear separately in "
+        "the raw data. Screen presentation and initial page load are outside this measurement.",
+        "catalog-restore")

@@ -3824,3 +3824,32 @@ For timings see BENCHMARKS.md. The initial benchmark stalled waiting for
 lazy offscreen images, so the fixture loads all thumbnails before timing.
 Profile the Native only → All transition separately before changing layout.
 Preserve document search, keyboard order, lazy image behavior and agent visibility.
+
+## Issue 198 • Reuse hidden native preview groups
+
+A forced height read dominated the warm restore path. The new catalog
+stylesheet skips fully hidden sections while preserving descendant layout
+trees. Individual misses still disappear normally. Read hidden attributes
+for logical state. Avoid geometry reads on skipped descendants because
+they can force rendering work. The first prototype left zero-height boxes
+in flow, moving later headings down 16 px. Absolute placement relative
+to the catalog restored the original visible geometry in all nine queries.
+Early inline CSS experiments were blocked by CSP and discarded. Test the
+built external stylesheet and check its computed effect.
+
+See BENCHMARKS.md for paired samples, timing boundaries and control noise.
+The 192-state CatalogSource TLC check covers logical visibility. AnTT
+Polyglot ran on the C kernels. Chromium covered native find, focus,
+accessible links, modal previews, hidden agent inspection and lazy
+thumbnail traffic. WebKit and Gecko need separate validation. Startup
+shifts are tracked in #199. No native device rendering changed here.
+
+## Issue 200 • Shared chart agent links
+
+The #198 performance test found the shared plot helper emitted a plain
+link with no navigation metadata. The performance host binds controls on
+selected interactive charts. Static plots now carry their contract in the
+generated markup, including during startup and with script disabled.
+The ID uses the source and an optional series, such as theme or window
+width. Keep series stable when adding variants. See #198 for the related
+filter experiment and BENCHMARKS.md for the markup cost.

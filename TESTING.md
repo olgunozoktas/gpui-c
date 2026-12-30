@@ -1113,3 +1113,35 @@ The benchmark additionally checks that inspectControl excludes the source
 buttons during modal zoom and reports pressed state and geometry after close.
 CatalogSource.tla models arbitrary match sets on five cards with an inert
 background during zoom. Check text parsing, focus and actual images in Chromium.
+
+### Restoring catalog groups (#198)
+
+Use the generated 594ee05 site as A and the matching site with the new
+catalog stylesheet as B. Pass built site roots, including the platforms
+directory. Run browser benchmarks sequentially with other jobs idle.
+
+```sh
+python3 scripts/bench_catalog_restore.py "$A" "$B" > /tmp/restore.json
+python3 scripts/check_catalog_restore.py "$A" > /tmp/guide-a.json
+python3 scripts/check_catalog_restore.py "$B" > /tmp/guide-b.json
+python3 scripts/check_catalog_restore.py "$B" > /tmp/guide-b2.json
+python3 scripts/check_catalog_restore.py "$A" > /tmp/guide-a2.json
+python3 -BS scripts/test_native_catalog.py
+python3 scripts/test_platform_guides.py
+python3 scripts/test_performance_tabs.py
+```
+
+Compare the nine geometry records at each width across visits. Check
+interaction_cls separately from the full session score and inspect
+the raw events, including recent-input shifts. The geometry probe uses
+direct child sections because the outer catalog is itself a section.
+The timing probe switches after decoding all images. The independent
+interaction probe keeps lazy loading enabled. Run CatalogSource.tla for
+logical visibility. The model does not cover CSS or rendering.
+
+### Chart link identity (#200)
+
+The catalog-restore visit in test_performance_tabs.py also checks the shared
+chart inventory across all panels. Keep the benchmark scope stable, check
+each link's globally unique ID and navigation contract, and verify each
+JSON target exists under the generated performance directory.

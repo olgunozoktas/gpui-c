@@ -1422,3 +1422,20 @@ WebAssembly previews cannot establish device support. Keep host-specific
 evidence and pending checks visible. Combine source and search with AND,
 preserve the query and restrict zoom navigation to visible preview cards.
 Publish stable IDs and synchronized pressed states on the buttons themselves.
+
+### Native guide group visibility (#198)
+
+Keep hidden on the section, individual links and card wrappers even when
+CSS retains the layout tree. Test logical visibility with hidden ancestors
+and inspectControl. A skipped subtree may retain stale rectangles. Test
+browser find, roles, Tab, pointer targets, lazy requests and the geometry
+of visible headings separately. Keep filtered groups out of normal flow.
+Preserve display:none for individual misses and unsupported engines.
+Do not infer a painted frame from offsetHeight or requestAnimationFrame.
+
+### Performance chart links (#200)
+
+When using performance_charts._figure, give charts sharing a source distinct
+series keys from stable workload identifiers. Preserve IDs across copy and
+timing changes. Keep the agent attributes on the actual link in static HTML.
+Check link identity across hidden panels as well as the active panel.
