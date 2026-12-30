@@ -181,8 +181,6 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, Release-GSAP, and Node-free WASM Scalar + SIMD128.
 - **Final Decision**: **KEPT**.
 
-
-
 ---
 
 ## OPT-12: Bit-Exact 16-Wide Predicated AVX-512, 8-Wide AVX2 & 4-Wide WASM SIMD128 SDF Shadow and Rounded-Quad Span Rasterization
@@ -246,5 +244,27 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Added `test_opt14_rect_blit_occlusion_and_dirty_cull` in `tests/test_scene_renderer.c` covering AVX-512 & AVX2 `fill`/`blend_solid` width sweeps `w ∈ [1..33]`, opaque occlusion vs. translucent non-occlusion, disjoint/offscreen/`NaN` dirty rects, and exact `drawn + skipped == tiles_x * tiles_y` accounting: **0 mismatches**.
   - Verified across Release, ASan+UBSan, TSan, Clang 18 (`-Werror`), Release-Hardened, and Node-free WASM Scalar + SIMD128.
 - **Final Decision**: **KEPT**.
+
+---
+
+## OPT-15: 2D Hoisted Row-Repeat SIMD Blitters, Middle-Band 1D Scanline Caching & Hot/Cold `GPUI_NOINLINE` Split
+
+- **Problem**:
+  1. In `rasterize_quad_tile` and `rasterize_shadow_tile`, every row in the middle vertical band (`qy <= -max(bw, 0.5)` for rounded quads and `qy <= 0` for shadows — 39%–50% of every card's height) has 100% `y`-invariant left/right edge pixels and a constant solid interior, yet the renderer recomputed SDFs, `fabsf`, alpha scaling, and 1D SIMD calls on every single row.
+  2. Inlining the entire rounded-quad SDF body + 256-byte edge cache inside `rasterize_quad_tile` bloated the hot sharp-quad path used by `1K/4K DIRTY` and `10K FULL`.
+- **Proposed Solution**:
+  - Add ABI-preserving 2D hoisted row-repeat premultiplied blend kernels (`gpui_avx512_blend_row_repeat_rgba8`, `gpui_avx2_blend_row_repeat_rgba8`, `gpui_wasm128_blend_row_repeat_rgba8` in `src/simd/simd_{avx512,avx2,wasm}.c`) that unpack source pixels and `255 - sa` inverse-alpha vectors **once** outside the vertical `rows` loop (processing 16/8/4-pixel vertical strips with strict ISO C23 §6.5.6p9 final-row pointer-advance guards), plus a zero-call inline scalar fast path for 1–2 px edges and transparent edge trimming in `blend_row_repeat_fast`.
+  - Compute the middle-band 1D scanline **once** for both rounded quads (`rasterize_rounded_quad_tile`) and shadows (`rasterize_shadow_tile`, with exact covered/uncovered sub-band splitting against opaque `cover` quads), stamping left/right edges via `blend_row_repeat_fast` and solid interiors via OPT-14's 2D `blend_solid_rect_fast`.
+  - Split `rasterize_rounded_quad_tile` into `static GPUI_NOINLINE` so `rasterize_quad_tile`'s sharp-quad fast path remains minimal and I-cache hot.
+  - Evaluated 400-line 2D AVX-512 top/bottom corner-band kernels (`OPT-15B`) and **reverted them** after interleaved A/B showed `+4.5 µs` I-cache regression on `1K/4K DIRTY 128×128` with negligible net gain over OPT-15A.
+- **Before / After Measurements (3-Round Interleaved A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 3×60 runs each)**:
+  - `Render 1080p 1.5K rounded+shadow (FULL)`: **min `27,147.97–27,542.95 µs → 24,801.36–25,407.97 µs` (`1.09×–1.11×` faster; med `30,897.15–37,508.59 µs → 27,786.82–28,798.78 µs`, `-2.10` to `-9.72 ms` across all 3 rounds; mean `31,200.51–38,634.57 µs → 28,883.84–29,912.10 µs`)**
+  - `Render 1080p 10K quads (FULL)`: **mean `10,957.29–11,337.71 µs → 10,712.30–10,804.92 µs`** (all 3 rounds faster)
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness Verification**:
+  - Added `test_opt15_row_repeat_and_middle_band_bit_exact` in `tests/test_scene_renderer.c` covering AVX-512 & AVX2 `blend_row_repeat_rgba8` sweeps across `w ∈ {0, 1..33, 64, 67}`, `rows ∈ {0, 1, 5}`, alphas `{0, 1, 128, 183, 254, 255}`, plus end-to-end scalar reference comparisons for tall rounded quads (`bw ∈ {0, 1.5, 4.0}`) and black/colored shadows with partial and full opaque covers splitting the middle band: **0 mismatches**.
+  - Independently audited (clean-context subagent) and verified across all 7 presets (`release`, `asan-ubsan`, `tsan`, `release-hardened`, `clang-release`, `web-scalar`, `web-simd128`).
+- **Final Decision**: **KEPT**.
+
 
 

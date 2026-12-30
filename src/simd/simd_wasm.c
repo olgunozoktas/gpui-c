@@ -472,6 +472,60 @@ void gpui_wasm128_blend_solid_rect_rgba8(
     }
 }
 
+void gpui_wasm128_blend_row_repeat_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint32_t *GPUI_RESTRICT src_row,
+    size_t width,
+    size_t rows) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const v128_t vzero = wasm_i32x4_splat(0);
+    const v128_t v255 = wasm_i16x8_splat(255);
+    const v128_t vround = wasm_i16x8_splat(128);
+    const size_t full_end = width & ~(size_t)3U;
+    for (size_t x = 0U; x < full_end; x += 4U) {
+        const v128_t vsrc = wasm_v128_load(src_row + x);
+        const v128_t nz_mask = wasm_i32x4_gt(wasm_u32x4_shr(vsrc, 24U), vzero);
+        if (!wasm_v128_any_true(nz_mask)) {
+            continue;
+        }
+        const v128_t vsrc_clean = wasm_v128_and(vsrc, nz_mask);
+        const v128_t s_lo = wasm_u16x8_extend_low_u8x16(vsrc_clean);
+        const v128_t s_hi = wasm_u16x8_extend_high_u8x16(vsrc_clean);
+        const v128_t a_lo = wasm_i8x16_shuffle(s_lo, s_lo, 6, 7, 6, 7, 6, 7, 6, 7, 14, 15, 14, 15, 14, 15, 14, 15);
+        const v128_t a_hi = wasm_i8x16_shuffle(s_hi, s_hi, 6, 7, 6, 7, 6, 7, 6, 7, 14, 15, 14, 15, 14, 15, 14, 15);
+        const v128_t inv_lo = wasm_i16x8_sub(v255, a_lo);
+        const v128_t inv_hi = wasm_i16x8_sub(v255, a_hi);
+        uint32_t *col_dst = dst_row + x;
+        for (size_t y = 0U; y < rows; ++y) {
+            v128_t vd = wasm_v128_load(col_dst);
+            v128_t lo = wasm_u16x8_extend_low_u8x16(vd);
+            v128_t hi = wasm_u16x8_extend_high_u8x16(vd);
+            v128_t plo = wasm_i16x8_add(wasm_i16x8_mul(lo, inv_lo), vround);
+            plo = wasm_u16x8_shr(wasm_i16x8_add(plo, wasm_u16x8_shr(plo, 8U)), 8U);
+            v128_t phi = wasm_i16x8_add(wasm_i16x8_mul(hi, inv_hi), vround);
+            phi = wasm_u16x8_shr(wasm_i16x8_add(phi, wasm_u16x8_shr(phi, 8U)), 8U);
+            v128_t out = wasm_u8x16_add_sat(vsrc_clean, wasm_u8x16_narrow_i16x8(plo, phi));
+            wasm_v128_store(col_dst, out);
+            if (y + 1U < rows) {
+                col_dst += fb_stride;
+            }
+        }
+    }
+    const size_t rem = width - full_end;
+    if (rem > 0U) {
+        uint32_t *col_dst = dst_row + full_end;
+        for (size_t y = 0U; y < rows; ++y) {
+            gpui_scalar_blend_span_rgba8(col_dst, src_row + full_end, rem);
+            if (y + 1U < rows) {
+                col_dst += fb_stride;
+            }
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_wasm128 = {
     .level = GPUI_SIMD_LEVEL_WASM128,
     .name = "WebAssembly SIMD128 (128-bit)",
