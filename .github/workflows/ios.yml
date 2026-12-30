@@ -1,0 +1,24 @@
+name: UIKit account
+on:
+  push:
+    branches: [checks/ios-account-169]
+permissions: {}
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 16
+    steps:
+      - name: Fetch public revision
+        run: |
+          git init .
+          git fetch --depth=1 https://github.com/olgunozoktas/gpui-c.git "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Build slices and exercise simulator
+        run: |
+          echo "::notice::$(xcodebuild -version | tr '\n' ' ') $(uname -m) $(xcrun simctl list devices available | grep iPhone | head -1)"
+          if GPUI_ENABLE_GSAP=OFF bash ports/ios/build_xcframework.sh >/tmp/report 2>&1; then
+            echo "::notice::$(tail -2 /tmp/report | tr '\n' ' ')"
+          else
+            echo "::error::$(grep -E 'error:|Error|fatal:|not found' /tmp/report | head -14 | cut -c1-200 | tr '\n' ' ') $(tail -5 /tmp/report | cut -c1-180 | tr '\n' ' ')"
+            exit 1
+          fi
