@@ -333,7 +333,7 @@
     "symbols": [
       "gpui_kit_field"
     ],
-    "search": "text field field native-only facilities a single-line field with focus, placeholder, horizontal scrolling and invalid state. run account_app on linux x11 for the offline form. it accepts printable ascii and uses sample input only. gpui_kit_field account sign in gpui_kit_field"
+    "search": "text field field native-only facilities a single-line field with focus, placeholder, horizontal scrolling and invalid state. the offline form accepts printable ascii and turkish letters. use sample data only. gpui_kit_field account sign in gpui_kit_field"
   },
   {
     "id": "x11-platform",

@@ -584,6 +584,7 @@ function initDocs() {
           !sidebar.contains(event.target)) setMenu(false);
     });
   }
+  if (document.getElementById("field-views")) connectControls(document.getElementById("main-content"));
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
     connectControls(catalog);
