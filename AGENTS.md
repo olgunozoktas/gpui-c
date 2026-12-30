@@ -83,3 +83,8 @@ For #160 preserve scales.js in full installs and keep it out of portable
 groups. Import rating.js or range-slider.js directly. Include scale-base.js
 in both archives and test both together with the compatibility entry.
 Verify agent IDs, callbacks, form reset and independent teardown.
+
+For #161 check Back and Forward between rating and range after editing
+both. A live document may retain the selection. A new mount uses the
+supplied defaults. Native inputs, charts, ARIA, totals and agent metadata
+must agree in either case. Never emit an edit callback just for navigation.

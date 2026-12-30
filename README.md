@@ -377,6 +377,12 @@ controls and require no WASM runtime.
 Full installs still expose both mounts and mountScales through scales.js.
 Keep both entry modules and scale-base.js next to that compatibility file.
 
+The rating and range controls set `autocomplete="off"` on each input so a
+fresh document uses the supplied initial values. Otherwise history navigation
+can change native values without notifying the app. A restored live document
+can retain edits. To carry edits across new mounts, store them in app state
+and pass them back when mounting. Theme preferences are independent.
+
 ```js
 import { mountRangeSlider } from "./range-slider.js"
 const price = mountRangeSlider(host, {

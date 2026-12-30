@@ -1,4 +1,4 @@
-import { mountRating } from './modules/rating.js?v=da51dac4bd883ff50141d34b';
+import { mountRating } from './modules/rating.js?v=0f186b812663a7f3ad838070';
 
 const form = document.createElement('form');
 form.className = 'gk-review';
