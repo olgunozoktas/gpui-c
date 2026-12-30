@@ -137,6 +137,74 @@ def check_account_previews(section, route, platform, theme):
         decoded.add(bytes(digest))
 
 
+def walk_previews(page):
+    page.locator("#components [data-native-zoom]").first.click()
+    dialog = page.locator("#native-viewer")
+    dialog.evaluate("""async viewer => {
+        const image = viewer.querySelector("img");
+        const links = Array.from(document.querySelectorAll("#components a[data-native-id]"))
+            .filter(link => link.querySelector("img"));
+        for (const link of links) {
+            await image.decode();
+            if (viewer.dataset.nativeCurrent !== link.dataset.nativeId ||
+                viewer.dataset.gpuiTheme !== link.dataset.gpuiTheme ||
+                image.currentSrc !== link.querySelector("img").src ||
+                viewer.querySelector("a").href !== link.href ||
+                image.naturalWidth !== 760 || image.naturalHeight !== 320)
+                throw Error("Incorrect preview for " + link.dataset.nativeId);
+            viewer.querySelector("[data-viewer-next]").click();
+        }
+    }""")
+    page.mouse.click(1, 1)
+    expect(dialog).to_be_hidden()
+    expect(page.locator("#components [data-native-zoom]").first).to_be_focused()
+
+
+def check_viewer(page, field):
+    dialog = page.locator("#native-viewer")
+    triggers = page.locator("#components [data-native-zoom]:visible")
+    expect(triggers).to_have_count(1)
+    trigger = triggers.first
+    trigger.press("Enter")
+    expect(dialog).to_have_attribute("data-native-current", "data-table")
+    expect(dialog.locator("[data-viewer-next]")).to_be_disabled()
+    expect(dialog.locator("[data-viewer-prev]")).to_be_disabled()
+    size = dialog.locator("[data-viewer-size]")
+    if page.viewport_size["width"] < 800:
+        size.click()
+        expect(size).to_have_attribute("aria-pressed", "true")
+        assert dialog.locator(".viewer-frame").evaluate("el => el.scrollLeft > 0")
+    else:
+        expect(size).to_be_hidden()
+    assert dialog.locator("img").evaluate("img => img.offsetWidth") == 760
+    assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth && el.offsetWidth <= innerWidth")
+    page.keyboard.press("Escape")
+    expect(trigger).to_be_focused()
+    expect(field).to_have_value("DataTable")
+    field.clear()
+    expect(triggers).to_have_count(sum(item["browser_capable"] for item in COMPONENTS))
+    assert triggers.evaluate_all("els => els.every(el => el.dataset.gpuiActions && el.dataset.gpuiId)")
+    field.fill("Workspace")
+    keys = triggers.evaluate_all("els => els.map(el => el.dataset.nativeZoom)")
+    assert 1 < len(keys) < 20
+    trigger.click()
+    expect(size).to_have_attribute("aria-pressed", "false")
+    page.keyboard.press("ArrowLeft")
+    expect(dialog).to_have_attribute("data-native-current", keys[-1])
+    page.keyboard.press("ArrowRight")
+    for key in keys:
+        expect(dialog).to_have_attribute("data-native-current", key)
+        card = page.locator(f'[data-native-id="{key}"]')
+        expect(dialog.locator("img")).to_have_attribute("src", card.locator("img").get_attribute("src"))
+        assert dialog.locator("a").evaluate("a => a.href") == card.evaluate("a => a.href")
+        dialog.locator("[data-viewer-next]").click()
+    expect(dialog).to_have_attribute("data-native-current", keys[0])
+    dialog.locator("[data-viewer-close]").click()
+    expect(trigger).to_be_focused()
+    expect(dialog.locator("img")).to_have_count(0)
+    field.clear()
+
+
 def check_guide(page, base, name, mobile):
     route = f"platforms/{name.lower()}/"
     selector = f'a[href$="{route}"]'
@@ -223,6 +291,7 @@ def check_guide(page, base, name, mobile):
             return image.decode();
         }))""")
         check_gallery_sources(page, base, theme)
+        check_viewer(page, field)
         field.clear()
         expect(visible).to_have_count(len(COMPONENTS))
         if name == "iOS":
@@ -234,6 +303,7 @@ def check_guide(page, base, name, mobile):
             page.url, page.viewport_size, theme
         )
 
+    walk_previews(page)
     original.dispose()
     search = page.locator("#site-search")
     search.fill(name)
@@ -332,6 +402,31 @@ def check(browser, base, width):
     page.close()
 
 
+def check_copy(browser, base):
+    page = browser.new_page()
+    page.goto(base + "platforms/linux/")
+    build = page.get_by_role("button", name="Copy build commands")
+    expect(page.get_by_role("button", name="Copy run commands")).to_be_visible()
+    status = page.locator("#platform-build-feedback")
+    page.evaluate("""() => {
+        window.writes = [];
+        Object.defineProperty(navigator, 'clipboard', {value:{
+            writeText: () => new Promise((ok, fail) => writes.push({ok, fail}))
+        }});
+    }""")
+    for calls, result in (
+        ("b.click(); writes.shift().ok(); await 0; b.click(); writes.shift().ok()", "Copied!"),
+        ("b.click(); b.click(); writes.pop().fail(); await 0; writes.shift().ok()", "Copy blocked"),
+        ("b.click(); writes.shift().ok()", "Copied!"),
+    ):
+        build.evaluate("async b => {" + calls + "}")
+        expect(build).to_have_text(result)
+        expect(status).to_have_text(result)
+        expect(build).to_have_text("Copy")
+        expect(status).to_be_empty()
+    page.close()
+
+
 def check_startup(browser, base):
     route = base + "platforms/ios/#components"
     with browser.new_context() as context:
@@ -349,10 +444,16 @@ def check_startup(browser, base):
             Promise.all(images.map(img => { img.loading = 'eager'; return img.decode(); }))""")
         check_gallery_sources(page, base, "light")
         assert not any(re.search(r"/previews/[^/]+\.png|-dark\.png", url) for url in requests), requests
-        card.focus()
+        zoom = page.locator('[data-native-zoom="button"]')
+        zoom.click()
+        viewer = page.locator("#native-viewer")
+        expect(viewer).to_have_attribute("data-gpui-theme", "light")
         source.evaluate("localStorage.setItem('gk-docs-theme', 'dark')")
         expect(card).to_have_attribute("data-gpui-theme", "dark")
-        expect(card).to_be_focused()
+        expect(viewer).to_have_attribute("data-gpui-theme", "dark")
+        expect(viewer.locator("img")).to_have_attribute("src", card.locator("img").get_attribute("src"))
+        page.keyboard.press("Escape")
+        expect(zoom).to_be_focused()
         expect(page.locator('[data-gpui-id="ios-preview-phone"]')).to_have_attribute(
             "href", re.compile(r"^iPhone-dark\.png\?v="))
         page.locator("#components img").evaluate_all("imgs => Promise.all(imgs.map(img => img.decode()))")
@@ -362,6 +463,7 @@ def check_startup(browser, base):
         page.goto(route)
         expect(page.locator("#components img:visible")).to_have_count(
             sum(item["browser_capable"] for item in COMPONENTS))
+        expect(page.locator("[data-native-zoom]:visible")).to_have_count(0)
         expect(page.locator("#account img:visible")).to_have_count(2)
         expect(page.locator("#components a[data-native-id]")).to_have_count(len(COMPONENTS))
 
@@ -371,6 +473,7 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+        check_copy(browser, f"http://127.0.0.1:{server.server_port}/")
         check_startup(browser, f"http://127.0.0.1:{server.server_port}/")
         for width in (320, 390, 1360):
             check(browser, f"http://127.0.0.1:{server.server_port}/", width)

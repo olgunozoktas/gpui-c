@@ -4394,3 +4394,34 @@ Dialog releases. Eight of 24 pre-merge trials reproduced the old adapter's
 DOM-only focus behavior. The other 16 and all 24 merged trials reflected
 the redirected focus in C. These are correctness observations. The short
 protocol has too few sessions to estimate performance differences.
+
+### Native guide viewer (#184, #185)
+
+Linux guide in Chromium 156 at 1280 × 800. One fresh context per theme.
+The decoded Button thumbnail was in view before timing. Each cell below
+gives elapsed milliseconds from a synthetic click. Layout forces a geometry
+read. Decode includes layout and ends when image.decode resolves. Close
+runs from the close click through the queued event and focus check.
+
+| Theme | First decode | Repeat layout median | Repeat decode median | Repeat decode p95 | Close median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Light | 21.2 | 7.5 | 11.5 | 30.8 | 8.3 |
+| Dark | 46.8 | 7.0 | 12.8 | 28.8 | 9.55 |
+
+Forty repeats per theme after the first open, nearest-rank p95. All 82
+cycles restored focus without extra PNG GETs. These timings include
+browser scheduling and exclude physical input and display presentation.
+Opening an unseen image can require a request.
+
+Against 7be1140, initial light/dark HTTP body totals went from
+199,872/199,987 to 211,528/211,643 bytes, up 11,656 each. This includes
+copy feedback and viewer markup, styles and scripts. The transfer run
+disabled HTTP caching and counted decoded body bytes before pixel expansion.
+Both builds made 11 initial requests with zero gallery images. Forced loading
+decoded 20 correct images per theme. Toggling fetched 20 more plus three
+account captures with unchanged byte totals.
+
+[Raw timings](reports/benchmarks/native-viewer.json) ·
+[Transfer counts](reports/benchmarks/native-viewer-transfer.json).
+See TESTING.md for commands. The timing file hashes the measured working
+build. Publishing changes the HTML revision label.

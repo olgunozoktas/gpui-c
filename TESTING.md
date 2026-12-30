@@ -783,3 +783,27 @@ matrix only j0w0 and j0w1 keep the old C focus during the redirect probe.
 The merged matrix must pass both focus checks on every page. Recheck TLC
 WebRevision, DialogKeys, AccordionKeys and AccordionBatch. These finite
 models do not verify Git extraction, archived code or browser behavior.
+
+### Platform preview viewer and copy feedback (#184, #185)
+
+Use a verified GSAP-enabled web package and generate the docs in _site.
+Use the previous published tree as the first argument to the transfer run.
+
+```sh
+python3 -BS scripts/test_native_catalog.py
+python3 scripts/test_catalog_wasm.py _site/wasm
+python3 scripts/test_platform_guides.py
+python3 scripts/test_docs_cache.py "$PREVIOUS_SITE"
+python3 scripts/bench_native_previews.py "$PREVIOUS_SITE" _site
+python3 scripts/bench_native_viewer.py _site
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC -metadir "$(mktemp -d)" PreviewViewer)
+```
+
+Use Chromium with Playwright for runtime checks. Match all 40 PNGs for
+each renderer. Exercise five guides at 320, 390 and 1360 CSS pixels.
+Check a single result, wrap in a filtered subset, Escape, focus return,
+actual size on narrow screens and selection after a theme change in a
+second tab. Keep the fallback when scripts are unavailable. Simulate
+clipboard completion in reverse order and verify both status resets.
+Run timing measurements without concurrent test jobs. Inspect the first
+open separately and require zero extra PNG requests for a decoded card.

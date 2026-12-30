@@ -23,6 +23,7 @@ SPECS=(
     ReportFinder
     DocsSearch
     ReportShare
+    PreviewViewer
     KitModuleCache
     ThemeSync
     KitDrawer

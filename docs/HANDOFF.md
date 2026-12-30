@@ -3583,3 +3583,31 @@ Preserve the original observation only for the recorded JS digest and
 cells. See TESTING.md for commands. Use new output paths for full sessions
 and preserve the original reports. A replay never authorizes deployment
 of crossed sites.
+
+## #184 and #185 · Inspect reference frames on native guides
+
+The guide grid made captions inside 760 × 320 frames difficult to read.
+Each browser-capable reference now has a sibling expand button. Agent ID
+`native-android-zoom-button` opens the Android guide's Button preview.
+Read `data-native-current` and `data-gpui-theme` on `#native-viewer`.
+Arrow keys wrap over the filtered selection. On narrow screens use 1:1
+to center the frame and pan. Focus the image region to scroll with arrow
+keys. Escape returns to the opener. The ordinary links, native-only cards
+and no-script dark fallback still work. The dialog uses a single image
+and stays independent of WASM startup. Only the account sections carry
+host-specific evidence. Collect more real captures as devices become
+available. Never relabel these shared reference images as device tests.
+
+Independent review reproduced stale copy feedback on rapid repeats.
+Capture the idle label once, ignore late results and reset both outcomes.
+The clipboard test uses a simulated writer. Real permission prompts
+remain browser-dependent. The bounded PreviewViewer model passed 88
+distinct states. It assumes an attached opener and an inert background.
+AnTT Polyglot checked the existing core kernels only.
+
+Integrated renderer revision 01bacfe. Both verified Clang 19.1.7 web
+profiles were packaged against clean checkouts of that revision. The
+GSAP-enabled scalar and SIMD128 modules each reproduced all 40 checked-in
+frames in Chromium 156. The older Pages package used Clang 18.1.3.
+Avoid attributing byte or speed differences to the renderer change alone.
+Keep the package and page revision distinct during the next upgrade.

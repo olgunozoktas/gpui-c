@@ -8,53 +8,78 @@ class Gallery(HTMLParser):
     def __init__(self):
         super().__init__()
         self.cards = {}
+        self.zoom = {}
+        self.viewer = False
+        self.stack = []
+        self.wrapper = None
         self.ids = set()
-        self.depth = 0
         self.card = None
         self.fallback = False
         self.scope = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "section" and a.get("id") == "components":
+        gallery_start = tag == "section" and a.get("id") == "components"
+        if gallery_start:
             if self.scope is not None:
                 raise ValueError("duplicate gallery")
             self.scope = a
-            self.depth = 1
-        elif self.depth and tag == "section":
-            self.depth += 1
         if "data-gpui-id" in a:
             key = a["data-gpui-id"]
             if not key or key in self.ids:
                 raise ValueError(f"empty or duplicate agent ID {key}")
             self.ids.add(key)
-        if not self.depth:
-            if "data-native-id" in a or any((a.get(key) or "").startswith("../previews/")
-                                            for key in ("src", "data-light", "data-dark")):
+        if a.get("id") == "native-viewer":
+            if self.stack or self.viewer or tag != "dialog":
+                raise ValueError("invalid preview dialog")
+            self.viewer = True
+        if not self.stack and not gallery_start:
+            if "data-native-id" in a or "data-native-zoom" in a or any(
+                    (a.get(key) or "").startswith("../previews/") for key in ("src", "data-light", "data-dark")):
                 raise ValueError("gallery content outside #components")
             return
         if tag != "img" and ("data-light" in a or "data-dark" in a):
             raise ValueError("unexpected theme binding on gallery element")
         if len(attrs) != len(a):
             raise ValueError(f"duplicate attribute on {tag}")
-        if tag == "a":
+        if "data-native-zoom" in a and tag != "button":
+            raise ValueError("preview action must be a button")
+        parent_is_card = bool(self.stack) and self.stack[-1][1]
+        is_card = tag == "div" and "native-card" in (a.get("class") or "").split()
+        if is_card:
+            if self.wrapper is not None:
+                raise ValueError("nested gallery card")
+            self.wrapper = ""
+        elif tag == "a":
             key = a.get("data-native-id")
-            if not key or self.card or key in self.cards:
+            if not key or key in self.cards or self.wrapper != "" or not parent_is_card:
                 raise ValueError(f"missing, nested or duplicate card {key}")
-            self.card = key
+            self.card = self.wrapper = key
             self.cards[key] = (a, [])
+        elif tag == "button":
+            key = a.get("data-native-zoom")
+            if not key or key != self.wrapper or not parent_is_card or key in self.zoom:
+                raise ValueError(f"missing, misplaced or duplicate preview action {key}")
+            self.zoom[key] = a
         elif tag == "noscript":
             self.fallback = True
         elif tag == "img":
             if not self.card:
                 raise ValueError("preview outside a card")
             self.cards[self.card][1].append((self.fallback, a))
+        if tag not in ("img", "input", "br", "hr", "wbr"):
+            self.stack.append((tag, is_card))
 
     def handle_endtag(self, tag):
-        if not self.depth:
+        if not self.stack:
             return
-        if tag == "section":
-            self.depth -= 1
+        opening, is_card = self.stack.pop()
+        if opening != tag:
+            raise ValueError(f"unexpected closing tag {tag}")
+        if is_card:
+            if not self.wrapper:
+                raise ValueError("empty gallery card")
+            self.wrapper = None
         elif tag == "a":
             self.card = None
         elif tag == "noscript":
@@ -65,7 +90,7 @@ def check_guide(html, slug, components, versions):
     gallery = Gallery()
     gallery.feed(html)
     gallery.close()
-    if (gallery.depth or gallery.card or gallery.fallback or not gallery.scope
+    if (gallery.stack or gallery.card or gallery.fallback or not gallery.scope or not gallery.viewer
             or gallery.scope.get("data-gpui-scope") != f"native-{slug}"
             or gallery.scope.get("data-gpui-component") != "catalog"):
         raise ValueError("missing or malformed gallery")
@@ -79,10 +104,16 @@ def check_guide(html, slug, components, versions):
                 or attrs.get("data-gpui-id") != f"native-{slug}-{key}"
                 or attrs.get("data-symbols") != " ".join(item["symbols"])):
             raise ValueError(f"{key} route, agent ID or search symbols mismatch")
+        zoom = gallery.zoom.get(key)
         if not item["browser_capable"]:
-            if images:
+            if images or zoom:
                 raise ValueError(f"{key} unexpected browser preview")
             continue
+        if (not zoom or "hidden" not in zoom or "disabled" in zoom
+                or zoom.get("data-gpui-id") != f"native-{slug}-zoom-{key}"
+                or zoom.get("aria-label") != f'Enlarge {item["name"]} preview'
+                or zoom.get("aria-haspopup") != "dialog" or zoom.get("aria-controls") != "native-viewer"):
+            raise ValueError(f"{key} invalid preview action")
         if [fallback for fallback, _ in images] != [False, True]:
             raise ValueError(f"{key} expected one preview and one noscript fallback")
         dark = f"../previews/{key}.png?v={versions[key + '.png']}"

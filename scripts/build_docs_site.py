@@ -770,17 +770,30 @@ function wireCopyButtons() {
       btn.dataset.gpuiId = "copy-" + btn.dataset.copyTarget;
       connectControls(btn);
     }
+    const idle = btn.textContent;
+    const status = document.getElementById(btn.dataset.copyTarget + "-feedback");
+    let generation = 0, reset;
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
       if (!target) return;
+      const request = ++generation;
+      clearTimeout(reset);
+      btn.textContent = idle;
+      if (status) status.textContent = "";
+      let result;
       try {
         await navigator.clipboard.writeText(target.textContent || "");
-        const prev = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = prev; }, 1200);
+        result = "Copied!";
       } catch {
-        btn.textContent = "Copy blocked";
+        result = "Copy blocked";
       }
+      if (generation !== request) return;
+      btn.textContent = result;
+      if (status) status.textContent = result;
+      reset = setTimeout(() => {
+        btn.textContent = idle;
+        if (status) status.textContent = "";
+      }, 1200);
     });
   }
 }
@@ -1157,6 +1170,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const before = count;
         for (const {link, terms} of entries) {
           link.hidden = !words.every(word => terms.includes(word));
+          link.parentElement.hidden = link.hidden;
           if (!link.hidden) count++;
         }
         group.hidden = count === before;
@@ -1166,6 +1180,7 @@ document.addEventListener("DOMContentLoaded", () => {
     search.oninput = filterCatalog;
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
+    connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
     if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));

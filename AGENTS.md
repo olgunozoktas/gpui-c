@@ -1291,3 +1291,19 @@ fixture revision labels. Limit the DOM-only redirect expectation to the
 two old j0 cells with the exact archived adapter digest. Every other cell
 must maintain matching browser and C focus. Keep short replays separate
 from timing claims. See TESTING.md for both original and merged runs.
+
+### Platform preview viewer and copy feedback (#184, #185)
+
+Keep one ordinary reference link per entry and a separate, initially hidden
+expand button for every browser-capable card. Preserve native-only links
+without fake captures. Match each stable host and component ID to its
+own image and docs route. Keep filtered order, theme, keyboard navigation,
+mobile panning and return focus intact. Never publish typed filter text
+or clipboard content as agent state. Use only the latest copy attempt for
+feedback and restore the original label after both outcomes.
+
+Run the offline catalog checks, PreviewViewer model, platform browser
+suite and both preview benchmarks when changing this interaction. Verify
+all light and dark frames against both packaged WASM variants before
+publishing a renderer upgrade. Keep measured transfer and decode costs
+separate from host rendering or display latency.

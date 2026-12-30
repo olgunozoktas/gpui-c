@@ -90,7 +90,9 @@ def links(rp):
 
 
 def snippet(cmd, key):
-    return f'''<div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="{key}">Copy</button></div>
+    label = "Copy build commands" if key == "platform-build" else "Copy run commands"
+    return f'''<div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="{key}" aria-label="{label}">Copy</button>
+<span id="{key}-feedback" class="sr-only" role="status"></span></div>
 <pre id="{key}"><code>{escape(cmd)}</code></pre>'''
 
 
@@ -104,11 +106,14 @@ def catalog(slug, components, versions):
     groups = {}
     for item in components:
         key = item["id"]
-        preview = ""
+        preview = zoom = ""
         if item["browser_capable"]:
             dark = f"../previews/{key}.png?v={versions[key + '.png']}"
             light = f"../previews/light/{key}.png?v={versions['light/' + key + '.png']}"
             preview = themed_image(760, 320, dark, attrs=f' data-dark="{dark}" data-light="{light}"')
+            zoom = (f'<button hidden data-native-zoom="{key}" data-gpui-id="native-{slug}-zoom-{key}" '
+                    f'aria-label="Enlarge {escape(item["name"])} preview" aria-haspopup="dialog" '
+                    'aria-controls="native-viewer"></button>')
         description = escape(item["summary"])
         if key == "x11-platform":
             description = "Linux X11 window backend. " + ("Requires Xlib." if slug == "linux" else "For Linux hosts only.")
@@ -123,20 +128,34 @@ def catalog(slug, components, versions):
                 "macos": "Shared single-line field. The interactive AppKit account demo is gated.",
             }[slug]
         groups.setdefault(item["category"], []).append(
-            f'<a href="../../{escape(item["route"])}" data-native-id="{key}" '
+            f'<div class="native-card"><a href="../../{escape(item["route"])}" data-native-id="{key}" '
             f'data-gpui-id="native-{slug}-{key}" data-symbols="{escape(" ".join(item["symbols"]))}">'
             f'{preview}<strong>{escape(item["name"])}</strong><span>{description}</span>'
-            f'<code>{escape(item["symbols"][0])}</code></a>')
+            f'<code>{escape(item["symbols"][0])}</code></a>{zoom}</div>')
     content = "".join(f'<section><h3>{escape(name)}</h3><div class="native-grid">{"".join(cards)}</div></section>'
                       for name, cards in groups.items())
     return f"""<section class="native-catalog" id="components" data-gpui-scope="native-{slug}" data-gpui-component="catalog">
 <h2>Component reference</h2>
-<p>Explore all {len(components)} GPUI-C entries. Filter by name, category or C symbol. Open a card for examples.
+<p>Explore all {len(components)} GPUI-C entries. Filter by name, category or C symbol. Open a card for examples. Use the expand button to browse matching previews with the arrow keys. On small screens, choose 1:1 to pan at full size.
 Switch the site theme to view the light or dark version of each WebAssembly preview. See the host tests above for evidence on {escape(PLATFORMS[slug]["name"])}.</p>
 <header hidden><label><span class="sr-only">Filter components</span>
 <input type="search" id="native-filter" data-gpui-id="native-{slug}-filter" placeholder="Name or C symbol" maxlength="100" autocomplete="off"></label>
 <span role="status" data-gpui-id="native-{slug}-count"></span></header>
-{content}</section>"""
+{content}</section>
+<dialog id="native-viewer" aria-labelledby="viewer-title" data-gpui-scope="native-{slug}-viewer" data-gpui-component="dialog">
+<div class="viewer-bar">
+<div aria-live="polite" aria-atomic="true"><small>WebAssembly preview · <span id="viewer-count"></span></small>
+<strong id="viewer-title"></strong></div>
+<button data-viewer-close data-gpui-id="native-{slug}-close" aria-label="Close preview" autofocus>×</button>
+</div>
+<div class="viewer-frame" tabindex="0" role="region" aria-label="Preview image" data-gpui-id="native-{slug}-frame"></div>
+<div class="viewer-bar">
+<button data-viewer-prev data-gpui-id="native-{slug}-prev" aria-label="Previous preview">←</button>
+<button data-viewer-next data-gpui-id="native-{slug}-next" aria-label="Next preview">→</button>
+<button data-viewer-size data-gpui-id="native-{slug}-size" aria-label="Actual size" aria-pressed="false">1:1</button>
+<a data-gpui-id="native-{slug}-reference" href="#components">View docs →</a>
+</div>
+</dialog>"""
 
 
 def account_sequence(platform, captures):

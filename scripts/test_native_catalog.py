@@ -101,6 +101,34 @@ class NativeCatalog(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_guide(mutation, "android", self.components, self.versions)
 
+    def test_bad_zoom_actions(self):
+        page = self.pages["android"]
+        start = page.rindex("<button", 0, page.index('data-native-zoom="button"'))
+        zoom = page[start:page.index("</button>", start) + len("</button>")]
+        native = page.index("</a>", page.index('data-native-id="x11-platform"')) + len("</a>")
+        extra = zoom.replace('zoom="button"', 'zoom="x11-platform"').replace("zoom-button", "zoom-x11-platform")
+        mutations = {
+            "missing": page.replace(zoom, ""),
+            "duplicate": page.replace(zoom, zoom + zoom.replace("zoom-button", "zoom-copy")),
+            "nested in link": page.replace("</a>" + zoom, zoom + "</a>"),
+            "not a sibling": page.replace(zoom, "<div>" + zoom + "</div>"),
+            "wrong card": page.replace('data-native-zoom="button"', 'data-native-zoom="checkbox"'),
+            "wrong ID": page.replace("native-android-zoom-button", "other"),
+            "wrong label": page.replace("Enlarge Button preview", "Enlarge Checkbox preview"),
+            "wrong popup": page.replace('aria-haspopup="dialog"', 'aria-haspopup="menu"'),
+            "wrong target": page.replace('aria-controls="native-viewer"', 'aria-controls="missing"'),
+            "missing dialog": page.replace('id="native-viewer"', 'id="missing"'),
+            "visible without JS": page.replace(zoom, zoom.replace(" hidden", "")),
+            "disabled": page.replace(zoom, zoom.replace(" hidden", " hidden disabled")),
+            "native-only": page[:native] + extra + page[native:],
+            "outside gallery": page + extra,
+        }
+        for case, mutation in mutations.items():
+            with self.subTest(case=case):
+                self.assertNotEqual(mutation, page)
+                with self.assertRaises(ValueError):
+                    check_guide(mutation, "android", self.components, self.versions)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

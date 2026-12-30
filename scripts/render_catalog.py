@@ -98,19 +98,19 @@ def inputs():
     return scenes, digest(json.dumps([scenes, hashes], sort_keys=True).encode())
 
 
-def render(directory, scenes):
+def render(directory, scenes, module=MODULE):
     from playwright.sync_api import sync_playwright
 
-    wasm = (directory / MODULE).read_bytes()
+    wasm = (directory / module).read_bytes()
     manifest = json.loads((directory / "manifest.json").read_text())
-    if not manifest["gsap_enabled"] or manifest["files"][MODULE]["sha256"] != digest(wasm):
-        raise ValueError("Expected an intact scalar GSAP-C package")
+    if not manifest["gsap_enabled"] or manifest["files"][module]["sha256"] != digest(wasm):
+        raise ValueError("Expected an intact GSAP-C package")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page()
         frames = page.evaluate(CAPTURE, dict(encoded=base64.b64encode(wasm).decode(),
                                              width=WIDTH, height=HEIGHT, scenes=scenes))
-        source = dict(module=MODULE, sha256=digest(wasm), chromium=browser.version)
+        source = dict(module=module, sha256=digest(wasm), chromium=browser.version)
         browser.close()
     return source, {slug: base64.b64decode(data, validate=True) for slug, data in frames.items()}
 
