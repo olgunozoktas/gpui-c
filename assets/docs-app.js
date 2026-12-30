@@ -428,10 +428,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
+    connectControls(sidebar);
+    const current = sidebar.querySelector('a[aria-current="page"]');
+    if (current && sidebar.offsetWidth && !menuBtn.offsetWidth) {
+      const bottom = current.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
+      if (bottom > 0) sidebar.scrollTop += bottom + 16;
+    }
     function setMenu(open) {
       sidebar.classList.toggle("open", open);
       menuBtn.setAttribute("aria-expanded", String(open));
-      if (open) sidebar.querySelector("a")?.focus();
+      if (open) {
+        const group = current?.closest("details");
+        if (group) group.open = true;
+        (current || sidebar.querySelector("a"))?.focus();
+      }
     }
     menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
     sidebar.addEventListener("click", event => {
