@@ -780,3 +780,7 @@ Keep host-specific instructions in scripts/platform_guides.py. Preserve older
 field anchors, sidebar discovery, search and sitemap entries. Label every
 preview with its capture environment. Never describe a simulated viewport
 as device evidence. Run scripts/test_platform_guides.py after building _site.
+
+For Pages releases derive entry URL versions and SRI from the same final bytes.
+Keep the independent ui/ export byte-identical. Run scripts/test_docs_cache.py
+under Chromium to exercise stale assets at the /gpui-c/ project prefix.

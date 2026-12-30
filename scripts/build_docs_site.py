@@ -3303,8 +3303,10 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
             asset = (page.parent / match[2]).resolve()
             if not asset.is_relative_to(site.resolve()):
                 raise ValueError("Entry asset outside site")
-            digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
-            return match[1] + match[2] + '" integrity="sha384-' + digest + '"'
+            # A new SRI pin must never reuse an older browser cache entry.
+            raw = hashlib.sha384(asset.read_bytes()).digest()
+            digest = base64.b64encode(raw).decode()
+            return match[1] + match[2] + "?v=" + raw.hex()[:24] + '" integrity="sha384-' + digest + '"'
         page.write_text(re.sub(r'(<(?:script type="module" src|link rel="stylesheet" href)=")([^"]+)"', sri, page.read_text()))
     # The kit has its own CSP and entry digests, identical to branch docs/.
     import tempfile

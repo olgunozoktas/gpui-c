@@ -150,14 +150,25 @@ def main():
             if re.search(r'(?:src|href)="https?://(?!olgunozoktas\.github\.io)', text, re.I):
                 errors.append(f"External third-party URL detected in {rel_html}")
 
+            standalone = Path(rel_html).parts[0] == "ui"
+            entries = set()
             for ref, attrs in re.findall(r'<(?:script type="module" src|link rel="stylesheet" href)="([^"]+)"([^>]*)>', text):
-                asset = (Path(dirpath) / ref).resolve()
+                path, _, query = ref.partition("?")
+                asset = (Path(dirpath) / path).resolve()
                 if not asset.is_relative_to(Path(site_dir).resolve()) or not asset.is_file():
                     errors.append(f"Unexpected asset in {rel_html}: {ref}")
                     continue
-                digest = base64.b64encode(hashlib.sha384(asset.read_bytes()).digest()).decode()
+                entries.add(asset.relative_to(Path(site_dir).resolve()).as_posix())
+                raw = hashlib.sha384(asset.read_bytes()).digest()
+                if not standalone and query != "v=" + raw.hex()[:24]:
+                    errors.append(f"Incorrect asset version in {rel_html}: {ref}")
+                digest = base64.b64encode(raw).decode()
                 if f'integrity="sha384-{digest}"' not in attrs:
                     errors.append(f"Incorrect integrity attribute in {rel_html}: {ref}")
+
+            if not standalone:
+                for missing in sorted({"assets/styles.css", "assets/docs-app.js"} - entries):
+                    errors.append(f"Missing entry in {rel_html}: {missing}")
 
             # Verify local href/src targets resolve inside _site/
             for m in re.finditer(r'(?:href|src)="([^"]+)"', text):

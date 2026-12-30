@@ -1,0 +1,59 @@
+"""Exercise Pages project paths when a previous release is still cached."""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import shutil
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+site = Path(__file__).resolve().parents[1] / "_site"
+entries = ("assets/styles.css", "assets/docs-app.js")
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        if not self.path.startswith("/gpui-c/"):
+            return self.send_error(404)
+        self.path = self.path[len("/gpui-c"):]
+        if self.path[1:] in entries:
+            # An unversioned URL may still resolve to the previous release.
+            old = Path(sys.argv[1]) / self.path[1:] if len(sys.argv) > 1 else None
+            self.send_response(200)
+            self.send_header("Content-Type", self.guess_type(self.path))
+            self.end_headers()
+            self.wfile.write(old.read_bytes() if old else b"/* cached release */")
+            return
+        self.directory = str(site)
+        super().do_GET()
+
+
+def check(browser, base):
+    page = browser.new_page(viewport={"width": 1360, "height": 850})
+    errors = []
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    for route in ("", "platforms/android/", "platforms/design/", "components/button/"):
+        page.goto(base + route)
+        pos = page.locator(".sidebar").evaluate("el => getComputedStyle(el).position")
+        print(route or "home", pos, errors, flush=True)
+        assert pos == "sticky" and not errors
+        theme = page.locator("html").get_attribute("data-theme")
+        page.locator("#theme-toggle").click()
+        assert page.locator("html").get_attribute("data-theme") != theme
+        if not route:
+            page.wait_for_selector("canvas[data-capture-wheel]", timeout=10000)
+        assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        check(browser, f"http://127.0.0.1:{server.server_port}/gpui-c/")
+        browser.close()
+        server.shutdown()

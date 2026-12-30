@@ -2198,3 +2198,15 @@ PPM omitted text. RS used ods 0.8.0 picture at scale 1. Fonts differ, so use
 this comparison for spacing and hierarchy only. Keep the production pages
 responsive. Run the site verifier and Chromium guide tests including image
 decoding, menu, themes, search and keyboard slider endpoints after updates.
+
+## #102 Unstyled homepage after release
+
+Serving 7ed07ca CSS and module bytes to 4f2ce65 HTML reproduced both SRI
+blocks in Chromium and left the sidebar unstyled. This is a reproduction,
+not a trace from the affected browser. The runner proxy returned 403 for
+Pages. Version each generated entry URL with the first 96 bits of its
+SHA-384 digest and keep full SRI. Verify both required links, their versions
+and digests. Standalone ui/ remains independent. Run scripts/test_docs_cache.py
+with an optional old site directory containing assets/ to reproduce the check.
+Older cached HTML can still require a refresh. If reports recur, collect
+response status, MIME type and console messages without personal data.
