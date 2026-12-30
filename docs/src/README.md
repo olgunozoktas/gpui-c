@@ -824,3 +824,12 @@ Partial codes show feedback on blur or change. A formatted paste inserts
 up to six digits while respecting the selected range. Reset one card with
 its button or call `reset()` on the mount to restore all defaults. Call
 `destroy()` before replacing the host. A disposed mount ignores resets.
+
+The code field converts ASCII, fullwidth, Arabic-Indic and extended
+Arabic-Indic digits to ASCII. For formatted paste and cancelable text
+insertion, only available slots are filled. Unselected digits survive.
+Text with no accepted digits leaves the selection unchanged. Use the
+bubbling `input` event to observe changes. Plain digit edits use the
+browser's editing behavior. Transformed edits use `setRangeText`, so
+native undo and change events are browser dependent. The example keeps
+autocomplete off and never requests a code from an external service.
