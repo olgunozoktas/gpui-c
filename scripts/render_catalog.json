@@ -1,6 +1,6 @@
 {
   "height": 320,
-  "inputs_sha256": "5a248768f49a74d74a2b69e0d6c299a7401b4833fa52208fe29914b09fb341ee",
+  "inputs_sha256": "2553692df295aaa487f7102a347c2ff8e4a4022b21d40051c61e31d5d3bded9d",
   "png_sha256": {
     "accessibility": "ec7d33dde285c899b3f8c5c1684b6c46c8b62932052411baa64f9ccec26f4b7b",
     "accordion": "81f566ec0e8e985ce5804f7f69d0ba066f1fae2512baa26342f5bbaa312453e8",
@@ -26,7 +26,7 @@
   "renderer": {
     "chromium": "156.0.8078.79",
     "module": "gpui-c-scalar.wasm",
-    "sha256": "05c0b67d6a029ed58ba1e08333653f6b5d9161c57c8ee68681e6e7f1219931b8"
+    "sha256": "7b120541bfd508d111602936f9dbc528a5631e80989b2efaf80002755d17b64a"
   },
   "width": 760
 }

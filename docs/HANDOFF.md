@@ -3301,3 +3301,13 @@ Run 52718698605 (40f596e) linked both architectures and passed the iPhone
 and iPad callback tests under Xcode 16.4 on Apple Silicon with GSAP off.
 Repeat on an Intel simulator and Xcode 26.6. GitHub did not allocate
 the original macos-26 runner for the lookup table fix. See #169.
+
+Main advanced to a29819a (OPT-12) before publication. Merge 7fdc6aa
+preserves the AVX floating-point contraction flags and the Apple target
+selection. This integration changed all four WASM hashes. All 20 catalog
+previews stayed identical and also matched SIMD128. See BENCHMARKS.md
+for both noisy paired dashboard runs. Repeat isolated shadow measurements
+before attributing any dashboard effect to vectorization.
+
+Merged fixture fbccb2d passed both simulators in run 52720903085. The
+follow-up renderer audit 7b66c37 arrived after that simulator run.

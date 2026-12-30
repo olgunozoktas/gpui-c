@@ -4114,3 +4114,22 @@ Next followed by activating email took 45.50 ns and 235.51 ns respectively.
 These percentiles describe batch averages. Scheduling noise was high.
 They exclude UIKit, keyboard events, pixels and presentation. Use device
 traces for interaction latency.
+
+## Integration check after OPT-12 and #169
+
+In Linux Chromium 156, compare release 6104029 (A) to 7fdc6aa (B) using
+scripts/bench_dashboard_pairs.py with the two GSAP-enabled WASM directories.
+Each browser alternates the order within a visit. Discard four warmups and
+take the median of visit medians. Each block checks 96 dashboard redraws,
+eight create/destroy cycles and 32,768 idle steps. No device timing is involved.
+
+| Chromium SIMD128 | Redraw µs A → B | Lifecycle µs A → B | Idle ns A → B |
+| --- | --- | --- | --- |
+| [6 visits × 8 blocks](reports/benchmarks/dashboard-opt12-shared.json) | 368.49 → 397.40 | 1,250 → 1,166 | 172 → 176 |
+| [10 visits × 16 blocks, taskset -c 4](reports/benchmarks/dashboard-opt12-pinned.json) | 407.81 → 393.49 | 1,219 → 1,228 | 152 → 163 |
+
+Concurrent browser tests and shared CPU scheduling contributed noise.
+The pinned run split redraw wins five each. Neither run establishes a
+reliable speedup. The dashboard does not isolate shadow spans. The scalar
+and SIMD128 GSAP modules now occupy 282,775 and 290,605 bytes respectively
+(−21 and +1,045). All 20 catalog frames matched across both variants.
