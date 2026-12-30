@@ -1,0 +1,58 @@
+{
+  "chromium": "156.0.8078.79",
+  "unit": "decoded JS bytes",
+  "coldContextsPerRoute": 3,
+  "before": {
+    "performance/#worker-pairs": {
+      "assets/docs-app.js": 25793,
+      "assets/theme.js": 184,
+      "performance/live.js": 8718,
+      "ui-kit/agent.js": 9962,
+      "wasm/gpui-c.js": 49375
+    },
+    "api/": {
+      "assets/docs-app.js": 25793,
+      "assets/theme.js": 184,
+      "ui-kit/agent.js": 9962,
+      "wasm/gpui-c.js": 49375
+    },
+    "performance/#bench-live": {
+      "assets/docs-app.js": 25793,
+      "assets/theme.js": 184,
+      "performance/live.js": 8718,
+      "ui-kit/agent.js": 9962,
+      "wasm/gpui-c.js": 49375
+    },
+    "components/button/": {
+      "assets/docs-app.js": 25793,
+      "assets/theme.js": 184,
+      "ui-kit/agent.js": 9962,
+      "wasm/gpui-c.js": 49375
+    }
+  },
+  "after": {
+    "performance/#worker-pairs": {
+      "assets/docs-app.js": 26574,
+      "assets/theme.js": 184,
+      "ui-kit/agent.js": 9962
+    },
+    "api/": {
+      "assets/docs-app.js": 26574,
+      "assets/theme.js": 184,
+      "ui-kit/agent.js": 9962
+    },
+    "performance/#bench-live": {
+      "assets/docs-app.js": 26574,
+      "assets/theme.js": 184,
+      "performance/live.js": 8718,
+      "ui-kit/agent.js": 9962,
+      "wasm/gpui-c.js": 49375
+    },
+    "components/button/": {
+      "assets/docs-app.js": 26574,
+      "assets/theme.js": 184,
+      "ui-kit/agent.js": 9962,
+      "wasm/gpui-c.js": 49375
+    }
+  }
+}

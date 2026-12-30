@@ -11,6 +11,7 @@
   <script src="../assets/theme.js?v=c6db69f4544dacd7a386db3c" integrity="sha384-xttp9FRNrNejhts8OGkEXIyQBrY+hn9n3W1D9mp/UbRz0hGJFW7T1NhjkuqwcIGf"></script>
   <link rel="stylesheet" href="../assets/styles.css?v=66936b4e1a106317ac3de07b" integrity="sha384-ZpNrThoQYxesPeB7YUC4izOqdNNaB5fKYzzURWczauVyYCcNdvDxwfh0e+P+hjGp">
   
+  
 </head>
 <body data-root="../" data-base-path="/gpui-c/" data-page-config="{&quot;scene_id&quot;:5,&quot;width&quot;:760,&quot;height&quot;:220}">
   <header class="topbar">
@@ -151,7 +152,7 @@
 
 <a class="perf-return" href="#bench-cpu">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-web" aria-labelledby="perf-tab-web">
 <header class="perf-intro" id="bench-web"><h2>Drawing and memory in the browser</h2><p>See what changes when a dashboard stops moving, a canvas is reused or a new module loads. Scalar runs ordinary instructions. SIMD128 can process several values per instruction.</p>
-<p class="perf-tip"><strong>Reading the results</strong> Lower redraw times and smaller memory increases are better. Compare rows only within the same experiment. A matching frame hash checks pixels, not speed.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-web"><option value="">Choose a measurement</option><option value="components">Historical component redraws</option><option value="worker-pairs">Scalar and SIMD128 in one browser</option><option value="seek-clock">Why repeat the same list movements?</option><option value="tile-rows">Active dashboard redraws</option><option value="dashboard-idle">When the dashboard is still</option><option value="uniform">A million rows in eight live dashboards</option><option value="dashboard-control">Did heap reuse slow down the dashboard?</option><option value="remount">Capacity after reopening dashboards · allocator trial</option><option value="interner">WebAssembly startup memory · earlier interner trial</option><option value="animation-memory">Animation memory per instance</option><option value="gsap-cache">Four-track animation cache</option><option value="gsap-pair">Animation adapter · GSAP-C 2.0 vs 2.5</option><option value="contrast">Control contrast and redraw time</option><option value="pointer">When moving the pointer needs a redraw</option><option value="switch-profile">Where switch redraw time goes</option></select></label></header>
+<p class="perf-tip"><strong>Reading the results</strong> Lower redraw times and smaller memory increases are better. Compare rows only within the same experiment. A matching frame hash checks pixels, not speed.</p><label class="report-jump" hidden>Jump to a report<select data-gpui-id="bench-jump-web"><option value="">Choose a measurement</option><option value="components">Historical component redraws</option><option value="worker-pairs">Scalar and SIMD128 in one browser</option><option value="seek-clock">Why repeat the same list movements?</option><option value="docs-scripts">What loads before you run a benchmark?</option><option value="tile-rows">Active dashboard redraws</option><option value="dashboard-idle">When the dashboard is still</option><option value="uniform">A million rows in eight live dashboards</option><option value="dashboard-control">Did heap reuse slow down the dashboard?</option><option value="remount">Capacity after reopening dashboards · allocator trial</option><option value="interner">WebAssembly startup memory · earlier interner trial</option><option value="animation-memory">Animation memory per instance</option><option value="gsap-cache">Four-track animation cache</option><option value="gsap-pair">Animation adapter · GSAP-C 2.0 vs 2.5</option><option value="contrast">Control contrast and redraw time</option><option value="pointer">When moving the pointer needs a redraw</option><option value="switch-profile">Where switch redraw time goes</option></select></label></header>
 <figure class="wasm-plot">
 <figcaption><strong>Checking an idle dashboard</strong><span>SIMD128 · 6 visits · 32,768 calls per block</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
@@ -183,7 +184,21 @@ Each build ran eight warmups and 64 timed batches in rotating order. The table s
 <p>All three larger batches avoided missed runs here. We chose 64 passes for finer timing than 32 at about half the cost of 128.
 The extra work improves the measurement. It does not speed up the list itself.</p></details>
 <p><a href="seek-clock.json">Raw timings and build hashes</a> · <a href="#bench-live">Measure this browser</a></p>
-</figure><h2 id="tile-rows">Active dashboard redraws</h2>
+</figure><h2 id="docs-scripts">What loads before you run a benchmark?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · three cold visits per route and build</span>
+<strong>JavaScript loaded on first visit</strong></figcaption>
+<div class="plot-key">Decoded response bodies · 0 to 100,000 bytes · less is better</div>
+<div class="trace-grid seek-grid"><div class="plot-group"><div class="plot-name">Recorded results</div><div class="plot-row"><span>Before</span><svg width="100%" height="10" aria-hidden="true"><rect width="94.032%" height="10" rx="3"/></svg><span>94,032 B</span></div><div class="plot-row"><span>After</span><svg width="100%" height="10" aria-hidden="true"><rect width="36.720%" height="10" rx="3"/></svg><span>36,720 B</span></div></div><div class="plot-group"><div class="plot-name">API guide</div><div class="plot-row"><span>Before</span><svg width="100%" height="10" aria-hidden="true"><rect width="85.314%" height="10" rx="3"/></svg><span>85,314 B</span></div><div class="plot-row"><span>After</span><svg width="100%" height="10" aria-hidden="true"><rect width="36.720%" height="10" rx="3"/></svg><span>36,720 B</span></div></div><div class="plot-group"><div class="plot-name">Local lab</div><div class="plot-row"><span>Before</span><svg width="100%" height="10" aria-hidden="true"><rect width="94.032%" height="10" rx="3"/></svg><span>94,032 B</span></div><div class="plot-row"><span>After</span><svg width="100%" height="10" aria-hidden="true"><rect width="94.813%" height="10" rx="3"/></svg><span>94,813 B</span></div></div><div class="plot-group"><div class="plot-name">Button demo</div><div class="plot-row"><span>Before</span><svg width="100%" height="10" aria-hidden="true"><rect width="85.314%" height="10" rx="3"/></svg><span>85,314 B</span></div><div class="plot-row"><span>After</span><svg width="100%" height="10" aria-hidden="true"><rect width="86.095%" height="10" rx="3"/></svg><span>86,095 B</span></div></div></div>
+<p>Recorded reports now wait until you choose <a href="#bench-live">Run locally</a>
+to fetch the WASM loader and lab controls. Pages with a live canvas still need
+the loader. Their controller grew by 781 bytes.</p>
+<details><summary>What counts toward these totals?</summary>
+<p>Each visit used a fresh browser context on a local HTTP server. Resource Timing
+reported the same decoded script sizes on all three visits. The baseline was
+589c55e. This counts JavaScript only, excluding HTML, CSS, WASM binaries, images
+and network overhead. It measures neither compressed transfer size nor wait time.</p>
+<a href="docs-scripts.json">Sizes by route and script</a></details></figure><h2 id="tile-rows">Active dashboard redraws</h2>
 <figure class="wasm-plot mount-plot"><figcaption><strong>Change in time per frame</strong>
 <span>Two release trials · Negative means faster · Chromium with GSAP</span></figcaption>
 <div class="plot-group"><div class="plot-row"><span>scalar · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="48.98%" height="10" rx="3"/></svg><span>-7.1%</span></div><div class="plot-row"><span>scalar · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.00%" height="10" rx="3"/></svg><span>-14.5%</span></div><div class="plot-row"><span>simd128 · 1</span><svg aria-hidden="true" width="100%" height="10"><rect width="17.26%" height="10" rx="3"/></svg><span>-2.5%</span></div><div class="plot-row"><span>simd128 · 2</span><svg aria-hidden="true" width="100%" height="10"><rect width="38.60%" height="10" rx="3"/></svg><span>-5.6%</span></div></div></figure>
@@ -1183,7 +1198,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 <a class="perf-return" href="#bench-kit">Back to measurements ↑</a></section><section class="perf-panel" id="perf-panel-live" aria-labelledby="perf-tab-live">
 <header class="perf-intro" id="bench-live"><h2>Measure this browser</h2><p>Run a local check of pixel blending, layout, list lookup and 40 dashboard frames. The two blend rows compare scalar code with the active module. In scalar mode both use scalar code.</p>
 <p class="perf-tip"><strong>Reading the results</strong> Compare builds measures four pairs. Run benchmarks keeps up to 12 manual runs. Compare the same browser and power settings. Results stay on this page unless you save them.</p></header>
-<script type="module" src="./live.js?v=ff807267532e0d09d7009588" integrity="sha384-/4ByZ1MuDQnXAJWIRcZV+7rKUfwF7sme/7v42l5nTsxLl0JPrTZmt7fKvAmrMx/J"></script>
+<template id="lab-controls"><script type="module" src="./live.js?v=5a44bf4267d4a0001ff6e32b" integrity="sha384-WkS/QmfUoAAf9uMrkkh0vV/t7nBnkFTKWPYWHZMk1Vh2IWDWJH6eJxgWIR0r0jC0"></script></template>
 <noscript>Enable JavaScript to run local measurements.</noscript>
 <section class="demo-card" id="dashboard-pairs" data-gpui-scope="dashboard-pairs">
   <div class="demo-toolbar">
@@ -1243,11 +1258,11 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 589c55eb4fae · Apache-2.0
+        GPUI-C v0.2.0 · d7eaa8449ddb · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=d52611c637c4dfe3d33973f1" integrity="sha384-1SYRxjfE3+PTOXPxrSEpPgQLN427Sxg7IV+4b1kTeVVNYFDXZiyJYQRzmhNmlshr"></script>
+  <script type="module" src="../assets/docs-app.js?v=da164386cfa5096296c86a03" integrity="sha384-2hZDhs+lCWKWyGoDXuMvpwq39hvr/TX4fnr/2KPh+61Xx3BdUT6a0CW8g67KgTri"></script>
 </body>
 </html>

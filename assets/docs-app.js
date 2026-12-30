@@ -1,7 +1,6 @@
 /**
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
  */
-import { loadGpuiWasmModule } from "../wasm/gpui-c.js?v=9ab6b531b09bdd3dfcda59c6";
 import { connectControls } from "../ui-kit/agent.js";
 
 const rootPrefix = document.body.dataset.root || "./";
@@ -202,6 +201,23 @@ function writeHashConfig(values) {
   history.replaceState(null, "", hash);
 }
 
+async function loadDemoRuntime(forceScalar) {
+  const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=14d94bf2d54a585453bd3fad");
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "bcb0a13cd5fecf915e505f611f43ccac7b64a3aa158f5601b9f959a9b37ccb91", "simd128": "3fe7c7a599d63bad124195cf65ee1052b03d61909a6cf8fe1ce1ae041b09ef6b"},baseDir: `${rootPrefix}wasm`, forceScalar});
+}
+
+function loadLabControls() {
+  const template = document.getElementById("lab-controls");
+  if (!template) return;
+  return new Promise((resolve, reject) => {
+    // Import the versioned, integrity-pinned module only when the lab opens.
+    const script = document.importNode(template.content.firstElementChild, true);
+    script.onload = resolve;
+    script.onerror = () => reject(Error("Benchmark controls failed to load. Reload to retry."));
+    document.head.append(script);
+  });
+}
+
 async function mountInteractiveDemo() {
   const canvas = document.getElementById("gpui-demo-canvas");
   if (!canvas) return;
@@ -219,21 +235,22 @@ async function mountInteractiveDemo() {
   if (statusEl) statusEl.textContent = `Loading verified WASM (${forceScalar ? "Scalar" : "Auto SIMD128"})...`;
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
+  const varBtn = document.getElementById("variant-toggle");
+  if (varBtn) varBtn.disabled = true;
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "bcb0a13cd5fecf915e505f611f43ccac7b64a3aa158f5601b9f959a9b37ccb91", "simd128": "3fe7c7a599d63bad124195cf65ee1052b03d61909a6cf8fe1ce1ae041b09ef6b"},
-      baseDir: `${rootPrefix}wasm`,
-      forceScalar
-    });
+    // Both dependencies must be ready before emitting gpui-benchmark-ready.
+    [activeRuntime] = await Promise.all([loadDemoRuntime(forceScalar), loadLabControls()]);
   } catch (err) {
     if (errEl) {
       errEl.hidden = false;
       errEl.textContent = String(err);
     }
-    if (statusEl) statusEl.textContent = "WASM verification or load failed";
+    if (statusEl) statusEl.textContent = "Demo verification or load failed";
     return;
+  } finally {
+    if (varBtn) varBtn.disabled = false;
   }
 
-  const varBtn = document.getElementById("variant-toggle");
   if (varBtn) varBtn.textContent = activeRuntime.meta.hasSimd128 ? "SIMD128" : "Scalar";
 
   const selfRc = activeRuntime.exports.gpui_wasm_self_test();
