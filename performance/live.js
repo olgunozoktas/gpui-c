@@ -184,7 +184,7 @@ function setupPairs() {
     run.textContent = "Cancel comparison";
     status.textContent = "Checking both builds and warming up…";
     try {
-      const current = new Worker(new URL("./pairs.js?v=6864d2c3579ab9c53e275656", import.meta.url), {type:"module"});
+      const current = new Worker(new URL("./pairs.js?v=4ba39954ed8a675f1fab9fe4", import.meta.url), {type:"module"});
       worker = current;
       current.onmessage = ({data}) => {
         if (worker !== current) return;

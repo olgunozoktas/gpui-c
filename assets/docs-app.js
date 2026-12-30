@@ -202,17 +202,30 @@ function wireCopyButtons() {
       btn.dataset.gpuiId = "copy-" + btn.dataset.copyTarget;
       connectControls(btn);
     }
+    const idle = btn.textContent;
+    const status = document.getElementById(btn.dataset.copyTarget + "-feedback");
+    let generation = 0, reset;
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
       if (!target) return;
+      const request = ++generation;
+      clearTimeout(reset);
+      btn.textContent = idle;
+      if (status) status.textContent = "";
+      let result;
       try {
         await navigator.clipboard.writeText(target.textContent || "");
-        const prev = btn.textContent;
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = prev; }, 1200);
+        result = "Copied!";
       } catch {
-        btn.textContent = "Copy blocked";
+        result = "Copy blocked";
       }
+      if (generation !== request) return;
+      btn.textContent = result;
+      if (status) status.textContent = result;
+      reset = setTimeout(() => {
+        btn.textContent = idle;
+        if (status) status.textContent = "";
+      }, 1200);
     });
   }
 }
@@ -244,7 +257,7 @@ function writeHashConfig(values) {
 
 async function loadDemoRuntime(forceScalar) {
   const { loadGpuiWasmModule } = await import("../wasm/gpui-c.js?v=5b0295f42f76936a2e9251cb");
-  return await loadGpuiWasmModule({trustedSha256:{"scalar": "b43f98208f7633fe072bd9e263745c8800843b10eb4fb98e5871793fe8b0a139", "simd128": "9213436985710b5e68d42933569214159c58422b1869dea084c1384558eea33c"},baseDir: `${rootPrefix}wasm`, forceScalar});
+  return await loadGpuiWasmModule({trustedSha256:{"scalar": "a98c94f21ec56a24dbf119e91ed479beca753a5d7f151662dc2e26bd3e86e171", "simd128": "5adf42a41ba9aed2256be6add66b7d62278d9308dba9af26e2c8933331e343f0"},baseDir: `${rootPrefix}wasm`, forceScalar});
 }
 
 function loadLabControls() {
@@ -589,6 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const before = count;
         for (const {link, terms} of entries) {
           link.hidden = !words.every(word => terms.includes(word));
+          link.parentElement.hidden = link.hidden;
           if (!link.hidden) count++;
         }
         group.hidden = count === before;
@@ -598,6 +612,7 @@ document.addEventListener("DOMContentLoaded", () => {
     search.oninput = filterCatalog;
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
+    connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
     if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
