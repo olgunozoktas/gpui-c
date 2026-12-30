@@ -1,4 +1,5 @@
 #include "account.h"
+#include "../src/text/ui_codepoints.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -36,20 +37,50 @@ static uint64_t hit(gpui_window_t *win, const gpui_event_t *ev) {
     return 0;
 }
 
+/* The offline form accepts only scalars we can display on every host.
+ * Check the complete event before touching either field or its errors.
+ * Every non-ASCII entry in the portable subset fits in two or three bytes. */
+static size_t portable_count(const gpui_event_t *ev) {
+    const unsigned char *bytes = (const unsigned char *)ev->text;
+    size_t len = ev->text_len, count = 0;
+    if (len > sizeof(ev->text)) return 0;
+    for (size_t i = 0; i < len; ++count) {
+        unsigned lead = bytes[i++];
+        if (lead >= 32 && lead <= 126) continue;
+        if (lead < 0xc2 || lead > 0xef) return 0;
+        unsigned tail = lead < 0xe0 ? 1U : 2U;
+        if (len - i < tail) return 0;
+        unsigned cp = lead & (tail == 1 ? 31U : 15U);
+        for (unsigned j = 0; j < tail; ++j) {
+            unsigned byte = bytes[i++];
+            if ((byte & 0xc0U) != 0x80U) return 0;
+            cp = (cp << 6U) | (byte & 63U);
+        }
+        if (tail == 2 && cp < 0x800) return 0;
+        const size_t extras = sizeof(ui_extra) / sizeof(ui_extra[0]);
+        size_t k = 0;
+        while (k < extras && ui_extra[k] < cp) ++k;
+        if (k == extras || ui_extra[k] != cp) return 0;
+    }
+    return count;
+}
+
 static bool edit(account_t *a, uint64_t id, const gpui_event_t *ev, bool erase) {
     if (id != ACCOUNT_EMAIL && id != ACCOUNT_PASSWORD) return false;
-    size_t n = id == ACCOUNT_EMAIL ? strlen(a->email) : a->password_length;
+    bool email = id == ACCOUNT_EMAIL;
+    size_t n = email ? strlen(a->email) : a->password_length;
     if (erase) {
         if (!n) return true;
         --n;
-    } else {
-        if (!ev->text_len || ev->text_len > sizeof(ev->text) ||
-            n + ev->text_len >= sizeof(a->email)) return false;
-        for (size_t i = 0; i < ev->text_len; ++i) {
-            if (ev->text[i] < ' ' || (unsigned char)ev->text[i] > 126) return false;
+        if (email) {
+            while (n && ((unsigned char)a->email[n] & 0xc0U) == 0x80U) --n;
         }
-        if (id == ACCOUNT_EMAIL) memcpy(a->email + n, ev->text, ev->text_len);
-        n += ev->text_len;
+    } else {
+        size_t count = portable_count(ev);
+        size_t added = email ? ev->text_len : count;
+        if (!count || added >= sizeof(a->email) - n) return false;
+        if (email) memcpy(a->email + n, ev->text, added);
+        n += added;
     }
     if (id == ACCOUNT_EMAIL) {
         a->email[n] = 0;

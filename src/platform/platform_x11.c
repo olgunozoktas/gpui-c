@@ -9,6 +9,7 @@ void gpui_x11_set_close_handler(gpui_platform_window_t *win, bool enabled);
 #if GPUI_HAS_X11
 #  include <X11/Xlib.h>
 #  include <X11/Xutil.h>
+#  define XK_PUBLISHING
 #  include <X11/keysym.h>
 #endif
 
@@ -119,6 +120,35 @@ static uint8_t x11_modifiers(unsigned state) {
     return mods;
 }
 
+/* XLookupString returns Latin-1 bytes, but XKB also uses legacy and direct
+ * Unicode keysyms. Keep keypad text via the byte fallback. */
+static uint32_t x11_scalar(KeySym sym, const char *bytes, int count) {
+    switch (sym) {
+        case XK_Gbreve: return 0x011eU;
+        case XK_gbreve: return 0x011fU;
+        case XK_Iabovedot: return 0x0130U;
+        case XK_idotless: return 0x0131U;
+        case XK_Scedilla: return 0x015eU;
+        case XK_scedilla: return 0x015fU;
+        case XK_endash: return 0x2013U;
+        case XK_emdash: return 0x2014U;
+        case XK_leftsinglequotemark: return 0x2018U;
+        case XK_rightsinglequotemark: return 0x2019U;
+        case XK_leftdoublequotemark: return 0x201cU;
+        case XK_rightdoublequotemark: return 0x201dU;
+        case XK_enfilledcircbullet: return 0x2022U;
+        case XK_ellipsis: return 0x2026U;
+        case XK_EuroSign: return 0x20acU;
+        default: break;
+    }
+    if (sym >= 0x01000000UL && sym <= 0x01ffffffUL) {
+        uint32_t c = (uint32_t)(sym - 0x01000000UL);
+        if (c > 0x10ffffU || (c >= 0xd800U && c <= 0xdfffU)) return 0;
+        return c;
+    }
+    return count == 1 ? (unsigned char)bytes[0] : 0;
+}
+
 static void x11_key_press(XKeyEvent *key, gpui_event_queue_t *queue) {
     gpui_event_t down = {
         .kind = GPUI_EVENT_KEY_DOWN,
@@ -141,18 +171,27 @@ static void x11_key_press(XKeyEvent *key, gpui_event_queue_t *queue) {
     if (gpui_event_push(queue, &down) != GPUI_OK || down.text_len ||
         (down.modifiers & (GPUI_MOD_CTRL | GPUI_MOD_ALT | GPUI_MOD_SUPER))) return;
 
-    /* XLookupString emits Latin-1. Deliver printable characters as UTF-8. */
-    if (count != 1) return;
-    unsigned char c = (unsigned char)bytes[0];
+    uint32_t c = x11_scalar(sym, bytes, count);
     if (c < 32U || (c >= 127U && c < 160U)) return;
     gpui_event_t text = {.kind = GPUI_EVENT_TEXT_INPUT, .modifiers = down.modifiers};
     if (c < 128U) {
         text.text[0] = (char)c;
         text.text_len = 1U;
-    } else {
+    } else if (c < 0x800U) {
         text.text[0] = (char)(0xc0U | (c >> 6U));
         text.text[1] = (char)(0x80U | (c & 63U));
         text.text_len = 2U;
+    } else if (c < 0x10000U) {
+        text.text[0] = (char)(0xe0U | (c >> 12U));
+        text.text[1] = (char)(0x80U | ((c >> 6U) & 63U));
+        text.text[2] = (char)(0x80U | (c & 63U));
+        text.text_len = 3U;
+    } else {
+        text.text[0] = (char)(0xf0U | (c >> 18U));
+        text.text[1] = (char)(0x80U | ((c >> 12U) & 63U));
+        text.text[2] = (char)(0x80U | ((c >> 6U) & 63U));
+        text.text[3] = (char)(0x80U | (c & 63U));
+        text.text_len = 4U;
     }
     (void)gpui_event_push(queue, &text);
 }

@@ -3,7 +3,7 @@
 ![Release stage — Alpha](docs/charts/alpha.svg)
 
 [UI Kit docs and examples](https://olgunozoktas.github.io/gpui-c/ui/) · [Copyable UI Kit source](https://github.com/olgunozoktas/gpui-c-ui)
-[Native account example](https://olgunozoktas.github.io/gpui-c/components/field/) · [C source](examples/account.c) · [Measurements](BENCHMARKS.md#native-account-example)
+[Native account example](https://olgunozoktas.github.io/gpui-c/components/field/) · [Turkish input](https://olgunozoktas.github.io/gpui-c/components/field/#portable-edits) · [C source](examples/account.c) · [Measurements](BENCHMARKS.md#native-account-example)
 [One million uniform rows](https://olgunozoktas.github.io/gpui-c/performance/#uniform) · [Method and costs](BENCHMARKS.md#uniform-lists-88) · [Allocator trial](https://olgunozoktas.github.io/gpui-c/performance/#remount)
 [Dashboard idle costs](https://olgunozoktas.github.io/gpui-c/performance/#dashboard-idle) · [Controls and limits](BENCHMARKS.md#dashboard-idle-89-90)
 [Active redraw trials](https://olgunozoktas.github.io/gpui-c/performance/#tile-rows) · [Tile workloads](BENCHMARKS.md#wasm-tile-rows-91-92)

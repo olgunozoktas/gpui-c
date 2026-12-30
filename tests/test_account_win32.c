@@ -101,7 +101,7 @@ static void exercise(gpui_window_t *win, fixture_t *f) {
     TEST_ASSERT(gpui_window_step_frame(win, 0, nullptr) == GPUI_OK && !f->text_events);
     SendMessageW(hwnd, WM_CHAR, 0xde00, 1);
     TEST_ASSERT(frame(win) && f->text_events == 1 && f->pairs == 1);
-    TEST_ASSERT(!f->account.email[0]); /* The example only accepts ASCII. */
+    TEST_ASSERT(!f->account.email[0]); /* The portable font does not include emoji. */
 
     const gpui_a11y_node_t *button = gpui_window_agent_find(win, ACCOUNT_SUBMIT);
     uint32_t width;
@@ -124,6 +124,11 @@ static void exercise(gpui_window_t *win, fixture_t *f) {
     TEST_ASSERT(frame(win) && f->lost_focus && f->gained_focus && !f->account.pressed);
     TEST_ASSERT(f->text_events == 1 && !gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
 
+    gpui_window_set_focus(win, ACCOUNT_EMAIL);
+    SendMessageW(hwnd, WM_CHAR, 0x131, 1);
+    TEST_ASSERT(frame(win) && !strcmp(f->account.email, "\xc4\xb1"));
+    TEST_ASSERT(key(hwnd, win, VK_BACK) && !f->account.email[0]);
+
     /* Releasing capture on an ordinary click must still allow submission. */
     SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, point);
     SendMessageW(hwnd, WM_LBUTTONUP, 0, point);
@@ -144,7 +149,7 @@ static void exercise(gpui_window_t *win, fixture_t *f) {
     TEST_ASSERT(f->text_events == before + 1);
     TEST_ASSERT(key(hwnd, win, VK_BACK) && !f->account.password_length);
     TEST_ASSERT(f->text_events == before + 1);
-    SendMessageW(hwnd, WM_CHAR, 'x', 8);
+    SendMessageW(hwnd, WM_CHAR, 0x15f, 8);
     TEST_ASSERT(frame(win) && f->account.password_length == 8);
     TEST_ASSERT(key(hwnd, win, VK_BACK) && f->account.password_length == 7);
     TEST_ASSERT(key(hwnd, win, VK_TAB) && focused(win, ACCOUNT_SUBMIT));

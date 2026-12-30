@@ -2041,3 +2041,33 @@ source path was checked without Gradle. The consuming iOS target must
 include the notice in Copy Bundle Resources. Keep #11 and #83 open
 until real Android and Apple builds, target bundles, keyboard input,
 display scales and accessibility are verified. AppKit remains in #86.
+
+## #97 · Native Turkish input
+
+Supersedes the ASCII-only account notes through #96. The renderer and
+offline account example share the generated list in src/text/ui_codepoints.h.
+The form accepts printable ASCII and 26 additional scalars. A malformed,
+unsupported or over-capacity event is rejected as a unit, preserving
+validation state. Backspace removes one scalar. Email holds up to 127 bytes
+and password stores only a count up to 127. The demo still has no network,
+IME or international address validation. Decomposed accents are unsupported.
+
+The X11 adapter now translates legacy Turkish and punctuation keysyms,
+Latin-1 and direct Unicode. The host can deliver more characters than the
+form accepts. Use CTest to run test_account_x11 on a disposable Xvfb
+display. The fixture saves and restores its key map. The private Wayland
+fixture uses Turkish text and Win32 tests exercise dotless i and repeated
+ş input. Four independent reviews covered the model, X11, form tests and
+decoder. See BENCHMARKS.md for the rejected fast path and timing scope.
+
+Linux suites passed 24 release, 25 GSAP, 26 sanitized and 21 portable
+tests. The isolated Wayland test passed release and sanitized builds.
+Linux ARM64 under QEMU passed 21 and Win64 under Wine passed 22 and 23.
+The four rebuilt WASM binaries matched the published files. Generated font
+headers were reproduced with the pinned font and Pillow 13.0.0. A local
+cross-check in both fields covered all Unicode code point encodings
+(including invalid surrogate encodings) and all two-byte combinations.
+TLC explored 81 AccountEdits states with abstract scalar widths and 1,101
+AccountForm states. AnTT Polyglot verified existing core kernels only.
+The next native-device sign-offs stay in #83 and #86. Verify physical
+keyboard layouts, IME composition and accessibility before widening scope.

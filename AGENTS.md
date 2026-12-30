@@ -730,3 +730,13 @@ Run test_text with and without system packages. Compare the optimized
 and scalar atlas hashes, scaled pixels including chunk tails, Turkish
 letters, missing glyphs and cache reset across face changes. Run
 FontFallback in TLC. Report simulation separately from device evidence.
+
+### Native account input (#97)
+
+Use the generated ui_codepoints.h repertoire for portable edits. Regenerate
+both headers with scripts/generate_ui_font.py if it changes. Keep the
+email byte limit separate from the password scalar count. Reject an
+invalid event before mutating any state. Never store the password or expose
+field contents in agent nodes. Test whole-character deletion and bounded
+edits with AccountEdits, AccountForm and test_account. Run test_account_x11
+only through its isolated Xvfb CTest fixture, which remaps test keys.

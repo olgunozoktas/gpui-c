@@ -74,8 +74,8 @@ def test(runtime, args):
             expect("repeat")
             run("wtype", "-s", "120", "-P", "BackSpace", "-s", "1100", "-p", "BackSpace")
             expect("cleared")
-            run("wtype", "-s", "120", "-M", "ctrl", "-k", "a", "-m", "ctrl", "a@b.cx",
-                "-k", "BackSpace", "-k", "Tab", "x", "-k", "Return")
+            run("wtype", "-s", "120", "-M", "ctrl", "-k", "a", "-m", "ctrl", "ış@b.cğ",
+                "-k", "BackSpace", "-k", "Tab", "ü", "-k", "Return")
             expect("short")
             run("wtype", "-s", "120", "xxxxxxx", "-k", "Return")
             expect("accepted")

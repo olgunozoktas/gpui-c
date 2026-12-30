@@ -31,7 +31,7 @@ static const char *transition(account_t *a, uint64_t id, unsigned stage) {
     case 2: if (id == ACCOUNT_SUBMIT) return "reverse"; break;
     case 3: if (id == ACCOUNT_EMAIL && strlen(a->email) >= 2) return "repeat"; break;
     case 4: if (id == ACCOUNT_EMAIL && !*a->email) return "cleared"; break;
-    case 5: if (id == ACCOUNT_PASSWORD && !strcmp(a->email, "a@b.c") &&
+    case 5: if (id == ACCOUNT_PASSWORD && !strcmp(a->email, "\xc4\xb1\xc5\x9f@b.c") &&
                 a->password_length == 1 && a->password_error) return "short";
             break;
     case 6: if (id == ACCOUNT_SUBMIT && a->success && !a->password_length) return "accepted"; break;

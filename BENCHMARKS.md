@@ -2908,3 +2908,41 @@ PPM output path. The SHA-256 digests were
 `27bf3b5950eea2641808a6c27a97ca06d9c9b946930ca4134b8f26c355dfe553`
 and `3c65b4025cc22c1ffa63d98f7973324364cc443c4eb8478b7e42234be0005458`
 respectively. ARM emulation was used only for correctness.
+
+### Native account editing (#97)
+
+[Raw timings](reports/benchmarks/native-account-edit.json) for the handler
+in examples/account.c on Linux x86-64, AMD EPYC 9V74, GCC 14.2 -O3.
+Each pair appends a single character and removes it with Backspace.
+The email starts with 96 ASCII bytes and the password count starts at zero.
+Each process times 101 batches of 4,096 pairs per field and character
+after ten warmup batches. The table reports the median and nearest-rank
+p95 of 606 batch averages per cell, in ns per pair. This excludes window
+events, dispatch queues, painting, layout and presentation.
+
+| Character | Email median / p95 | Password median / p95 |
+|---|---:|---:|
+| x at 2d54cc3 | 22.26 / 46.95 | 10.28 / 23.99 |
+| x | 20.96 / 38.42 | 9.75 / 19.83 |
+| ş | 22.50 / 50.74 | 15.16 / 32.74 |
+| ₺ | 24.36 / 60.80 | 19.88 / 41.00 |
+
+The original handler rejected non-ASCII. A separate one-byte branch
+duplicated validation and yielded mixed ASCII medians (21.55 and 9.48 ns)
+with higher tails. We kept the simpler shared loop. Scheduling noise
+limits interpretation of small differences.
+
+Build the no-font96 library as above. Compile the same benchmark with
+each form implementation and rotate process order across six rounds.
+Only the original version needs --ascii-only.
+
+```sh
+dir=build/no-font96
+git show 2d54cc3:examples/account.c > "$dir/previous.c"
+for form in "$dir/previous.c" examples/account.c
+do
+  cc -std=c2x -O3 -DNDEBUG -Iinclude -Iexamples benchmarks/bench_account_edit.c "$form" "$dir/libgpui_c.a" -lm -pthread -o "$dir/$(basename "$form" .c)-edit"
+done
+"$dir/previous-edit" --ascii-only
+"$dir/account-edit"
+```

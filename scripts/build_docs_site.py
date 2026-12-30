@@ -1107,7 +1107,11 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
 cmake --build --preset release-gsap --target account_app
 ./build/release-gsap/account_app --light
 ./build/release-gsap/account_app --wayland</code></pre>
-<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. The sample accepts printable ASCII. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+<h3 id="portable-edits">Typing Turkish letters</h3>
+<p>The native demo accepts all 121 characters in the embedded font, including Çç, Ğğ, İı, Öö, Şş, Üü and ₺. Backspace removes one complete character. Unsupported characters, incomplete UTF-8 and input that exceeds a field limit leave the whole edit unchanged.</p>
+<p>Email allows 127 UTF-8 bytes. The password field keeps only a character count, up to 127. Agent inspection exposes neither field value. Use sample data only. The form does not authenticate or check email delivery.</p>
+<p>Appending and deleting <code>ş</code> took a median 22.50 ns in the email handler and 15.16 ns in the password handler on Linux x86-64. These batch averages exclude platform events and drawing. <a href="edits.json">Raw test timings</a>.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
 <p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
 <h3>Windows x64 preview</h3>
@@ -3199,6 +3203,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
             target.mkdir(parents=True, exist_ok=True)
             for view in ("desktop", "compact", "portable", "wayland", "win32", "win32-legacy"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
+            shutil.copyfile(Path(root) / "reports/benchmarks/native-account-edit.json", target / "edits.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/win32-account.json", target / "win32.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/wayland-account.json", target / "wayland.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account.json", target / "samples.json")

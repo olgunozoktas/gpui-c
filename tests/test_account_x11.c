@@ -1,11 +1,13 @@
 #include "../examples/account.h"
 #include "test_framework.h"
 #include <X11/Xlib.h>
+#define XK_PUBLISHING
 #include <X11/keysym.h>
 
 typedef struct fixture {
     account_t account;
     bool lost_focus, closed;
+    unsigned text_events, supplementary;
 } fixture_t;
 
 static void paint(gpui_window_t *win, void *ctx) {
@@ -16,6 +18,10 @@ static bool handle(gpui_window_t *win, const gpui_event_t *event, void *ctx) {
     fixture_t *f = ctx;
     if (event->kind == GPUI_EVENT_WINDOW_CLOSE) f->closed = true;
     if (event->kind == GPUI_EVENT_FOCUS_CHANGE && !event->button) f->lost_focus = true;
+    if (event->kind == GPUI_EVENT_TEXT_INPUT) {
+        ++f->text_events;
+        if (event->text_len == 4 && !memcmp(event->text, "🙂", 4)) ++f->supplementary;
+    }
     return account_event(&f->account, win, event);
 }
 
@@ -94,6 +100,38 @@ static void exercise(Display *d, Window w, gpui_window_t *win) {
     key(d, w, XK_a, ControlMask);
     TEST_ASSERT(frame(d, win) && gpui_window_focused_id(win) == ACCOUNT_EMAIL && !f.account.email[0]);
 
+    /* Both legacy and direct Unicode keysyms. Shortcuts, surrogates and
+     * out-of-range symbols must not produce text. The form rejects emoji. */
+    key(d, w, XK_scedilla, ControlMask);
+    key(d, w, XK_gbreve, Mod1Mask);
+    key(d, w, 0x010020ba, Mod4Mask);
+    key(d, w, XK_gbreve, 0);
+    key(d, w, XK_gbreve, ShiftMask);
+    key(d, w, XK_idotless, 0);
+    key(d, w, XK_idotless, ShiftMask);
+    key(d, w, XK_scedilla, 0);
+    key(d, w, XK_scedilla, ShiftMask);
+    key(d, w, XK_udiaeresis, 0);
+    key(d, w, XK_endash, 0);
+    key(d, w, XK_endash, ShiftMask);
+    key(d, w, XK_leftsinglequotemark, 0);
+    key(d, w, XK_leftsinglequotemark, ShiftMask);
+    key(d, w, XK_leftdoublequotemark, 0);
+    key(d, w, XK_leftdoublequotemark, ShiftMask);
+    key(d, w, XK_enfilledcircbullet, 0);
+    key(d, w, XK_enfilledcircbullet, ShiftMask);
+    key(d, w, XK_EuroSign, 0);
+    key(d, w, 0x010020ba, 0);
+    key(d, w, 0x0101f642, 0);
+    key(d, w, 0x0100d800, 0);
+    key(d, w, 0x0100d800, ShiftMask);
+    TEST_ASSERT(frame(d, win) && f.text_events == 18 && f.supplementary == 1);
+    TEST_ASSERT(!strcmp(f.account.email, "ğĞıİşŞü–—‘’“”•…€₺"));
+    key(d, w, XK_BackSpace, 0);
+    TEST_ASSERT(frame(d, win) && !strcmp(f.account.email, "ğĞıİşŞü–—‘’“”•…€"));
+    for (unsigned i = 0; i < 16; ++i) key(d, w, XK_BackSpace, 0);
+    TEST_ASSERT(frame(d, win) && !f.account.email[0]);
+
     /* Exercise shifted printable input on the default Xvfb US keymap. */
     key(d, w, XK_a, 0);
     key(d, w, XK_2, ShiftMask);
@@ -101,7 +139,7 @@ static void exercise(Display *d, Window w, gpui_window_t *win) {
     key(d, w, XK_period, 0);
     key(d, w, XK_c, 0);
     key(d, w, XK_Tab, 0);
-    for (unsigned i = 0; i < 8; ++i) key(d, w, XK_x, 0);
+    for (unsigned i = 0; i < 8; ++i) key(d, w, XK_scedilla, 0);
     key(d, w, XK_BackSpace, 0);
     key(d, w, XK_Return, 0);
     TEST_ASSERT(frame(d, win) && gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
@@ -119,7 +157,7 @@ static void exercise(Display *d, Window w, gpui_window_t *win) {
     TEST_ASSERT(!has_delete(d, w, close));
 }
 
-static void account_x11(void) {
+static void account_window(void) {
     gpui_app_t *app = gpui_app_create(nullptr);
     TEST_ASSERT(app);
     gpui_window_desc_t desc = {.title = "GPUI account X11 fixture", .width = 800, .height = 600,
@@ -134,6 +172,35 @@ static void account_x11(void) {
     XCloseDisplay(d);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
+}
+
+static void account_x11(void) {
+    /* Never remap keys on the caller's desktop. CTest launches a private
+     * xvfb-run instance and opts in only for this fixture. */
+    const char *isolated = getenv("GPUI_TEST_XVFB");
+    TEST_ASSERT(isolated && !strcmp(isolated, "1"));
+    Display *d = XOpenDisplay(nullptr);
+    TEST_ASSERT(d);
+    KeySym mapping[] = {
+        XK_gbreve, XK_Gbreve, XK_idotless, XK_Iabovedot,
+        XK_scedilla, XK_Scedilla, XK_udiaeresis, XK_Udiaeresis,
+        XK_endash, XK_emdash, XK_leftsinglequotemark, XK_rightsinglequotemark,
+        XK_leftdoublequotemark, XK_rightdoublequotemark, XK_enfilledcircbullet, XK_ellipsis,
+        XK_EuroSign, NoSymbol, 0x010020ba, NoSymbol,
+        0x0101f642, NoSymbol, 0x0100d800, 0x01110000,
+    };
+    const int count = sizeof(mapping) / (2 * sizeof(KeySym));
+    KeyCode first = XKeysymToKeycode(d, XK_q);
+    int width = 0;
+    KeySym *original = XGetKeyboardMapping(d, first, count, &width);
+    TEST_ASSERT(original);
+    XChangeKeyboardMapping(d, first, 2, mapping, count);
+    XSync(d, False);
+    account_window();
+    XChangeKeyboardMapping(d, first, width, original, count);
+    XSync(d, False);
+    XFree(original);
+    XCloseDisplay(d);
 }
 
 int main(void) {

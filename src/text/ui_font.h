@@ -119,7 +119,7 @@ static const char ui_font_license[] __attribute__((used)) =
     "ARISING FROM, OUT OF THE USE OR INABILITY TO USE\n"
     "THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.\n";
 #endif
-static const uint16_t ui_extra[] = {176, 181, 183, 199, 214, 215, 220, 231, 246, 252, 286, 287, 304, 305, 350, 351, 8211, 8212, 8216, 8217, 8220, 8221, 8226, 8230, 8364, 8378};
+#include "ui_codepoints.h"
 static const uint8_t ui_sizes[] = {12, 13, 14, 16, 18};
 static const ui_glyph_t ui_glyphs[][121] = {
     { /* 12px */

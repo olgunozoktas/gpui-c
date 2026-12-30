@@ -13,6 +13,7 @@ SPECS=(
     Interner
     WasmHeap
     AccountForm
+    AccountEdits
     WaylandInput
     Win32Text
     FontFallback
