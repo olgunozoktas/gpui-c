@@ -992,3 +992,15 @@ Check taps over underlying interactive content, current link focus, Tab
 exit, Escape, breakpoint changes and short landscape search with
 scripts/test_kit_drawer.py and scripts/test_kit_docs.py. Run KitDrawer
 in TLC. A synthetic dispatch benchmark cannot validate hit testing.
+
+For #144 keep the core docs breakpoint at 900 CSS px in sync between
+the menu handler, layout and tests. Measure wrapped header height and
+share it with navigation, search and the report finder. Verify agent
+state, outside dismissal above a real preview, current-link visibility,
+125% and 200% text, and resize with scripts/test_core_drawer.py.
+The desktop toggle stays hidden and must ignore scripted activation.
+Keep the compact focus-exit assertions in test_accordion_keys.py.
+
+Check both test_component_previews.py and test_table_cells.py after
+changes to table names. Cells take their accessible name from their text.
+Keep the inspected label equal to that text without an aria-label override.

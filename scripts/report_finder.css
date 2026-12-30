@@ -28,8 +28,7 @@
 #report-results span { flex:none; width:7rem; font-size:.78rem; color:var(--accent); font-weight:600; }
 #perf-tabs, .perf-panel [id], #desktop, #upstream { scroll-margin-top:140px; }
 @media(max-width:900px) {
-  #report-finder { top:88px; }
-  #perf-tabs, .perf-panel [id], #desktop, #upstream { scroll-margin-top:180px; }
+  #perf-tabs, .perf-panel [id], #desktop, #upstream { scroll-margin-top:calc(var(--topbar-h) + 92px); }
   #report-finder input { font-size:1rem; }
   #report-results a { display:grid; gap:3px; }
 }

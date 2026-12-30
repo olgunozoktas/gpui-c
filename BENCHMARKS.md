@@ -3635,3 +3635,24 @@ with an observer installed. It excludes deferred observers, record
 collection, layout, paint, real input and menu opening. Uncompressed
 docs.js grew from 5,326 to 6,320 bytes and docs.css from 7,540 to 9,157.
 The browser regression suite checks actual pointer targeting separately.
+
+## Core docs mobile target geometry (#144)
+
+Run `python3 scripts/bench_core_drawer.py BEFORE_SITE AFTER_SITE` on built
+sites from 7a88196 and this change. [Raw target sizes and hashes](reports/benchmarks/core-drawer.json)
+record the pre-commit build, including the HTML revision stamp. Headless
+Chromium 156 on Linux opened the web guide for Android at 320 × 790,
+390 × 790 and 568 × 320. Test both themes with 100% and 200% root font size.
+
+| Measure | 7a88196 | #144 |
+| --- | ---: | ---: |
+| Header controls at least 44 CSS px tall at 100% text | 0/18 | 18/18 |
+| Maximum header overlap with the drawer | 94.75 px | 0 px |
+| Current guide focused and fully visible | 12/12 | 12/12 |
+
+The header count includes menu, search and theme. Expanded navigation
+already had 39 targets at least 44 px tall. Counts include rendered
+offscreen links. The default portrait header grew from 89 to 101 px,
+while the 568 px landscape header shrank from 89 to 53 px. Uncompressed
+docs-app.js grew by 1,543 bytes and styles.css by 1,302 bytes. This is
+a geometry check. It measures neither input latency nor native Android UI.

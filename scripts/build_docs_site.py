@@ -164,7 +164,9 @@ def page_shell(
 <body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
   <header class="topbar">
     <div class="topbar-left">
-      <button type="button" class="btn-icon" id="menu-toggle" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">Menu</button>
+      <button type="button" class="btn-icon" id="menu-toggle" data-gpui-id="docs-menu" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
       <a class="brand" href="{rp}index.html">GPUI-C <span class="brand-ver">v{html.escape(version)}</span> <span class="release-stage" title="APIs and layouts may change">Alpha</span></a>
     </div>
     <div class="topbar-right">
@@ -180,6 +182,8 @@ def page_shell(
   </header>
 
   <div class="layout-shell">
+    <button type="button" id="menu-dismiss" hidden tabindex="-1" aria-controls="sidebar" aria-label="Close navigation"
+            data-gpui-id="docs-menu-dismiss" data-gpui-action="dismiss"></button>
     <aside class="sidebar" id="sidebar">
       {sidebar}
     </aside>
@@ -391,13 +395,28 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
 .site-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
 
 @media (max-width: 900px) {
-  .topbar { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+  :root { --topbar-h:var(--compact-header, 101px); }
+  .topbar { flex-wrap: wrap; height: auto; padding: 4px 12px; gap: 4px; }
+  .topbar button, #site-search { min-height:44px; }
+  .topbar button { padding-inline:10px; justify-content:center; }
+  #menu-toggle { width:44px; }
+  #menu-toggle[aria-expanded=true] { background:var(--elevated); color:var(--accent); border-color:var(--accent); }
+  #menu-toggle[aria-expanded=true] path:first-child, #menu-toggle[aria-expanded=false] path:last-child { display:none; }
+  .brand { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .topbar .topbar-left { justify-content:flex-start; gap:10px; }
+  .release-stage { margin-left:0; }
+  .search-results { max-height:min(360px, 100dvh - var(--topbar-h) - 12px); }
   .topbar-left, .topbar-right { width: 100%; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-  .search-wrap { flex:1 1 98px; min-width:0; }
-  #site-search { width:100%; max-width:none; }
+  .search-wrap { flex:1 1 7rem; min-width:0; }
+  #site-search { width:100%; max-width:none; font-size:1rem; }
   .guide pre { white-space:pre-wrap; overflow-wrap:anywhere; }
   .btn-icon { display: inline-flex; }
-  .sidebar { position: fixed; top: 92px; left: 0; bottom: 0; z-index: 25; visibility:hidden; max-width:100%; }
+  .sidebar { position:fixed; inset:var(--topbar-h) auto 0 0; z-index:25; visibility:hidden;
+    width:min(320px, 100vw - 48px); height:auto; overscroll-behavior:contain; scroll-padding:12px; }
+  #menu-dismiss:not([hidden]) { position:fixed; inset:var(--topbar-h) 0 0; z-index:24;
+    background:#07091a80; border:0; touch-action:none; cursor:pointer; }
+  :root:has(.sidebar.open) { overflow:hidden; }
+  .sidebar .nav-link, .sidebar summary { min-height:44px; }
   .sidebar.open { visibility:visible; }
   .main-content { padding: 16px 12px; width: 100%; }
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
@@ -420,7 +439,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .kit-topics { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin:16px 0; }
 /* A wrapped toolbar can consume most of a short viewport. */
 @media (max-height:480px), (max-width:360px) {
-  body:has(#kit-gallery) .topbar { position:relative; }
+  body:has(#kit-gallery):not(:has(.sidebar.open)) .topbar { position:relative; }
 }
 .kit-demo { margin:20px 0; }
 #kit-gallery, #kit-playground { scroll-margin-top:112px; }
@@ -483,9 +502,15 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 @media(max-width:900px) {
   .studio-head,.studio-controls { padding:12px; gap:10px; }
   .studio .ctrl-row:not(.check) { flex:1 1 140px; }
-  .search-results { right:auto; left:0; max-width:90vw; }
+  .topbar-right { position:relative; }
+  .search-wrap { position:static; }
+  .search-results { right:auto; left:0; max-width:100%; }
   .code-head { flex-wrap:wrap; overflow-wrap:anywhere; }
-  .sidebar { height:calc(100dvh - 92px); }
+}
+@media(min-width:560px) and (max-width:900px) {
+  .topbar-left { width:auto; gap:10px; }
+  .topbar-right { flex:1 1 280px; justify-content:flex-end; }
+  .search-wrap { max-width:320px; }
 }
 
 /* Open Design RS 0.6.0, f2ba09d. Use the site's theme tokens for both modes. */
@@ -995,33 +1020,67 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
+    const compact = matchMedia("(max-width:900px)");
+    const dismiss = document.getElementById("menu-dismiss");
+    const trigger = connectControls(menuBtn);
+    connectControls(dismiss);
     connectControls(sidebar);
+    // Account for wrapped controls and text zoom without measuring on each click.
+    const header = menuBtn.closest(".topbar");
+    const geometry = new ResizeObserver(entries => {
+      if (compact.matches) {
+        const bar = entries.find(entry => entry.target === header);
+        if (bar) {
+          const height = bar.borderBoxSize?.[0]?.blockSize ?? header.offsetHeight;
+          document.documentElement.style.setProperty("--compact-header", height + "px");
+        }
+        if (sidebar.classList.contains("open") && sidebar.contains(document.activeElement))
+          document.activeElement.scrollIntoView({block:"nearest", behavior:"instant"});
+      }
+    });
+    geometry.observe(header);
     const current = sidebar.querySelector('a[aria-current="page"]');
     if (current && sidebar.offsetWidth && !menuBtn.offsetWidth) {
       const bottom = current.getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
       if (bottom > 0) sidebar.scrollTop += bottom + 16;
     }
     function setMenu(open) {
+      if (open === sidebar.classList.contains("open")) return;
       sidebar.classList.toggle("open", open);
+      dismiss.hidden = !open;
       menuBtn.setAttribute("aria-expanded", String(open));
+      trigger.refresh();
+      if (!open) geometry.unobserve(sidebar);
       if (open) {
+        geometry.observe(sidebar);
         const group = current?.closest("details");
         if (group) group.open = true;
-        (current || sidebar.querySelector("a"))?.focus();
+        const target = current || sidebar.querySelector("a");
+        target?.focus({preventScroll:true});
+        target?.scrollIntoView({block:"center", behavior:"instant"});
       }
     }
-    menuBtn.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+    function closeMenu() {
+      setMenu(false);
+      menuBtn.focus({preventScroll:true});
+    }
+    compact.addEventListener("change", () => setMenu(false));
+    menuBtn.addEventListener("click", () => {
+      if (!compact.matches) return;
+      if (sidebar.classList.contains("open")) closeMenu();
+      else setMenu(true);
+    });
+    dismiss.addEventListener("click", () => { if (!dismiss.hidden) closeMenu(); });
     sidebar.addEventListener("click", event => {
       if (event.target.closest("a")) setMenu(false);
     });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && sidebar.classList.contains("open")) {
-        setMenu(false);
-        menuBtn.focus();
+        closeMenu();
       }
     });
     document.addEventListener("focusin", event => {
-      if (sidebar.classList.contains("open") && event.target !== menuBtn &&
+      if (sidebar.classList.contains("open") && event.target !== menuBtn && event.target !== dismiss &&
           !sidebar.contains(event.target)) setMenu(false);
     });
   }
@@ -2044,6 +2103,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     shutil.copyfile(theme_report, Path(out_dir) / "performance/theme-scripts.json")
     perf_body += performance_charts.docs_scripts(json.loads(scripts_report.read_text()),
                                                  json.loads(theme_report.read_text()))
+    perf_body += performance_charts.core_drawer(table_report_data("core-drawer"))
     perf_body += performance_charts.theme_restore(table_report_data("theme-restore"))
     perf_body += performance_charts.report_finder(table_report_data("report-finder"))
     perf_body += performance_charts.report_share(table_report_data("report-share"))

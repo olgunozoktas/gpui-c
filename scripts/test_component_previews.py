@@ -223,7 +223,9 @@ def check(browser, url, width, variant):
             return els.every(el => {
                 const id = el.dataset.gpuiId, info = api.inspect(id);
                 if (!info || info.id !== id || info.role !== el.getAttribute("role") ||
-                    info.label !== el.getAttribute("aria-label") ||
+                    (info.role === "cell"
+                        ? el.hasAttribute("aria-label") || !info.label || info.label !== el.textContent
+                        : info.label !== el.getAttribute("aria-label")) ||
                     JSON.stringify(info.state) !== el.dataset.gpuiState ||
                     JSON.stringify(info.actions) !== el.dataset.gpuiActions) return false;
                 const {x,y,w,h} = info.bounds, sample = info.color;

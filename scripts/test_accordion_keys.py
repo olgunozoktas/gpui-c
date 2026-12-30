@@ -291,7 +291,10 @@ def check(browser, url, width, scalar):
         const observer = new MutationObserver(()=>{});
         const [one,two] = document.querySelectorAll(".accordion-layer button");
         menu.click();
-        if (!sidebar.classList.contains("open")) throw Error("Menu failed to open");
+        const compact = matchMedia("(max-width:900px)").matches;
+        if (sidebar.classList.contains("open") !== compact ||
+            menu.getAttribute("aria-expanded") !== String(compact))
+            throw Error("Menu state disagrees with breakpoint");
         one.focus();
         if (sidebar.classList.contains("open") || menu.getAttribute("aria-expanded") !== "false")
             throw Error("Menu did not close on focus exit");

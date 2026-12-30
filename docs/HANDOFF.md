@@ -2784,3 +2784,41 @@ exclusion and click interception across 28 distinct states. Browser
 tests cover geometry and publication. See BENCHMARKS.md for costs.
 Next verify iOS Safari with a physical keyboard, large text and a
 visible software keyboard. Physical rotation remains unverified.
+
+## #144 — Core docs mobile navigation
+
+Independent Chromium review at 7a88196 reproduced click-through on
+components/button/ at 390 × 900. A tap at (348, 664) beside the drawer
+changed the underlying disabled setting. The disclosure also remained
+expanded across desktop transitions and lacked live agent state. Reuse
+the interaction pattern from #143 in the separate core generator. The
+core breakpoint is 900 px. Its search is an inline list. The KitDrawer
+model covers shared disclosure and interception rules only. Test real
+layout and the core search separately.
+
+Use docs-menu to toggle and docs-menu-dismiss to dismiss. Refresh the
+trigger after updating aria-expanded. Dismissal returns focus. Ordinary
+Tab exit preserves its destination. ResizeObserver shares header height
+with the drawer and performance finder. Observe the sidebar only while
+open so text resizing can reveal the focused link. At 125% text on
+560 × 320, positioning search relative to the input overflowed by 22 px.
+Anchor it to the whole toolbar row. Test drawer, guide search, 404
+recovery, themes, performance anchors, cache recovery and accordion
+keyboard behavior. The previous desktop accordion test programmatically
+opened a hidden button. It now verifies the hidden trigger cannot open
+the drawer and keeps the compact focus and mutation checks.
+
+See BENCHMARKS.md for the layout matrix. Next verify touch dismissal
+with real iOS and Android keyboards and browser text scaling. Root
+font-size changes in headless Chromium simulate only one aspect of zoom.
+
+## #145 — Table mirror regression coverage
+
+The broad component preview suite stopped at DataTable on the published
+7a88196 build and the #144 candidate. The first inspected cell had the
+correct text Row #0. The assertion read only aria-label. Match the
+production reader and scripts/test_table_cells.py by requiring nonempty
+cell text, exact agreement with inspect and no overriding aria-label.
+Keep role, action, pixel and geometry checks for every mirror and the
+existing aria-label checks for other roles. Run both suites when changing
+the mirror contract. No change to the WASM binaries or renderer was needed.

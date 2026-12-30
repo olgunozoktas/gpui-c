@@ -915,3 +915,31 @@ def kit_drawer(report):
         'The test creates and dispatches clicks on the main element at 390 × 790. '
         'It excludes menu opening, touch input, layout and paint. '
         '<a href="../ui/account.html">Try mobile navigation</a> ·', "kit-drawer")
+
+
+def core_drawer(report):
+    bars = []
+    for key, title in (("before", "7a88196"), ("after", "#144")):
+        rows = report["results"][key]["viewports"]
+        heights = [h for row in rows if row["zoom"] == 100 for h in row["header_heights"].values()]
+        if len(rows) != 12 or len(heights) != 18:
+            raise ValueError("Incomplete mobile header measurements")
+        hits = sum(h >= 44 for h in heights)
+        bars.append(f'<div class="plot-row"><span>{title}</span>'
+                    f'<svg aria-hidden="true" width="100%" height="10">'
+                    f'<rect width="{100*hits/len(heights):.1f}%" height="10" rx="3"/></svg>'
+                    f'<span>{hits} / {len(heights)}</span></div>')
+    overlap = [max(0, -min(row["offset"] for row in report["results"][v]["viewports"]))
+               for v in ("before", "after")]
+    return f"""<h2 id="core-drawer">Mobile documentation navigation</h2>
+<figure class="wasm-plot">
+<figcaption><strong>How tall are the header controls?</strong>
+<span>Chromium {report["chromium"].split(".")[0]} · Android guide in a browser</span></figcaption>
+<div class="plot-key">Targets at least 44 CSS pixels tall · higher is better</div>
+<div class="plot-group"><div class="plot-name">Menu, search and theme at default text size</div>{"".join(bars)}</div>
+<p>Each control was measured at 320, 390 and 568 pixels wide in light and dark themes.
+Including a second pass at 200% root font size, the largest overlap between the header
+and navigation fell from {overlap[0]:g} to {overlap[1]:g} CSS pixels.
+These are desktop browser layout measurements. They exclude physical device input and timing.
+<a href="../platforms/android/">Open the guide</a> · <a href="core-drawer.json">Raw measurements (JSON)</a></p>
+</figure>"""
