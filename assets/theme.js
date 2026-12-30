@@ -23,28 +23,56 @@
     if (button.dataset.gpuiTheme !== mode) button.dataset.gpuiTheme = mode;
     if (changed) window.dispatchEvent(new Event("gpui-theme"));
   }
-  function clearFallback() {
-    try { sessionStorage.removeItem(key); } catch {}
+  // A single bounded session value keeps the choice and the observed
+  // persistent state together even if the next write exceeds quota.
+  let memory;
+  function persistent() {
+    try {
+      const value = localStorage.getItem(key);
+      if (value === null) return "missing";
+      return value === "light" || value === "dark" ? value : "invalid";
+    } catch { return "blocked"; }
   }
-  function restore() {
-    // A rejected write can leave a readable but stale persistent value.
-    let temporary;
-    try { temporary = sessionStorage.getItem(key); } catch {}
-    if (temporary === "light" || temporary === "dark") return apply(temporary);
-    let saved;
-    try { saved = localStorage.getItem(key); } catch { return apply(root.dataset.theme); }
-    apply(saved === "light" ? "light" : "dark");
+  function clearFallback() {
+    memory = undefined;
+    try { sessionStorage.removeItem(key); }
+    catch {
+      try { sessionStorage.setItem(key, ""); } catch {}
+    }
+  }
+  function restore(notified = false) {
+    const saved = persistent();
+    let temporary = memory;
+    if (!temporary) {
+      try { temporary = sessionStorage.getItem(key); } catch {}
+    }
+    if (temporary) {
+      // Older releases stored a plain theme. Without a readable baseline
+      // only a live notification can supersede that choice.
+      const match = /^(light|dark)(?:@(missing|invalid|light|dark|blocked))?$/.exec(temporary);
+      if (match) {
+        const baseline = match[2];
+        const unknown = !baseline || baseline === "blocked";
+        if (saved === "blocked" || (unknown ? !notified : baseline === saved)) return apply(match[1]);
+        clearFallback();
+      }
+    }
+    if (saved !== "blocked") apply(saved === "light" ? "light" : "dark");
   }
   function toggle() {
     if (button.disabled || button.closest("[hidden],[inert],[aria-disabled=true]") ||
-        document.getElementById("finder")?.open) return;
+        (CSS.supports("selector(:modal)") ? document.querySelector("dialog:modal") : document.getElementById("finder")?.open)) return;
     const mode = root.dataset.theme === "dark" ? "light" : "dark";
     apply(mode);
     try {
       localStorage.setItem(key, mode);
       clearFallback();
     } catch {
-      try { sessionStorage.setItem(key, mode); } catch {}
+      const choice = mode + "@" + persistent();
+      try {
+        sessionStorage.setItem(key, choice);
+        memory = undefined;
+      } catch { memory = choice; }
     }
   }
   function bind() {
@@ -73,10 +101,9 @@
   } else ready();
   window.addEventListener("storage", event => {
     if (event.key !== key && event.key !== null) return;
-    try {
-      if (event.storageArea === localStorage) clearFallback();
-    } catch {}
-    restore();
+    let notified = false;
+    try { notified = event.storageArea === localStorage; } catch {}
+    restore(notified);
   });
   window.addEventListener("pageshow", event => {
     if (event.persisted) restore();
