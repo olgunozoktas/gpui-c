@@ -1180,8 +1180,8 @@ The timer starts before checking available actions. Times are pooled in microsec
 variation was large. These results do not establish a consistent speedup.
 <a href="agent-x11-modal.json">Paired samples and binary hashes</a></p><h2 id="platform-registry">Platform discovery size</h2>
 <p>Adding 76 gallery examples, 20 WASM scenes and
-23 native entries takes the registry from 11,141
-to 47,007 bytes, or from 3,141 to 6,785
+23 native entries takes the registry from 11,598
+to 47,474 bytes, or from 3,196 to 6,829
 bytes with local gzip level 9. Single examples still ship without the registry.
 <a href="platform-registry.json">File sizes and digest</a></p><h2 id="form-errors">Finding invalid fields</h2>
 <p>Both methods return the same ordered IDs. The first takes IDs from errors().
@@ -1350,14 +1350,14 @@ Includes forced layout. Excludes sample generation, deferred observers and prese
 </figure><h2 id="range-input">Updating a price range</h2><figure class="wasm-plot">
 <figcaption><strong>Moving the range handles</strong><span>Chromium 156 · 40 paired batches × 200 events</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
-<div class="plot-group"><div class="plot-name">Time per input including agent updates</div><div class="plot-row"><span>990462d</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>57.05 µs</span></div><div class="plot-row"><span>#156</span><svg aria-hidden="true" width="100%" height="10"><rect width="56.332%" height="10" rx="3"/></svg><span>32.14 µs</span></div></div>
-<p>The p95 of batch averages changed from 104.38 to 64.30 µs. DOM mutations per event went from 6 to 5. The test assigns native slider values and dispatches input events. It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint. <a href="range-input.json">Raw samples (JSON)</a></p>
+<div class="plot-group"><div class="plot-name">Time per input including agent updates</div><div class="plot-row"><span>990462d</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>86.38 µs</span></div><div class="plot-row"><span>#157</span><svg aria-hidden="true" width="100%" height="10"><rect width="55.543%" height="10" rx="3"/></svg><span>47.98 µs</span></div></div>
+<p>The p95 of batch averages changed from 135.15 to 97.95 µs. DOM mutations per event went from 6 to 5. The test assigns native slider values and dispatches input events. It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint. <a href="range-input.json">Raw samples (JSON)</a></p>
 </figure><figure class="wasm-plot">
 <figcaption><strong>Repeating the same values</strong><span>Chromium 156 · 40 paired batches × 200 events</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
-<div class="plot-group"><div class="plot-name">Time per input including agent updates</div><div class="plot-row"><span>990462d</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>42.01 µs</span></div><div class="plot-row"><span>#156</span><svg aria-hidden="true" width="100%" height="10"><rect width="31.627%" height="10" rx="3"/></svg><span>13.29 µs</span></div></div>
-<p>The p95 of batch averages changed from 69.75 to 29.93 µs. DOM mutations per event went from 3 to 0. The test assigns native slider values and dispatches input events. It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint. <a href="range-input.json">Raw samples (JSON)</a></p>
-</figure><p><a href="../ui-kit/#example-range-slider">Try the price range</a></p><h2 id="split-resize">Resizing two panels</h2><figure class="wasm-plot">
+<div class="plot-group"><div class="plot-name">Time per input including agent updates</div><div class="plot-row"><span>990462d</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>59.36 µs</span></div><div class="plot-row"><span>#157</span><svg aria-hidden="true" width="100%" height="10"><rect width="33.860%" height="10" rx="3"/></svg><span>20.10 µs</span></div></div>
+<p>The p95 of batch averages changed from 113.40 to 46.27 µs. DOM mutations per event went from 3 to 0. The test assigns native slider values and dispatches input events. It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint. <a href="range-input.json">Raw samples (JSON)</a></p>
+</figure><p><a href="../ui/range-slider.html">Try the price range</a></p><h2 id="split-resize">Resizing two panels</h2><figure class="wasm-plot">
 <figcaption><strong>Changing the first panel’s width</strong><span>Chromium 156 · 40 batches · 900 px host</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
 <div class="plot-group"><div class="plot-name">Time per call including layout</div><div class="plot-row"><span>New width</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>535.24 µs</span></div><div class="plot-row"><span>Same width</span><svg aria-hidden="true" width="100%" height="10"><rect width="0.866%" height="10" rx="3"/></svg><span>4.64 µs</span></div></div>
@@ -1649,7 +1649,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 2adc4da7faa5 · Apache-2.0
+        GPUI-C v0.2.0 · 55d16f909745 · Apache-2.0
       </footer>
     </main>
   </div>

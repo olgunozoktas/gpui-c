@@ -1,4 +1,32 @@
-import { connectControls } from "./agent.js?v=2367bc1a735351dd53714a41";
+import { connectControls, inspectControl } from "./agent.js?v=2367bc1a735351dd53714a41";
+
+// Resolve ownership at reset time, including mounts inserted after creation.
+// One listener per tree, with no strong references from the tree to sliders.
+const resetHandlers = new WeakMap();
+const resetScopes = new WeakMap();
+function routeReset(event) {
+  if (!event.isTrusted || !(event.target instanceof HTMLFormElement)) return;
+  const fields = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements").get.call(event.target);
+  for (const field of fields) resetHandlers.get(field)?.(event);
+}
+
+function watchReset(input, handler, signal) {
+  const tree = input.getRootNode();
+  const scope = tree instanceof ShadowRoot ? tree : input.ownerDocument;
+  const count = resetScopes.get(scope) || 0;
+  if (!count) scope.addEventListener("reset", routeReset, true);
+  resetScopes.set(scope, count + 1);
+  resetHandlers.set(input, handler);
+  signal.addEventListener("abort", () => {
+    resetHandlers.delete(input);
+    const remaining = resetScopes.get(scope) - 1;
+    if (remaining) resetScopes.set(scope, remaining);
+    else {
+      scope.removeEventListener("reset", routeReset, true);
+      resetScopes.delete(scope);
+    }
+  }, {once:true});
+}
 
 function part(parent, tag, name, classes = "", text = "") {
   const node = document.createElement(tag);
@@ -95,23 +123,23 @@ export function mountRangeSlider(host, {
   }
 
   const initial = {lower, upper};
-  const form = low.form;
   let pendingReset;
   function settleReset() {
     const event = pendingReset;
     if (!event || event.eventPhase) return;
     pendingReset = null;
-    if (event.defaultPrevented || options.signal.aborted || low.form !== form || high.form !== form) return;
+    if (event.defaultPrevented || options.signal.aborted) return;
     cancel();
     ({lower, upper} = initial);
     update();
   }
-  form?.addEventListener("reset", event => {
-    if (!event.isTrusted || event.target !== form) return;
+  watchReset(low, event => {
+    if (event.target !== high.form) return;
+    settleReset();
     pendingReset = event;
     // The browser restores default values after reset listeners finish.
     setTimeout(settleReset, 0);
-  }, options);
+  }, options.signal);
   let gesture;
   function cancel() {
     if (!gesture) return;
@@ -172,7 +200,28 @@ export function mountRangeSlider(host, {
   options.signal.addEventListener("abort", cancel, {once:true});
   output.defaultValue = lower + " – " + upper;
   update();
-  return mount;
+  const lowId = low.dataset.gpuiId, highId = high.dataset.gpuiId;
+  function inspect(id, config) {
+    const node = id === lowId ? low : id === highId ? high : null;
+    if (!node || options.signal.aborted || rail.parentNode !== root ||
+        low.parentNode !== rail || high.parentNode !== rail ||
+        low.dataset.gpuiId !== lowId || high.dataset.gpuiId !== highId ||
+        !node.getClientRects().length) return null;
+    const state = inspectControl(root, node, id, "set", config);
+    if (!state) return null;
+    settleReset();
+    return {...state, min:node === low ? min : lower, max:node === low ? upper : max,
+      value:node === low ? lower : upper};
+  }
+  function setValue(id, value) {
+    if (!Number.isSafeInteger(value)) return false;
+    const state = inspect(id);
+    if (!state || state.disabled || value < state.min || value > state.max) return false;
+    cancel();
+    update(id === lowId ? low : high, value);
+    return true;
+  }
+  return {...mount, inspect, setValue};
 }
 
 let groupId = 0;
