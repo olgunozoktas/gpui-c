@@ -3198,3 +3198,20 @@ its p95 rose from 38 to 54 µs. Both versions recorded zero DOM mutations
 for an unchanged validation state. Hidden-form CPU measurements include
 immediate metadata checks and microtask delivery. They exclude scrolling,
 paint and hardware keyboard latency. No speedup is inferred.
+
+## UI Kit updates with cached modules (#121)
+
+Run `python3 scripts/bench_kit_cache.py SITE_d7eaa84 SITE_abf5f90 _site`
+with the three built site roots. This historical regression requires the
+two specific baselines. It checks Chrome Resource Timing for a cached
+account script before the fix and a fresh load after, with one agent module
+per document. Each pair starts with a separate browser context per build.
+The local server caches JavaScript for one hour and disables other caching.
+The test changes a corrected email back to malformed while the password
+remains empty and checks the alert, ARIA and public agent state.
+
+[Chromium 156 samples](reports/benchmarks/kit-cache.json) showed 0/3 to
+3/3 correct updates on each route. Decoded script bytes including cached
+bodies rose from 308,203 to 310,168 in the gallery and 32,434 to 33,089 in
+the guide. Script counts held at 26 and 6. These results describe correctness
+and script size under a controlled cache policy, not deployment latency.

@@ -2397,3 +2397,16 @@ Run the two browser suites, check_account_scale.py, check_gallery_startup.py
 and the benchmark procedure in BENCHMARKS.md. Check physical touch
 keyboards, visual viewport resizing and screen reader announcements before
 claiming mobile device coverage. Account UI changes here target the HTML kit.
+
+## #121 · Browser cache across UI Kit upgrades
+
+The entry scripts had fresh URLs but reused bare account imports after #117.
+The gallery and standalone reference now link browser copies under modules/
+in dependency order. Truncated SHA-256 keys cover final linked bytes. Raw
+source and archive exports remain portable. See BENCHMARKS.md and
+[the chart](https://olgunozoktas.github.io/gpui-c/performance/#kit-cache).
+KitModuleCache models two revisions of agent, shell and account with distinct
+content keys, a consistent server snapshot and full-URL cache matches. It
+does not model overlapping deployments or integrity enforcement. When
+adding a module update the reviewed allowlist and propagation tests, verify
+all hosted imports and compare exported docs against Pages before push.

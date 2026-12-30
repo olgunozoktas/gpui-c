@@ -20,6 +20,7 @@ SPECS=(
     AndroidIme
     BenchSeries
     LabStartup
+    KitModuleCache
     SeekBatch
     WaylandInput
     Win32Text

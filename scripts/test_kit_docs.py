@@ -222,6 +222,15 @@ def check(browser, base, site, width):
     check_search(page)
     for path in sorted(site.glob("*.html")):
         page.goto(base + path.name)
+        scripts = page.evaluate("""() => performance.getEntriesByType('resource')
+            .map(r => r.name).filter(s => new URL(s).pathname.endsWith('.js'))""")
+        assert not any('/src/' in urlsplit(s).path for s in scripts)
+        runtime = [urlsplit(s) for s in scripts if '/modules/' in urlsplit(s).path]
+        want = {name for name in GROUPS.get(path.stem, []) if name.endswith(".js")} | {"agent.js"}
+        assert sorted(Path(r.path).name for r in runtime) == sorted(want), (path, scripts)
+        for r in runtime:
+            data = (site / 'modules' / Path(r.path).name).read_bytes()
+            assert r.query == 'v=' + hashlib.sha256(data).hexdigest()[:24], r
         check_links(page, base, site)
         controls = page.locator("a,button,input").evaluate_all("""els => els
             .filter(el => !el.closest("#preview"))

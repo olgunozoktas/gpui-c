@@ -1,0 +1,90 @@
+{
+  "chromium": "156.0.8078.79",
+  "cacheSeconds": 3600,
+  "routes": {
+    "ui-kit/#account": {
+      "before": [
+        {
+          "correct": false,
+          "accountCached": true,
+          "scripts": 26,
+          "decodedBytes": 308203
+        },
+        {
+          "correct": false,
+          "accountCached": true,
+          "scripts": 26,
+          "decodedBytes": 308203
+        },
+        {
+          "correct": false,
+          "accountCached": true,
+          "scripts": 26,
+          "decodedBytes": 308203
+        }
+      ],
+      "after": [
+        {
+          "correct": true,
+          "accountCached": false,
+          "scripts": 26,
+          "decodedBytes": 310168
+        },
+        {
+          "correct": true,
+          "accountCached": false,
+          "scripts": 26,
+          "decodedBytes": 310168
+        },
+        {
+          "correct": true,
+          "accountCached": false,
+          "scripts": 26,
+          "decodedBytes": 310168
+        }
+      ]
+    },
+    "ui/account.html": {
+      "before": [
+        {
+          "correct": false,
+          "accountCached": true,
+          "scripts": 6,
+          "decodedBytes": 32434
+        },
+        {
+          "correct": false,
+          "accountCached": true,
+          "scripts": 6,
+          "decodedBytes": 32434
+        },
+        {
+          "correct": false,
+          "accountCached": true,
+          "scripts": 6,
+          "decodedBytes": 32434
+        }
+      ],
+      "after": [
+        {
+          "correct": true,
+          "accountCached": false,
+          "scripts": 6,
+          "decodedBytes": 33089
+        },
+        {
+          "correct": true,
+          "accountCached": false,
+          "scripts": 6,
+          "decodedBytes": 33089
+        },
+        {
+          "correct": true,
+          "accountCached": false,
+          "scripts": 6,
+          "decodedBytes": 33089
+        }
+      ]
+    }
+  }
+}

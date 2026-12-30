@@ -2099,13 +2099,15 @@ The shorter run gave a different ordering. Timing varied and does not establish 
 Scalar and SIMD128 within each revision agreed on every sampled final 32-bit framebuffer hash.
 The switch, slider, progress and theme examples changed pixels across revisions.</p>
 """
-    for filename in ("account-alerts.json","task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json","accordion-merged.json","accordion-repeat.json","combobox.json","combobox-mount.json","directory.json","directory-pair.json"):
+    for filename in ("kit-cache.json","account-alerts.json","task-pages.json","tasks.json","tasks-early.json","project-jump.json","project-pages.json","projects.json","account-edit.json","account-submit.json","agent-refresh.json","agent-refresh-visible.json","form-reset.json","account-visibility.json","account-scale.json","gallery-startup.json","pointer-trace.json","pointer-forced.json","app-shell.json","settings.json","invitations.json","invitation-roles.json","inbox.json","inbox-cursor.json","inbox-source.json","inbox-binding.json","inbox-layout.json","inbox-inspect.json","workspace-inspect.json","task-setup.json","task-add.json","form-inspect.json","account-inspect.json","invitation-rows.json","invitation-edits.json","invitation-preview.json","invitation-visible.json","form-errors.json","kit-registry.json","platform-registry.json","agent-x11.json","agent-x11-modal.json","x11-stages.json","x11-motion.json","x11-motion-controls.json","agent-focus.json","focus-ring.json","tab-keys.json","accordion-keys-before.json","accordion-keys.json","dialog-keys.json","accordion-visible.json","dialog-stages.json","accordion-events.json","dialog-matrix.json","accordion-batch.json","dialog-cpu.json","dialog-repeat.json","accordion-matrix.json","accordion-merged.json","accordion-repeat.json","combobox.json","combobox-mount.json","directory.json","directory-pair.json"):
         shutil.copyfile(os.path.join(root, "reports/benchmarks", filename),
                         os.path.join(out_dir, "performance", filename))
     with open(os.path.join(root, "reports/benchmarks/pointer-trace.json"), encoding="utf-8") as src:
         pointer = json.load(src)
     with open(os.path.join(root, "reports/benchmarks/account-edit.json"), encoding="utf-8") as src:
         edits = json.load(src)
+    kit_cache_report = Path(root) / "reports/benchmarks/kit-cache.json"
+    kit_metrics += performance_charts.kit_cache(json.loads(kit_cache_report.read_text()))
     alert_report = Path(root) / "reports/benchmarks/account-alerts.json"
     kit_metrics += performance_charts.account_alerts(json.loads(alert_report.read_text()))
     kit_metrics += """<h2 id="account-edit">Editing an email without changing form status</h2>
@@ -3529,6 +3531,12 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     for js in [site / "assets/docs-app.js", site / "ui-kit/demo.js", site / "performance/pairs.js"]:
         source = js.read_text().replace("../wasm/gpui-c.js", f"../wasm/gpui-c.js?v={loader_version}")
         js.write_text(source.replace("await loadGpuiWasmModule({", "await loadGpuiWasmModule({trustedSha256:" + json.dumps(pins) + ","))
+    import kit_modules
+    kit_modules.publish(site / "ui-kit", site / "ui-kit/modules", [
+        (site / "ui-kit/demo.js", "./", "./modules/"),
+        (site / "assets/docs-app.js", "../ui-kit/", "../ui-kit/modules/"),
+        (site / "performance/live.js", "../ui-kit/", "../ui-kit/modules/"),
+    ])
     live = site / "performance/live.js"
     worker_version = hashlib.sha256((site / "performance/pairs.js").read_bytes()).hexdigest()[:24]
     live.write_text(live.read_text().replace("./pairs.js", f"./pairs.js?v={worker_version}"))

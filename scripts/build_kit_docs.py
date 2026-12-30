@@ -8,6 +8,7 @@ import shutil
 import zipfile
 
 from kit_examples import EXAMPLES
+import kit_modules
 from kit_registry import COMPONENTS
 
 ASSETS = Path(__file__).resolve().parents[1] / "docs/kit-site"
@@ -201,6 +202,8 @@ def build(source, groups):
                 f'{links}<div class="gk" id="preview"></div><script type="module" src="example.js"></script></html>')
         archive(out / (key + ".zip"), {**subset, "example.js":code, "index.html":html.encode(),
                                       "LICENSE":files["LICENSE"]})
+    kit_modules.publish(src, out / "modules", [(out / (key + ".js"), "./src/", "./modules/")
+                              for key in ("docs", *groups)])
     for slug in ["index", *groups]:
         (out / (slug + ".html")).write_text(page(out, slug, groups))
     manifest = "".join(

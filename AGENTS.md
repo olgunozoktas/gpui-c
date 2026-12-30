@@ -844,3 +844,14 @@ changes to alert, ARIA, inspect(), errors() and data-gpui-state together.
 Keep idle and pending edits quiet. Cover reentrant blur, repeated account
 links, nested scrollers and reverse Tab. Run scripts/bench_account_alerts.py
 on the generated site and the AccountEdit and FormErrors TLC models.
+
+### Hosted kit module updates (#121)
+
+Keep offline imports and downloadable sources intact. Pass every hosted
+controller through scripts/kit_modules.py and register its runtime root in
+verify_docs_site.py. Use named, single-line local imports. A child change
+must change importer URLs and each document must share one agent module.
+Run test_kit_modules.py, test_kit_docs.py and test_kit_cache.py with
+--previous pointing to the d7eaa84 site. Exercise both a real warm cache
+and a fresh context when changing the release graph. URL versions control
+cache reuse. They do not authenticate imported scripts.

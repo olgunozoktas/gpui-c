@@ -237,3 +237,41 @@ immediate agent checks and a microtask yield. Neither version rewrote the DOM
 for the repeated edit. The measurements exclude layout, painting, scrolling
 and keyboard latency. The new behavior did not improve median edit times.</p></details>
 <a href="account-alerts.json">Geometry, timings and module hashes</a></figure>"""
+
+
+def kit_cache(report):
+    """Show successful updates alongside the cost of versioned imports."""
+    groups = []
+    for route, label in (("ui-kit/#account", "Gallery"), ("ui/account.html", "Account guide")):
+        rows = []
+        sizes = []
+        for key, caption in (("before", "Before"), ("after", "After")):
+            runs = report["routes"][route][key]
+            if len(runs) != 3 or len({r["decodedBytes"] for r in runs}) != 1:
+                raise ValueError("Expected three stable script sizes per route")
+            passed = sum(r["correct"] for r in runs)
+            sizes.append(runs[0]["decodedBytes"])
+            rows.append(f'<div class="plot-row"><span>{caption}</span>'
+                        f'<svg width="100%" height="10" aria-hidden="true">'
+                        f'<rect width="{100 * passed / len(runs):.2f}%" height="10" rx="3"/></svg>'
+                        f'<span>{passed} of {len(runs)}</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
+                      + "".join(rows) + f'<p>Scripts grew by {sizes[1]-sizes[0]:,} bytes '
+                      f'({sizes[0]:,} to {sizes[1]:,}).</p></div>')
+    return f"""<h2 id="kit-cache">Do returning visitors get the fix?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · warm browser cache</span>
+<strong>Correct validation after an update</strong></figcaption>
+<div class="plot-key">Successful visits out of three · more is better</div>
+<div class="trace-grid seek-grid">{"".join(groups)}</div>
+<p>Enter a valid email, then replace it with “malformed” while the password is empty.
+Older cached scripts missed the new email error. Now a change to a component
+or its dependencies gives the browser a new URL.</p>
+<details><summary>How did we simulate an update?</summary>
+<p>Each trial loaded d7eaa84, then served abf5f90 or the versioned build at
+the same address. The local server let Chromium reuse scripts for one hour
+and always refreshed HTML. Actual hosting policies vary. A pass requires
+the error message, accessibility state and agent state to agree at every edit.</p>
+<p>Sizes include all decoded JavaScript bodies, even cache hits.
+Request counts stayed at 26 for the gallery and six for the guide.</p>
+<a href="kit-cache.json">View all 12 visits</a></details></figure>"""

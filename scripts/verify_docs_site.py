@@ -237,7 +237,9 @@ def main():
 
     # 5. Verify zero unsafe DOM/code sinks in docs-app.js and gpui-c.js
     unsafe_sinks = ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function")
-    from verify_kit import PUBLIC, SITE_FILES, verify
+    from verify_kit import PUBLIC, SITE_FILES, KIT, verify
+    from kit_modules import verify_runtime
+    from kit_examples import EXAMPLES
     reviewed = verify()
     kit = Path(site_dir) / "ui-kit"
     hashes = json.loads((kit / "sha256.json").read_text())
@@ -247,6 +249,18 @@ def main():
         actual = sha256_file(kit / name)
         if hashes.get(name) != actual or (name != "demo.js" and reviewed[name] != actual):
             errors.append(f"Published UI kit digest mismatch: {name}")
+    site = Path(site_dir)
+    try:
+        verify_runtime(KIT, kit / "modules", [
+            (kit / "demo.js", "./modules/"),
+            (site / "assets/docs-app.js", "../ui-kit/modules/"),
+            (site / "performance/live.js", "../ui-kit/modules/"),
+        ])
+        verify_runtime(KIT, site / "ui/modules", [
+            (site / "ui" / (slug + ".js"), "./modules/") for slug in ("docs", *EXAMPLES)
+        ])
+    except (ValueError, OSError) as error:
+        errors.append(str(error))
     for js_rel in ("performance/live.js", "performance/pairs.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
