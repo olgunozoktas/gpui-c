@@ -2,7 +2,8 @@
 EXTENDS Naturals, Sequences
 
 \* One enhanced gallery. History contains platform, empty or legacy fragments, up
-\* to three per history. Each step includes synchronous metadata and link
+\* to three per history. Legacy entries remember the selected panel at arrival,
+\* defaulting to Linux on direct entry. Each step includes metadata and link
 \* updates. Excludes fragment parsing, browser focus outside the tablist,
 \* scroll, image requests, decode and the no-script presentation.
 Hosts == <<"linux", "windows", "macos", "android", "ios">>
@@ -20,12 +21,13 @@ Variant(i, mode) ==
 VARIABLES history, cursor, selected, agent, visible, stop, theme, image
 vars == <<history, cursor, selected, agent, visible, stop, theme, image>>
 current == CHOOSE i \in Tabs : i \in selected
-route == history[cursor]
+route == history[cursor].fragment
+Entry(fragment, panel) == [fragment |-> fragment, panel |-> panel]
 
 Init ==
-    /\ history \in [1..1 -> Routes]
+    /\ history \in {<<Entry(r, IF r \in Tabs THEN r ELSE 1)>> : r \in Routes}
     /\ cursor = 1
-    /\ selected = {IF route \in Tabs THEN route ELSE 1}
+    /\ selected = {history[cursor].panel}
     /\ agent = selected
     /\ visible = selected
     /\ stop = current
@@ -40,30 +42,28 @@ Show(i) ==
     /\ image' = <<i, Variant(i, theme)>>
     /\ UNCHANGED theme
 
-Push(i) ==
+Push(entry) ==
     /\ cursor < 3
-    /\ history' = Append(SubSeq(history, 1, cursor), i)
+    /\ history' = Append(SubSeq(history, 1, cursor), entry)
     /\ cursor' = cursor + 1
 
 \* Pointer or agent activation can choose any tab. Enter/Space choose stop.
 Activate(i) ==
     /\ Show(i)
-    /\ IF i = route THEN UNCHANGED <<history, cursor>> ELSE Push(i)
+    /\ IF i = route THEN UNCHANGED <<history, cursor>> ELSE Push(Entry(i, i))
 
 KeepView == UNCHANGED <<selected, agent, visible, stop, theme, image>>
 
 FollowLegacy ==
     /\ route # Legacy
-    /\ Push(Legacy)
+    /\ Push(Entry(Legacy, current))
     /\ KeepView
 
 Traverse ==
     /\ cursor' \in DOMAIN history
     /\ cursor' = cursor + 1 \/ cursor = cursor' + 1
     /\ UNCHANGED history
-    /\ CASE route' = Legacy -> KeepView
-          [] route' = Blank -> Show(1)
-          [] OTHER -> Show(route')
+    /\ Show(history[cursor'].panel)
 
 LeaveList ==
     /\ stop' = current
@@ -91,8 +91,12 @@ Consistent ==
     /\ Len(history) \in 1..3
     /\ cursor \in DOMAIN history
     /\ stop \in Tabs
-    /\ (route \in Tabs => selected = {route})
-    /\ (route = Blank => selected = {1})
+    /\ selected = {history[cursor].panel}
+    /\ \A j \in DOMAIN history :
+          LET r == history[j].fragment IN
+          history[j].panel = CASE r \in Tabs -> r
+                               [] r = Blank \/ j = 1 -> 1
+                               [] OTHER -> history[j - 1].panel
     /\ selected = {current} /\ agent = selected /\ visible = selected
     /\ image[1] = current
     /\ image[2] = CASE current = 3 -> "dark"
@@ -101,7 +105,8 @@ Consistent ==
 
 Navigation ==
     [][ /\ (theme' # theme => UNCHANGED <<history, cursor, stop>>)
-        /\ (cursor' # cursor => IF route' = Legacy THEN KeepView ELSE stop' = current')
+        /\ (cursor' # cursor => stop' = current' \/ (route' = Legacy /\ KeepView))
+        /\ (cursor' # cursor /\ route' = Legacy => selected' = {history'[cursor'].panel})
         /\ (LeaveList => stop' \in selected)
         /\ (\A key \in Keys : Move(key) => UNCHANGED <<selected, history, cursor>>)
         /\ (history' # history =>

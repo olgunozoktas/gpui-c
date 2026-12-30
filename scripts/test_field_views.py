@@ -27,7 +27,15 @@ def check(page, host, theme):
     expect(tab).to_have_attribute("aria-selected", "true")
     expect(page.locator(".field-panel:visible")).to_have_id("field-" + host)
     assert tab.get_attribute("data-gpui-id") == "field-tab-" + host
-    assert json.loads(tab.get_attribute("data-gpui-state"))["selected"] is True
+    assert page.locator(".field-tabs a").evaluate_all("""(tabs, host) =>
+        tabs.length === 5 && tabs.every(tab => {
+            const active = tab.id === "tab-" + host;
+            const panel = document.getElementById(tab.getAttribute("aria-controls"));
+            return tab.getAttribute("aria-selected") === String(active)
+                && JSON.parse(tab.dataset.gpuiState).selected === active
+                && panel.id === tab.hash.slice(1) && panel.hidden !== active
+                && panel.getAttribute("aria-labelledby") === tab.id;
+        })""", host)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     frames = page.locator(".field-panel:visible img[data-dark]")
     expect(frames).to_have_count(HOSTS[host])
@@ -127,10 +135,12 @@ def main():
         for key in ("appkit", "android-account", "short-windows", "portable-edits", "field-code", "field-api"):
             expect(page.locator("#" + key)).to_have_count(1)
         page.close()
-        page = browser.new_page()
+        page = browser.new_page(viewport={"width": 320, "height": 480})
         page.route("**/views.js*", lambda route: route.abort())
         page.goto(url)
-        expect(page.locator(".field-frames a span:visible")).to_have_count(10)
+        fallback = page.locator(".field-frames a span:visible")
+        expect(fallback).to_have_count(10)
+        assert fallback.evaluate_all("links => links.every(l => l.getBoundingClientRect().height >= 44)")
         page.close()
         report = dict(chromium=browser.version, viewport=[1360, 900],
                       scope="Gallery PNG bodies only. Fresh context per start. Decode all active images, visit other tabs, revisit all five.")

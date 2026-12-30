@@ -3713,3 +3713,27 @@ same focus and validation states, document scale and input conditions,
 then replace the fixed Linux references and update the TLC variants,
 gallery budget and offline assertions together. Confirm real hardware,
 IME and screen reader behavior independently of the screenshots.
+
+## #191 and #192 · Field history and OPT-18 replay
+
+Home could leave the focused tab behind the sticky header. Moving focus
+now scrolls only as far as needed with the header margin. Section history
+stores an allowlisted platform fragment in the current entry, so Back and
+reload recover context while a fresh API URL still opens Linux. The TLC
+model now records the selected panel per entry. It checked 6,190 distinct
+states with at most three entries. Reintroducing the old traversal failed
+the consistency invariant. The browser handles focus and geometry outside
+the model. The existing AnTT Polyglot checks cover C kernels.
+
+Upstream 7688a6e changed renderer inputs during this work. Rebuilt the four
+WASM variants, refreshed package reports from clean source and regenerated
+the catalog digest. All 40 reference PNGs stayed byte-identical. The new
+plain replay also checks the 38 shared frames in each plain build. Keep
+the GSAP adapter excluded only for plain packages. TESTING.md lists the
+commands. Next verify history and forced colors with platform assistive
+technology and obtain the missing native device captures from #190.
+
+For the next performance pass, #193 tracks isolated OPT-18 measurements.
+The first run shared the host with guide tests. Both targets won 12/24
+redraw blocks, with opposing changes in their medians. Use the archived
+modules and keep the original mixed-load observations for comparison.

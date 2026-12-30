@@ -22,13 +22,13 @@ WIDTH, HEIGHT = 760, 320
 
 # Like gpui-c.js _present(), copy the actual RGBA framebuffer to an opaque
 # canvas. No host fonts, browser layout, user state or wall-clock animation.
-CAPTURE = """async ({encoded, width, height, scenes}) => {
+CAPTURE = """async ({encoded, width, height, scenes, gsap}) => {
     let now = 0;
     const bytes = Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0));
     const {instance} = await WebAssembly.instantiate(bytes, {env:{now_ms:() => now}});
     const ex = instance.exports;
-    if (ex.gpui_web_abi_version() !== 2 || !ex.gpui_web_gsap_live_bindings)
-        throw Error("Expected GSAP-C web ABI 2");
+    if (ex.gpui_web_abi_version() !== 2 || Boolean(ex.gpui_web_gsap_live_bindings) !== gsap)
+        throw Error("Expected matching profile and web ABI 2");
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -98,18 +98,18 @@ def inputs():
     return scenes, digest(json.dumps([scenes, hashes], sort_keys=True).encode())
 
 
-def render(directory, scenes, module=MODULE):
+def render(directory, scenes, module=MODULE, *, gsap=True):
     from playwright.sync_api import sync_playwright
 
     wasm = (directory / module).read_bytes()
     manifest = json.loads((directory / "manifest.json").read_text())
-    if not manifest["gsap_enabled"] or manifest["files"][module]["sha256"] != digest(wasm):
-        raise ValueError("Expected an intact GSAP-C package")
+    if manifest["gsap_enabled"] is not gsap or manifest["files"][module]["sha256"] != digest(wasm):
+        raise ValueError("Expected an intact package for the requested GSAP profile")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page()
         frames = page.evaluate(CAPTURE, dict(encoded=base64.b64encode(wasm).decode(),
-                                             width=WIDTH, height=HEIGHT, scenes=scenes))
+                                             width=WIDTH, height=HEIGHT, scenes=scenes, gsap=gsap))
         source = dict(module=module, sha256=digest(wasm), chromium=browser.version)
         browser.close()
     return source, {slug: base64.b64decode(data, validate=True) for slug, data in frames.items()}

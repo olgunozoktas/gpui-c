@@ -1,0 +1,67 @@
+{
+  "chromium": "156.0.8078.79",
+  "baseline": {
+    "320x480": {
+      "home_visible": false,
+      "back_focus": false,
+      "section_back": "ios",
+      "section_reload": "linux"
+    },
+    "390x844": {
+      "home_visible": false,
+      "back_focus": false,
+      "section_back": "ios",
+      "section_reload": "linux"
+    },
+    "568x320": {
+      "home_visible": false,
+      "back_focus": false,
+      "section_back": "ios",
+      "section_reload": "linux"
+    },
+    "768x400": {
+      "home_visible": false,
+      "back_focus": false,
+      "section_back": "ios",
+      "section_reload": "linux"
+    },
+    "1360x900": {
+      "home_visible": false,
+      "back_focus": false,
+      "section_back": "ios",
+      "section_reload": "linux"
+    }
+  },
+  "candidate": {
+    "320x480": {
+      "home_visible": true,
+      "back_focus": true,
+      "section_back": "windows",
+      "section_reload": "windows"
+    },
+    "390x844": {
+      "home_visible": true,
+      "back_focus": true,
+      "section_back": "windows",
+      "section_reload": "windows"
+    },
+    "568x320": {
+      "home_visible": true,
+      "back_focus": true,
+      "section_back": "windows",
+      "section_reload": "windows"
+    },
+    "768x400": {
+      "home_visible": true,
+      "back_focus": true,
+      "section_back": "windows",
+      "section_reload": "windows"
+    },
+    "1360x900": {
+      "home_visible": true,
+      "back_focus": true,
+      "section_back": "windows",
+      "section_reload": "windows"
+    }
+  }
+}

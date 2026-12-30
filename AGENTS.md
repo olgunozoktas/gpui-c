@@ -1360,3 +1360,16 @@ and direct links if the script is blocked. Identify every reference by its
 actual renderer and capture environment. Replace portable references only
 with reviewed host evidence. Regenerate the gallery request report after
 capture changes and run both field and platform suites before publishing.
+
+### Field navigation and catalog replay (#191, #192)
+
+Remember the selected platform per section history entry. Keep fresh
+section links independent of earlier visits. Exercise Home under a sticky
+toolbar, traversal in both directions and reload. Retain a non-color
+selection cue and 44 px fallback links when the tab script is unavailable.
+
+When a renderer input changes, check out the exact source revision for
+packaging and verify the SBOM and provenance for both profiles. Replay
+the same shared catalog frames against both scalar and SIMD128 in each
+profile. Only the GSAP-C build supplies the animation adapter and generates
+the checked-in catalog. Keep module digest and runtime profile checks on.

@@ -4580,3 +4580,49 @@ images would sum to 205,971 light or 209,454 dark bytes. These sums are
 derived from files. Counts exclude headers, scripts, styles and unrelated
 images farther down the page. They measure transfer on loopback, without
 estimating rendering latency or device performance.
+
+### Keyboard visibility and section history (#191)
+
+[Default-motion Chromium 156 replay](reports/benchmarks/field-history.json)
+compares Pages ae8aaf7 with the field navigation changes at 320 × 480,
+390 × 844, 568 × 320, 768 × 400 and 1360 × 900. Each viewport contributes
+one scripted interaction sequence. Counts are functional checks.
+
+| Check | Before | After |
+| --- | ---: | ---: |
+| Home places the full focused tab below the toolbar | 0/5 | 5/5 |
+| Back returns focus to the selected tab | 0/5 | 5/5 |
+| Back to API restores Windows after selecting iOS | 0/5 | 5/5 |
+| Reload at API keeps Windows | 0/5 | 5/5 |
+
+The gallery PNG replay from #190 matched all ten original transfer counts.
+The uncompressed field script grew from 3,155 to 3,888 bytes and the
+stylesheet from 2,624 to 2,878 bytes. These assets load on Text field only.
+
+### OPT-18 package and dashboard screen (#192)
+
+[Paired samples](reports/benchmarks/opt18-dashboard.json) compare GSAP-C
+WASM builds from 01bacfe (A) and 7688a6e (B). Run
+`python3 scripts/bench_dashboard_pairs.py A B --pairs 4 --blocks 6 --target simd128`
+and repeat with scalar. Each target used four fresh Chromium processes,
+alternating module order, with four warmup blocks and six measured blocks
+per process. Each block has 96 animated 760 × 320 dashboard redraws,
+eight mount/first-frame/destroy cycles and 32,768 idle steps. Below are
+medians of the 24 block averages. The last column counts lower times for B.
+
+| Target and operation | A | B | B lower |
+| --- | ---: | ---: | ---: |
+| Scalar redraw, µs | 377.60 | 399.48 | 12/24 |
+| SIMD128 redraw, µs | 439.58 | 336.98 | 12/24 |
+| Scalar lifecycle, µs | 1,406.25 | 1,293.75 | 15/24 |
+| SIMD128 lifecycle, µs | 1,181.25 | 1,331.25 | 11/24 |
+| Scalar idle, ns | 209.05 | 224.30 | 13/24 |
+| SIMD128 idle, ns | 195.31 | 213.62 | 10/24 |
+
+Other browser tests shared the host. Redraw wins split evenly in both
+targets despite the differing medians. Repeat in isolation before using
+these timings for a performance claim. This measures WASM entry points
+without browser presentation. GSAP-C module sizes grew from 304,213 to
+306,261 bytes for scalar and 317,829 to 319,786 for SIMD128. Plain builds
+grew by the same 2,048 and 1,957 bytes. The 40 GSAP-C and 38 shared plain
+frames matched the reference PNGs on each target.

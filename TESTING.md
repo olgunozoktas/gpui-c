@@ -939,3 +939,24 @@ at 320, 390 and 1360 px for navigation and at desktop size for script failures.
 Run TLC in specs/tla with `java -cp "$TLA_JAR" tlc2.TLC FieldViews`.
 The model bounds history to three entries. Browser tests cover actual image
 loads, layout and DOM behavior outside that abstraction.
+
+### Field history and shared WASM frames (#191, #192)
+
+For the original comparison, extract `git archive ae8aaf7` into an empty
+directory named by `OLD_SITE`. Build the current site at `_site`. Run
+
+```sh
+python3 scripts/test_field_history.py --baseline "$OLD_SITE" --report /tmp/field-history.json
+python3 scripts/test_field_views.py
+python3 scripts/test_catalog_wasm.py dist/web-gsap
+python3 scripts/test_catalog_wasm.py --plain dist/web
+```
+
+The history test puts the first tab 10 px below the viewport top, then
+checks focus, hit testing and the entire tab against the sticky toolbar
+after Home. It checks Back after a keyboard activation and the remembered
+platform after visiting API, switching tabs, returning and reloading.
+Run without `--baseline` for a single current build. The shared frame
+test requires the package digest and GSAP profile to match the request.
+Reversing the two distribution paths must fail. Only the two adapter
+frames are excluded in plain mode.
