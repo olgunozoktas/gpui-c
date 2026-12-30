@@ -292,7 +292,7 @@ int32_t gpui_wasm128_shadow_span_rgba8(
                 wasm_v128_or(wasm_i32x4_shl(vb, 16), wasm_i32x4_shl(vsa, 24)));
         }
 
-        v128_t vd_px = wasm_v128_load(row + x);
+        v128_t vd_px = wasm_v128_load(row + (x - x0));
         v128_t s_lo = wasm_u16x8_extend_low_u8x16(vsrc);
         v128_t s_hi = wasm_u16x8_extend_high_u8x16(vsrc);
         v128_t inv_lo = wasm_i16x8_sub(v255_16, wasm_i8x16_shuffle(s_lo, s_lo, 6, 7, 6, 7, 6, 7, 6, 7, 14, 15, 14, 15, 14, 15, 14, 15));
@@ -304,7 +304,7 @@ int32_t gpui_wasm128_shadow_span_rgba8(
         d_hi = wasm_i16x8_add(wasm_i16x8_mul(d_hi, inv_hi), v128_16);
         d_hi = wasm_u16x8_shr(wasm_i16x8_add(d_hi, wasm_u16x8_shr(d_hi, 8)), 8);
         v128_t out = wasm_u8x16_add_sat(vsrc, wasm_u8x16_narrow_i16x8(d_lo, d_hi));
-        wasm_v128_store(row + x, out);
+        wasm_v128_store(row + (x - x0), out);
     }
     return x;
 }

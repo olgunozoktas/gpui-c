@@ -351,3 +351,35 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Verified across all 7 presets: `release` (`28/28`), `asan-ubsan` (`28/28`, `0` leaks/UB), `tsan` (`28/28`, `0` races), `release-hardened` LTO (`28/28`), `clang-release` (`28/28`, `0` warnings), `web-scalar` (`0` warnings), and `web-simd128` (`0` warnings).
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-19: 16-Wide AVX-512 Glyph Blitter + Worker-Local L1D/dTLB-Hot 16 KB Tile Scratchpad (`src/simd/simd_avx512.c`, `src/simd/simd_{avx2,wasm}.c`, `src/renderer/sw_renderer.c`)
+
+- **Problem**:
+  1. `gpui_avx512_blit_mono_sprite_rgba8` processed monochrome glyphs in 8-pixel halves using port-5-heavy `vpermw` + `vpmovuswb` narrowing, leaving half of the 512-bit AVX-512 throughput unused on text-heavy frames and executing full read-modify-write blending even on solid opaque glyph stems (`cov == 255 && alpha == 255`).
+  2. On a 1920-wide framebuffer (`7,680 B/row`), every `64×64` tile spanned **120 separate 4 KB virtual pages** (thrashing the 64-entry L1 dTLB on every primitive) and aliased L1D cache sets every 8th scanline (`gcd(7680, 4096) = 512`), stalling all dense full-frame workloads (`10K quads`, `12K glyphs`, `1.5K rounded+shadow`).
+- **Proposed Solution**:
+  - **OPT-19A — True 16-wide AVX-512 glyph blitter (`src/simd/simd_avx512.c`)**: Vectorize `gpui_avx512_blit_mono_sprite_rgba8` across 16 pixels per iteration using in-lane `unpacklo_epi8`/`unpackhi_epi8` + `vpshufb` + `packus_epi16` + `PMULHRSW`/`VPMULHUW` bit-exact math, with zero-row skip (`k_nz16 == 0`) and solid-stem opaque direct-store fast path (`k_nz16 == k_full16`).
+  - **OPT-19B — Worker-local 16 KB L1D/dTLB-hot tile scratchpad (`src/renderer/sw_renderer.c`, `src/simd/simd_{avx512,avx2,wasm}.c`)**: Embed `alignas(64) uint32_t tile_buf[TILE_SIZE * TILE_SIZE]` (`16 KB` = only **4** contiguous 4 KB pages, stride 64, zero L1D set aliasing, zero cross-worker false sharing) inside each worker's `sw_corner_cache_t`. Route all rasterizers through `sw_target_t { fb, stride, off_x, off_y }` with `dst`-at-`x0` SIMD span indexing (`dst + (x - x0)`). Activate `tile_buf` adaptively when `r->width >= 1024` and tile command count meets `scratch_min` (`>= 3` on full-frame redraws; `>= 16` on partial dirty-rect redraws so sparse incremental updates incur zero flush overhead), then flush linearly once to `r->framebuffer`.
+- **Before / After Measurements (3-Round Interleaved A/B + Isolated `CLOCK_PROCESS_CPUTIME_ID`, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512)**:
+  - **Isolated per-frame CPU time (`CLOCK_PROCESS_CPUTIME_ID`, 3 rounds × 40 frames)**:
+    - `10K quads (a=210)`: **`8.509 ms` (`8.309–8.652 ms`) → `7.283 ms` (`7.244–7.656 ms`, `-14.4%` CPU, `1.17×` faster, 3/3 wins)**
+    - `12K glyphs opaque (a=255)`: **`5.375 ms` (`4.806–5.418 ms`) → `4.551 ms` (`4.489–4.864 ms`, `-15.3%` CPU, `1.18×` faster, 3/3 wins)**
+    - `12K glyphs alpha (a=192)`: **`5.670 ms` (`4.652–5.718 ms`) → `4.988 ms` (`4.920–5.072 ms`, `-12.0%` CPU)**
+    - `1.5K rounded+border ONLY`: **`9.320 ms` (`9.191–9.588 ms`) → `8.334 ms` (`8.262–8.632 ms`, `-10.6%` CPU, 3/3 wins)**
+    - `1.5K shadows ONLY`: **`9.398 ms` (`9.234–9.470 ms`) → `8.212 ms` (`8.190–8.212 ms` clean rounds; `cpu_min 8.790 → 8.009 ms`, 3/3 wins)**
+    - `1.5K rounded+shadow BOTH`: **`16.126 ms` (`15.967–16.165 ms`) → `15.162 ms` (`15.037–15.185 ms`, `-6.0%` CPU, 3/3 wins)**
+  - **Wall-clock `bench_renderer` (3 rounds × 60 frames)**:
+    - `Render 1080p 12K glyphs opaque (FULL)`: **med `7,112 µs` (`5,201–7,174 µs`) → `4,095 µs` (`3,659–4,255 µs`, `-42.4%` wall-clock, 3/3 wins)**
+    - `Render 1080p 1.5K rounded+shadow (FULL)`: **med `12,450 µs` (`12,428–12,572 µs`) → `11,954 µs` (`11,949–11,979 µs`, sub-12 ms, 3/3 wins)**
+    - `Render 1080p 1K quads (FULL)`: **med `1,908 µs` → `1,465 µs` (3/3 wins)**
+    - `Render 1080p 1K quads (DIRTY 128x128)`: **`31.34 µs → 31.41 µs` (`0.0%` regression)**
+    - `Render 4K 1K quads (DIRTY 128x128)`: **`24.13 µs → 24.15 µs` (`0.0%` regression)**
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness & Independent Safety Audit**:
+  - Added `test_opt19_avx512_glyph16_and_tile_scratchpad_bit_exact` in `tests/test_scene_renderer.c`: exact-size heap ASan verification across widths `0..35` × 5 color/alpha modes (incl. sparse `0/255` solid-stem, `sa=0`, `rows=0`, `sa=1` all-zero `veff16`, `dst=0/0xFFFFFFFF`), direct `x0=13..50` AVX2/AVX-512 span verification, and `1050×270` (`tiles_y=5`, exercising parallel worker `tile_buf` slots under TSan + partial edge tiles `tw=26, th=14`) mixed dense scene with opaque covered black-shadow LUT, fractional covered shadow, negative/clipped bounds, and `>=16`-cmd dirty-rect scratchpad verified **100% bit-exact** against independent scalar math.
+  - Independently audited by clean-context subagent (`Independent OPT-19 Safety Auditor`): **ZERO CRITICAL / ZERO HIGH** issues; all MEDIUM/LOW test-coverage & `dst`-parameter documentation recommendations implemented immediately.
+  - Verified across all 7 presets: `release` (`28/28`), `asan-ubsan` (`28/28`, `0` leaks/UB), `tsan` (`28/28`, `0` races), `release-hardened` LTO (`28/28`), `clang-release` (`28/28`, `0` warnings), `web-scalar` (`0` warnings, `[web_verify] PASS`), and `web-simd128` (`0` warnings, `[web_verify] PASS`).
+- **Final Decision**: **KEPT**.
+
+

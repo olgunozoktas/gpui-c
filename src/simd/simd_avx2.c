@@ -314,7 +314,7 @@ int32_t gpui_avx2_shadow_span_rgba8(
                 _mm256_or_si256(_mm256_slli_epi32(vb, 16), _mm256_slli_epi32(vsa, 24)));
         }
 
-        __m256i vd_px = _mm256_loadu_si256((const __m256i *)(const void *)(row + x));
+        __m256i vd_px = _mm256_loadu_si256((const __m256i *)(const void *)(row + (x - x0)));
         __m256i s_lo = _mm256_unpacklo_epi8(vsrc, vzero_i);
         __m256i s_hi = _mm256_unpackhi_epi8(vsrc, vzero_i);
         __m256i inv_lo = _mm256_sub_epi16(v255_16, _mm256_shuffle_epi8(s_lo, shuf_alpha));
@@ -326,7 +326,7 @@ int32_t gpui_avx2_shadow_span_rgba8(
         d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128_16);
         d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
         __m256i out = _mm256_adds_epu8(vsrc, _mm256_packus_epi16(d_lo, d_hi));
-        _mm256_storeu_si256((__m256i *)(void *)(row + x), out);
+        _mm256_storeu_si256((__m256i *)(void *)(row + (x - x0)), out);
     }
     return x;
 }
