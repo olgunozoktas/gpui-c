@@ -24,6 +24,7 @@ SPECS=(
     ThemeSync
     Showcase
     TableSeek
+    TableCells
     SeekBatch
     WaylandInput
     Win32Text

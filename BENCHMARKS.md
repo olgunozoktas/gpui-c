@@ -3262,3 +3262,35 @@ browser clock reported 0.1 ms increments. Median times were 0.6 ms scalar
 and 0.5 ms SIMD128 for both builds. Nearest-rank p95 changed from 1.2 to
 1.3 ms scalar and 2.0 to 0.7 ms SIMD128. The tails were noisy. No general
 speedup is inferred. These results exclude presentation and GPU timing.
+
+## #126 · Cost of visible table semantics
+
+Run `python3 scripts/bench_table_cells.py OLD_SITE _site` with the site
+from 4780c75 as OLD_SITE. [Raw measurements](reports/benchmarks/table-cells.json)
+cover Chromium 156, Showcase scene 3 at 800 × 500, four alternating pairs per
+variant. Each pattern discards eight warmups and times 12 batches of eight
+updates per session. Median batch means in µs include the property write,
+synchronous WASM step, image upload and DOM updates. Browser paint, GPU
+completion and speech are excluded. Endpoint frame hashes matched.
+
+| Variant | Step | Without cells | With cells |
+|---|---|---:|---:|
+| Scalar | Pixel | 444 | 512 |
+| Scalar | Row | 444 | 581.5 |
+| Scalar | Distant jump | 431.5 | 1531.5 |
+| SIMD128 | Pixel | 444 | 412 |
+| SIMD128 | Row | 425 | 506 |
+| SIMD128 | Distant jump | 462 | 1100 |
+
+Across 96 updates the [first prototype](reports/benchmarks/table-cells-first.json)
+generated 192, 4416 and 18240 child-list mutation records respectively.
+Reusing rows reduced these counts to 8, 192 and 1920. The old build had
+zero records and no cell semantics. Large jumps still rebuild visible rows.
+
+Single-instance WASM memory after startup stayed at 78,905,344 bytes.
+The separate eight-instance mount suite (ten cycles, 760 × 320) recorded
+normal GSAP peaks of [215,285,760](reports/benchmarks/table-cells-mounts-before.json)
+and [215,482,368](reports/benchmarks/table-cells-mounts-after.json) bytes
+(+192 KiB). Plain peaks changed from 212,205,568 to 211,353,600 bytes.
+The per-instance C reserve grew by 203 nodes. Linear memory includes
+allocator rounding and excludes DOM and process memory.

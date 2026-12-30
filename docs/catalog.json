@@ -267,7 +267,7 @@
         { "id": 23, "key": "scroll", "type": "range", "kind": "f32", "label": "Scroll offset (px)", "min": 0, "max": 2399814, "step": 1, "default": 0 },
         { "id": 1, "key": "dark", "type": "bool", "kind": "i32", "label": "Dark Theme", "default": 1 }
       ],
-      "a11y": "The native painter publishes a table role. In the web preview focus the canvas to navigate or use the labeled offset slider. Inspect firstRow and endRow for the visible zero-based interval, excluding endRow.",
+      "a11y": "Focus the canvas to navigate or use the offset slider. Read-only table, row, columnheader and cell nodes follow the painted viewport. Inspect a cell by its decimal data-gpui-id for its label, parent, visible bounds and color. Row indices start at zero. The header row uses index -1.",
       "mistake": "Omitting gpui_table_destroy() leaks the backing column and Fenwick height arrays.",
       "snippet": "gpui_table_init(&table, cols, 3U, 100000U, 24.0f, 320.0f, alloc);\ngpui_table_paint_chrome(&ctx, &table, bounds);"
     },

@@ -60,7 +60,10 @@ typedef enum gpui_a11y_role : uint8_t {
     GPUI_A11Y_DIALOG = 11U,
     GPUI_A11Y_LABEL = 12U,
     GPUI_A11Y_PROGRESS = 13U,
-    GPUI_A11Y_LIST_ITEM = 14U
+    GPUI_A11Y_LIST_ITEM = 14U,
+    GPUI_A11Y_ROW = 15U,
+    GPUI_A11Y_COLUMN_HEADER = 16U,
+    GPUI_A11Y_CELL = 17U
 } gpui_a11y_role_t;
 
 typedef struct gpui_a11y_node {

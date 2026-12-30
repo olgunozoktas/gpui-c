@@ -881,3 +881,11 @@ before paint, keyboard, touch and disabled boundaries with test_table_seek.py
 and bench_table.py. Verify both variants, the 10-cycle mount suite and the
 unchanged inventory frame hashes. Measure linear memory separately from
 process memory. Keep raw latency regressions in reports.
+
+Expose only visible inventory rows and cells. Preserve logical field IDs
+across column changes, read bounds from the current C frame and retire
+offscreen IDs. Keep the row and cell mirror read-only. Recalculate
+WEB_A11Y_CAPACITY when changing viewport limits, row height or columns.
+If inventory data becomes mutable, invalidate _tableRange on data changes.
+Run scripts/test_table_cells.py with inspectors closed and measure both
+DOM churn and latency with scripts/bench_table_cells.py OLD_SITE _site.

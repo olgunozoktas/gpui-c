@@ -381,3 +381,51 @@ Tail timings varied in both directions with a 0.1 ms browser clock.</p>
 <a href="../showcase/#scene=table">jump to a row</a> in the responsive demo.
 The inventory was used for timing because its content stayed the same.</p>
 <a href="table-seek.json">Memory, frame hashes and all 1,024 samples</a></details></figure>"""
+
+
+def table_cells(report):
+    """Count DOM changes separately from the wall cost of updating a frame."""
+    from statistics import median
+
+    rows = []
+    for target in ("scalar", "simd128"):
+        for phase, version in (("before", "Baseline"), ("after", "With cells")):
+            runs = [r for r in report[phase]["runs"] if r["variant"] == target]
+            if len(runs) != 4 or {r["cells"] for r in runs} != {76 if phase == "after" else 0}:
+                raise ValueError("Unexpected table coverage")
+            times = []
+            for kind in ("pixel", "row", "jump"):
+                values = [v for r in runs for v in r["samples"][kind]["times"]]
+                if len(values) != 48 or min(values) < 0:
+                    raise ValueError("Missing table mirror timings")
+                times.append(f"<td>{median(values)/1000:.3f}</td>")
+            rows.append(f"<tr><th scope='row'>{target.upper()} · {version}</th>{''.join(times)}</tr>")
+    groups = []
+    for key, label in (("pixel", "One pixel"), ("row", "One row"), ("jump", "Distant row")):
+        counts = {r["samples"][key]["mutations"] for r in report["after"]["runs"]}
+        if len(counts) != 1 or max(counts) > 2000:
+            raise ValueError("Review table mutation scale")
+        count = counts.pop()
+        groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
+                      f'<div class="plot-row"><span>Changes</span>'
+                      f'<svg width="100%" height="10" aria-hidden="true">'
+                      f'<rect width="{count/20:.3f}%" height="10" rx="3"/></svg>'
+                      f'<span>{count:,}</span></div></div>')
+    return f"""<h2 id="table-cells">What does cell accessibility cost?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 800 × 500 · 100,000 rows</span>
+<strong>Changes to the accessible table during 96 scroll steps</strong></figcaption>
+<div class="plot-key">Child list mutation records · 0 to 2,000 per trial</div>
+<div class="trace-grid">{"".join(groups)}</div>
+<p>The <a href="../showcase/#scene=table">table</a> starts with 76 visible data cells.
+Small scrolls keep overlapping rows. A distant jump replaces the visible rows.
+The previous build exposed no cells, so its zero mutations are not a performance target.</p>
+<details><summary>Compare frame times with and without cell data</summary>
+<div class="table-wrap"><table><caption>Median batch average in milliseconds per update</caption>
+<thead><tr><th>Build</th><th>Pixel</th><th>Row</th><th>Jump</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<p>Four alternating pairs per variant, baseline 4780c75. Each session ran eight warmups
+and 12 batches of eight updates per pattern. The jump stride was 7,919 rows with wraparound.
+Times cover the property write, WASM step, canvas pixel upload and synchronous DOM updates.
+They exclude browser paint and screen reader speech. Final frame hashes matched.</p>
+<a href="table-cells.json">Inspect timings, mutations and linear memory</a></details></figure>"""

@@ -1994,6 +1994,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
+    cells_report = Path(root) / "reports/benchmarks/table-cells.json"
+    shutil.copyfile(cells_report, Path(out_dir) / "performance/table-cells.json")
+    perf_body += performance_charts.table_cells(json.loads(cells_report.read_text()))
     table_report = Path(root) / "reports/benchmarks/table-seek.json"
     shutil.copyfile(table_report, Path(out_dir) / "performance/table-seek.json")
     perf_body += performance_charts.table_seek(json.loads(table_report.read_text()))

@@ -2464,3 +2464,21 @@ TableSeek checks small finite geometry. Chromium touch events are emulated.
 Next verify mobile screen readers, real touch and scrolling inside nested
 containers. Row contents are illustrative. Range metadata does not yet give
 agents a semantic node for each table cell.
+
+## #126 · Visible table semantics
+
+Scenes 3 and 111 now provide table, row, columnheader and cell nodes.
+Pass data-gpui-id as a string to inspect on the owning instance. The
+table ID is the scene shifted left by 32. OR in (index + 2) shifted left
+by three for rows (header index -1), then logical field 1 through 4 for
+cells. Compact State keeps Status field 4. state.column is the zero-based
+display position. ARIA positions include the header and start at one.
+The inventory is read-only. Scroll before querying a distant row.
+
+The C paint loop clips each row and emits up to 331 nodes. The host
+reuses surviving rows, batches appends and uses canvas fallback content
+when a closed details element could hide the mirror. Chromium exposed 76
+data cells at 800 × 500 on Showcase and 32 at 760 × 320 on DataTable.
+TableCells.tla checks bounded ID and visibility examples. See BENCHMARKS.md
+for scroll costs. Next profile distant jumps, check actual screen readers
+on mobile and desktop and test mutable records before reusing this cache.

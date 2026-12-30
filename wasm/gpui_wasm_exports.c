@@ -354,6 +354,42 @@ static bool dialog_target(const web_instance_t *st, uint64_t id) {
     return st->dialog_open ? (id == DIALOG_CANCEL || id == DIALOG_CONFIRM) : id == DIALOG_OPENER;
 }
 
+/* Tallest body is 1536px. At most 65 partial/full data rows, one
+ * header row, four cells per row and the table itself. */
+#define WEB_A11Y_CAPACITY (1U + (65U + 1U) * 5U)
+
+static void inventory_node(gpui_a11y_tree_t *tree, uint64_t id, uint64_t parent,
+                           gpui_a11y_role_t role, float value, gpui_rect_f_t bounds,
+                           const char *label) {
+    gpui_a11y_node_t node = {
+        .id = id, .parent_id = parent, .role = role, .value_num = value, .bounds = bounds,
+    };
+    size_t length = strlen(label);
+    if (length >= sizeof(node.label)) length = sizeof(node.label) - 1U;
+    memcpy(node.label, label, length);
+    (void)gpui_a11y_push(tree, &node);
+}
+
+/* Slot zero is the header. Three low bits distinguish row and logical
+ * fields. Compact State keeps the Status ID even in physical column 3. */
+static void inventory_row(gpui_a11y_tree_t *tree, uint64_t root, uint32_t slot,
+                          gpui_rect_f_t bounds, const gpui_data_table_t *view,
+                          bool compact, const char *const labels[4]) {
+    const uint64_t row = root | ((uint64_t)(slot + 1U) << 3U);
+    inventory_node(tree, row, root, GPUI_A11Y_ROW, (float)slot - 1.0f, bounds,
+                   slot ? labels[0] : "Column headings");
+    const float right = bounds.x + bounds.w;
+    for (uint32_t col = 0; col < view->col_count; ++col) {
+        const uint32_t field = compact && col == 2U ? 3U : col;
+        const float width = col + 1U == view->col_count ? right - bounds.x : view->columns[col].width;
+        bounds.w = width;
+        inventory_node(tree, row | (field + 1U), row,
+                       slot ? GPUI_A11Y_CELL : GPUI_A11Y_COLUMN_HEADER, (float)col, bounds,
+                       slot ? labels[field] : view->columns[col].title);
+        bounds.x += width;
+    }
+}
+
 static void paint_inventory(web_instance_t *st, gpui_widget_ctx_t *ctx, gpui_rect_f_t frame, float w) {
     gpui_data_table_t *table = &st->table;
     const gpui_theme_t *th = ctx->theme;
@@ -379,24 +415,37 @@ static void paint_inventory(web_instance_t *st, gpui_widget_ctx_t *ctx, gpui_rec
     gpui_table_paint_chrome(ctx, &view, frame);
     gpui_scene_t *scene = gpui_window_scene(ctx->win);
     if (gpui_scene_push_clip(scene, body) == GPUI_OK) {
+        const uint64_t root = ((uint64_t)st->scene_id << 32U);
+        inventory_node(ctx->a11y, root, 0, GPUI_A11Y_TABLE, (float)view.row_count, frame, "System inventory");
+        inventory_row(ctx->a11y, root, 0, (gpui_rect_f_t){body.x, frame.y + 1, body.w, 30},
+                      &view, compact, nullptr);
         const char *names[] = {"Layout", "Virtual list", "Editor", "Rendering", "Text", "Storage"};
         const char *algorithms[] = {"Flexbox",       "Fenwick tree", "Piece table",
                                     "Scanline fill", "Glyph atlas",  "Hash map"};
         gpui_visible_range_t vr = gpui_vlist_visible_range(&view.vlist);
         float y = body.y + (float)vr.first_item_y;
         for (size_t i = vr.start_index; i < vr.end_index; ++i) {
-            demo_text(ctx, frame.x + 8 + columns[0].width, y + 4, names[i % 6U], th->font_size_sm, th->text_primary);
+            const float top = y < body.y ? body.y : y;
+            const float end = y + 24 < body.y + body.h ? y + 24 : body.y + body.h;
+            if (end <= top) break; /* Exact bottom boundary, no overscan. */
+            const bool review = i % 7U == 3U;
+            const char *status = compact ? (review ? "Check" : "OK") : (review ? "In review" : "Verified");
+            char record[24];
+            snprintf(record, sizeof(record), "Row #%zu", i);
+            const char *labels[] = {record, names[i % 6U], algorithms[i % 6U], status};
+            inventory_row(ctx->a11y, root, (uint32_t)i + 1U,
+                          (gpui_rect_f_t){body.x, top, body.w, end - top}, &view, compact, labels);
+            demo_text(ctx, frame.x + 8 + columns[0].width, y + 4, labels[1], th->font_size_sm, th->text_primary);
             if (!compact && view.col_count >= 3U)
-                demo_text(ctx, frame.x + 310, y + 4, algorithms[i % 6U], th->font_size_sm, th->text_secondary);
+                demo_text(ctx, frame.x + 310, y + 4, labels[2], th->font_size_sm, th->text_secondary);
             if (compact || view.col_count == 4U) {
-                bool review = i % 7U == 3U;
                 if (compact) {
                     demo_text(ctx, frame.x + frame.w * 0.78f + 8, y + 4,
-                              review ? "Check" : "OK", th->font_size_sm, th->text_primary);
+                              status, th->font_size_sm, th->text_primary);
                 } else {
                     demo_rect(ctx, (gpui_rect_f_t){frame.x + 523, y + 8, 7, 7}, 3.5f,
                               review ? th->accent_warning : th->accent_success);
-                    demo_text(ctx, frame.x + 539, y + 4, review ? "In review" : "Verified",
+                    demo_text(ctx, frame.x + 539, y + 4, status,
                               th->font_size_sm, th->text_primary);
                 }
             }
@@ -1202,7 +1251,7 @@ WASM_EXPORT uint32_t gpui_web_create(uint32_t width, uint32_t height, float dpr)
 
     st->theme_dark = gpui_kit_theme_dark();
     st->theme_light = gpui_kit_theme_light();
-    if (gpui_a11y_init(&st->a11y, 128U, alloc) != GPUI_OK ||
+    if (gpui_a11y_init(&st->a11y, WEB_A11Y_CAPACITY, alloc) != GPUI_OK ||
         gpui_vlist_init_uniform(&st->vlist_1m, 1000000U, VLIST_ROW_HEIGHT, 260.0f, 3U, alloc) != GPUI_OK ||
         gpui_dash_init(&st->dash, alloc) != GPUI_OK) {
         destroy_inst_fields(st);

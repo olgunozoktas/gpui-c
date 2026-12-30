@@ -1,0 +1,149 @@
+"""Check the rendered C tree, agent inspection and Chromium accessibility tree."""
+import shutil
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from serve_static import make_handler
+
+
+def tree(page, cdp):
+    # The reference also contains a static documentation table.
+    nodes = {n["nodeId"]: n for n in cdp.send("Accessibility.getFullAXTree")["nodes"]}
+    table, = [n for n in nodes.values() if n["role"]["value"] == "table" and
+              n.get("name", {}).get("value") == "System inventory"]
+    rows = [nodes[i] for i in table["childIds"]]
+    assert all(r["role"]["value"] == "row" for r in rows)
+    actual = []
+    for i, row in enumerate(rows):
+        cells = [nodes[j] for j in row["childIds"]]
+        assert all(c["role"]["value"] == ("cell" if i else "columnheader") for c in cells)
+        actual.append([c["name"]["value"] for c in cells])
+    expected = page.locator('[data-gpui-mirror][role=row]').evaluate_all(
+        "rows => rows.map(row => [...row.children].map(cell => cell.textContent))")
+    assert actual == expected and len(actual) >= 2
+    return actual
+
+
+CHECK = """() => {
+  const api = window.__gpuiDocs.instance, root = api.canvas;
+  const assert = (ok, what) => { if (!ok) throw Error(what); };
+  const table = root.querySelector('[role=table]');
+  const state = JSON.parse(root.dataset.gpuiState), rows = [...table.children];
+  const count = rows[0].children.length;
+  assert(table.ariaRowCount === "100001" && table.ariaColCount === String(count), "counts");
+  assert(rows.length === state.endRow - state.firstRow + 1, "visible row count");
+  const all = [...root.querySelectorAll('[data-gpui-mirror]')];
+  assert(all.length === api.ex.gpui_web_a11y_count(api.handle) && all.length <= 331, "capacity");
+  assert(new Set(all.map(n => n.dataset.gpuiId)).size === all.length, "IDs");
+  for (const el of all) {
+    const d = el.dataset, info = api.inspect(d.gpuiId);
+    assert(info && info.role === el.role && info.label === el.ariaLabel, "inspection");
+    assert(JSON.stringify(info.state) === d.gpuiState, "state");
+    assert(!info.actions.length && d.gpuiActions === "[]" && !api.activate(info.id) &&
+      !api.focus(info.id) && !api.setValue(info.id, 0), "unexpected action");
+    if (el !== table) assert(info.parentId === el.parentElement.dataset.gpuiId &&
+      info.parentId === d.gpuiParentId, "parent");
+    const {x,y,w,h} = info.bounds;
+    assert(w>0 && h>0 && x>=0 && y>=0 && x+w<=root.width+0.01 && y+h<=root.height+0.01, "bounds");
+  }
+  const bodyTop = api.sceneId === 3 ? 47 : 99;
+  const bodyHeight = root.height - (api.sceneId === 3 ? 64 : 134);
+  let previous = bodyTop;
+  rows.forEach((row,i) => {
+    const index = i ? state.firstRow+i-1 : -1;
+    assert(row.ariaRowIndex === String(index+2) && row.children.length === count, "row index");
+    const meta = api.inspect(row.dataset.gpuiId);
+    assert(meta.state.index === index, "row state");
+    if (i) {
+      assert(row.firstChild.textContent === "Row #"+index && meta.bounds.y === previous, "row geometry");
+      previous += meta.bounds.h;
+    }
+    [...row.children].forEach((el,j) => {
+      const cell = api.inspect(el.dataset.gpuiId);
+      assert(cell.state.column === j && el.ariaColIndex === String(j+1), "column");
+      assert(cell.bounds.y === meta.bounds.y && cell.bounds.h === meta.bounds.h, "cell clip");
+    });
+  });
+  assert(previous === bodyTop+bodyHeight, "missing bottom");
+  return all.length;
+}"""
+
+
+def test(browser, base, variant):
+    page = browser.new_page(viewport={"width":1360, "height":900})
+    cdp = page.context.new_cdp_session(page)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    for path in ("showcase/?variant=" + variant + "#scene=table", "components/data-table/?variant=" + variant):
+        page.goto(base + path)
+        page.wait_for_function("()=>document.querySelector('canvas [role=cell]')", timeout=8000)
+        assert not page.locator("details[open] [id=demo-telemetry]").count()
+        page.evaluate(CHECK)
+        rows = tree(page, cdp)
+        assert rows[0] == ["Record","Subsystem","Algorithm","Status"]
+        assert rows[1] == ["Row #0","Layout","Flexbox","Verified"]
+        page.evaluate("""() => {
+          const api = window.__gpuiDocs.instance;
+          const cells = api.canvas.querySelectorAll('[role=cell]');
+          window.old = cells[0]; window.keep = cells[4];
+          api.setPropF32(23, 25);
+          api.stepNow(performance.now());
+          if (old.isConnected || api.inspect(old.dataset.gpuiId) || !keep.isConnected ||
+              api.inspect(keep.dataset.gpuiId).bounds.h !== 23) throw Error("stale or lost cell");
+        }""")
+        page.evaluate(CHECK)
+        page.locator("canvas").press("Home")
+        page.wait_for_function("()=>document.querySelector('canvas [role=cell]').textContent === 'Row #0'")
+        page.evaluate(CHECK)
+        assert page.evaluate("keep.isConnected && !old.isConnected")
+        page.locator("canvas").press("End")
+        page.wait_for_function("()=>document.querySelector('canvas [role=table]').textContent.includes('Row #99999')")
+        assert tree(page, cdp)[-1][0] == "Row #99999"
+        page.evaluate(CHECK)
+        if path.startswith("showcase"):
+            page.evaluate("""() => {
+              const api = window.__gpuiDocs.instance;
+              // Exercise the host with exact sizes independent of responsive docs.
+              window.extra = document.createElement("canvas");
+              document.body.append(extra);
+              window.testApi = api.rt.mountCanvas(extra,{sceneId:3,width:800,height:1600});
+              testApi.setPropF32(23,1);
+              testApi.stepNow(performance.now());
+              const cells = extra.querySelectorAll('[role=cell]');
+              if (cells.length !== 260 || extra.querySelectorAll('[data-gpui-mirror]').length !== 331)
+                throw Error("maximum viewport truncated");
+              const status = cells[3], algorithm = cells[2];
+              for (const w of [390, 600, 800]) {
+                testApi.resize(w,500);
+                testApi.stepNow(performance.now());
+                const s = testApi.inspect(status.dataset.gpuiId), a = testApi.inspect(algorithm.dataset.gpuiId);
+                if (w === 390 && (a || s.label !== "OK" || s.state.column !== 2 || !status.isConnected))
+                  throw Error("compact mapping");
+                if (w === 600 && (s || a.label !== "Flexbox")) throw Error("middle mapping");
+                if (w === 800 && (s.label !== "Verified" || s.state.column !== 3)) throw Error("wide mapping");
+              }
+              testApi.destroy();
+              if (extra.querySelector('[data-gpui-mirror]')) throw Error("destroy");
+              extra.remove();
+            }""")
+            page.locator("#scene-gallery").click()
+            assert not page.locator("canvas [role=table]").count()
+    assert not errors, errors
+    page.close()
+    print(variant, "table cells and AX tree OK", flush=True)
+
+
+if __name__ == "__main__":
+    class Handler(make_handler(str(Path(__file__).resolve().parents[1] / "_site"), "/gpui-c/")):
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        for variant in ("scalar","auto"):
+            test(browser, f"http://127.0.0.1:{server.server_port}/gpui-c/", variant)
+        browser.close()
+        server.shutdown()
