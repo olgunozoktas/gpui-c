@@ -1,4 +1,4 @@
-import { mountAccount } from './modules/account.js?v=c001d29cf88ccdc928a33798';
+import { mountAccount } from './modules/account.js?v=c766aa27e62b0bee4eb040be';
 
 const account = mountAccount(document.querySelector('#preview'), {
   mode: 'login'

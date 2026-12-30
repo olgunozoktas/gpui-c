@@ -1,4 +1,4 @@
-import { connectControls } from "../ui-kit/modules/agent.js?v=d1d33a00f79d5803a8d877bb";
+import { connectControls } from "../ui-kit/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa";
 
 const byId = id => document.getElementById(id);
 const tabs = [...document.querySelectorAll("[data-scene-tab]")];

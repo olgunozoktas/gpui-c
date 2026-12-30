@@ -1,5 +1,5 @@
-import {bindCodeInput} from "./code-edit.js?v=ffff7b649a8a653790d8a956";
-import { connectControls, controlAvailability, publishFieldError } from "./agent.js?v=d1d33a00f79d5803a8d877bb";
+import {bindCodeInput} from "./code-edit.js?v=0ab026887fd1dde776d56941";
+import { connectControls, controlAvailability, publishFieldError } from "./agent.js?v=77c2a9074bcdbf2d1fadafaa";
 /** Optional DOM examples. Mount inside a themed .gk container. */
 let nextGroup = 0;
 

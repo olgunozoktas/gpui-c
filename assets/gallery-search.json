@@ -604,20 +604,20 @@
     "name": "Range slider",
     "category": "UI Kit",
     "symbols": [
-      "scales"
+      "range-slider"
     ],
     "route": "ui-kit/#example-range-slider",
-    "search": "range slider range-slider scales ui kit"
+    "search": "range slider range-slider range-slider ui kit"
   },
   {
     "id": "kit-rating",
     "name": "Rating",
     "category": "UI Kit",
     "symbols": [
-      "scales"
+      "rating"
     ],
     "route": "ui-kit/#example-rating",
-    "search": "rating rating scales ui kit"
+    "search": "rating rating rating ui kit"
   },
   {
     "id": "kit-segmented-control",

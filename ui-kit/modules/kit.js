@@ -1,4 +1,4 @@
-import { connectControls } from "./agent.js?v=d1d33a00f79d5803a8d877bb";
+import { connectControls } from "./agent.js?v=77c2a9074bcdbf2d1fadafaa";
 /** Render controls from the mounted GPUI-C catalog. The caller owns the runtime. */
 function element(tag, classes, text) {
   const el = document.createElement(tag);

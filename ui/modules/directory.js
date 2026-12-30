@@ -1,4 +1,4 @@
-import {connectControls, inspectControl} from "./agent.js?v=d1d33a00f79d5803a8d877bb";
+import {connectControls, inspectControl} from "./agent.js?v=77c2a9074bcdbf2d1fadafaa";
 
 const mounts = new WeakMap();
 const PAGE = 6;

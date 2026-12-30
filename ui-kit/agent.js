@@ -1,11 +1,6 @@
 /** Local metadata only. Never serialize typed text, URLs, filenames or clipboard data. */
 const interactive = "button,input,select,textarea,summary,a[href],[role=link],video[controls],[contenteditable]:not([contenteditable=false]),[role=radiogroup],[role=treeitem],[role=menuitem],[role=slider],[tabindex]";
 const changeKeys = ["aria-busy","aria-invalid","aria-checked","aria-current","aria-selected","aria-pressed","aria-expanded","aria-disabled","disabled","open","aria-valuenow"];
-// Plain native radios have four possible states. Additional ARIA state
-// still goes through the general serializer on each event.
-const extendedRadio = ":not([data-gpui-id][data-gpui-part][data-gpui-component][data-gpui-action][data-gpui-actions]),[role],[data-gpui-scope],[data-gpui-mirror],[aria-busy],[aria-invalid],[aria-checked],[aria-selected],[aria-pressed],[aria-expanded],[aria-current],[aria-valuenow]";
-const radioStates = [false, true].flatMap(disabled =>
-  [false, true].map(checked => JSON.stringify({disabled, checked})));
 const connected = new WeakMap();
 const publishers = new WeakMap();
 const resetRoots = new WeakMap();
@@ -113,37 +108,12 @@ export function connectControls(host) {
     sync(node);
     for (const el of node.querySelectorAll?.(interactive) || []) sync(el);
   }
-  let group, choices, siblings;
-  function mirrorChoices() {
-    let selected = -1;
-    for (let i = 0; i < choices.length; i++) {
-      const el = choices[i];
-      if (el.checked && selected === -1) selected = i;
-      if (el.type !== "radio" || !ids.has(el) || el.matches(extendedRadio)) {
-        sync(el);
-        continue;
-      }
-      const disabled = el.matches(":disabled,[aria-disabled=true]");
-      const json = radioStates[(disabled ? 2 : 0) + Number(el.checked)];
-      if (el.getAttribute("data-gpui-state") !== json) el.setAttribute("data-gpui-state", json);
-    }
-    sync(group, selected);
-    for (const el of siblings) sync(el);
-  }
+  let tracker;
   function event(e) {
-    if (group && e.target.type === "radio" && group.contains(e.target)) {
-      // A listener can extend the card between events before observers run.
+    if (tracker && tracker.accepts(e.target)) {
       mutations(observer.takeRecords());
-      if (!siblings) {
-        // Rebuild only after structural changes. The review example adds
-        // a reset button alongside the group after mounting.
-        siblings = [...host.querySelectorAll(interactive)].filter(el =>
-          el !== group && !(el.localName === "input" && group.contains(el)));
-      }
-      if (group.parentElement === host) {
-        mirrorChoices();
-        return;
-      }
+      tracker.publish();
+      return;
     }
     if (e.target.matches("details,input[type=radio]")) visit(e.target.parentElement.closest("[data-gpui-scope]") || host);
     else sync(e.target);
@@ -151,10 +121,8 @@ export function connectControls(host) {
   function mutations(records) {
     for (const r of records) {
       if (r.type === "childList") {
-        // Text changes (output and caption) leave the radio structure intact.
-        // Drop the cached sibling controls as soon as the tree changes.
-        if (group && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1))
-          siblings = null;
+        if (tracker && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1))
+          tracker.invalidate();
         for (const n of r.addedNodes) if (n.nodeType === 1) visit(n);
       }
       else if (r.attributeName === "open" ||
@@ -174,21 +142,17 @@ export function connectControls(host) {
   for (const key of events) host.addEventListener(key, event, true);
   observer.observe(host, {subtree:true, childList:true, attributes:true, attributeFilter:changeKeys});
   visit(host);
-  const binding = {trackRadioGroup(node) {
-    // Opt in only for a component owning one self-contained radio group.
-    // The live collection follows replacements without retaining old nodes.
+  const binding = {trackRadioGroup(node, create) {
     if (connected.get(host) !== binding || !host.contains(node) ||
         !node.matches('[role="radiogroup"]')) return false;
-    group = node;
-    choices = group.getElementsByTagName("input");
-    siblings = null;
+    tracker = create?.(host, node, sync, ids, interactive);
     return true;
   }, refresh() {
     if (connected.get(host) !== binding) return;
     // A complete scan supersedes queued changes. Mutations caused by the
     // scan itself must still be delivered, as must siblings of a partial scan.
     observer.takeRecords();
-    siblings = null;
+    tracker?.invalidate();
     visit(host);
   }, refreshSubtree(node) {
     if (connected.get(host) === binding && node?.nodeType === 1 && host.contains(node)) visit(node);
@@ -198,7 +162,7 @@ export function connectControls(host) {
     const remaining = resetRoots.get(scope) - 1;
     if (!remaining) scope.removeEventListener("reset", onReset, true);
     resetRoots.set(scope, remaining);
-    group = choices = siblings = null;
+    tracker = null;
     observer.disconnect();
     for (const key of events) host.removeEventListener(key, event, true);
     connected.delete(host);
