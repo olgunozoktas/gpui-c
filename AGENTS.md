@@ -896,3 +896,11 @@ an element reference. Limit in-place rebinding to disjoint windows of equal
 size at unchanged width with read-only cells. Test float neighbors of row
 boundaries in both scenes. Time scrolls without a MutationObserver, then
 replay to count structural, text and attribute changes separately.
+
+For overlapping inventory windows at fixed width, keep the group order
+(table, header row with cells, data rows with cells) aligned with C.
+Refresh the index and epoch for every surviving slot. Validate both axes
+of inspectTableCell against inspect(id) including compact hidden fields.
+The numeric ID formula is exact only within the two small inventory scene
+namespaces. Use BigInt for general 64-bit IDs. Run bench_table_lookup.py
+and execute the published example in test_table_cells.py.

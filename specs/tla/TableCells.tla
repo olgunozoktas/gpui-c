@@ -27,12 +27,33 @@ Init == /\ layout = "off"
         /\ cells = {}
 
 \* Reconcile by ID. A surviving cell can change its displayed slot.
-Reconcile(w, a, b) ==
+ById(w, a, b) ==
     LET next == Frame(w, a, b)
         kept == {[old EXCEPT !.slot = fresh.slot] :
                   <<old, fresh>> \in {p \in cells \X next : p[1].id = p[2].id}}
         added == {n \in next : n.id \notin {o.id : o \in cells}}
     IN kept \cup added
+
+\* Flat index 0 is the table. A header group precedes the data groups.
+\* Each group starts with a row node followed by the one-based cell slots.
+Reconcile(w, a, b) ==
+    IF layout = w /\ a < limit /\ first < b
+    THEN LET stride == 1 + Len(Slots(w))
+             index(n, base) == 1 + stride * (1 + n.row - base) + n.slot
+             delta == a - first
+             start == 1 + stride * (1 + IF delta < 0 THEN -delta ELSE 0)
+             count == 1 + stride * (1 + b - a)
+             oldEnd == 1 + stride * (1 + limit - first) - stride * delta
+             stop == IF count < oldEnd THEN count ELSE oldEnd
+             \* Check the retained ID and column at their destination position.
+             copy(n) ==
+                 LET i == index(n, a)
+                 IN IF start <= i /\ i < stop
+                    THEN LET old == CHOOSE o \in cells : index(o, first) = i + stride * delta
+                         IN [old EXCEPT !.row = n.row, !.slot = n.slot]
+                    ELSE n
+         IN {copy(n) : n \in Frame(w, a, b)}
+    ELSE ById(w, a, b)
 
 \* On a disjoint jump each physical row offset and display slot stays
 \* occupied. Replace the row and ID while retaining the old column.

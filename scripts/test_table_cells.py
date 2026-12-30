@@ -38,6 +38,11 @@ CHECK = """offset => {
     api.stepNow(performance.now());
   }
   const state = JSON.parse(root.dataset.gpuiState), rows = [...table.children];
+  const fields = ["record", "subsystem", "algorithm", "status"];
+  for (const field of fields) {
+    for (const index of [state.firstRow - 1, state.endRow])
+      assert(api.inspectTableCell(index, field) === null, "offscreen cell " + index + "/" + field);
+  }
   const count = rows[0].children.length;
   assert(table.ariaRowCount === "100001" && table.ariaColCount === String(count), "counts");
   assert(rows.length === state.endRow - state.firstRow + 1, "visible row count");
@@ -89,6 +94,8 @@ CHECK = """offset => {
     }
     [...row.children].forEach((el,j) => {
       const cell = api.inspect(el.dataset.gpuiId);
+      if (i) assert(JSON.stringify(api.inspectTableCell(index, fields[j])) === JSON.stringify(cell),
+        "field lookup " + index + "/" + fields[j]);
       assert(cell.id === String(rowId + BigInt(j+1)) && cell.label === labels[j] &&
         el.textContent === labels[j], "cell " + index + "/" + j);
       assert(cell.state.column === j && el.ariaColIndex === String(j+1), "column");
@@ -110,15 +117,33 @@ def test(browser, base, variant):
         page.wait_for_function("()=>document.querySelector('canvas [role=cell]')", timeout=8000)
         assert not page.locator("details[open] [id=demo-telemetry]").count()
         page.evaluate(CHECK)
+        if path.startswith("components"):
+            sample = page.locator("#cell-inspection + p + pre code").inner_text()
+            assert page.evaluate("() => {" + sample + "\nreturn cell.label; }") == "Row #0"
         rows = tree(page, cdp)
         assert rows[0] == ["Record","Subsystem","Algorithm","Status"]
         assert rows[1] == ["Row #0","Layout","Flexbox","Verified"]
         page.evaluate("""() => {
           const api = window.__gpuiDocs.instance;
+          for (const index of [-1, 0.5, 100000, 2**32, NaN, Infinity, "0", 0n, false, null,
+                               undefined, [0], Symbol(), {valueOf() { throw Error("index coercion"); }}])
+            if (api.inspectTableCell(index, "record") !== null) throw Error("invalid row accepted");
+          for (const field of ["", "Record", "record ", "state", "constructor", "__proto__", 0, 1,
+                               false, null, undefined, ["record"], Symbol(), new String("record")])
+            if (api.inspectTableCell(0, field) !== null) throw Error("invalid field accepted");
           const cells = api.canvas.querySelectorAll('[role=cell]');
           window.old = cells[0]; window.keep = cells[4];
+          const ex = api.ex;
+          let reads = 0;
+          api.ex = {...ex, gpui_web_a11y_id(h,i) {
+            reads++;
+            return ex.gpui_web_a11y_id(h,i);
+          }};
           api.setPropF32(23, 25);
           api.stepNow(performance.now());
+          api.ex = ex;
+          // Table, header group and just the entering row group.
+          if (reads !== 11) throw Error("unexpected ID reads: " + reads);
           if (old.isConnected || api.inspect(old.dataset.gpuiId) || !keep.isConnected ||
               api.inspect(keep.dataset.gpuiId).bounds.h !== 23) throw Error("stale or lost cell");
         }""")
@@ -152,6 +177,9 @@ def test(browser, base, variant):
                 testApi.resize(w,500);
                 testApi.stepNow(performance.now());
                 const s = testApi.inspect(status.dataset.gpuiId), a = testApi.inspect(algorithm.dataset.gpuiId);
+                if (JSON.stringify(testApi.inspectTableCell(0, "status")) !== JSON.stringify(s) ||
+                    JSON.stringify(testApi.inspectTableCell(0, "algorithm")) !== JSON.stringify(a))
+                  throw Error("logical field mapping at " + w);
                 if (w === 390 && (a || s.label !== "OK" || s.state.column !== 2 || !status.isConnected))
                   throw Error("compact mapping");
                 if (w === 600 && (s || a.label !== "Flexbox")) throw Error("middle mapping");
@@ -166,17 +194,23 @@ def test(browser, base, variant):
                 testApi.setPropF32(23,2400);
                 testApi.stepNow(performance.now());
                 const last = testApi.inspect(row.lastChild.dataset.gpuiId);
+                const field = w === 600 ? "algorithm" : "status";
+                if (testApi.inspectTableCell(0, field) !== null ||
+                    JSON.stringify(testApi.inspectTableCell(100, field)) !== JSON.stringify(last))
+                  throw Error("rebound field lookup at " + w);
                 if (!first.isConnected || testApi.inspect(oldId) || first.textContent !== "Row #100" ||
                     last.parentId !== row.dataset.gpuiId ||
                     last.label !== (w === 390 ? "OK" : w === 600 ? "Glyph atlas" : "Verified"))
                   throw Error("stale rebound row at " + w);
               }
               testApi.destroy();
+              if (testApi.inspectTableCell(100, "status") !== null) throw Error("destroyed cell lookup");
               if (extra.querySelector('[data-gpui-mirror]')) throw Error("destroy");
               extra.remove();
             }""")
             page.locator("#scene-gallery").click()
             assert not page.locator("canvas [role=table]").count()
+            assert page.evaluate("window.__gpuiDocs.instance.inspectTableCell(0, 'record') === null")
     assert not errors, errors
     page.close()
     print(variant, "table cells and AX tree OK", flush=True)

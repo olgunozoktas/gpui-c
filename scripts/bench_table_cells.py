@@ -34,9 +34,15 @@ PROBE = """() => {
     }
     result.samples[key] = {times,hash:ex.gpui_web_fb_hash_lo(api.handle)>>>0};
   }
-  // Count structural edits in a separate pass, outside the timed region.
+  // Count WASM reads and DOM edits separately from elapsed time.
+  let idReads = 0;
+  api.ex = {...ex, gpui_web_a11y_id(handle, i) {
+    ++idReads;
+    return ex.gpui_web_a11y_id(handle, i);
+  }};
   for (const [key,stride] of patterns) {
     for (let i=1;i<=8;i++) step(i*stride % 2399000);
+    idReads = 0;
     observer.observe(canvas, {childList:true,subtree:true,characterData:true,attributes:true});
     let mutations=0, added=0, removed=0, textWrites=0, attributes=0;
     for (let i=9;i<=104;i++) {
@@ -54,8 +60,9 @@ PROBE = """() => {
     observer.disconnect();
     if (result.samples[key].hash !== (ex.gpui_web_fb_hash_lo(api.handle)>>>0))
       throw Error("replay mismatch");
-    Object.assign(result.samples[key], {mutations,added,removed,textWrites,attributes});
+    Object.assign(result.samples[key], {mutations,added,removed,textWrites,attributes,idReads});
   }
+  api.ex = ex;
   return result;
 }"""
 

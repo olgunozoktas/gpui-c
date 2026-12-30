@@ -88,6 +88,8 @@ export class GpuiCanvasInstance {
   getProp(key: string): number | boolean | null;
   /** Last rendered node. Wait for the next frame after changing state or size. */
   inspect(id: string): GpuiNodeInspection | null;
+  /** Read a visible data cell from the last painted inventory, or null. Rows start at zero. */
+  inspectTableCell(index: number, field: "record" | "subsystem" | "algorithm" | "status"): GpuiNodeInspection | null;
   /** Actions return false when unsupported, disabled, stale or invalid. */
   activate(id: string): boolean;
   /** Scene 107 only. Validate the entire nonempty sequence of decimal

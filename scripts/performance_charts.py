@@ -431,6 +431,18 @@ They exclude browser paint and screen reader speech. Final frame hashes matched.
 <a href="table-cells.json">Inspect timings, mutations and linear memory</a></details></figure>"""
 
 
+def _inventory_bars(bars, precision=1):
+    maximum = max(v for _, _, v in bars)
+    groups = []
+    for i in (0, 2):
+        pair = ''.join(f'<div class="plot-row"><span>{label}</span>'
+                       f'<svg aria-hidden="true" width="100%" height="10">'
+                       f'<rect width="{100*v/maximum:.3f}%" height="10" rx="3"/></svg>'
+                       f'<span>{v:,.{precision}f}</span></div>' for _, label, v in bars[i:i+2])
+        groups.append(f'<div class="plot-group"><div class="plot-name">{bars[i][0]}</div>{pair}</div>')
+    return '<div class="trace-grid">' + ''.join(groups) + '</div>'
+
+
 def table_jumps(report):
     """Compare two builds that expose the same inventory cells."""
     from statistics import median
@@ -451,20 +463,12 @@ def table_jumps(report):
             bars.append((variant.upper(), label, times[-1]))
             rows.append(f'<tr><th scope="row">{variant.upper()} · {label}</th>'
                         + ''.join(f'<td>{v:,.1f}</td>' for v in times) + '</tr>')
-    maximum = max(v for _, _, v in bars)
-    groups = []
-    for i in (0, 2):
-        pair = ''.join(f'<div class="plot-row"><span>{label}</span>'
-                       f'<svg aria-hidden="true" width="100%" height="10">'
-                       f'<rect width="{100*v/maximum:.3f}%" height="10" rx="3"/></svg>'
-                       f'<span>{v:,.1f}</span></div>' for _, label, v in bars[i:i+2])
-        groups.append(f'<div class="plot-group"><div class="plot-name">{bars[i][0]}</div>{pair}</div>')
     return f"""<h2 id="table-jumps">Jumping across 100,000 rows</h2>
 <figure class="wasm-plot">
 <figcaption><span>Chromium 156 · 800 × 500 · 76 visible data cells</span>
 <strong>Time to jump 7,919 rows in the accessible inventory</strong></figcaption>
 <div class="plot-key">Microseconds per update · lower is faster · shared scale</div>
-<div class="trace-grid">{''.join(groups)}</div>
+{_inventory_bars(bars)}
 <p>Both versions expose the same cells. When the new rows have no overlap and the
 layout and row count stay fixed, GPUI-C updates IDs, text and attributes in place.
 Smaller moves keep any rows still in view. <a href="../showcase/#scene=table">Try the table</a>.</p>
@@ -477,3 +481,79 @@ timed 12 batches of eight updates including WASM, pixel upload and DOM work.
 The jump wraps around. Browser paint and speech are excluded. Frame hashes matched.
 We counted mutations in a separate replay. Earlier tests timed with an observer active.</p>
 <a href="table-jumps.json">Download timings and DOM write counts</a></details></figure>"""
+
+
+def table_lookup(report):
+    from statistics import median
+
+    bars = []
+    for variant in ("scalar", "simd128"):
+        runs = [r for r in report["runs"] if r["variant"] == variant]
+        if len(runs) != 4 or any((r["rows"], r["lookupsPerBlock"]) != (19, 2432) for r in runs):
+            raise ValueError("Unexpected lookup workload")
+        for key, label in (("dom", "Selector"), ("direct", "Direct")):
+            times = [t for run in runs for t in run[key]]
+            if len(times) != 48 or min(times) <= 0:
+                raise ValueError("Invalid lookup timings")
+            bars.append((variant.upper(), label, median(times)))
+    return f"""<h2 id="table-lookup">Finding a visible cell</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 19 visible rows · Status column</span>
+<strong>Read the same cell by selector or by row and field</strong></figcaption>
+<div class="plot-key">Median microseconds per lookup · lower is faster · shared scale</div>
+{_inventory_bars(bars, 2)}
+<p>The selector path finds an element by a prepared ID selector and calls <code>inspect</code>.
+The direct path calls <code>inspectTableCell</code> with a row number and field.
+Both return the same ID, label, bounds, state and pixel sample.
+<a href="../components/data-table/#cell-inspection">Read a cell in JavaScript</a>.</p>
+<details><summary>How we measured lookup time</summary>
+<p>Four pages per variant, two warmup pairs then twelve alternating pairs per page.
+Each block reads 19 cells 128 times. Bars show the median of 48 block averages.
+This measures local JavaScript calls on a painted table. It excludes scrolling,
+remote agent communication and browser rendering.</p>
+<a href="table-lookup.json">Download lookup samples</a></details></figure>"""
+
+
+def table_scroll(first, second):
+    from statistics import median
+
+    bars, rows = [], []
+    for variant in ("scalar", "simd128"):
+        for phase, label in (("before", "Previous"), ("after", "Reuse")):
+            runs = [r for report in (first, second) for r in report[phase]["runs"]
+                    if r["variant"] == variant]
+            if len(runs) != 8 or any(r["cells"] != 76 for r in runs):
+                raise ValueError("Unexpected scroll coverage")
+            times = []
+            for kind in ("pixel", "row", "jump"):
+                batches = [v for r in runs for v in r["samples"][kind]["times"]]
+                if len(batches) != 96 or min(batches) <= 0:
+                    raise ValueError("Invalid scroll timings")
+                times.append(median(batches))
+            bars.append((variant.upper(), label, times[1]))
+            rows.append(f'<tr><th scope="row">{variant.upper()} · {label}</th>'
+                        + ''.join(f'<td>{v:,.1f}</td>' for v in times) + '</tr>')
+    reads = []
+    for phase in ("before", "after"):
+        counts = {r["samples"]["row"]["idReads"] for r in second[phase]["runs"]}
+        if len(counts) != 1:
+            raise ValueError("Inconsistent inventory ID reads")
+        reads.append(counts.pop())
+    return f"""<h2 id="table-scroll">Scrolling one row at a time</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 800 × 500 · 24 pixels per step</span>
+<strong>Time to advance one row while keeping visible cells accessible</strong></figcaption>
+<div class="plot-key">Median microseconds per update · lower is faster · shared scale</div>
+{_inventory_bars(bars)}
+<p>Across 96 steps, reusing the rows still in view cut WASM ID reads from
+{reads[0]:,} to {reads[1]:,}. Distant jumps share no rows and took longer in this sample.</p>
+<details><summary>Compare all three scroll distances</summary>
+<div class="table-wrap"><table><caption>Median batch averages in microseconds</caption>
+<thead><tr><th>Build</th><th>Pixel</th><th>Row</th><th>Jump</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>
+<p>Eight alternating pairs per variant against 3a6d585. Each pattern used eight warmups
+and 12 batches of eight updates per page. Timings include the WASM step, pixel upload
+and mirror updates. We counted ID reads in an untimed replay of the second run.
+Browser paint and speech are excluded.</p>
+<a href="table-scroll-first.json">First run</a> · <a href="table-scroll.json">Second run and ID counts</a>
+</details></figure>"""

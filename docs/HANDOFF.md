@@ -2501,3 +2501,22 @@ states including disjoint rebinding on four logical rows. AnTT Polyglot
 checked the existing verified C kernels only. Chromium AX checks do not
 cover physical screen readers. Next profile small SIMD128 row steps and
 verify virtual cursor behavior on a real device. See BENCHMARKS.md.
+
+## #128 · Inventory field lookup and overlapping scrolls
+
+Call instance.inspectTableCell(index, field) on scenes 3 and 111 after
+paint. The zero-based data index and one of record, subsystem, algorithm,
+status map to the same read-only snapshot as inspect(id). Invalid requests,
+hidden fields and offscreen records return null. See the DataTable example
+and the Agents performance tab. A caller that already has the decimal ID
+can still call inspect directly. No C API or native behavior changed.
+
+At fixed width the host copies the intersection from the previous slot
+array, refreshing the index and epoch without re-reading IDs for surviving
+rows. This requires immutable inventory records and constant column order.
+Resize still reconciles by ID. The TableCells model explored 61 states
+over four rows and four layouts. AnTT Polyglot covered existing C kernels,
+outside the JS path. Keep the browser regression checking 11 ID reads
+for a one-row advance with four columns, including the header and root.
+Next isolate the disjoint jump cost with longer, interleaved traces.
+Physical screen reader and GPU presentation timing remain unmeasured.

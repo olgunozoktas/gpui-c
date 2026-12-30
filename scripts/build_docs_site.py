@@ -1247,6 +1247,23 @@ cmake --build --preset release-gsap --target account_app
 """ + platforms.links(rp) + """
 <p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
 """
+    if c["id"] == "data-table":
+        preview += f"""
+<h2 id="cell-inspection">Read a visible cell</h2>
+<p>Try this in the browser console after the first frame. It reads the first visible
+record in the current viewport without scrolling or selecting anything.</p>
+<pre><code>const inventory = window.__gpuiDocs.instance;
+const row = inventory.describe().state.firstRow;
+const cell = inventory.inspectTableCell(row, "record");
+console.log(cell?.id, cell?.label, cell?.bounds, cell?.color);</code></pre>
+<p>In your app, use the instance returned by <code>mountCanvas</code>. Row numbers start at zero.
+Choose <code>record</code>, <code>subsystem</code>, <code>algorithm</code> or <code>status</code>.
+Use <code>status</code> even when the compact header says State. Hidden columns, offscreen
+rows and invalid requests return <code>null</code>. Cells are read-only. Keep the ID string
+and call <code>inspect</code> again after scrolling because DOM elements can change records.</p>
+<p><a href="{rp}performance/#table-lookup">Compare lookup methods</a> ·
+<a href="{rp}performance/#table-scroll">Measure scroll updates</a></p>
+"""
     prev_link = f'<a href="{rp}{prev_c["route"]}">&larr; {html.escape(prev_c["name"])}</a>' if prev_c else "<span></span>"
     next_link = f'<a href="{rp}{next_c["route"]}">{html.escape(next_c["name"])} &rarr;</a>' if next_c else "<span></span>"
 
@@ -1722,6 +1739,8 @@ when changing layers after emission. Honor the next-frame request on instant clo
 <pre><code>const node = instance.inspect("104");
 if (node?.actions.includes("setChecked")) instance.setChecked(node.id, true);</code></pre>
 <p>Browser controls expose their own <code>data-gpui-id</code>, state and supported actions. Use decimal strings. Inspection includes bounds and a center pixel that may include text. The portable adapter also routes text, scrolling and dragging when the host implements them. See docs/HANDOFF.md in the source tree for platform coverage.</p>
+<p>For a visible inventory cell, call <code>instance.inspectTableCell(0, "status")</code>
+after paint. See the <a href="../components/data-table/#cell-inspection">DataTable example</a>.</p>
 <h2>Fixed storage for up to 512 IDs</h2>
 <p><a class="btn-ghost" href="id_index.h" download>Download id_index.h</a>
 <a class="btn-ghost" href="id_index.c" download>Example</a>
@@ -1979,6 +1998,12 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += """<h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 12.1 µs per synchronization with stable DOM nodes and 58.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
 """
+    def table_report_data(name):
+        path = Path(root) / "reports/benchmarks" / (name + ".json")
+        shutil.copyfile(path, Path(out_dir) / "performance" / path.name)
+        return json.loads(path.read_text())
+
+    perf_body += performance_charts.table_lookup(table_report_data("table-lookup"))
     sections["agents"] = perf_body
     perf_body = """<h2 id="components">Historical component redraws</h2>
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
@@ -1994,6 +2019,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
+    perf_body += performance_charts.table_scroll(table_report_data("table-scroll-first"),
+                                                 table_report_data("table-scroll"))
     jumps = Path(root) / "reports/benchmarks/table-jumps.json"
     shutil.copyfile(jumps, Path(out_dir) / "performance/table-jumps.json")
     perf_body += performance_charts.table_jumps(json.loads(jumps.read_text()))

@@ -3318,3 +3318,36 @@ time rose 4% in this sample. Across 96 jumps, 1,920 child-list records
 5,879 character-data and 27,863 attribute records, including canvas state.
 Detached subtree initialization in the baseline is outside observer scope.
 Linear memory at startup remained 78,905,344 bytes, excluding DOM and JS.
+
+## #128 · Overlap and cell inspection
+
+A [repeat](reports/benchmarks/table-scroll-repeat.json) of the #127
+comparison gave 644 → 631.5 µs for one SIMD128 row. The prior 4% increase
+did not repeat. Avoid attributing small timing differences to one change.
+
+Run `python3 scripts/bench_table_cells.py OLD_SITE _site` twice with
+3a6d585 as OLD_SITE. [First](reports/benchmarks/table-scroll-first.json)
+and [second](reports/benchmarks/table-scroll.json) runs use the #127 trace.
+Medians pool 96 batch averages per condition in µs across eight alternating
+pairs. Each batch includes eight synchronous WASM, upload and mirror steps.
+Browser paint and accessibility delivery are excluded.
+
+| Build | Pixel | Row | Jump |
+|---|---:|---:|---:|
+| Scalar previous | 531 | 612 | 813 |
+| Scalar overlap | 506 | 575 | 825 |
+| SIMD128 previous | 488 | 637 | 700 |
+| SIMD128 overlap | 438 | 531.5 | 775 |
+
+The second untimed replay counted gpui_web_a11y_id calls. Over 96 row
+steps these fell from 9,696 to 1,056. Structural changes remained at 192.
+Distant jumps had no shared rows, made 9,696 reads in both builds and took
+longer in the pooled measurement. Final frame hashes matched.
+
+Run `python3 scripts/bench_table_lookup.py _site` for [lookup data](reports/benchmarks/table-lookup.json).
+On Chromium 156 at 800 × 500, each block read the same 19 visible Status cells
+128 times. Four pages per variant each ran two warmup pairs and 12 alternating
+pairs. Median of 48 block means in µs per lookup, scalar and SIMD128 respectively,
+was 2.49 and 2.90 for precomputed selector plus inspect, 1.60 and 1.91 for
+inspectTableCell. Snapshots matched. This compares local discovery methods.
+It excludes agent IPC and does not compare with inspecting a known ID directly.
