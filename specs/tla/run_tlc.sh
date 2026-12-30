@@ -21,6 +21,7 @@ SPECS=(
     BenchSeries
     LabStartup
     KitModuleCache
+    ThemeSync
     SeekBatch
     WaylandInput
     Win32Text

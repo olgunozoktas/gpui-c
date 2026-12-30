@@ -2410,3 +2410,17 @@ content keys, a consistent server snapshot and full-URL cache matches. It
 does not model overlapping deployments or integrity enforcement. When
 adding a module update the reviewed allowlist and propagation tests, verify
 all hosted imports and compare exported docs against Pages before push.
+
+## #122–123 · Theme synchronization and isolated diagnostics
+
+Core and reference pages now use docs/kit-site/theme.js for pre-paint
+selection, buttons and restored tabs. A missing or invalid stored key
+means dark. A read exception preserves the current page mode. The
+gpui-theme event updates mounted demos only on global changes. Gallery
+Reset follows the most recent host choice. The C parity trace still
+reinitializes its input. Showcase now uses a temporary handle and releases
+it even on failure. Replacing handlers on remount avoids duplicate runs.
+ThemeSync models one observer and a writer with at most two delayed
+notifications. Browser checks include missing controller modules and
+synthetic persisted pageshow. Real mobile suspension remains unverified.
+Next measure the impact of the larger pre-paint script on slow devices.

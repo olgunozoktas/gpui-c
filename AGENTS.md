@@ -855,3 +855,10 @@ Run test_kit_modules.py, test_kit_docs.py and test_kit_cache.py with
 --previous pointing to the d7eaa84 site. Exercise both a real warm cache
 and a fresh context when changing the release graph. URL versions control
 cache reuse. They do not authenticate imported scripts.
+
+For #122–123 keep the shared blocking theme script small. Test both
+controllers with their modules unavailable, deletion, clear, unexpected
+storage values and restored pages. Use panel.setTheme(boolean) to change
+the Reset default. Never run the destructive parity trace on a displayed
+handle. Run scripts/test_docs_theme.py and scripts/test_theme_scenes.py
+including variant remounts, exhaustion and cleanup.

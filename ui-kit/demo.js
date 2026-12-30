@@ -27,10 +27,9 @@ async function mountWasm() {
     select.onchange = render;
     select.disabled = false;
     status.textContent = "";
-    new MutationObserver(() => {
-      panel.instance.setPropI32(1, Number(document.documentElement.dataset.theme === "dark"));
-      host.firstElementChild.dataset.mode = document.documentElement.dataset.theme;
-    }).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
+    window.addEventListener("gpui-theme", () => {
+      panel.setTheme(document.documentElement.dataset.theme === "dark");
+    });
   } catch {
     select.disabled = true;
     result.textContent = "No component state available.";

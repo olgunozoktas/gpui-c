@@ -3215,3 +3215,16 @@ remains empty and checks the alert, ARIA and public agent state.
 bodies rose from 308,203 to 310,168 in the gallery and 32,434 to 33,089 in
 the guide. Script counts held at 26 and 6. These results describe correctness
 and script size under a controlled cache policy, not deployment latency.
+
+## Shared theme and Showcase diagnostics (#122–123)
+
+Run scripts/bench_docs_scripts.py with built roots for 3d49266 and the
+candidate. [Chromium 156](reports/benchmarks/theme-scripts.json) recorded
+identical decoded sizes across three cold contexts per route and build.
+Each route grew by 642 bytes overall. The blocking theme script grew by
+1,409 bytes and docs-app.js shrank by 767. The reference theme and docs
+scripts grew by 457 bytes combined by file size. These are body sizes,
+excluding compression and timing. See the Web report under docs-scripts.
+scripts/test_theme_scenes.py checks a single allocation and release per
+40-frame trace after a variant remount. The observed low framebuffer hash
+was 0xd5952527 on both paths. This is a consistency check, not GPU timing.

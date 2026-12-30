@@ -91,13 +91,30 @@ def verify(browser, url):
       window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
     }""")
     check_reference(reference, "light")
+    # Storage events have null keys for clear(). Always read the latest value.
+    for edit in ("removeItem('gk-docs-theme')", "clear()", "setItem('gk-docs-theme','unknown')"):
+        other.evaluate("localStorage." + edit)
+        check(page, "dark")
+        check_reference(reference, "dark")
+        page.locator("#theme-toggle").click()
+        check_reference(reference, "light")
     reference.route("**/ui/docs.js*", lambda route: route.abort())
     reference.reload()
     expect(reference.locator("html")).to_have_attribute("data-theme", "light")
     # The saved theme still applies when the main ES module cannot start.
     other.route("**/assets/docs-app.js*", lambda route: route.abort())
     other.reload()
-    expect(other.locator("html")).to_have_attribute("data-theme", "light")
+    check(other, "light")
+    check_reference(reference, "light")
+    reference.locator("#theme").click()
+    check(other, "dark")
+    check(page, "dark")
+    other.locator("#theme-toggle").click()
+    check_reference(reference, "light")
+    check(page, "light")
+    for control in (reference.locator("#theme"), other.locator("#theme-toggle")):
+        expect(control).to_have_attribute("data-gpui-theme", "light")
+        expect(control).to_have_attribute("data-gpui-action", "activate")
     assert not errors, errors
     context.close()
 

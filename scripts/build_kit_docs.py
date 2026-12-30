@@ -169,7 +169,7 @@ revision before using it. Run <code>sha256sum -c SHA256SUMS</code> inside the ex
 <a data-gpui-key="home" class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
 <button id="search" aria-haspopup="dialog" aria-controls="finder" aria-label="Search components">{icon("search")}<span>Search components</span><kbd>/</kbd></button>
 <a data-gpui-key="core" class="core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a>
-<button id="theme" aria-label="Toggle theme" aria-pressed="false">{icon("theme")}</button></div></header>
+<button id="theme" data-gpui-id="docs-mast-theme-button-1" data-gpui-action="activate" data-gpui-actions='[&quot;activate&quot;]' aria-label="Toggle theme" aria-pressed="false">{icon("theme")}</button></div></header>
 <div class="layout"><nav id="sidebar" aria-label="Components">{nav}
 <a data-gpui-key="core" class="mobile-core" href="https://olgunozoktas.github.io/gpui-c/">Core docs ↗</a></nav>
 <main>{body}<footer>GPUI-C UI Kit · Alpha · <a data-gpui-key="license" href="src/LICENSE">Apache 2.0</a></footer></main></div>

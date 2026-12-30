@@ -148,7 +148,7 @@ def dashboard_pairs(report):
         '<a href="#bench-live">Compare builds on your device</a> ·', "dashboard-pairs")
 
 
-def docs_scripts(report):
+def docs_scripts(report, theme):
     """Compare decoded JS bytes at the same initial state for each route."""
     routes = [
         ("performance/#worker-pairs", "Recorded results"),
@@ -172,6 +172,11 @@ def docs_scripts(report):
                         f'<span>{total:,} B</span></div>')
         groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
                       + "".join(bars) + "</div>")
+    rows = []
+    for route, label in routes:
+        before, after = (sum(theme[k][route].values()) for k in ("before", "after"))
+        rows.append(f"<tr><th scope='row'>{label}</th><td>{before:,}</td>"
+                    f"<td>{after:,}</td><td>{after - before:+,}</td></tr>")
     return f"""<h2 id="docs-scripts">What loads before you run a benchmark?</h2>
 <figure class="wasm-plot">
 <figcaption><span>Chromium 156 · three cold visits per route and build</span>
@@ -186,7 +191,16 @@ the loader. Their controller grew by 781 bytes.</p>
 reported the same decoded script sizes on all three visits. The baseline was
 589c55e. This counts JavaScript only, excluding HTML, CSS, WASM binaries, images
 and network overhead. It measures neither compressed transfer size nor wait time.</p>
-<a href="docs-scripts.json">Sizes by route and script</a></details></figure>"""
+<a href="docs-scripts.json">Sizes by route and script</a></details>
+<details><summary>How much did the theme and Showcase fixes add?</summary>
+<p>Compared with 3d49266, the shared theme script grew from 184 to 1,593 bytes.
+It handles theme changes even if the main module fails to load.
+Removing duplicate handlers reduced the cost across both scripts.</p>
+<div class="table-wrap"><table><caption>Decoded JavaScript bytes per visit</caption>
+<thead><tr><th>Page</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+<a href="theme-scripts.json">Inspect the three cold visits per build and route</a>
+</details></figure>"""
 
 
 def account_alerts(report):
