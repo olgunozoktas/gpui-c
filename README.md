@@ -926,3 +926,11 @@ are rejected. Optional bounds and colors refer to the radio input. Move
 the choices as a group within the same document or shadow tree. Native
 form reset restores the original score without a change callback. Refresh
 derived UI after the default action and call destroy before removing the host.
+
+The rating binding reads the live radio group on every click, input and
+change so target listeners see the current checked state. The root score
+is committed on change. A canceled click restores the native choice and
+refreshes the mirrored group in the next task. Keep radio membership
+intact. Adding sibling controls invalidates the cached list. Use
+`connectControls(review.root).refresh()` from agent.js after changing roles
+without inserting or removing elements.

@@ -1,4 +1,4 @@
-import { mountSplitLayout, createButton } from './modules/shell.js?v=93a17690a09ee816b4a3f52f';
+import { mountSplitLayout, createButton } from './modules/shell.js?v=0b280de05b59fba5531b9707';
 
 const layout = mountSplitLayout(document.querySelector('#preview'), {
   resizable: true,

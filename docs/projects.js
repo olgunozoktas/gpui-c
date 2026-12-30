@@ -1,4 +1,4 @@
-import { mountProjects } from './modules/projects.js?v=9f32f32d9ae6110aa261b109';
+import { mountProjects } from './modules/projects.js?v=70e5b957e5099163d626c730';
 
 const host = document.querySelector('#preview');
 const selection = document.createElement('output');

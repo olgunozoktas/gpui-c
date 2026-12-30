@@ -1,4 +1,4 @@
-import { mountRangeSlider } from './modules/scales.js?v=84c65b39e9b20da4a5c72c7b';
+import { mountRangeSlider } from './modules/scales.js?v=a67e05de8b94a98fdfc7dc9a';
 
 const counts = [1,2,3,5,4,7,9,11,8,13,12,9,11,14,12,9,8,6,7,5,4,6,3,4,3,2,1,3,2,1,1];
 const form = document.createElement('form');
