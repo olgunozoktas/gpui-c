@@ -121,47 +121,61 @@ void gpui_avx2_blend_row_repeat_rgba8(
     const uint32_t *GPUI_RESTRICT src_row,
     size_t width,
     size_t rows);
-/* OPT-16: Fast L1-hot black-shadow uint8 alpha span & 2D LUT corner-band blitters */
+/* OPT-17 / OPT-20: Single authoritative 256-entry PMULHRSW scale table (defined in simd_avx512.c). */
+extern const int16_t gpui_pmulhrsw_scale[256];
+
+/* OPT-16 / OPT-20: Fast L1-hot black-shadow uint8 alpha span & precomputed-scale 2D LUT corner-band blitters */
+typedef struct gpui_quad_lut_band_args {
+    uint32_t *GPUI_RESTRICT fb;
+    size_t fb_stride;
+    int32_t rx0;
+    int32_t rx1;
+    int32_t by0;
+    int32_t by1;
+    int32_t anchor_y;
+    bool is_top;
+    int32_t L;
+    int32_t R;
+    int32_t ext;
+    size_t lut_stride;
+    const uint8_t *GPUI_RESTRICT solid_end;
+    const uint8_t *GPUI_RESTRICT arc_end;
+    const uint32_t *GPUI_RESTRICT flat_col;
+    const uint32_t *GPUI_RESTRICT left_lut;
+    const uint32_t *GPUI_RESTRICT right_lut;
+    const int16_t *GPUI_RESTRICT left_scale;
+    const int16_t *GPUI_RESTRICT right_scale;
+} gpui_quad_lut_band_args_t;
+
+/* Canonical encoding invariant for left_packed / right_packed:
+ *   entry == 0U  iff  sa == 0U;
+ *   entry == ((uint32_t)sa << 24U) | (uint32_t)(uint16_t)gpui_pmulhrsw_scale[255U - sa]  when sa in [1..255]. */
+typedef struct gpui_shadow_lut_band_args {
+    uint32_t *GPUI_RESTRICT fb;
+    size_t fb_stride;
+    int32_t rx0;
+    int32_t rx1;
+    int32_t by0;
+    int32_t by1;
+    int32_t anchor_y;
+    bool is_top;
+    int32_t L;
+    int32_t R;
+    int32_t ext;
+    size_t lut_stride;
+    const uint8_t *GPUI_RESTRICT full_end;
+    const uint8_t *GPUI_RESTRICT nz_end;
+    const uint32_t *GPUI_RESTRICT flat_col;
+    const uint32_t *GPUI_RESTRICT left_packed;
+    const uint32_t *GPUI_RESTRICT right_packed;
+} gpui_shadow_lut_band_args_t;
+
 void gpui_avx512_blend_black_alpha_u8_rgba8(
     uint32_t *GPUI_RESTRICT dst,
     const uint8_t *GPUI_RESTRICT sa,
     size_t count);
-void gpui_avx512_blend_quad_lut_band_rgba8(
-    uint32_t *GPUI_RESTRICT fb,
-    size_t fb_stride,
-    int32_t rx0,
-    int32_t rx1,
-    int32_t by0,
-    int32_t by1,
-    int32_t anchor_y,
-    bool is_top,
-    int32_t L,
-    int32_t R,
-    int32_t ext,
-    size_t lut_stride,
-    const uint8_t *GPUI_RESTRICT solid_end,
-    const uint8_t *GPUI_RESTRICT arc_end,
-    const uint32_t *GPUI_RESTRICT flat_col,
-    const uint32_t *GPUI_RESTRICT left_lut,
-    const uint32_t *GPUI_RESTRICT right_lut);
-void gpui_avx512_blend_shadow_black_lut_band_rgba8(
-    uint32_t *GPUI_RESTRICT fb,
-    size_t fb_stride,
-    int32_t rx0,
-    int32_t rx1,
-    int32_t by0,
-    int32_t by1,
-    int32_t anchor_y,
-    bool is_top,
-    int32_t L,
-    int32_t R,
-    int32_t ext,
-    size_t lut_stride,
-    const uint8_t *GPUI_RESTRICT full_end,
-    const uint8_t *GPUI_RESTRICT nz_end,
-    const uint32_t *GPUI_RESTRICT flat_col,
-    const uint8_t *GPUI_RESTRICT left_lut,
-    const uint8_t *GPUI_RESTRICT right_lut);
+void gpui_avx512_blend_quad_lut_band_rgba8(const gpui_quad_lut_band_args_t *args);
+void gpui_avx512_blend_shadow_black_lut_band_rgba8(const gpui_shadow_lut_band_args_t *args);
 void gpui_avx2_blend_black_alpha_u8_rgba8(
     uint32_t *GPUI_RESTRICT dst,
     const uint8_t *GPUI_RESTRICT sa,

@@ -382,4 +382,41 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Verified across all 7 presets: `release` (`28/28`), `asan-ubsan` (`28/28`, `0` leaks/UB), `tsan` (`28/28`, `0` races), `release-hardened` LTO (`28/28`), `clang-release` (`28/28`, `0` warnings), `web-scalar` (`0` warnings, `[web_verify] PASS`), and `web-simd128` (`0` warnings, `[web_verify] PASS`).
 - **Final Decision**: **KEPT**.
 
+---
+
+## OPT-20: Precomputed PMULHRSW LUT Scale Corner Bands, Pass-1 Clipped Pixel-Box Caching & Zero-Wakeup Small-Scene Path (`src/simd/simd_avx512.c`, `src/simd/simd_internal.h`, `src/renderer/sw_renderer.c`)
+
+- **Problem**:
+  1. In `gpui_avx512_blend_shadow_black_lut_band_rgba8` and `gpui_avx512_blend_quad_lut_band_rgba8`, every corner-arc pixel still ran a 15–18 instruction `mullo + add(128) + mulhi(257)` blend (plus XMM→ZMM conversion and alpha subtraction) inside a generic multi-chunk loop with 17 stack-spilled parameters, even though LUT entries are precomputed once per style and >95% of corner arcs are `<= 16 px`.
+  2. Pass 1 (`cmd_tile_range`) already computed clipped integer pixel bounds `[ix0, iy0, ix1, iy1)`, discarded them after converting to tile indices, and forced Pass 3 (`rasterize_quad_tile`, `rasterize_shadow_tile`, `rasterize_sprite_tile`) to recompute 4 float min/max + 4 `clamp_f_to_i32` conversions (plus sprite rounding and atlas-bounds clamping) for every tile a command touched.
+  3. Empty/minimal full frames (`total_refs < 64`) woke 3 worker threads via `pthread_cond_broadcast`, costing `2.08 ms` CPU / `2.79 ms` wall vs `0.59 ms` CPU / `0.63 ms` wall inline.
+- **Proposed Solution**:
+  - **Precomputed PMULHRSW scale LUTs & compact band-arg structs (`src/simd/simd_internal.h`, `src/simd/simd_avx512.c`, `src/renderer/sw_renderer.c`)**:
+    - Expose a single authoritative `gpui_pmulhrsw_scale[256]` table (`0/65,536` mismatches).
+    - Pack black shadow corners into a zero-extra-byte union member `data.black_packed` (`0U` iff `sa == 0`, else `(sa << 24) | (uint16_t)gpui_pmulhrsw_scale[255 - sa]`, keyed on `is_packed`), cutting `avx512_blend_black_packed_hoisted` from 18 vector ops (with 6 multiply/add ops + XMM→ZMM conversions) down to 11 pure-ZMM ops with `2× vpmulhrsw`.
+    - Precompute `int16_t scale_left/right` in `sw_quad_corner_lut_t`, use unaligned `_mm256_loadu_epi16` + `2× vpmulhrsw` in `avx512_blend_span_scaled_hoisted`, add unrolled `<= 16 px` single-chunk arc fast paths and 32-px unrolling in `avx512_blend_solid_hoisted`, and pass band parameters via compact structs (`gpui_quad_lut_band_args_t`, `gpui_shadow_lut_band_args_t`).
+  - **Pass-1 clipped pixel-box caching (`src/renderer/sw_renderer.c`)**:
+    - Repurpose `r->cmd_ranges` (`4 × uint16_t`, zero extra memory; `static_assert(MAX_RENDERER_DIM < UINT16_MAX)`) to cache `{ix0, iy0, ix1, iy1}` via `cmd_pixel_box`, culling `alpha == 0` shadows/sprites in Pass 1 while preserving `alpha == 0` quad `last_pixels_shaded` semantics (`wasm_tile_rows` contract).
+    - Derive tile indices via shift in Pass 1/Pass 2 (hoisting `has_dirty` outside Pass 2 and writing `cmd_ranges[0..3]` only for non-culled commands so dirty-rect frames incur zero extra memory stores), and replace all per-tile float clamping in Pass 3 with 4 integer `cmov`s.
+  - **Zero-wakeup small-scene threshold**: Gate `use_parallel` on `total_refs >= 64U` so empty/minimal frames run inline without futex wakeups.
+  - **Reverted sub-experiment**: Evaluated a standalone 512-bit AVX-512 `copy_rect` tile flush + specialized `fill_rect`/`blend_solid_rect` branch dispatch (OPT-20A) and **reverted it** after 3-round interleaved A/B showed `±1%` noise with no statistically significant speedup.
+- **Before / After Measurements (3-Round Interleaved A/B + Isolated `CLOCK_PROCESS_CPUTIME_ID`, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512)**:
+  - **Isolated per-frame CPU time (`CLOCK_PROCESS_CPUTIME_ID`, 3 rounds × 25 frames)**:
+    - `1.5K rounded+shadow BOTH`: **`cpu_med 15.720 / 15.198 / 14.662 → 14.127 / 14.723 / 14.509 ms` (3/3 wins, best `-10.1%`); `cpu_min 14.784 / 14.845 / 14.381 → 13.737 / 14.016 / 13.934 ms` (3/3 wins, `-5.3%` avg)**
+    - `1.5K rounded+border ONLY`: **`cpu_min 8.521 / 7.975 / 8.370 → 7.670 / 7.794 / 7.525 ms` (3/3 wins, `-7.5%` avg; clean-round `cpu_med 8.741 → 7.901 ms` / `8.572 → 7.760 ms`, `-9.5%`)**
+    - `1.5K shadows ONLY`: **`cpu_min 8.231 / 7.886 / 8.018 → 7.342 / 7.607 / 7.403 ms` (3/3 wins, `-7.4%` avg)**
+    - `12K glyphs opaque (a=255)`: **`cpu_med 4.612 / 4.449 / 4.927 → 4.485 / 4.243 / 3.605 ms` (3/3 wins)**
+    - `12K glyphs alpha (a=192)`: **`cpu_med 7.596 / 4.914 / 5.185 → 4.735 / 4.842 / 4.205 ms` (3/3 wins)**
+    - `10K quads (a=210)`: **clean rounds `7.225 → 6.719 ms` (`-7.0%`), `7.168 → 6.544 ms` (`-8.7%`); `cpu_min 6.906 → 6.217 ms` (`-10.0%`)**
+  - **Wall-clock `bench_renderer` (3 rounds × 60 frames)**:
+    - `Render 1080p 1.5K rounded+shadow (FULL)`: **med `12,385 / 11,958 / 12,064 µs → 10,823 / 11,648 / 11,727 µs` (3/3 wins, mean `12,289 → 11,362 µs`, `-7.5%`)**
+    - `Render 1080p 1K quads (DIRTY 128x128)`: **`31.39–31.61 µs → 31.35–31.42 µs` (`0.0%` regression)**
+    - `Render 4K 1K quads (DIRTY 128x128)`: **`24.12–24.15 µs → 24.23 µs` (`0.0%` regression)**
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness & Independent Safety Audit**:
+  - Added `test_opt20_pmulhrsw_lut_and_pixel_box_bit_exact` in `tests/test_scene_renderer.c` covering `<16px`, exact `16px`, and `>16px` (`34px`) quad & packed black-shadow LUT arcs against scalar reference, empty scene (`< 64` refs), `alpha == 0` quad `last_pixels_shaded` preservation (`200`), `alpha == 0` shadow/sprite & `NaN`/`Inf`/`nullptr`-atlas safety, tile-boundary sprite rounding (`63.6f`), negative sprite offset (`-5.4f`), oversized atlas clamping, parallel `>= 64` tile-ref rendering, and straddling dirty rects `[64, 64, 128, 128)` verified bit-exact against an independent pixel-level scalar oracle.
+  - Independently audited by clean-context subagent (`Independent OPT-20 Safety Auditor`): **ZERO CRITICAL / ZERO HIGH** issues; all 2 MEDIUM (test-only) and 5 LOW recommendations resolved immediately (shared `gpui_pmulhrsw_scale`, `_mm256_loadu_epi16`, non-x86_64 `pack` guard, documented `black_packed` encoding invariant, independent scalar oracle in OPT-20 test).
+  - Verified across all 7 presets: `release` (`28/28`), `asan-ubsan` (`28/28`, `0` leaks/UB), `tsan` (`28/28`, `0` races), `release-hardened` LTO (`28/28`), `clang-release` (`28/28`, `0` warnings), `web-scalar` (`0` warnings, `[web_verify] PASS`), and `web-simd128` (`0` warnings, `[web_verify] PASS`).
+- **Final Decision**: **KEPT**.
+
 
