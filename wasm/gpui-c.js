@@ -65,7 +65,8 @@ function attr(el, key, value) {
 
 const A11Y_ROLE_NAMES = [
   "region", "group", "button", "checkbox", "switch", "radio",
-  "slider", "textbox", "tab", "list", "table", "dialog", "status", "progressbar", "listitem"
+  "slider", "textbox", "tab", "list", "table", "dialog", "status", "progressbar", "listitem",
+  "row", "columnheader", "cell"
 ];
 
 export async function loadGpuiWasmModule(options = {}) {
@@ -723,6 +724,12 @@ export class GpuiCanvasInstance {
       state.maxOffset = read(4);
       state.rowHeight = read(5);
     }
+    if (this._table) {
+      const value = this.ex.gpui_web_a11y_value(this.handle, i);
+      if (role === "table") state.rowCount = value;
+      else if (role === "row") state.index = value;
+      else state.column = value;
+    }
     if (role === "listitem") state.index = this.ex.gpui_web_a11y_value(this.handle, i);
     if (role === "tab") state.selected = !!(flags & 4);
     if (["switch", "checkbox", "radio"].includes(role)) state.checked = !!(flags & 4);
@@ -770,7 +777,7 @@ export class GpuiCanvasInstance {
     if (base && x >= 0 && x < width && y >= 0 && y < height && offset + 4 <= buffer.byteLength) {
       color = {x, y, rgba:Array.from(new Uint8Array(buffer, offset, 4))};
     }
-    const parentId = role === "listitem" || (this._dialog?.modal && role === "button") ? String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i))) : undefined;
+    const parentId = (this._table && role !== "table") || role === "listitem" || (this._dialog?.modal && role === "button") ? String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i))) : undefined;
     return {id, parentId, sceneId:this.sceneId, role, label, state, bounds, color, actions:this._actions(role, state)};
   }
 
@@ -902,6 +909,96 @@ export class GpuiCanvasInstance {
     return Number.isSafeInteger(index) && index >= 0 && this._scroll(id, 1, index);
   }
 
+  // Table values are immutable for a logical row and viewport layout.
+  // Bounds still come from the latest C frame, even on a sub-row scroll.
+  _syncTable(count, state) {
+    const range = [this.canvas.width, state.firstRow, state.endRow, count].join("/");
+    if (range === this._tableRange) return;
+    const layoutChanged = this._tableWidth !== this.canvas.width;
+    this._tableWidth = this.canvas.width;
+    this._tableRange = range;
+    const ex = this.ex, h = this.handle, epoch = ++this._epoch;
+    // Canvas fallback content stays in the accessibility tree even when
+    // a host places its general-purpose controls inside a closed inspector.
+    const host = this.a11yRoot.closest("details") ? this.canvas : this.a11yRoot;
+    // Retire outgoing rows first. Otherwise scrolling by one row would
+    // move every surviving sibling ahead of the first obsolete row.
+    for (const el of this._nodes.values()) {
+      if (el._tableRole === "row" && el._rowIndex >= 0 &&
+          (el._rowIndex < state.firstRow || el._rowIndex >= state.endRow)) el.remove();
+    }
+    let table, row, nextRow, previousCell;
+    const append = document.createDocumentFragment();
+    const finishRow = () => {
+      if (!row || row.parentNode === table) return;
+      if (nextRow) table.insertBefore(row, nextRow);
+      else append.append(row);
+    };
+    const templates = this._tableTemplates ??= new Map();
+    for (let i = 0; i < count; ++i) {
+      const id = String(BigInt.asUintN(64, ex.gpui_web_a11y_id(h, i)));
+      let el = this._nodes.get(id);
+      const fresh = !el;
+      const role = fresh ? A11Y_ROLE_NAMES[ex.gpui_web_a11y_role(h, i)] : el._tableRole;
+      if (fresh) {
+        let template = templates.get(role);
+        if (!template) {
+          template = document.createElement("div");
+          template.setAttribute("role", role);
+          Object.assign(template.dataset, {gpuiMirror:"", gpuiComponent:role,
+            gpuiScene:String(this.sceneId), gpuiPart:role, gpuiActions:"[]"});
+          templates.set(role, template);
+        }
+        el = template.cloneNode(false);
+        el._tableRole = role;
+        el.dataset.gpuiId = id;
+        if (i) el.dataset.gpuiParentId = String(BigInt.asUintN(64, ex.gpui_web_a11y_parent_id(h, i)));
+        this._nodes.set(id, el);
+      }
+      el._gpuiIndex = i;
+      el._gpuiEpoch = epoch;
+      if (fresh || layoutChanged) {
+        const label = this.rt.readCString(ex.gpui_web_a11y_label_ptr(h, i) >>> 0);
+        const node = this._nodeState(i, role, 0);
+        attr(el, "aria-label", label);
+        attr(el, "data-gpui-state", JSON.stringify(node));
+        if (role === "table") attr(el, "aria-rowcount", String(node.rowCount + 1));
+        else if (role === "row") {
+          el._rowIndex = node.index;
+          attr(el, "aria-rowindex", String(node.index + 2));
+        } else {
+          attr(el, "aria-colindex", String(node.column + 1));
+          if (el.textContent !== label) el.textContent = label;
+        }
+      }
+      if (role === "table") {
+        table = el;
+        if (el.parentNode !== host) host.append(el);
+        nextRow = table.firstChild;
+      } else if (role === "row") {
+        finishRow();
+        row = el;
+        if (row === nextRow) nextRow = row.nextSibling;
+        previousCell = null;
+      } else {
+        const next = previousCell ? previousCell.nextSibling : row.firstChild;
+        if (el !== next) row.insertBefore(el, next);
+        previousCell = el;
+      }
+    }
+    finishRow();
+    if (append.firstChild) table.append(append);
+    for (const [id, el] of this._nodes) {
+      if (el._gpuiEpoch !== epoch) {
+        // Removed rows already took their children out of the document.
+        // Remove individual cells only when their parent row survives.
+        if (el.parentNode?._gpuiEpoch === epoch || !el.parentNode?._tableRole) el.remove();
+        this._nodes.delete(id);
+      }
+    }
+    if (table) attr(table, "aria-colcount", String(table.firstChild.childElementCount));
+  }
+
   _syncA11y() {
     const spec = COMPONENTS[this.sceneId];
     const root = this.canvas;
@@ -924,6 +1021,7 @@ export class GpuiCanvasInstance {
     } else root.removeAttribute("data-gpui-state");
     if (!this.a11yRoot) return;
     const count = this.ex.gpui_web_a11y_count(this.handle) >>> 0;
+    if (this._table) return this._syncTable(count, state);
     let dialogFocus = null;
     const dialog = this._dialog;
     const epoch = ++this._epoch;
@@ -1032,6 +1130,7 @@ export class GpuiCanvasInstance {
   }
 
   _clearContract() {
+    this._tableRange = this._tableTemplates = null;
     this._table?.abort();
     this._table = null;
     if (this._tabs || this._accordion || this._dialog) {

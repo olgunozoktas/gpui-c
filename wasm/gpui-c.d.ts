@@ -71,6 +71,8 @@ export interface GpuiNodeInspection {
   state: { disabled: boolean; focused: boolean; checked?: boolean; expanded?: boolean;
     selected?: boolean; value?: number; min?: number; max?: number;
     /** Visible row interval [firstRow,endRow). Index is zero-based on list items. */
+    /** Tables use zero-based row and displayed column indices. Header row index is -1. */
+    column?: number;
     firstRow?: number; endRow?: number; index?: number; rowCount?: number;
     offset?: number; maxOffset?: number; rowHeight?: number };
   /** Framebuffer pixels from the top left, independent of CSS scaling. */
