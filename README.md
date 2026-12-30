@@ -868,3 +868,12 @@ Look up the separator with its resize action. Use `layout.inspect(id)`
 for focus, availability and ratio. Pass `{bounds:true, colors:true}` as
 a second argument for geometry and style. Unavailable IDs return null.
 Destroy nested controls before calling `layout.destroy()`.
+
+The divider has a 44 CSS pixel hit area. For touch, a horizontal move of
+at least 8 CSS pixels starts resizing. A vertical gesture leaves scrolling
+to the browser. Pinch zoom stays enabled. Canceling an active drag keeps
+the last published ratio. The grip uses system colors in forced colors mode.
+
+If the focused divider disappears when the panels stack, focus moves to
+the named layout region without scrolling. The region stays outside normal
+Tab order. Expanding the layout never forces focus back to the divider.

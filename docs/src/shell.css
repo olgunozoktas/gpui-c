@@ -148,8 +148,8 @@
   }
   .gk-split-divider {
     display:grid; place-items:center; z-index:1; position:absolute;
-    inset-block:0; inset-inline-start:var(--gk-split-width); margin-inline-start:-20px;
-    width:40px; cursor:col-resize; touch-action:none; user-select:none;
+    inset-block:0; inset-inline-start:var(--gk-split-width); margin-inline-start:-22px;
+    width:44px; cursor:col-resize; touch-action:pan-y pinch-zoom; user-select:none;
   }
   .gk-split-divider::before {
     content:""; width:18px; height:46px; border-radius:12px;
@@ -159,5 +159,17 @@
   .gk .gk-split-divider:focus-visible { outline:none; }
   .gk-split-divider:is(:focus-visible,:hover,:active)::before {
     outline:3px solid var(--gk-border-focus); outline-offset:2px;
+  }
+}
+
+@media (forced-colors: active) {
+  .gk-split-divider::before {
+    background:Canvas; border-color:CanvasText;
+  }
+  .gk-split-divider::after {
+    content:""; position:absolute; height:19px; border-inline-start:3px solid CanvasText;
+  }
+  .gk-split-divider:is(:focus-visible,:hover,:active)::before {
+    outline-color:Highlight;
   }
 }

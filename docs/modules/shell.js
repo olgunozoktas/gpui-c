@@ -110,7 +110,8 @@ export function mountSplitLayout(host, {
     const rendered = root.getBoundingClientRect().width * width / root.offsetWidth;
     if (!rendered || !event.isTrusted) return;
     divider.setPointerCapture(event.pointerId);
-    drag = {id:event.pointerId, start:event.clientX, ratio, width, scale:direction() * 100 / rendered};
+    drag = {id:event.pointerId, start:event.clientX, top:event.clientY,
+      pending:event.pointerType === "touch", ratio, width, scale:direction() * 100 / rendered};
   }, options);
   function cancel() {
     if (!drag) return;
@@ -120,14 +121,43 @@ export function mountSplitLayout(host, {
   }
   function move(event) {
     if (drag?.id !== event.pointerId) return;
-    const next = drag.ratio + (event.clientX - drag.start) * drag.scale;
+    const dx = event.clientX - drag.start;
+    if (drag.pending) {
+      // Wait for intent so a tap or native scroll cannot nudge the ratio.
+      const dy = Math.abs(event.clientY - drag.top);
+      if (Math.max(Math.abs(dx), dy) < 8) {
+        if (event.type === "pointerup") cancel();
+        return;
+      }
+      if (dy >= Math.abs(dx)) return cancel();
+      drag.pending = false;
+    }
+    const next = drag.ratio + dx * drag.scale;
     if (!update(next) || event.type === "pointerup") cancel();
   }
   for (const type of ["pointermove", "pointerup"]) divider.addEventListener(type, move, options);
   for (const type of ["pointercancel", "lostpointercapture"]) divider.addEventListener(type, event => {
     if (drag?.id === event.pointerId) cancel();
   }, options);
+  // Engines may blur a hidden separator before or after ResizeObserver.
+  // Preserve the reading position without inserting another tab stop.
+  root.tabIndex = -1;
+  if (!heading.textContent.trim()) {
+    root.removeAttribute("aria-labelledby");
+    root.setAttribute("aria-label", "Split layout");
+  }
+  function focusStack() {
+    if (events.signal.aborted || root.parentNode !== host || divider.parentNode !== root ||
+        divider.getClientRects().length || !root.getClientRects().length) return;
+    const active = root.getRootNode().activeElement;
+    if (active === divider || root.ownerDocument.activeElement === root.ownerDocument.body)
+      root.focus({preventScroll:true});
+  }
+  divider.addEventListener("blur", event => {
+    if (!event.relatedTarget && !divider.getClientRects().length) queueMicrotask(focusStack);
+  }, options);
   const resize = new ResizeObserver(() => {
+    if (divider.matches(":focus")) focusStack();
     if (drag && (!divider.getClientRects().length || root.clientWidth !== drag.width)) cancel();
   });
   resize.observe(root);
