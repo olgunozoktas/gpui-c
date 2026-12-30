@@ -203,6 +203,31 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
 }
 #endif
 
+#if GPUI_ACCOUNT_CAPTURE && TARGET_OS_SIMULATOR
+// Only the empty app view at its native framebuffer resolution. No screen,
+// keyboard, status bar or other windows are included in this fixture.
+- (void)capture {
+    if (_host.form.email[0] || _host.form.password_length || _editing ||
+        _host.form.dark != (GPUI_ACCOUNT_CAPTURE == 2)) return;
+    NSString *token = NSProcessInfo.processInfo.environment[@"GPUI_SMOKE_TOKEN"];
+    if (!token.length) return;
+    [_surface.layer displayIfNeeded];
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+    format.scale = 1;
+    format.opaque = YES;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc]
+        initWithSize:_surface.bounds.size format:format];
+    NSData *png = [renderer PNGDataWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [self->_surface.layer renderInContext:ctx.CGContext];
+    }];
+    NSString *dir = NSTemporaryDirectory();
+    if (![png writeToFile:[dir stringByAppendingPathComponent:@"account.png"] atomically:YES]) return;
+    [token writeToFile:[dir stringByAppendingPathComponent:@"account-smoke"]
+            atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    _clock.paused = YES;
+}
+#endif
+
 - (void)frame:(CADisplayLink *)link {
     bool rendered = false;
     if (!_win) return;
@@ -225,6 +250,8 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
     [self syncKeyboard];
 #if GPUI_ACCOUNT_SMOKE && TARGET_OS_SIMULATOR
     [self smoke];
+#elif GPUI_ACCOUNT_CAPTURE && TARGET_OS_SIMULATOR
+    [self capture];
 #endif
 }
 
@@ -264,6 +291,11 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
     self.window = [[UIWindow alloc] initWithFrame:bounds];
     UIViewController *root = [[UIViewController alloc] init];
     self.window.rootViewController = root;
+#if GPUI_ACCOUNT_CAPTURE && TARGET_OS_SIMULATOR
+    self.window.overrideUserInterfaceStyle = GPUI_ACCOUNT_CAPTURE == 2 ?
+        UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+    _surface.userInteractionEnabled = NO;
+#endif
     root.view.backgroundColor = UIColor.systemBackgroundColor;
     [root.view addSubview:_surface];
     _surface.translatesAutoresizingMaskIntoConstraints = NO;

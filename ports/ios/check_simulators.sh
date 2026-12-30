@@ -32,6 +32,12 @@ print(device["udid"], device["name"], "iOS", ".".join(map(str,version)))
     xcrun simctl bootstatus "$udid" -b
     bash ports/ios/run_account.sh "$udid" smoke
     echo "::notice::${device#* } account callbacks passed ($(uname -m))"
+    if [[ -n "${GPUI_CAPTURE_DIR:-}" ]]; then
+        mkdir -p "$GPUI_CAPTURE_DIR"
+        for theme in light dark; do
+            bash ports/ios/run_account.sh "$udid" "$theme" "$GPUI_CAPTURE_DIR/$family-$theme.png"
+        done
+    fi
     xcrun simctl shutdown "$udid"
     trap - EXIT
 done
