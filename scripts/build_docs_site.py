@@ -1075,6 +1075,26 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
 </div>
 """
 
+    if c["id"] == "text-engine":
+        preview += """
+<h2 id="portable-font">Typography without a system font</h2>
+<div class="account-shots">
+<a href="../field/portable.png"><img loading="lazy" width="390" height="640" src="../field/portable.png" alt="Compact validation state with embedded Noto Sans"></a>
+<div>
+<p>GPUI-C uses a built-in subset of Noto Sans when no system face is loaded. The 121 glyphs include printable ASCII, Turkish letters and common symbols. Unsupported characters use the question mark.</p>
+<p>Linux x86-64 and emulated Linux ARM64 produced identical images at 390 × 640 and 1120 × 760 without FreeType. The larger image matched the <a href="../field/win32.png">Windows capture under Wine</a> pixel for pixel. Android, macOS and iOS use the same fallback code. Their displays still need device tests.</p>
+<p>Keep the <a href="ui_font.OFL.txt">SIL Open Font License</a> with distributed applications.</p>
+</div>
+</div>
+<h3>First render of 107 characters</h3>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Size</th><th>Legacy bitmap</th><th>Noto scalar</th><th>Noto optimized</th></tr></thead>
+<tbody>
+<tr><td>14 px</td><td>84.19 µs</td><td>18.90 µs</td><td>12.75 µs</td></tr>
+<tr><td>26 px</td><td>302.09 µs</td><td>445.67 µs</td><td>190.41 µs</td></tr>
+</tbody></table></div>
+<p>Median time to shape and rasterize into a fresh atlas on Linux x86-64. Each cell pools 606 samples. The two Noto implementations produced matching atlas hashes. Timing excludes engine creation and display submission. <a href="portable-font.json">Raw timings and hashes</a>.</p>
+"""
     if c["id"] == "field":
         preview = """
 <h2>Native account example</h2>
@@ -1089,6 +1109,7 @@ cmake --build --preset release-gsap --target account_app
 ./build/release-gsap/account_app --wayland</code></pre>
 <p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. The sample accepts printable ASCII. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
+<p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
 <h3>Windows x64 preview</h3>
 <p>Run <code>account_app.exe --win32</code> for experimental input. This capture uses the same proportional Noto Sans subset as the web renderer. <a href="win32-legacy.png">Compare the previous bitmap font</a>.</p>
 <a href="win32.png"><img src="win32.png" loading="lazy" width="1120" height="760" style="max-width:100%;height:auto" alt="Windows x64 sign-in form with focus on the email field, captured under Wine"></a>
@@ -3168,10 +3189,15 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         next_c = components[idx + 1] if idx + 1 < len(components) else None
         rp = rel_prefix(c["route"])
         body = render_component_page(c, prev_c, next_c, rp)
+        if c["id"] == "text-engine":
+            target = Path(out_dir) / c["route"]
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(Path(root) / "reports/benchmarks/portable-font.json", target / "portable-font.json")
+            shutil.copyfile(Path(root) / "src/text/ui_font.OFL.txt", target / "ui_font.OFL.txt")
         if c["id"] == "field":
             target = Path(out_dir) / c["route"]
             target.mkdir(parents=True, exist_ok=True)
-            for view in ("desktop", "compact", "wayland", "win32", "win32-legacy"):
+            for view in ("desktop", "compact", "portable", "wayland", "win32", "win32-legacy"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
             shutil.copyfile(Path(root) / "reports/benchmarks/win32-account.json", target / "win32.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/wayland-account.json", target / "wayland.json")

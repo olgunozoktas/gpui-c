@@ -2,7 +2,22 @@ plugins {
     id 'com.android.application' version '8.7.3'
 }
 
+// Stage only the notice. The source directory also contains private C code.
+def fontAssets = layout.buildDirectory.dir('generated/fontAssets')
+def fontNotice = layout.projectDirectory.file('../../../src/text/ui_font.OFL.txt')
+if (!fontNotice.asFile.isFile()) {
+    throw new GradleException("Missing Noto Sans license at ${fontNotice.asFile}")
+}
+def copyFontNotice = tasks.register('copyFontNotice', Sync) {
+    from fontNotice
+    into fontAssets
+}
+tasks.named('preBuild') {
+    dependsOn copyFontNotice
+}
+
 android {
+    sourceSets.main.assets.srcDir(fontAssets)
     namespace 'io.gpui.c'
     compileSdk 35
     ndkVersion '27.2.12479018'

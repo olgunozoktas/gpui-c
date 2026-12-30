@@ -54,4 +54,6 @@ xcodebuild -create-xcframework \
     -library "${ROOT_DIR}/build/ios-sim/libgpui_c.a" -headers "${ROOT_DIR}/include" \
     -output "${OUT_DIR}/GpuiC.xcframework"
 
+cp "${ROOT_DIR}/build/ios-device/ui_font.OFL.txt" "${OUT_DIR}/GpuiC.xcframework/"
+echo "[ios] Add GpuiC.xcframework/ui_font.OFL.txt to the app target's Copy Bundle Resources phase."
 echo "[ios] Created ${OUT_DIR}/GpuiC.xcframework (iphoneos arm64 + iphonesimulator arm64/x86_64)"

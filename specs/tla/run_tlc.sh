@@ -15,6 +15,7 @@ SPECS=(
     AccountForm
     WaylandInput
     Win32Text
+    FontFallback
     AgentControls
     ModalFocus
     FocusRing

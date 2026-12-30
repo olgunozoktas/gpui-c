@@ -721,3 +721,12 @@ in test_account_win32. Use messages on the test thread's own window only.
 Keep the Win32Text model aligned with the decoder. Confirm font glyphs
 and advance widths, package the OFL notice and check both MinGW presets.
 Keep Wine coverage separate from native Windows, IME and DPI sign-off.
+
+### Embedded typography (#96)
+
+Keep the same reviewed font masks on every host without a loaded face.
+Distribute ui_font.OFL.txt and check installed resources per ports/README.md.
+Run test_text with and without system packages. Compare the optimized
+and scalar atlas hashes, scaled pixels including chunk tails, Turkish
+letters, missing glyphs and cache reset across face changes. Run
+FontFallback in TLC. Report simulation separately from device evidence.

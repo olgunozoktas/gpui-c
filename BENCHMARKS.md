@@ -2862,3 +2862,49 @@ Across five alternating pairs the compact median rose from 0.901 to
 1.128 ms and desktop from 2.314 to 3.265 ms. We retained BGRA conversion.
 The later font run was separate and cannot establish a font speedup.
 These measurements establish no hardware or Zed comparison.
+
+### Embedded font fallback (#96)
+
+[Raw samples and atlas hashes](reports/benchmarks/portable-font.json).
+Linux x86-64 cloud host, AMD EPYC 9V74, GCC 14.2 C23 -O3,
+GSAP off, no system fonts. Each sample shapes 95 printable ASCII
+characters and 12 Turkish letters into an empty 512 × 512 atlas.
+The timer includes glyph lookup and rasterization. Engine creation,
+atlas verification, teardown and display work are excluded. Each of
+six rotating process rounds includes ten warmups then 101 measured
+calls per size per implementation. The table pools all 606 samples
+per cell and reports median and nearest-rank p95 in microseconds.
+
+| Size | Original 5×7 | Scalar Noto | Optimized Noto |
+|---|---:|---:|---:|
+| 14 px | 84.19 / 209.88 | 18.90 / 52.83 | 12.75 / 28.54 |
+| 26 px | 302.09 / 553.72 | 445.67 / 895.16 | 190.41 / 364.75 |
+
+The legacy font produces a different image. The two Noto implementations
+share glyph metrics and produced identical full-atlas hashes at both sizes.
+Native code decodes packed samples in pairs at baked sizes and reuses two
+interpolated rows at other sizes. The no-system-font account benchmark
+executable grew from 146,672 to 175,408 bytes. Existing WASM binaries
+were unchanged. The measurements exclude cached redraw and device input.
+
+Reproduce from a checkout with a9162ca in its history. The reference flag
+selects the scalar loop only when compiling the isolated text object.
+
+```sh
+cmake --preset release -B build/no-font96 -DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=TRUE -DGPUI_ENABLE_VULKAN=OFF
+cmake --build build/no-font96 --target bench_fallback bench_account
+dir=build/no-font96
+git show a9162ca:src/text/text_engine.c > "$dir/legacy.c"
+cc -Iinclude -Isrc -Isrc/text -std=c2x -O3 -DNDEBUG benchmarks/bench_fallback.c "$dir/legacy.c" "$dir/libgpui_c.a" -lm -pthread -o "$dir/legacy"
+cc -Iinclude -Isrc -std=c2x -O3 -DNDEBUG -DGPUI_WEB_BUILD=1 -c src/text/text_engine.c -o "$dir/ref.o"
+cc -Iinclude -Isrc -std=c2x -O3 -DNDEBUG benchmarks/bench_fallback.c "$dir/ref.o" "$dir/libgpui_c.a" -lm -pthread -o "$dir/scalar"
+python3 scripts/bench_fallback.py "$dir/legacy" "$dir/scalar" "$dir/bench_fallback" "$dir/portable-font.json"
+```
+
+The [compact](docs/account-portable.png) and desktop account PPM renders
+matched between this host and Linux ARM64 under QEMU 10.0.13, byte for byte.
+Run each architecture's bench_account with `compact` or `desktop` and a
+PPM output path. The SHA-256 digests were
+`27bf3b5950eea2641808a6c27a97ca06d9c9b946930ca4134b8f26c355dfe553`
+and `3c65b4025cc22c1ffa63d98f7973324364cc443c4eb8478b7e42234be0005458`
+respectively. ARM emulation was used only for correctness.

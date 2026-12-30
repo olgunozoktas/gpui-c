@@ -78,9 +78,10 @@ set(GPUI_DEP_DEFS "")
 set(GPUI_WAYLAND_GENERATED_SOURCES "")
 
 if(NOT GPUI_WEB)
+    # All native builds carry the fallback, even if a system font is installed.
+    configure_file(src/text/ui_font.OFL.txt ui_font.OFL.txt COPYONLY)
+    install(FILES src/text/ui_font.OFL.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/gpui-c")
     if(WIN32)
-        configure_file(src/text/ui_font.OFL.txt ui_font.OFL.txt COPYONLY)
-        install(FILES src/text/ui_font.OFL.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/gpui-c")
         list(APPEND GPUI_DEP_LIBS user32 gdi32)
         list(APPEND GPUI_DEP_DEFS GPUI_HAS_WIN32=1)
     elseif(ANDROID)
@@ -848,6 +849,7 @@ if(NOT GPUI_WEB)
             bench_simd
             bench_layout
             bench_text
+            bench_fallback
             bench_renderer
             bench_virtual_list
         )

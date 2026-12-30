@@ -24,6 +24,7 @@ done
 
 rm -rf "${OUT_APP}"
 mkdir -p "${OUT_APP}/Contents/MacOS" "${OUT_APP}/Contents/Resources"
+cp "${ROOT_DIR}/build/macos-arm64/ui_font.OFL.txt" "${OUT_APP}/Contents/Resources/"
 lipo -create \
     "${ROOT_DIR}/build/macos-arm64/gui_smoke_runner" \
     "${ROOT_DIR}/build/macos-x86_64/gui_smoke_runner" \

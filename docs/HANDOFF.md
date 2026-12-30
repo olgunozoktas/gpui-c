@@ -2005,3 +2005,39 @@ ASCII only. Preserve the four unchanged WASM artifacts.
 Keep #86 open for physical Win32 and AppKit. Next verify Windows native
 IME, screen readers, AltGr and multiple DPI settings, then compare the
 AppKit close and focus path. Keep #83 open for mobile work.
+
+## #96 · Shared portable typography
+
+At a9162ca only web and Win32 selected the reviewed Noto masks. The Apple
+and Android builds lacked a FreeType face and used a fixed 5×7 fallback.
+In src/text/text_engine.c the embedded renderer now covers every engine
+without a loaded face. A successful system load retains its shaping path.
+The fallback has 121 glyphs. It substitutes ? for unsupported characters
+and cannot shape complex scripts. Large text can exhaust small atlases.
+The example's printable ASCII input policy is unchanged.
+
+The first scalar version regressed on 26px titles. The native path now
+unpacks adjacent nibbles and reuses two horizontally interpolated rows in
+64-pixel chunks. No per-glyph heap allocation. Keep the compact WebAssembly
+loop as the reference. See BENCHMARKS.md, benchmarks/bench_fallback.c and
+scripts/bench_fallback.py. Local comparison of the 121 glyphs at 13 sizes
+from 6 through 155.5 px matched 54,525,952 atlas bytes. tests/test_text.c
+also samples skipped rows and wide tails against bilinear interpolation.
+
+Release Linux suites passed 24 and 25 tests and sanitizer passed 26.
+Disabling PkgConfig and Vulkan passed 21 tests and a separate sanitized
+text and account run. Wine 10 passed 22 and 23. Linux ARM64 under QEMU
+passed 21 using Debian signature and package checksum verification for
+the isolated cross-tools. Reproduce with the linux-arm64 preset and
+CMAKE_CROSSCOMPILING_EMULATOR set to qemu-aarch64 with its -L sysroot.
+All four WASM builds matched the published binaries. TLC FontFallback
+covered 726 cache states across two sizes, two faces and the embedded
+renderer. AnTT Polyglot covers the existing core kernels. Independent
+reviews covered tests, packaging, model and scaled rasterization.
+
+Follow ports/README.md for native OFL packaging. CMake install passed
+a byte check. Apple script path checks used stub tools. The Android
+source path was checked without Gradle. The consuming iOS target must
+include the notice in Copy Bundle Resources. Keep #11 and #83 open
+until real Android and Apple builds, target bundles, keyboard input,
+display scales and accessibility are verified. AppKit remains in #86.

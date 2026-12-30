@@ -62,20 +62,103 @@ static void test_piece_table_1m_lines(void) {
     gpui_piece_table_destroy(pt);
 }
 
+static void check_ui_mask_fallback(gpui_text_engine_t *te) {
+    /* Dotless i and g breve are baked in. U+1F600 shares the '?' mask. */
+    const char sample[] = "iW\xc4\xb1\xc4\x9f\xf0\x9f\x98\x80?";
+    const gpui_shaped_run_t *run = nullptr;
+    TEST_ASSERT(gpui_text_shape(te, sample, sizeof(sample) - 1U, 16.0f, &run) == GPUI_OK);
+    TEST_ASSERT(run && run->glyph_count == 6U);
+    const gpui_shaped_glyph_t *g = run->glyphs;
+    TEST_ASSERT(g[0].x_advance < g[1].x_advance);
+    TEST_ASSERT_EQ_U64(g[2].glyph_id, 0x131U);
+    TEST_ASSERT_EQ_U64(g[3].glyph_id, 0x11fU);
+    TEST_ASSERT_EQ_U64(g[4].glyph_id, '?');
+    TEST_ASSERT_EQ_U64(g[5].cluster, 10U);
+    TEST_ASSERT_EQ_U64(g[4].atlas_entry.atlas_x, g[5].atlas_entry.atlas_x);
+    TEST_ASSERT_EQ_U64(g[4].atlas_entry.atlas_y, g[5].atlas_entry.atlas_y);
+    TEST_ASSERT_EQ_U64(gpui_text_stats(te).atlas_glyph_count, 5U);
+
+    uint32_t w, h;
+    const uint8_t *pixels = gpui_text_atlas_pixels(te, &w, &h);
+    TEST_ASSERT(pixels != nullptr);
+    for (uint32_t i = 0U; i < 5U; ++i) {
+        const gpui_glyph_metrics_t *m = &g[i].atlas_entry;
+        TEST_ASSERT(m->atlas_x + m->width <= w && m->atlas_y + m->height <= h);
+        bool antialiased = false;
+        for (uint32_t y = 0U; y < m->height; ++y) {
+            const uint8_t *row = pixels + (m->atlas_y + y) * w + m->atlas_x;
+            for (uint32_t x = 0U; x < m->width; ++x) {
+                if (row[x] > 0U && row[x] < 255U) { antialiased = true; }
+            }
+        }
+        TEST_ASSERT(antialiased);
+    }
+}
+
+static float texel(const uint8_t *src, uint32_t stride, const gpui_glyph_metrics_t *glyph, int x, int y) {
+    if (x < 0 || y < 0 || x >= glyph->width || y >= glyph->height) return 0;
+    return src[(glyph->atlas_y + (size_t)y) * stride + glyph->atlas_x + (size_t)x];
+}
+
+/* Compare a scaled glyph to independent bilinear sampling of its baked
+ * atlas entry. Exercise skipped rows, overlapping rows and chunk tails. */
+static void test_scaled_masks(void) {
+    gpui_text_engine_t *te = gpui_text_engine_create(512U, 512U, gpui_allocator_system());
+    TEST_ASSERT(te);
+    const float sizes[] = {9.0f, 26.0f, 96.0f, 155.5f};
+    for (unsigned i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i) {
+        const gpui_shaped_run_t *run = nullptr;
+        TEST_ASSERT(gpui_text_shape(te, "W", 1, i ? 18.0f : 12.0f, &run) == GPUI_OK);
+        gpui_glyph_metrics_t base = run->glyphs[0].atlas_entry;
+        TEST_ASSERT(gpui_text_shape(te, "W", 1, sizes[i], &run) == GPUI_OK);
+        gpui_glyph_metrics_t out = run->glyphs[0].atlas_entry;
+        TEST_ASSERT(out.width && out.height && (i < 2 || out.width > 64));
+        uint32_t stride, height;
+        const uint8_t *atlas = gpui_text_atlas_pixels(te, &stride, &height);
+        TEST_ASSERT(atlas && out.atlas_y + out.height <= height && out.atlas_x + out.width <= stride);
+        for (int y = 0; y < out.height; ++y) {
+            float v = ((float)y + 0.5f) * base.height / out.height - 0.5f;
+            int iy = (int)floorf(v);
+            float dy = v - (float)iy;
+            for (int x = 0; x < out.width; ++x) {
+                float u = ((float)x + 0.5f) * base.width / out.width - 0.5f;
+                int ix = (int)floorf(u);
+                float dx = u - (float)ix;
+                float a = (1 - dx) * texel(atlas, stride, &base, ix, iy) +
+                          dx * texel(atlas, stride, &base, ix + 1, iy);
+                float b = (1 - dx) * texel(atlas, stride, &base, ix, iy + 1) +
+                          dx * texel(atlas, stride, &base, ix + 1, iy + 1);
+                float expected = (1 - dy) * a + dy * b;
+                TEST_ASSERT(fabsf(expected - texel(atlas, stride, &out, x, y)) <= 0.5001f);
+            }
+        }
+    }
+    gpui_text_engine_destroy(te);
+}
+
+static void test_ui_mask_fallback(void) {
+    gpui_text_engine_t *te = gpui_text_engine_create(128U, 128U, gpui_allocator_system());
+    TEST_ASSERT(te != nullptr);
+    check_ui_mask_fallback(te);
+#if GPUI_HAS_FREETYPE
+    /* Populate the system face caches if a font is installed. */
+    if (gpui_text_load_font(te, nullptr, 16.0f) == GPUI_OK) {
+        const gpui_shaped_run_t *run = nullptr;
+        TEST_ASSERT(gpui_text_shape(te, "iW", 2U, 16.0f, &run) == GPUI_OK);
+    }
+    TEST_ASSERT(gpui_text_load_font(te, "gpui-missing-font.ttf", 16.0f) == GPUI_ERR_IO);
+    TEST_ASSERT_EQ_U64(gpui_text_stats(te).atlas_glyph_count, 0U);
+    check_ui_mask_fallback(te);
+#endif
+    gpui_text_engine_destroy(te);
+}
+
 static void test_harfbuzz_freetype_fribidi_shaping(void) {
     gpui_debug_allocator_t *dbg = gpui_debug_allocator_create(0U);
     gpui_text_engine_t *te = gpui_text_engine_create(512U, 512U, gpui_debug_allocator_as_base(dbg));
     TEST_ASSERT(te != nullptr);
     (void)gpui_text_load_font(te, nullptr, 16.0f);
 
-#if defined(_WIN32) && !GPUI_HAS_FREETYPE
-    const gpui_shaped_run_t *ui = nullptr;
-    TEST_ASSERT(gpui_text_shape(te, "iW\xc4\xb1\xc4\x9f", 6, 16.0f, &ui) == GPUI_OK);
-    TEST_ASSERT(ui && ui->glyph_count == 4);
-    TEST_ASSERT(ui->glyphs[0].x_advance < ui->glyphs[1].x_advance);
-    TEST_ASSERT(ui->glyphs[2].glyph_id == 0x131 && ui->glyphs[3].glyph_id == 0x11f);
-    TEST_ASSERT(ui->glyphs[2].atlas_entry.width && ui->glyphs[3].atlas_entry.width);
-#endif
     const gpui_shaped_run_t *run_ltr = nullptr;
     TEST_ASSERT(gpui_text_shape(te, "Hello, GPUI-C! fi fl", 20U, 16.0f, &run_ltr) == GPUI_OK);
     TEST_ASSERT(run_ltr != nullptr && run_ltr->glyph_count > 0U && run_ltr->total_width > 10.0f);
@@ -219,6 +302,8 @@ int main(void) {
     printf("=== test_text ===\n");
     RUN_TEST(test_piece_table_edits_and_undo);
     RUN_TEST(test_piece_table_1m_lines);
+    RUN_TEST(test_ui_mask_fallback);
+    RUN_TEST(test_scaled_masks);
     RUN_TEST(test_harfbuzz_freetype_fribidi_shaping);
     RUN_TEST(test_shape_cache_edits_and_font_changes);
     RUN_TEST(test_character_mapping_and_atlas_exhaustion);

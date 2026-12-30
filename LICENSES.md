@@ -3,6 +3,15 @@
 ## GPUI-C License
 GPUI-C is licensed under the **Apache License, Version 2.0** (`Apache-2.0`).
 
+## Embedded Noto Sans subset
+
+The glyph masks in [ui_font.h](src/text/ui_font.h) come from Noto Sans
+Regular 2.004, Copyright 2015 Google LLC. All Rights Reserved.
+The [SIL Open Font License 1.1](src/text/ui_font.OFL.txt) covers these
+masks. Include the notice with binary distributions. See the
+[native packaging checks](ports/README.md) and the digest pinned in
+[scripts/generate_ui_font.py](scripts/generate_ui_font.py).
+
 ## Reference Projects Inspected
 - **zed-industries/gpui**: Apache License, Version 2.0 (`LICENSE-APACHE`, Copyright 2022–2025 Zed Industries, Inc.). Inspected for architectural patterns (hybrid immediate/retained element lifecycle, scene primitive batching, entity slot map). GPUI-C is a clean-room ISO C23 implementation.
 - **longbridge/gpui-kit**: Apache License, Version 2.0 (`LICENSE-APACHE`, Copyright 2024–2026 Longbridge). Inspected for layered component design (`base` + `component` + semantic theme tokens + virtualized widgets). GPUI-C is a clean-room ISO C23 implementation.
