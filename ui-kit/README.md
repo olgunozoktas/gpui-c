@@ -577,8 +577,10 @@ confirmed. An unknown or deleted key, active draft or unavailable board
 returns false. Focus callbacks can change the page or unmount the board.
 Resolve controls again with `board.inspect("sprint:move:t1")` after success.
 Inspection alone never changes pages. A saved row position is checked
-against the live record. If an earlier deletion or move shifted that row,
-the first jump may scan its column. Only the target page needs rendering.
+against the live record. Moves, deletions, undo and direct jumps
+also check adjacent rows before scanning. Multiple changes can still
+require a column scan. Inserting or removing a card can shift the remaining
+rows even when lookup is fast. Only the target page needs rendering for a jump.
 
 ## [Notification inbox](https://olgunozoktas.github.io/gpui-c/ui/inbox.html)
 
