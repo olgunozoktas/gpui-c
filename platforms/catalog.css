@@ -43,3 +43,5 @@
 .ios-runs p { font-size:.9rem; color:var(--text-muted); }
 .ios-runs ul { padding-left:1.2em; line-height:1.7; }
 .ios-runs strong { font-size:.9rem; color:var(--accent); }
+
+.native-guide img:not([src]) { display:none; }

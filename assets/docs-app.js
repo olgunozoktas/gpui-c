@@ -599,23 +599,7 @@ document.addEventListener("DOMContentLoaded", () => {
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
     const account = document.querySelector('[data-gpui-scope="ios-account"]');
-    if (account) {
-      const previews = account.querySelectorAll("a[data-dark][data-light]");
-      function syncCaptureTheme() {
-        const mode = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-        for (const link of previews) {
-          const src = link.dataset[mode];
-          if (link.getAttribute("href") !== src) {
-            link.setAttribute("href", src);
-            link.querySelector("img").src = src;
-          }
-          link.dataset.gpuiTheme = mode;
-        }
-      }
-      syncCaptureTheme();
-      window.addEventListener("gpui-theme", syncCaptureTheme);
-      connectControls(account);
-    }
+    if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
