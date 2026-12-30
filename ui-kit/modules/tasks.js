@@ -81,6 +81,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   const caption = node("strong");
   const input = control("input", "set");
   input.type = "text";
+  input.dataset.gpuiPart = "title";
   input.dir = "auto";
   input.autocomplete = "off";
   input.placeholder = "Task title";
@@ -319,11 +320,29 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     if (total.textContent !== summary) total.textContent = summary;
     message.textContent = text;
   }
-  function clearError() {
-    error.hidden = true;
-    error.textContent = "";
-    input.removeAttribute("aria-invalid");
-    input.removeAttribute("aria-describedby");
+  let titleCode = "";
+  function publishTitleError(code) {
+    if (titleCode === code) return;
+    titleCode = code;
+    error.hidden = !code;
+    if (code) {
+      input.dataset.gpuiError = code;
+      error.textContent = code === "required" ? "Enter a task title." :
+        "Shorten the title. The limit is 120 UTF-16 units. Some emoji count as two or more.";
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", error.id);
+    } else {
+      delete input.dataset.gpuiError;
+      error.textContent = "";
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
+    binding.refreshSubtree(input);
+  }
+  function validateTitle() {
+    const title = taskTitle(input.value);
+    publishTitleError(title === null ? "too-long" : title ? "" : "required");
+    return title;
   }
   function begin(source, status, record = null) {
     if (!usable(source) || draft) return;
@@ -339,7 +358,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   function finish(target, text) {
     draft = null;
     input.value = "";
-    clearError();
+    publishTitleError("");
     editor.hidden = true;
     board.disabled = false;
     refresh(text);
@@ -348,13 +367,11 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   }
   function commit() {
     if (!draft || !usable(save) || !usable(input)) return;
-    const title = taskTitle(input.value);
+    const previous = titleCode;
+    const title = validateTitle();
     if (!title) {
-      error.hidden = false;
-      error.textContent = "Enter a title of 1 to 120 characters.";
-      input.setAttribute("aria-invalid", "true");
-      input.setAttribute("aria-describedby", error.id);
-      binding.refreshSubtree(input);
+      // A host can change the value without an input event before retrying.
+      if (previous === titleCode) binding.refreshSubtree(input);
       input.focus();
       return;
     }
@@ -374,9 +391,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     if (draft && usable(cancel)) finish(draft.source, "Edit cancelled");
   }
   listen(input, "input", () => {
-    if (error.hidden) return;
-    clearError();
-    binding.refreshSubtree(input);
+    if (titleCode) validateTitle();
   });
   listen(input, "keydown", event => {
     if (!usable(input) || event.isComposing || !["Escape","Enter"].includes(event.key)) return;
@@ -474,7 +489,11 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     const target = fixed.get(controlId);
     if (target) {
       if (target.el.parentNode !== target.parent) return null;
-      return inspectControl(root, target.el, controlId, target.action, options);
+      if (target.el === input && (input.form || label.parentNode !== editor || editor.parentNode !== root))
+        return null;
+      const state = inspectControl(root, target.el, controlId, target.action, options);
+      if (state && target.el === input) state.invalid = !!titleCode;
+      return state;
     }
     const [scope, action, key, extra] = controlId.split(":", 4);
     if (scope !== id || !key || extra !== undefined) return null;
@@ -514,7 +533,12 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     return !!result?.focused && !result.disabled;
   }
 
-  const api = {root, inspect, reveal, destroy() {
+  function errors() {
+    const controlId = id + ":set";
+    return titleCode && inspect(controlId)?.invalid ? [{id:controlId, code:titleCode}] : [];
+  }
+
+  const api = {root, inspect, reveal, errors, destroy() {
     if (mounts.get(host) !== api) return;
     controller.abort();
     binding.destroy();

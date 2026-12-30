@@ -1,4 +1,4 @@
-import { mountTasks } from './modules/tasks.js?v=286811aa79e3b82a02454d5a';
+import { mountTasks } from './modules/tasks.js?v=ab719078f36af454930f53c0';
 
 const board = mountTasks(document.querySelector('#preview'), {
   id: 'sprint',

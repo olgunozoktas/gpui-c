@@ -158,7 +158,7 @@ const inbox = mountInbox(gallery.querySelector('#inbox'), {
       detail: 'Nora shared the project brief.' }
   ]
 });
-import {mountTasks} from "./modules/tasks.js?v=286811aa79e3b82a02454d5a";
+import {mountTasks} from "./modules/tasks.js?v=ab719078f36af454930f53c0";
 const tasks = document.createElement("div");
 studio.main.append(tasks);
 mountTasks(tasks, {pageSize:2, tasks:[
