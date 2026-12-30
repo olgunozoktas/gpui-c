@@ -3107,3 +3107,18 @@ extra module request for each scales example. TLC covered 500 distinct
 RatingDelivery and 1,433 RangeOwner states. AnTT covers C kernels only.
 Next measure cold and cached browser requests separately and investigate
 trusted input tail variability before claiming a latency improvement.
+
+## #161 · History traversal and module cache
+
+The #160 follow-up measured HTTP reuse and exposed a separate Chromium
+history issue. Selecting 1 star then following the sidebar to the price
+filter, pressing End on Minimum and navigating Back restored native 1
+with state 4. Forward restored native 240–240 with filtering at 100–240.
+All four directional checks failed on 39221ea. The browser could restore
+inputs silently after mount. Per-input autocomplete off keeps controlled
+mount defaults authoritative without resetting unrelated host form fields
+or triggering app callbacks. A live page may retain its edits. Apps can
+persist selections explicitly across mounts. See TESTING.md for limits.
+Next test Safari, Firefox and physical-device history restoration before
+assuming the same suppression behavior. Measure presentation separately
+from HTTP cache hits and event delivery.

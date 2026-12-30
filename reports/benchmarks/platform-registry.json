@@ -1,5 +1,5 @@
 {
-  "sha256": "ddfc1ed640045122720adbda55f8ea35ac473639f5a4358a653e3cadb14865f3",
+  "sha256": "a4278bf9278c161b69d0027a13d35b4bdf88374b16a3feb8316445833a675628",
   "gallery": 76,
   "native": 23,
   "wasm": 20,
@@ -8,15 +8,15 @@
   "format": {
     "filesAndGroups": {
       "bytes": 5977,
-      "gzip9": 2569
+      "gzip9": 2571
     },
     "withAgents": {
       "bytes": 12353,
-      "gzip9": 3378
+      "gzip9": 3379
     },
     "withPlatforms": {
       "bytes": 48239,
-      "gzip9": 7030
+      "gzip9": 7034
     }
   },
   "scope": "Same file digests and groups. Pretty-printed UTF-8 JSON with trailing newline. Local gzip level 9. Individual examples exclude the registry. No network or runtime timing."

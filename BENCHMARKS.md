@@ -3940,3 +3940,23 @@ For 300 trusted selections per input per build after 20 warmups, mouse
 median/p95 in µs moved from 325/1025 to 325/1105, arrows from 310/895
 to 315/960. Both tails worsened in this run. This measures three event
 intervals in headless Chromium, excluding physical input and paint.
+
+## Module requests during navigation (#161)
+
+Run python3 scripts/bench_scale_cache.py COMBINED SPLIT CURRENT using
+built site roots for a8bb94a, 39221ea and #161. Historical Pages commits
+4d06569 and 2b725b5 supply the first two roots. See scale-cache.json in
+reports/benchmarks. Each starting route and build gets a new Chromium
+context. Open, repeat, switch pages, then upgrade to #161 on the original
+route for each earlier build. Only JavaScript has a one-hour freshness
+lifetime. Match full URLs to hashed content, compare GETs with resource
+timing and count uncompressed module body bytes on cache misses. The
+browser transferSize estimate includes overhead and is reported separately.
+
+First rating visit used 19,583 bytes and price filter 20,626 vs 26,780
+each in the combined build. Each cold visit requires three requests vs
+two. Repeat visits required zero module GETs. Switching pages required
+one additional control (6,014 bytes for rating or 7,057 for range), for
+26,640 bytes across both. Upgrading from #160 requested only that control.
+Each entry grew 20 bytes for history consistency. These counts exclude
+HTML, CSS, other scripts and CDN behavior and cannot establish latency.

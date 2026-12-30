@@ -369,3 +369,20 @@ Test theme navigation, cache upgrades from #159 and #kit-payload deep links
 with test_docs_theme.py, test_docs_cache.py and test_performance_tabs.py.
 Repeat the RangeOwner and RatingDelivery TLC checks for reset and event
 ordering. Neither model exercises browser module resolution.
+
+## Scale history and cache (#161)
+
+Run python3 scripts/test_scale_history.py --site-dir _site on the built
+site. For a negative control use a site from 39221ea. test_kit_docs.py
+also exercises both orders under a nested prefix. Check the light theme,
+agent and native values, histogram, labels and totals after traversal,
+then a keyboard edit and reset. A new document may show defaults. A
+retained live document may preserve edits. Do not infer a BFCache hit.
+
+Run TLC on specs/tla/ScaleHistory.tla with its cfg (246 distinct states,
+depth 7). The model assumes autocomplete suppression for fresh documents
+and retained live state for BFCache. Its alternative deferred read is
+exploratory and is not shipped. KitModuleCache (64 distinct states) checks
+shared imports and exact URL reuse on a representative three-module graph.
+Real cache behavior requires the browser check in BENCHMARKS.md.
+AnTT Polyglot checks the C kernels and has no browser semantics.

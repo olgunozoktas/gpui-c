@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
+from test_scale_history import check_history
 from export_kit import GROUPS, agent_registry
 from verify_kit import PUBLIC, verify
 
@@ -423,6 +424,7 @@ def run(site):
                 for width in (390, 1360):
                     check(browser, f"http://127.0.0.1:{server.server_port}/example/ui/", nested, width)
                 check_rating_touch(browser, f"http://127.0.0.1:{server.server_port}/example/ui/rating.html")
+                check_history(browser, f"http://127.0.0.1:{server.server_port}/example/ui/")
                 browser.close()
             finally:
                 server.shutdown()

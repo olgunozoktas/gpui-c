@@ -1,0 +1,561 @@
+{
+  "chromium": "156.0.8078.79",
+  "cacheSeconds": 3600,
+  "scope": "One fresh context per starting route and build. Cold, repeat, sibling, then upgrade original route. Only ui/modules/ scripts. Uncompressed body bytes served. Module rows are URL, decoded bytes, transferSize estimate.",
+  "rating": {
+    "a8bb94a": {
+      "cold": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+          "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a"
+        ],
+        "bodyBytes": 26780,
+        "decodedBytes": 26780,
+        "transferSize": 27380,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+            13160,
+            13460
+          ],
+          [
+            "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a",
+            13620,
+            13920
+          ]
+        ]
+      },
+      "repeat": {
+        "route": "rating",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 26780,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+            13160,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a",
+            13620,
+            0
+          ]
+        ]
+      },
+      "sibling": {
+        "route": "range-slider",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 26780,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+            13160,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a",
+            13620,
+            0
+          ]
+        ]
+      },
+      "upgrade": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+          "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+          "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834"
+        ],
+        "bodyBytes": 19583,
+        "decodedBytes": 19583,
+        "transferSize": 20483,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            11478
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+            6014,
+            6314
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            2691
+          ]
+        ]
+      }
+    },
+    "39221ea": {
+      "cold": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+          "/gpui-c/ui/modules/rating.js?v=da51dac4bd883ff50141d34b",
+          "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834"
+        ],
+        "bodyBytes": 19563,
+        "decodedBytes": 19563,
+        "transferSize": 20463,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            11478
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=da51dac4bd883ff50141d34b",
+            5994,
+            6294
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            2691
+          ]
+        ]
+      },
+      "repeat": {
+        "route": "rating",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 19563,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=da51dac4bd883ff50141d34b",
+            5994,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      },
+      "sibling": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/range-slider.js?v=25bf94daf420eb9453819ccf"
+        ],
+        "bodyBytes": 7037,
+        "decodedBytes": 20606,
+        "transferSize": 7337,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=25bf94daf420eb9453819ccf",
+            7037,
+            7337
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      },
+      "upgrade": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070"
+        ],
+        "bodyBytes": 6014,
+        "decodedBytes": 19583,
+        "transferSize": 6314,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+            6014,
+            6314
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      }
+    },
+    "current": {
+      "cold": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+          "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+          "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834"
+        ],
+        "bodyBytes": 19583,
+        "decodedBytes": 19583,
+        "transferSize": 20483,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            11478
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+            6014,
+            6314
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            2691
+          ]
+        ]
+      },
+      "repeat": {
+        "route": "rating",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 19583,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+            6014,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      },
+      "sibling": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2"
+        ],
+        "bodyBytes": 7057,
+        "decodedBytes": 20626,
+        "transferSize": 7357,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+            7057,
+            7357
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "range-slider": {
+    "a8bb94a": {
+      "cold": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+          "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a"
+        ],
+        "bodyBytes": 26780,
+        "decodedBytes": 26780,
+        "transferSize": 27380,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+            13160,
+            13460
+          ],
+          [
+            "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a",
+            13620,
+            13920
+          ]
+        ]
+      },
+      "repeat": {
+        "route": "range-slider",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 26780,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+            13160,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a",
+            13620,
+            0
+          ]
+        ]
+      },
+      "sibling": {
+        "route": "rating",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 26780,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=d1d33a00f79d5803a8d877bb",
+            13160,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scales.js?v=a67e05de8b94a98fdfc7dc9a",
+            13620,
+            0
+          ]
+        ]
+      },
+      "upgrade": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+          "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+          "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834"
+        ],
+        "bodyBytes": 20626,
+        "decodedBytes": 20626,
+        "transferSize": 21526,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            11478
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+            7057,
+            7357
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            2691
+          ]
+        ]
+      }
+    },
+    "39221ea": {
+      "cold": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+          "/gpui-c/ui/modules/range-slider.js?v=25bf94daf420eb9453819ccf",
+          "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834"
+        ],
+        "bodyBytes": 20606,
+        "decodedBytes": 20606,
+        "transferSize": 21506,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            11478
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=25bf94daf420eb9453819ccf",
+            7037,
+            7337
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            2691
+          ]
+        ]
+      },
+      "repeat": {
+        "route": "range-slider",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 20606,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=25bf94daf420eb9453819ccf",
+            7037,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      },
+      "sibling": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/rating.js?v=da51dac4bd883ff50141d34b"
+        ],
+        "bodyBytes": 5994,
+        "decodedBytes": 19563,
+        "transferSize": 6294,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=da51dac4bd883ff50141d34b",
+            5994,
+            6294
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      },
+      "upgrade": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2"
+        ],
+        "bodyBytes": 7057,
+        "decodedBytes": 20626,
+        "transferSize": 7357,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+            7057,
+            7357
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      }
+    },
+    "current": {
+      "cold": {
+        "route": "range-slider",
+        "requests": [
+          "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+          "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+          "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834"
+        ],
+        "bodyBytes": 20626,
+        "decodedBytes": 20626,
+        "transferSize": 21526,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            11478
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+            7057,
+            7357
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            2691
+          ]
+        ]
+      },
+      "repeat": {
+        "route": "range-slider",
+        "requests": [],
+        "bodyBytes": 0,
+        "decodedBytes": 20626,
+        "transferSize": 0,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/range-slider.js?v=b30882311a3a26bc7f8b45e2",
+            7057,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      },
+      "sibling": {
+        "route": "rating",
+        "requests": [
+          "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070"
+        ],
+        "bodyBytes": 6014,
+        "decodedBytes": 19583,
+        "transferSize": 6314,
+        "modules": [
+          [
+            "/gpui-c/ui/modules/agent.js?v=77c2a9074bcdbf2d1fadafaa",
+            11178,
+            0
+          ],
+          [
+            "/gpui-c/ui/modules/rating.js?v=0f186b812663a7f3ad838070",
+            6014,
+            6314
+          ],
+          [
+            "/gpui-c/ui/modules/scale-base.js?v=4c346ee27f8da3f972790834",
+            2391,
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

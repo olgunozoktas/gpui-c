@@ -1170,3 +1170,35 @@ The p95 is the time at or below which 95% of selections finished the measured wo
 We sum the capture-to-bubble intervals of click, input and change events.
 This excludes gaps, physical input, deferred work and paint.
 <a href="rating-modules.json">Selection samples (JSON)</a></p>'''
+
+
+def scale_cache(report):
+    rows = []
+    details = []
+    for slug, name in (("rating", "Rating"), ("range-slider", "Price filter")):
+        data = report[slug]
+        current = data["current"]
+        for version, label in (("a8bb94a", "combined"), ("current", "split")):
+            rows.append((f"{name} · {label}", data[version]["cold"]["bodyBytes"] / 1024))
+        values = [current["cold"], current["repeat"], current["sibling"], data["39221ea"]["upgrade"]]
+        cells = "".join(f'<td>{v["bodyBytes"]:,}</td>' for v in values)
+        details.append(f'<tr><th scope="row">{name}</th>{cells}</tr>')
+    total = sum(report["rating"]["current"][k]["bodyBytes"] for k in ("cold", "sibling"))
+    return ('<h2 id="scale-cache">Which modules does the browser download?</h2>' +
+            _figure("First visit with an empty cache",
+                    f'Chromium {report["chromium"].split(".")[0]} · Local HTTP server',
+                    "Uncompressed module bodies", rows, "KiB",
+                    "The combined build (a8bb94a) requested two files. The split build (#161) "
+                    "requests three smaller files. Each page loads the shared agent and reset "
+                    "helpers plus one control.", "scale-cache", key="Shorter bars mean fewer bytes") +
+            f'''<div class="table-wrap"><table><caption>Module bytes served per visit</caption>
+<thead><tr><th>Start page</th><th>First</th><th>Repeat</th><th>Other page</th><th>Upgrade</th></tr></thead>
+<tbody>{"".join(details)}</tbody></table></div>
+<p>Open either example, revisit it, then switch to the other. The repeat uses the cache.
+The other page needs only its own control. Together they cost {total:,} bytes.
+Upgrade measures returning to the start page after moving from #160 to #161 with both
+examples already cached. Only the updated control downloads.</p>
+<p>Each starting page gets a fresh browser context and a one-hour JavaScript cache.
+We checked versioned URLs against server requests. Zero means no new module requests.
+This excludes page scripts outside <code>ui/modules/</code>, HTML, CSS and headers.
+These counts measure neither loading time nor the live CDN cache policy.</p>''')

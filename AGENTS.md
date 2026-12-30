@@ -1115,3 +1115,9 @@ single per tree. Check transitive module hashes, standalone imports,
 legacy export identity and group sizes whenever moving a dependency.
 Run historical #159 measurements at a8bb94a. The latest delivery harness
 uses a8bb94a as its baseline.
+
+For #161 keep controlled star and price inputs out of silent form
+restoration. Set autocomplete on each native input, never on the host
+form. Test both traversal directions after edits. Verify native values,
+visible summaries, ARIA and agent state together. Theme persistence is
+independent. Keep HTTP cache tests separate from history traversal.
