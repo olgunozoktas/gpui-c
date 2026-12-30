@@ -594,6 +594,62 @@ void gpui_avx2_blend_black_alpha_u8_rgba8(
     }
 }
 
+void gpui_avx2_blend_black_row_repeat_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT sa_row,
+    size_t width,
+    size_t rows) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const __m256i vzero = _mm256_setzero_si256();
+    static const uint8_t LO_IDX[4] = { 0U, 1U, 4U, 5U };
+    static const uint8_t HI_IDX[4] = { 2U, 3U, 6U, 7U };
+
+    const size_t full_end = width & ~(size_t)7U;
+    for (size_t x = 0U; x < full_end; x += 8U) {
+        uint64_t sa64 = 0U;
+        __builtin_memcpy(&sa64, sa_row + x, sizeof(sa64));
+        if (sa64 == 0U) {
+            continue;
+        }
+        __m128i sa8 = _mm_cvtsi64_si128((long long)sa64);
+        const __m256i vsrc = _mm256_slli_epi32(_mm256_cvtepu8_epi32(sa8), 24);
+        uint64_t lo_s[4];
+        uint64_t hi_s[4];
+        for (size_t p = 0U; p < 4U; ++p) {
+            uint32_t sa_l = (uint32_t)sa_row[x + LO_IDX[p]];
+            lo_s[p] = (uint64_t)(uint16_t)AVX2_PMULHRSW_SCALE[255U - sa_l] * 0x0001000100010001ULL;
+            uint32_t sa_h = (uint32_t)sa_row[x + HI_IDX[p]];
+            hi_s[p] = (uint64_t)(uint16_t)AVX2_PMULHRSW_SCALE[255U - sa_h] * 0x0001000100010001ULL;
+        }
+        const __m256i vscale_lo = _mm256_loadu_si256((const __m256i *)(const void *)lo_s);
+        const __m256i vscale_hi = _mm256_loadu_si256((const __m256i *)(const void *)hi_s);
+        uint32_t *col_dst = dst_row + x;
+        for (size_t y = 0U; y < rows; ++y) {
+            __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)col_dst);
+            __m256i d_lo = _mm256_mulhrs_epi16(_mm256_unpacklo_epi8(vd, vzero), vscale_lo);
+            __m256i d_hi = _mm256_mulhrs_epi16(_mm256_unpackhi_epi8(vd, vzero), vscale_hi);
+            __m256i out = _mm256_adds_epu8(vsrc, _mm256_packus_epi16(d_lo, d_hi));
+            _mm256_storeu_si256((__m256i *)(void *)col_dst, out);
+            if (y + 1U < rows) {
+                col_dst += fb_stride;
+            }
+        }
+    }
+    const size_t rem = width - full_end;
+    if (rem > 0U) {
+        uint32_t *col_dst = dst_row + full_end;
+        for (size_t y = 0U; y < rows; ++y) {
+            gpui_avx2_blend_black_alpha_u8_rgba8(col_dst, sa_row + full_end, rem);
+            if (y + 1U < rows) {
+                col_dst += fb_stride;
+            }
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx2 = {
     .level = GPUI_SIMD_LEVEL_AVX2,
     .name = "x86_64 AVX2 + FMA (256-bit)",

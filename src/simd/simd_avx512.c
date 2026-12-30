@@ -772,6 +772,69 @@ void gpui_avx512_blend_row_repeat_rgba8(
     }
 }
 
+void gpui_avx512_blend_black_row_repeat_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT sa_row,
+    size_t width,
+    size_t rows) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const __m128i zero128 = _mm_setzero_si128();
+    const __m512i vzero = _mm512_setzero_si512();
+    static const uint8_t LO_IDX[8] = { 0U, 1U, 4U, 5U, 8U, 9U, 12U, 13U };
+    static const uint8_t HI_IDX[8] = { 2U, 3U, 6U, 7U, 10U, 11U, 14U, 15U };
+
+    for (size_t x = 0U; x < width; x += 16U) {
+        const size_t rem = width - x;
+        const size_t n = rem >= 16U ? 16U : rem;
+        const __mmask16 k_lane = (__mmask16)(rem >= 16U ? 0xFFFFU : ((1U << rem) - 1U));
+        const __m128i sa16 = (rem >= 16U)
+            ? _mm_loadu_si128((const __m128i *)(const void *)(sa_row + x))
+            : _mm_maskz_loadu_epi8(k_lane, (const void *)(sa_row + x));
+        const __mmask16 k_nz = (__mmask16)(_mm_cmpneq_epu8_mask(sa16, zero128) & k_lane);
+        if (k_nz == 0U) {
+            continue;
+        }
+        const __m512i vsrc = _mm512_slli_epi32(_mm512_cvtepu8_epi32(sa16), 24);
+        uint64_t lo_s[8];
+        uint64_t hi_s[8];
+        for (size_t p = 0U; p < 8U; ++p) {
+            uint32_t sa_l = (LO_IDX[p] < n) ? (uint32_t)sa_row[x + LO_IDX[p]] : 0U;
+            lo_s[p] = (uint64_t)(uint16_t)AVX512_PMULHRSW_SCALE[255U - sa_l] * 0x0001000100010001ULL;
+            uint32_t sa_h = (HI_IDX[p] < n) ? (uint32_t)sa_row[x + HI_IDX[p]] : 0U;
+            hi_s[p] = (uint64_t)(uint16_t)AVX512_PMULHRSW_SCALE[255U - sa_h] * 0x0001000100010001ULL;
+        }
+        const __m512i vscale_lo = _mm512_loadu_si512((const void *)lo_s);
+        const __m512i vscale_hi = _mm512_loadu_si512((const void *)hi_s);
+        uint32_t *col_dst = dst_row + x;
+        if (k_nz == 0xFFFFU) {
+            for (size_t y = 0U; y < rows; ++y) {
+                __m512i vd = _mm512_loadu_si512((const void *)col_dst);
+                __m512i d_lo = _mm512_mulhrs_epi16(_mm512_unpacklo_epi8(vd, vzero), vscale_lo);
+                __m512i d_hi = _mm512_mulhrs_epi16(_mm512_unpackhi_epi8(vd, vzero), vscale_hi);
+                __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(d_lo, d_hi));
+                _mm512_storeu_si512((void *)col_dst, out);
+                if (y + 1U < rows) {
+                    col_dst += fb_stride;
+                }
+            }
+        } else {
+            for (size_t y = 0U; y < rows; ++y) {
+                __m512i vd = _mm512_maskz_loadu_epi32(k_nz, (const void *)col_dst);
+                __m512i d_lo = _mm512_mulhrs_epi16(_mm512_unpacklo_epi8(vd, vzero), vscale_lo);
+                __m512i d_hi = _mm512_mulhrs_epi16(_mm512_unpackhi_epi8(vd, vzero), vscale_hi);
+                __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(d_lo, d_hi));
+                _mm512_mask_storeu_epi32((void *)col_dst, k_nz, out);
+                if (y + 1U < rows) {
+                    col_dst += fb_stride;
+                }
+            }
+        }
+    }
+}
+
 void gpui_avx512_blend_black_alpha_u8_rgba8(
     uint32_t *GPUI_RESTRICT dst,
     const uint8_t *GPUI_RESTRICT sa,

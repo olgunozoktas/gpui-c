@@ -322,3 +322,32 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
   - Added `test_opt17_pmulhrsw_and_vpmulhuw_exhaustive_bit_exact` (`tests/test_simd.c`, verifying all `256 × 256 = 65,536` alpha×channel pairs, non-canonical `0x00123456` on AVX2 & AVX-512, and all 256 glyph coverage values across opaque/translucent colors) and `test_opt17_zero_plt_rounding_and_occlusion_edge_cases` (`tests/test_scene_renderer.c`, covering `10.4999990f`/`20.5f`/`-0.5f`/`-0.49999997f` Sterbenz rounding and non-64-multiple `100×100` partial edge-tile opaque occlusion).
   - Independently audited by clean-context subagent (`Independent OPT-17 Safety Auditor`): all 65,536 SIMD pairs, 11,436 float32 boundaries, C23 provenance, and TSan visibility verified **PASS**; both audit findings (`uint64_t total_refs` overflow guard for 32-bit `wasm32`, `-0.01f` ULP margin on `min_tile_w/h` + regression test, plus slow-path `int32_t` bounds clamps) fixed and verified across all 7 presets (`release`, `asan-ubsan`, `tsan`, `release-hardened`, `clang-release`, `web-scalar`, `web-simd128`).
 - **Final Decision**: **KEPT**.
+
+---
+
+## OPT-18: Precomputed 1D Middle-Band Corner LUT Strips, 2D Hoisted Black-Shadow Row-Repeat SIMD & Covered Black-Shadow Corner-Band Splitting
+
+- **Problem**:
+  1. Isolated `CLOCK_PROCESS_CPUTIME_ID` profiling of `Render 1080p 1.5K rounded+shadow (FULL)` after OPT-17 (`18.10 ms` CPU total: `11.47 ms` shadows + `9.39 ms` rounded quads) showed that even on LUT-cached integer cards, the middle vertical band `[T, B)` still recomputed `quad_sdf_color_fast` / `shadow_color` scalar per tile, wrote a stack `edge_buf`/`mid_src` buffer, and blended black shadow edges as full 4-byte RGBA spans instead of 1-byte alpha strips.
+  2. When an opaque card covered part of a black drop shadow's top or bottom corner band (`offset_y != 0`), `band_covered` ejected the entire corner band out of the leaf hoisted AVX-512 band kernel (`gpui_avx512_blend_shadow_black_lut_band_rgba8`) back into per-row `render_shadow_lut_row_clipped` dispatch.
+  3. Non-LUT setup clamping (`inner_x/y`, `left/right`, `gpui_nextup_f32`) ran unconditionally before the LUT fast-path check.
+- **Proposed Solution**:
+  - **Precomputed 1D middle-band LUT strips (`src/renderer/sw_renderer.c`)**: Reuse `lut->flat_col[]` computed once in `get_quad_corner_lut` / `get_shadow_corner_lut` to store reversed `mid_left[]` (`mid_solid_end`, `mid_arc_end`) and `mid_black_left[]` / `mid_black_right[]` (`mid_full_end`, `mid_nz_end`), eliminating all per-tile scalar SDF loops and stack buffers in both rounded-quad and shadow LUT middle bands while deferring non-LUT clamp setup past the LUT return.
+  - **2D hoisted `uint8_t` black-shadow row-repeat SIMD (`src/simd/simd_{avx512,avx2}.c`, `src/simd/simd_internal.h`)**: Add `gpui_avx512_blend_black_row_repeat_u8_rgba8` (16-wide hoisted `PMULHRSW` vertical strips) and `gpui_avx2_blend_black_row_repeat_u8_rgba8` (8-wide hoisted `PMULHRSW` vertical strips) with `blend_black_row_repeat_u8_fast` zero-trimming and 1–2 px scalar fast paths.
+  - **Covered black-shadow corner-band vertical splitting (`src/renderer/sw_renderer.c`)**: Partition covered top/bottom black-shadow corner bands into `[band_y0, cov_y0)`, `[cov_y0, cov_y1)` (clipped to `[rx0, skip_left)` and `[skip_right, rx1)`), and `[cov_y1, band_y1)` so 100% of black-shadow corner rows remain inside the hoisted AVX-512 leaf kernel, with `has_cov = (skip_right > skip_left) && (skip_bottom > skip_top)`.
+  - **Reverted sub-experiment**: Evaluated single-ZMM `<=8 px` `_mm512_cvtusepi16_epi8` (`vpmovuswb`) narrow-width branches inside `simd_avx512.c` and **reverted them** after interleaved A/B showed `1K quads (FULL)` min regressed (`674 → 886 µs`) and `1.5K rounded quads ONLY` regressed (`9.45 → 9.70 ms`) due to port-5 narrow/permute overhead and extra per-row branch pressure.
+- **Before / After Measurements (3-Round Interleaved A/B + Isolated `CLOCK_PROCESS_CPUTIME_ID`, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512)**:
+  - **Isolated per-frame CPU time (`CLOCK_PROCESS_CPUTIME_ID`, 3 rounds × 40 frames)**:
+    - `1.5K shadows ONLY`: **`11.468 ms` (`10.82–11.70 ms`) → `10.450 ms` (`10.36–11.46 ms`) median (`-8.9%` CPU, 3/3 rounds win)**
+    - `1.5K rounded+shadow BOTH`: **`18.102 ms` (`17.82–18.22 ms`) → `16.508 ms` (`15.59–17.57 ms`) median (`-8.8%` CPU, 3/3 rounds win)**
+  - **Wall-clock `bench_renderer` (3 rounds × 60 frames)**:
+    - `Render 1080p 1.5K rounded+shadow (FULL)`: **med `15.28 ms` (`15.12–15.35 ms`) → `12.65 ms` (`12.45–14.89 ms`, `-17.2%` faster, 3/3 rounds win; P95 `19.40–23.37 ms → 16.58–19.91 ms`)**
+    - `Render 1080p 1K quads (FULL)`: **`681–768 µs → 680–768 µs` min** (`0%` regression)
+    - `Render 1080p 1K quads (DIRTY 128x128)`: **`31.83 → 31.34 µs` median** (`0%` regression)
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness & Independent Safety Audit**:
+  - Added `test_opt18_midband_lut_and_black_row_repeat` in `tests/test_scene_renderer.c` (width sweep `{0, 1..33, 48}` × rows `{0, 1, 5}` incl. non-canonical dst pixels on AVX2 & AVX-512, plus 65,536-pixel mathematical SDF reference check across opaque positive/negative-offset covered cards, clipped colored shadows, `rad == bw`, `bg alpha == 0`, `border alpha == 0`, `L == R` vertical pill, and opaque pill button covers): **0 pixel mismatches**.
+  - Independently audited by clean-context subagent (`Independent OPT-18 Safety Auditor`): caught **1 CRITICAL** bug (`has_cov` missing `skip_bottom > skip_top`, which double-blended AVX-512 corner rows on short opaque pill-button covers) and **1 LOW** test-coverage gap — both fixed immediately with permanent regression tests.
+  - Verified across all 7 presets: `release` (`28/28`), `asan-ubsan` (`28/28`, `0` leaks/UB), `tsan` (`28/28`, `0` races), `release-hardened` LTO (`28/28`), `clang-release` (`28/28`, `0` warnings), `web-scalar` (`0` warnings), and `web-simd128` (`0` warnings).
+- **Final Decision**: **KEPT**.
+

@@ -165,6 +165,18 @@ void gpui_avx2_blend_black_alpha_u8_rgba8(
     uint32_t *GPUI_RESTRICT dst,
     const uint8_t *GPUI_RESTRICT sa,
     size_t count);
+void gpui_avx512_blend_black_row_repeat_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT sa_row,
+    size_t width,
+    size_t rows);
+void gpui_avx2_blend_black_row_repeat_u8_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint8_t *GPUI_RESTRICT sa_row,
+    size_t width,
+    size_t rows);
 #elif defined(__wasm_simd128__)
 int32_t gpui_wasm128_shadow_span_rgba8(
     uint32_t *GPUI_RESTRICT row,

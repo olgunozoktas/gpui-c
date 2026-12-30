@@ -1387,6 +1387,252 @@ static void test_opt17_zero_plt_rounding_and_occlusion_edge_cases(void) {
     gpui_arena_destroy(&arena);
 }
 
+static void test_opt18_midband_lut_and_black_row_repeat(void) {
+    /* 1. Direct width-sweep {0, 1..33, 48} x rows {0, 1, 5} bit-exact differential test
+     * for gpui_avx512_blend_black_row_repeat_u8_rgba8 and gpui_avx2_blend_black_row_repeat_u8_rgba8 */
+#if defined(__x86_64__) || defined(_M_X64)
+    const size_t widths[35] = {
+        0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U, 11U, 12U, 13U, 14U, 15U, 16U,
+        17U, 18U, 19U, 20U, 21U, 22U, 23U, 24U, 25U, 26U, 27U, 28U, 29U, 30U, 31U, 32U, 33U, 48U
+    };
+    const size_t row_counts[3] = { 0U, 1U, 5U };
+    const size_t stride = 56U;
+    uint8_t sa_patterns[3][48];
+    for (size_t i = 0U; i < 48U; ++i) {
+        sa_patterns[0][i] = 0U; /* all-zero early skip */
+        sa_patterns[1][i] = (i % 5U == 0U) ? 0U : (i % 7U == 0U) ? 255U : (uint8_t)(1U + ((i * 37U) % 254U));
+        sa_patterns[2][i] = (uint8_t)(255U - i * 4U); /* all non-zero dense */
+    }
+    for (int pi = 0; pi < 3; ++pi) {
+        for (size_t wi = 0U; wi < 35U; ++wi) {
+            size_t w = widths[wi];
+            for (size_t ri = 0U; ri < 3U; ++ri) {
+                size_t rows = row_counts[ri];
+                uint32_t ref[6U * 56U], a2[6U * 56U], a5[6U * 56U];
+                for (size_t i = 0U; i < 6U * 56U; ++i) {
+                    uint32_t px;
+                    if (i % 19U == 0U) {
+                        px = 0x00FFFFFFU; /* non-canonical RGB > A */
+                    } else if (i % 23U == 0U) {
+                        px = 0xFFFFFFFFU;
+                    } else {
+                        px = gpui_rgba8_premultiply(gpui_rgba8(
+                            (uint8_t)((i * 13U + 17U) & 0xFFU),
+                            (uint8_t)((i * 29U + 5U) & 0xFFU),
+                            (uint8_t)((255U - i * 3U) & 0xFFU),
+                            (uint8_t)(120U + (i % 136U))));
+                    }
+                    ref[i] = a2[i] = a5[i] = px;
+                }
+                for (size_t y = 0U; y < rows; ++y) {
+                    for (size_t x = 0U; x < w; ++x) {
+                        uint32_t sa = (uint32_t)sa_patterns[pi][x];
+                        ref[y * stride + x] = ref_blend_premul(ref[y * stride + x], sa << 24U);
+                    }
+                }
+                if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX2)) {
+                    gpui_avx2_blend_black_row_repeat_u8_rgba8(a2, stride, sa_patterns[pi], w, rows);
+                    TEST_ASSERT(memcmp(a2, ref, sizeof(ref)) == 0);
+                }
+                if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX512)) {
+                    gpui_avx512_blend_black_row_repeat_u8_rgba8(a5, stride, sa_patterns[pi], w, rows);
+                    TEST_ASSERT(memcmp(a5, ref, sizeof(ref)) == 0);
+                }
+            }
+        }
+    }
+#endif
+
+    /* 2. Exact pixel-by-pixel mathematical SDF reference check exercising OPT-18A:
+     * - quad middle-band LUT (bordered, borderless, rad==bw, bg alpha=0, border alpha=0, L==R, clipped)
+     * - shadow middle-band LUT (black & colored, uncovered & opaque-covered)
+     * - covered black-shadow corner band split incl. Audit CRITICAL #1 pill cover (skip_top > skip_bottom)! */
+    gpui_arena_t arena;
+    TEST_ASSERT_EQ_U64(gpui_arena_init(&arena, 2U * 1024U * 1024U, 65536U), GPUI_OK);
+    const uint32_t W = 256U, H = 256U;
+    const uint32_t clear_rgba = gpui_rgba8(24U, 32U, 48U, 255U);
+
+    gpui_scene_t sc;
+    TEST_ASSERT_EQ_U64(gpui_scene_begin(&sc, &arena, (float)W, (float)H, 64U, 16U), GPUI_OK);
+
+    /* Card 1: Opaque cover + positive offset_y black shadow (covers top corner band & mid-band) */
+    gpui_shadow_t s1 = {
+        .bounds = { 40.0f, 36.0f, 108.0f, 84.0f },
+        .color_rgba = gpui_rgba8(0U, 0U, 0U, 112U),
+        .corner_radius = 12.0f,
+        .blur_radius = 14.0f,
+        .offset_x = 3.0f,
+        .offset_y = 6.0f,
+    };
+    gpui_quad_t q1 = {
+        .bounds = { 40.0f, 36.0f, 108.0f, 84.0f },
+        .bg_rgba = gpui_rgba8(240U, 244U, 248U, 255U),
+        .border_rgba = gpui_rgba8(56U, 189U, 248U, 220U),
+        .corner_radius = 12.0f,
+        .border_width = 2.0f,
+    };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_shadow(&sc, &s1), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &q1), GPUI_OK);
+
+    /* Card 2: Opaque cover + negative offset_y black shadow (covers bottom corner band & mid-band) */
+    gpui_shadow_t s2 = {
+        .bounds = { 120.0f, 130.0f, 100.0f, 80.0f },
+        .color_rgba = gpui_rgba8(0U, 0U, 0U, 160U),
+        .corner_radius = 10.0f,
+        .blur_radius = 12.0f,
+        .offset_x = -4.0f,
+        .offset_y = -5.0f,
+    };
+    gpui_quad_t q2 = {
+        .bounds = { 120.0f, 130.0f, 100.0f, 80.0f },
+        .bg_rgba = gpui_rgba8(30U, 41U, 59U, 255U),
+        .border_rgba = gpui_rgba8(16U, 185U, 129U, 255U),
+        .corner_radius = 10.0f,
+        .border_width = 0.0f,
+    };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_shadow(&sc, &s2), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &q2), GPUI_OK);
+
+    /* Card 3: Colored non-black shadow + translucent card with rad == bw + clip cutting mid-band */
+    gpui_shadow_t s3 = {
+        .bounds = { 16.0f, 144.0f, 92.0f, 76.0f },
+        .clip = { 24.0f, 140.0f, 78.0f, 82.0f },
+        .color_rgba = gpui_rgba8(99U, 102U, 241U, 140U),
+        .corner_radius = 8.0f,
+        .blur_radius = 10.0f,
+        .offset_x = 0.0f,
+        .offset_y = 4.0f,
+    };
+    gpui_quad_t q3 = {
+        .bounds = { 16.0f, 144.0f, 92.0f, 76.0f },
+        .clip = { 24.0f, 140.0f, 78.0f, 82.0f },
+        .bg_rgba = gpui_rgba8(51U, 65U, 85U, 180U),
+        .border_rgba = gpui_rgba8(244U, 63U, 94U, 200U),
+        .corner_radius = 6.0f,
+        .border_width = 6.0f,
+    };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_clip(&sc, s3.clip), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_shadow(&sc, &s3), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &q3), GPUI_OK);
+    gpui_scene_pop_clip(&sc);
+
+    /* Card 4: Audit CRITICAL #1 regression — opaque pill button (h=20, rad=10 -> skip_top=61 > skip_bottom=59)
+     * with black shadow across tile boundary [40, 64) so uncovered rows [59, 61) must NOT double-blend! */
+    gpui_shadow_t s4 = {
+        .bounds = { 50.0f, 50.0f, 120.0f, 20.0f },
+        .color_rgba = gpui_rgba8(0U, 0U, 0U, 128U),
+        .corner_radius = 10.0f,
+        .blur_radius = 10.0f,
+        .offset_x = 0.0f,
+        .offset_y = 2.0f,
+    };
+    gpui_quad_t q4 = {
+        .bounds = { 50.0f, 50.0f, 120.0f, 20.0f },
+        .bg_rgba = gpui_rgba8(255U, 255U, 255U, 255U),
+        .corner_radius = 10.0f,
+        .border_width = 0.0f,
+    };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_shadow(&sc, &s4), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &q4), GPUI_OK);
+
+    /* Card 5: Transparent bg (alpha=0) + opaque border in quad middle-band LUT */
+    gpui_shadow_t s5 = {
+        .bounds = { 170.0f, 16.0f, 64.0f, 48.0f },
+        .color_rgba = gpui_rgba8(0U, 0U, 0U, 0U),
+        .corner_radius = 8.0f,
+        .blur_radius = 4.0f,
+    };
+    gpui_quad_t q5 = {
+        .bounds = { 170.0f, 16.0f, 64.0f, 48.0f },
+        .bg_rgba = gpui_rgba8(123U, 45U, 67U, 0U),
+        .border_rgba = gpui_rgba8(250U, 204U, 21U, 255U),
+        .corner_radius = 8.0f,
+        .border_width = 2.0f,
+    };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &q5), GPUI_OK);
+
+    /* Card 6: Transparent border (alpha=0) + opaque bg, L == R (hx_r == 0 vertical capsule) */
+    gpui_shadow_t s6 = {
+        .bounds = { 216.0f, 76.0f, 16.0f, 44.0f },
+        .color_rgba = gpui_rgba8(0U, 0U, 0U, 0U),
+        .corner_radius = 8.0f,
+        .blur_radius = 4.0f,
+    };
+    gpui_quad_t q6 = {
+        .bounds = { 216.0f, 76.0f, 16.0f, 44.0f },
+        .bg_rgba = gpui_rgba8(56U, 189U, 248U, 255U),
+        .border_rgba = gpui_rgba8(255U, 0U, 0U, 0U),
+        .corner_radius = 8.0f,
+        .border_width = 2.0f,
+    };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &q6), GPUI_OK);
+    gpui_scene_finish(&sc);
+
+    /* Compute exact mathematical pixel-by-pixel reference for all 6 shadow+quad pairs! */
+    uint32_t *ref_fb = (uint32_t *)malloc((size_t)W * (size_t)H * sizeof(uint32_t));
+    TEST_ASSERT(ref_fb != nullptr);
+    const uint32_t bg_p = gpui_rgba8_premultiply(clear_rgba);
+    const gpui_shadow_t shadows[6] = { s1, s2, s3, s4, s5, s6 };
+    const gpui_quad_t quads[6] = { q1, q2, q3, q4, q5, q6 };
+    for (uint32_t y = 0U; y < H; ++y) {
+        for (uint32_t x = 0U; x < W; ++x) {
+            uint32_t px = bg_p;
+            float pxf = (float)x + 0.5f;
+            float pyf = (float)y + 0.5f;
+            for (int ci = 0; ci < 6; ++ci) {
+                const gpui_shadow_t *s = &shadows[ci];
+                bool in_sclip = (s->clip.w <= 0.0f) ||
+                    ((float)x >= s->clip.x && (float)x < s->clip.x + s->clip.w &&
+                     (float)y >= s->clip.y && (float)y < s->clip.y + s->clip.h);
+                if (in_sclip && (s->color_rgba >> 24U) != 0U) {
+                    float shx = s->bounds.w * 0.5f, shy = s->bounds.h * 0.5f;
+                    float scx = s->bounds.x + shx + s->offset_x;
+                    float scy = s->bounds.y + shy + s->offset_y;
+                    float sd = ref_sdf(pxf, pyf, scx, scy, shx, shy, s->corner_radius);
+                    if (sd < s->blur_radius) {
+                        float inv_blur = 1.0f / s->blur_radius;
+                        float t = 1.0f - ((sd > 0.0f ? sd : 0.0f) * inv_blur);
+                        uint32_t scol = ref_scale_alpha(s->color_rgba, (uint32_t)((t * t) * 255.0f));
+                        px = ref_blend_premul(px, scol);
+                    }
+                }
+                const gpui_quad_t *q = &quads[ci];
+                bool in_q = (float)x >= q->bounds.x && (float)x < q->bounds.x + q->bounds.w &&
+                            (float)y >= q->bounds.y && (float)y < q->bounds.y + q->bounds.h;
+                bool in_qclip = (q->clip.w <= 0.0f) ||
+                    ((float)x >= q->clip.x && (float)x < q->clip.x + q->clip.w &&
+                     (float)y >= q->clip.y && (float)y < q->clip.y + q->clip.h);
+                if (in_q && in_qclip) {
+                    float qhx = q->bounds.w * 0.5f, qhy = q->bounds.h * 0.5f;
+                    float qcx = q->bounds.x + qhx, qcy = q->bounds.y + qhy;
+                    float qd = ref_sdf(pxf, pyf, qcx, qcy, qhx, qhy, q->corner_radius);
+                    if (qd < 0.5f) {
+                        bool is_b = (q->border_width > 0.0f && qd > -q->border_width);
+                        uint32_t col = is_b ? q->border_rgba : q->bg_rgba;
+                        uint32_t qcol = (qd <= -0.5f)
+                            ? gpui_rgba8_premultiply(col)
+                            : ref_scale_alpha(col, (uint32_t)((0.5f - qd) * 255.0f));
+                        px = ref_blend_premul(px, qcol);
+                    }
+                }
+            }
+            ref_fb[y * W + x] = px;
+        }
+    }
+
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+    TEST_ASSERT_EQ_U64(gpui_renderer_render(r, &sc, clear_rgba, nullptr, 0U, 0U), GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    for (uint32_t i = 0U; i < W * H; ++i) {
+        TEST_ASSERT_EQ_U64(fb[i], ref_fb[i]);
+    }
+    TEST_ASSERT(gpui_renderer_stats(r).last_pixels_shaded > 0U);
+    gpui_renderer_destroy(r);
+    free(ref_fb);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
@@ -1402,5 +1648,6 @@ int main(void) {
     RUN_TEST(test_opt15_row_repeat_and_middle_band_bit_exact);
     RUN_TEST(test_opt16_corner_lut_and_black_alpha_bit_exact);
     RUN_TEST(test_opt17_zero_plt_rounding_and_occlusion_edge_cases);
+    RUN_TEST(test_opt18_midband_lut_and_black_row_repeat);
     TEST_SUMMARY();
 }
