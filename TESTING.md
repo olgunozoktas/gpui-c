@@ -588,3 +588,16 @@ the docs module, storage events, keyboard focus and disabled scripting.
 Run `python3 scripts/bench_native_previews.py /path/to/previous/site _site`
 to compare both initial themes. Check wrong_downloads and wrong_displayed
 are zero in the new build. Active viewport counts vary by browser.
+
+### Offline platform inventory (#174)
+
+Use `python3 -BS scripts/test_native_catalog.py` in a clean LF checkout.
+The Native catalog workflow also runs on main pushes, pull requests and
+manual dispatch. It constructs each platform page shell and gallery,
+compares the generated agent contract with the checked-in loader and
+verifies both PNG sets against the manifest. The tests also feed invalid
+IDs and broken card markup to the validators. No site packages, compiled
+WASM or browser are needed. If the fingerprint fails, review rendering
+input changes and follow #173. For published output run verify_docs_site.py
+and test_platform_guides.py to include packaged assets, iOS account
+captures, active theme selection, focus, navigation and no-script behavior.

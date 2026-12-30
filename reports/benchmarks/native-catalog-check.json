@@ -1,0 +1,21 @@
+{
+  "host": "Linux x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "python": "3.12.14",
+  "command": "python3 -BS scripts/test_native_catalog.py",
+  "warmup_ms": 514.179,
+  "elapsed_ms": [
+    624.23,
+    433.229,
+    419.349,
+    579.203,
+    722.577,
+    390.469,
+    436.079,
+    597.188,
+    520.624,
+    561.916,
+    571.026
+  ],
+  "median_ms": 561.916
+}

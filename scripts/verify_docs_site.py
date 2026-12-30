@@ -120,15 +120,15 @@ def main():
                 if not published.is_file() or sha256_file(published) != version:
                     errors.append(f"Stale published preview for {filename}")
                 previews[filename] = version[:24]
+    from native_catalog_check import HOSTS, check_guide
+    if PLATFORMS.keys() != HOSTS:
+        errors.append("Platform guide inventory changed")
     for slug in PLATFORMS:
         guide = Path(site_dir, "platforms", slug, "index.html").read_text()
-        links = re.findall(r'<a href="\.\./\.\./([^"]+)" data-native-id="([^"]+)"', guide)
-        if sorted(links) != sorted((c["route"], c["id"]) for c in comps):
-            errors.append(f"Stale component inventory for {slug}")
-        for filename, version in previews.items():
-            attrs = ("data-light",) if filename.startswith("light/") else ("src", "data-dark")
-            if any(guide.count(f'{attr}="../previews/{filename}?v={version}"') != 1 for attr in attrs):
-                errors.append(f"Missing or duplicate {slug} preview for {filename}")
+        try:
+            check_guide(guide, slug, comps, previews)
+        except ValueError as error:
+            errors.append(f"{slug} gallery: {error}")
 
     missing_kit = [s for s in discovered_kit_syms if s not in catalog_syms]
     if missing_kit:

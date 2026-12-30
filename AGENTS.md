@@ -1215,3 +1215,12 @@ data-gpui-theme to the shared theme event. Never fetch both themes on
 startup. Preserve link destinations, focus and filter state. Check a
 cold saved light load with the docs module blocked, then change themes
 from another tab. Record the initial and full gallery costs separately.
+
+### Native catalog CI (#174)
+
+Run `python3 -BS scripts/test_native_catalog.py` before publishing. Keep
+the Native catalog workflow usable with only Git and system Python in
+a public checkout. Preserve empty workflow permissions, exact revision
+checks and read-only validation. Extend the per-card fixtures when
+changing gallery markup or adding a platform. Never fix a stale preview
+by regenerating it in CI. Run the full release and browser checks as well.

@@ -1,0 +1,85 @@
+"""Offline gallery checks on a clean checkout, with no package installation."""
+import copy
+import hashlib
+import json
+import subprocess
+import sys
+import unittest
+
+from build_docs_site import page_shell
+from component_contract import contracts, generated
+from native_catalog_check import HOSTS, check_guide
+from platform_guides import PLATFORMS, guide
+from render_catalog import PREVIEWS, ROOT
+
+
+class NativeCatalog(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        catalog = json.loads((ROOT / "docs/catalog.json").read_text())
+        cls.components = catalog["components"]
+        cls.versions = {p.relative_to(PREVIEWS).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()[:24]
+                        for p in PREVIEWS.rglob("*.png")}
+        cls.pages = {}
+        for slug, data in PLATFORMS.items():
+            body = guide(slug, data, cls.components, cls.versions)
+            cls.pages[slug] = page_shell(data["name"], data["intro"], f"platforms/{slug}/",
+                                         "/gpui-c/", cls.components, "test", catalog["version"], body,
+                                         {"scene_id": -1, "native_catalog": True})
+
+    def test_manifest(self):
+        subprocess.run([sys.executable, "-BS", str(ROOT / "scripts/render_catalog.py"), "--check"], check=True)
+
+    def test_agents(self):
+        source = (ROOT / "wasm/gpui-c.js").read_text()
+        self.assertTrue(generated(source, self.components) == source, "Run scripts/component_contract.py")
+
+    def test_bad_contracts(self):
+        items = copy.deepcopy(self.components)
+        items[-1]["id"] = items[0]["id"]
+        with self.assertRaisesRegex(ValueError, "duplicate component"):
+            contracts(items)
+        items = copy.deepcopy(self.components)
+        for group in ("props", "actions"):
+            member = next(c[group][0] for c in items if c.get(group))
+            original = member["id"]
+            for bad in (True, 1.5, -1, 2**32):
+                member["id"] = bad
+                with self.assertRaisesRegex(ValueError, "uint32"):
+                    contracts(items)
+            member["id"] = original
+
+    def test_platforms(self):
+        self.assertEqual(HOSTS, self.pages.keys())
+        for slug, page in self.pages.items():
+            with self.subTest(slug=slug):
+                self.assertIn('src="../previews.js"', page)
+                self.assertIn('href="../catalog.css"', page)
+                check_guide(page, slug, self.components, self.versions)
+
+    def test_bad_cards(self):
+        page = self.pages["android"]
+
+        def url(name):
+            return f"../previews/{name}?v={self.versions[name]}"
+
+        first, second = url("light/button.png"), url("light/checkbox.png")
+        swapped = page.replace(first, "@swap@").replace(second, first).replace("@swap@", second)
+        src = f'src="{url("button.png")}"'
+        moved = page.replace(src, "").replace("data-dark=", src + " data-dark=", 1)
+        field = page.index(">", page.index('data-native-id="field"')) + 1
+        for mutation in (swapped, moved, page + f'<img {src}>',
+                         page.replace('data-native-id="button"', 'data-native-id="button" data-light="x" data-dark="y"'),
+                         page.replace('width="760" height="320"', 'width="320" height="760"', 1),
+                         page.replace('data-gpui-id="native-android-button"', 'data-gpui-id="other"'),
+                         page.replace('data-native-id="field"', 'data-native-id="button"'),
+                         page[:field] + '<img alt="">' + page[field:],
+                         page.replace('href="../../components/button/" data-native-id=', 'href="#" data-native-id='),
+                         page.replace('data-symbols="', 'data-symbols="wrong ', 1)):
+            self.assertNotEqual(mutation, page)
+            with self.assertRaises(ValueError):
+                check_guide(mutation, "android", self.components, self.versions)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

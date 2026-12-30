@@ -8,16 +8,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def contracts(components):
     result = {}
+    ids, routes = set(), set()
     for component in components:
+        cid, route = component['id'], component['route']
+        if not re.fullmatch('[a-z][a-z0-9-]*', cid) or cid in ids or route in routes:
+            raise ValueError(f"Invalid or duplicate component ID or route for {cid}")
+        ids.add(cid)
+        routes.add(route)
         if not component['browser_capable']:
             continue
         scene = component['scene_id']
-        cid = component['id']
-        if scene in result or not re.fullmatch('[a-z][a-z0-9-]*', cid):
-            raise ValueError(f"Invalid component ID or duplicate scene for {cid}")
+        if type(scene) is not int or scene in result:
+            raise ValueError(f"Invalid or duplicate scene for {cid}")
         props = component['props']
         actions = component.get('actions', [])
         for items in (props, actions):
+            if any(type(i['id']) is not int or not 0 <= i['id'] <= 0xffffffff for i in items):
+                raise ValueError(f"Expected uint32 contract ID for {cid}")
             if len({i['id'] for i in items}) != len(items) or any(not i['label'] for i in items):
                 raise ValueError(f"Missing label or duplicate contract ID for {cid}")
         if len({p['key'] for p in props}) != len(props) or any(

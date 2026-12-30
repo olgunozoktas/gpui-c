@@ -3414,3 +3414,21 @@ disabled the noscript markup supplies dark images. The same listener
 updates #172 iOS full-size links. See BENCHMARKS.md for the measured
 tradeoff. Continue native captures separately and label each device,
 backend and runtime. Keep real host images distinct from WASM examples.
+
+### #174 · Continuous gallery verification
+
+At a1a9d56 the verifier counted URLs across a whole page. Swapping two
+light images or moving a dark URL from noscript to a live image kept
+the counts unchanged. scripts/native_catalog_check.py parses each card
+and binds images, symbols, route and agent ID to one catalog entry.
+scripts/component_contract.py checks IDs and routes across native and
+browser entries and requires uint32 property and action IDs. The static
+checks cannot establish runtime accessibility or device parity.
+
+Run python3 -BS scripts/test_native_catalog.py from a clean checkout.
+The Native catalog workflow uses the exact public revision and no
+third-party actions. Offline fixtures cover five galleries with their
+page shells. Release verification checks the actual packaged HTML.
+See BENCHMARKS.md for local cost. Keep the #173 browser checks and #83
+device work separate. If hosted checkout changes, reproduce locally
+first and repair the fetch step without introducing write permissions.

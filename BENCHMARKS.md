@@ -4204,3 +4204,13 @@ PNGs save 9,287 bytes compared with dark. The switch cost reflects all
 20 previews being eager in the test. Ordinary scrolling can defer work.
 These are loading costs for documentation. They measure neither device
 rendering nor frame latency.
+
+### Offline catalog check (#174)
+
+[Raw process times](reports/benchmarks/native-catalog-check.json) for
+`python3 -BS scripts/test_native_catalog.py` on a tracked-only archive.
+Linux x86-64, shared EPYC 9V74, CPython 3.12.14. After a setup check and
+one warmup, 11 fresh processes took a median 561.916 ms (390.469–722.577)
+during concurrent release checks. Includes Python startup, five pages,
+115 cards, 40 file checks and negative fixtures. Excludes checkout,
+runner startup, browser and WASM rebuild. Use as a local cost estimate.
