@@ -23,3 +23,8 @@
 .native-grid code { margin:auto 18px 16px; color:var(--text); font-size:.78rem; background:none; padding:0; }
 .native-grid a:hover { text-decoration:none; border-color:var(--accent); }
 .native-catalog :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.os-ios #account { scroll-margin-top:calc(var(--topbar-h) + 16px); }
+.ios-example { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.6fr); gap:24px; align-items:center; }
+.ios-example img { width:100%; height:auto; border-radius:14px; border:1px solid var(--border); }
+.ios-example > img { max-width:320px; justify-self:center; }
+@media(max-width:700px) { .ios-example { grid-template-columns:minmax(0,1fr); gap:4px; } }

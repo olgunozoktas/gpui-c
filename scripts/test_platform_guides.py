@@ -95,6 +95,21 @@ def check_guide(page, base, name, mobile):
         expect(menu).to_be_focused()
 
     check_components(page)
+    controls = page.locator(".native-guide [data-copy-target], #account a")
+    ids = controls.evaluate_all(
+        "els => els.map(el => el.dataset.gpuiAction && el.dataset.gpuiId)")
+    assert ids and all(ids) and len(set(ids)) == len(ids), (page.url, ids)
+    if name == "iOS":
+        section = page.locator('#account[data-gpui-scope="ios-account"]')
+        expect(section).to_contain_text("8301–8303")
+        expect(section.locator("img")).to_have_count(2)
+        for key, filename, source in (
+            ("timing", "account.json", "reports/benchmarks/ios-account.json"),
+            ("guide", "account.txt", "ports/ios/README.md"),
+        ):
+            expect(section.locator(f'[data-gpui-id="ios-{key}"]')).to_have_attribute("href", filename)
+            response = page.request.get(base + route + filename)
+            assert response.ok and response.body() == (SITE.parent / source).read_bytes()
     images = page.locator("main img")
     expect(images.first).to_be_visible()
     for theme in ("dark", "light"):

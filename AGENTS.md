@@ -1179,3 +1179,12 @@ When changing first-open work, compare matched empty and twelve-row sites
 in alternating orders using bench_saved_open.py. Preserve unfavorable
 outcomes and distinguish layout cost from handler duration. Keep profiling
 probes out of the shipped module and repeat saved edit tests and TLC.
+
+## Mobile account hosts (#169)
+
+Keep the shared form in examples/account.c and mobile snapshot checks in
+examples/mobile_account.h. Exercise Android and iOS after changes to either.
+Invalidate stale input across focus, geometry and lifecycle changes. Publish
+stable field IDs and state without typed values. Never log keyboard input.
+Use synthetic data in tests. Distinguish portable headless, SDK compile,
+Simulator and physical device evidence in guides and issue updates.

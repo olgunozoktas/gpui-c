@@ -97,8 +97,8 @@ pwsh -File ./tools/verify.ps1 -Target android-emulator
 ## 5. Quickstart: macOS (Apple Silicon & Intel) + iOS / iPadOS Simulators
 
 ### Prerequisites
-- macOS 13+ with Xcode 15+ (`xcode-select --install`), CMake `>= 3.25`, Ninja, Python 3.
-- Keep local code-signing identities out of version control; all local builds are unsigned.
+- macOS with the full Xcode application and an installed iOS Simulator runtime, CMake `>= 3.25`, Ninja, Python 3.
+- Keep local code-signing identities out of version control; the library is unsigned and the account Simulator bundle uses an ad hoc signature.
 
 ### Commands
 ```bash
@@ -107,6 +107,16 @@ pwsh -File ./tools/verify.ps1 -Target android-emulator
 ./tools/verify.sh ios-simulator
 ./tools/verify.sh ipad-simulator
 ```
+The two simulator verification targets build the library and list installed
+devices. To actually launch the [offline account form](ports/ios/README.md),
+boot a disposable simulator in Xcode and run the following for each device.
+Replace `booted` with the device UDID if more than one is running.
+
+```sh
+GPUI_ENABLE_GSAP=OFF bash ports/ios/build_xcframework.sh
+bash ports/ios/run_account.sh booted smoke
+```
+
 - `ports/ios/build_xcframework.sh` builds `iphoneos` (`arm64`) and `iphonesimulator` (`arm64;x86_64`) **separately** and packages `dist/ios/GpuiC.xcframework` via `xcodebuild -create-xcframework` (never `lipo` across device and simulator).
 
 ---

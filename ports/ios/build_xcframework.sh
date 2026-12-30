@@ -31,22 +31,37 @@ cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build/ios-device" -G Ninja \
 cmake --build "${ROOT_DIR}/build/ios-device" --target gpui_c_static --parallel
 
 # 2. iphonesimulator slice (arm64 + x86_64)
-cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build/ios-sim" -G Ninja \
-    -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OBJC_FLAGS="-std=c2x" \
-    -DCMAKE_OSX_SYSROOT=iphonesimulator \
-    -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-    -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DGPUI_BUILD_SHARED=OFF -DGPUI_BUILD_TESTS=OFF -DGPUI_BUILD_BENCHMARKS=OFF -DGPUI_BUILD_EXAMPLES=OFF \
-    -DGPUI_ENABLE_GSAP="${GSAP_OPT}"
-cmake --build "${ROOT_DIR}/build/ios-sim" --target gpui_c_static --parallel
+# Use a separate source list per ISA. Only merge libraries for the same SDK.
+for arch in arm64 x86_64; do
+    cmake -S "${ROOT_DIR}" -B "${ROOT_DIR}/build/ios-sim/${arch}" -G Ninja \
+        -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OBJC_FLAGS="-std=c2x" \
+        -DCMAKE_OSX_SYSROOT=iphonesimulator \
+        -DCMAKE_OSX_ARCHITECTURES="${arch}" \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="${MIN_IOS}" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGPUI_BUILD_SHARED=OFF -DGPUI_BUILD_TESTS=OFF -DGPUI_BUILD_BENCHMARKS=OFF -DGPUI_BUILD_EXAMPLES=OFF \
+        -DGPUI_ENABLE_GSAP="${GSAP_OPT}"
+    cmake --build "${ROOT_DIR}/build/ios-sim/${arch}" --target gpui_c_static --parallel
+    # Packaging an archive alone does not resolve the dispatch table.
+    xcrun --sdk iphonesimulator clang -fobjc-arc -std=c2x \
+        -target "${arch}-apple-ios${MIN_IOS}-simulator" \
+        -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
+        -I"${ROOT_DIR}/include" -I"${ROOT_DIR}/examples" \
+        "${ROOT_DIR}/ports/ios/GpuiAccount.m" "${ROOT_DIR}/examples/account.c" \
+        "${ROOT_DIR}/build/ios-sim/${arch}/libgpui_c.a" \
+        -framework UIKit -framework CoreGraphics -framework Foundation -framework QuartzCore \
+        -o "${ROOT_DIR}/build/ios-sim/${arch}/Account"
+done
+xcrun lipo -create "${ROOT_DIR}"/build/ios-sim/{arm64,x86_64}/libgpui_c.a \
+    -output "${ROOT_DIR}/build/ios-sim/libgpui_c.a"
 
 # The sample is outside the static library. Check its UIKit bridge with ARC.
 xcrun --sdk iphonesimulator clang -fsyntax-only -fobjc-arc -std=c2x \
     -target "arm64-apple-ios${MIN_IOS}-simulator" \
     -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" \
     -I"${ROOT_DIR}/include" -I"${ROOT_DIR}/examples" \
-    "${ROOT_DIR}/ports/ios/GpuiAppDelegate.m"
+    "${ROOT_DIR}/ports/ios/GpuiAppDelegate.m" \
+    "${ROOT_DIR}/ports/ios/GpuiAccount.m"
 
 # 3. Package XCFramework cleanly (device and simulator remain separate slices)
 xcodebuild -create-xcframework \
