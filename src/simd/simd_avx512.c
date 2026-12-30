@@ -236,6 +236,227 @@ static bool avx512_validate_utf8(const uint8_t *data, size_t len) {
     return gpui_scalar_validate_utf8_from(data, len, i);
 }
 
+static inline __m512i avx512_div255_epu32(__m512i prod) {
+    __m512i v128 = _mm512_set1_epi32(128);
+    __m512i t = _mm512_add_epi32(prod, v128);
+    return _mm512_srli_epi32(_mm512_add_epi32(t, _mm512_srli_epi32(t, 8)), 8);
+}
+
+static inline void avx512_blend_over_masked(uint32_t *GPUI_RESTRICT dst, __mmask16 mask, __m512i vsrc) {
+    __m512i vzero = _mm512_setzero_si512();
+    __m512i v255 = _mm512_set1_epi16(255);
+    __m512i v128 = _mm512_set1_epi16(128);
+    __m512i shuf_alpha = _mm512_set_epi8(
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6);
+
+    __m512i vd = _mm512_maskz_loadu_epi32(mask, (const void *)dst);
+    __m512i s_lo = _mm512_unpacklo_epi8(vsrc, vzero);
+    __m512i s_hi = _mm512_unpackhi_epi8(vsrc, vzero);
+    __m512i inv_lo = _mm512_sub_epi16(v255, _mm512_shuffle_epi8(s_lo, shuf_alpha));
+    __m512i inv_hi = _mm512_sub_epi16(v255, _mm512_shuffle_epi8(s_hi, shuf_alpha));
+
+    __m512i d_lo = _mm512_unpacklo_epi8(vd, vzero);
+    __m512i d_hi = _mm512_unpackhi_epi8(vd, vzero);
+
+    d_lo = _mm512_add_epi16(_mm512_mullo_epi16(d_lo, inv_lo), v128);
+    d_lo = _mm512_srli_epi16(_mm512_add_epi16(d_lo, _mm512_srli_epi16(d_lo, 8)), 8);
+
+    d_hi = _mm512_add_epi16(_mm512_mullo_epi16(d_hi, inv_hi), v128);
+    d_hi = _mm512_srli_epi16(_mm512_add_epi16(d_hi, _mm512_srli_epi16(d_hi, 8)), 8);
+
+    __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(d_lo, d_hi));
+    _mm512_mask_storeu_epi32((void *)dst, mask, out);
+}
+
+/* Compiled with -ffp-contract=off so mul+add/sub match non-FMA scalar sw_renderer bit-for-bit */
+void gpui_avx512_shadow_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t color_rgba,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float blur,
+    float inv_blur) {
+    if (x1 <= x0) {
+        return;
+    }
+    const uint32_t base_a = color_rgba >> 24U;
+    if (base_a == 0U) {
+        return;
+    }
+    const bool is_black = ((color_rgba & 0x00FFFFFFU) == 0U);
+    const __m512 voffs = _mm512_set_ps(
+        15.5f, 14.5f, 13.5f, 12.5f, 11.5f, 10.5f, 9.5f, 8.5f,
+        7.5f, 6.5f, 5.5f, 4.5f, 3.5f, 2.5f, 1.5f, 0.5f);
+    const __m512 vcx = _mm512_set1_ps(cx);
+    const __m512 vhx_r = _mm512_set1_ps(hx_r);
+    const __m512 vmy2 = _mm512_set1_ps(my2);
+    const __m512 vrad = _mm512_set1_ps(rad);
+    const __m512 vmy_minus_rad = _mm512_set1_ps(my - rad);
+    const __m512 vblur = _mm512_set1_ps(blur);
+    const __m512 vinv_blur = _mm512_set1_ps(inv_blur);
+    const __m512 vzero = _mm512_setzero_ps();
+    const __m512 vone = _mm512_set1_ps(1.0f);
+    const __m512 v255f = _mm512_set1_ps(255.0f);
+    const __m512i vabs_mask = _mm512_set1_epi32(0x7FFFFFFF);
+    const __m512i vbase_a = _mm512_set1_epi32((int)base_a);
+    const __m512i vzero_i = _mm512_setzero_si512();
+    const __m512i vr_c = _mm512_set1_epi32((int)(color_rgba & 0xFFU));
+    const __m512i vg_c = _mm512_set1_epi32((int)((color_rgba >> 8U) & 0xFFU));
+    const __m512i vb_c = _mm512_set1_epi32((int)((color_rgba >> 16U) & 0xFFU));
+
+    for (int32_t x = x0; x < x1; x += 16) {
+        int32_t rem = x1 - x;
+        __mmask16 lane_k = (__mmask16)((rem >= 16) ? 0xFFFFU : ((1U << (unsigned)rem) - 1U));
+        __m512 vpx = _mm512_add_ps(_mm512_set1_ps((float)x), voffs);
+        __m512 vdiff = _mm512_sub_ps(vpx, vcx);
+        __m512 vabs = _mm512_castsi512_ps(_mm512_and_si512(_mm512_castps_si512(vdiff), vabs_mask));
+        __m512 vqx = _mm512_sub_ps(vabs, vhx_r);
+
+        __m512 vd;
+        if (qy <= 0.0f) {
+            vd = _mm512_sub_ps(vqx, vrad);
+        } else {
+            __mmask16 pos_qx = _mm512_mask_cmp_ps_mask(lane_k, vqx, vzero, _CMP_GT_OQ);
+            if (pos_qx == 0U) {
+                vd = vmy_minus_rad;
+            } else {
+                __m512 vd2 = _mm512_add_ps(_mm512_mul_ps(vqx, vqx), vmy2);
+                __m512 vd_pos = _mm512_sub_ps(_mm512_sqrt_ps(vd2), vrad);
+                vd = _mm512_mask_blend_ps(pos_qx, vmy_minus_rad, vd_pos);
+            }
+        }
+
+        __mmask16 active = _mm512_mask_cmp_ps_mask(lane_k, vd, vblur, _CMP_LT_OQ);
+        if (active == 0U) {
+            continue;
+        }
+        __m512 vdp = _mm512_max_ps(vd, vzero);
+        __m512 vt = _mm512_sub_ps(vone, _mm512_mul_ps(vdp, vinv_blur));
+        __m512 vtt = _mm512_mul_ps(_mm512_mul_ps(vt, vt), v255f);
+        __m512i vcov = _mm512_maskz_cvttps_epi32(active, vtt);
+        __m512i vsa = avx512_div255_epu32(_mm512_mullo_epi32(vbase_a, vcov));
+
+        __mmask16 nz = _mm512_mask_cmpneq_epi32_mask(active, vsa, vzero_i);
+        if (nz == 0U) {
+            continue;
+        }
+        __m512i vsrc;
+        if (is_black) {
+            vsrc = _mm512_slli_epi32(vsa, 24);
+        } else {
+            __m512i vr = avx512_div255_epu32(_mm512_mullo_epi32(vr_c, vsa));
+            __m512i vg = avx512_div255_epu32(_mm512_mullo_epi32(vg_c, vsa));
+            __m512i vb = avx512_div255_epu32(_mm512_mullo_epi32(vb_c, vsa));
+            vsrc = _mm512_or_si512(
+                _mm512_or_si512(vr, _mm512_slli_epi32(vg, 8)),
+                _mm512_or_si512(_mm512_slli_epi32(vb, 16), _mm512_slli_epi32(vsa, 24)));
+        }
+        avx512_blend_over_masked(row + x, nz, vsrc);
+    }
+}
+
+void gpui_avx512_quad_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t bg_rgba,
+    uint32_t border_rgba,
+    uint32_t bg_premul,
+    uint32_t border_premul,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float bw) {
+    if (x1 <= x0) {
+        return;
+    }
+    const __m512 voffs = _mm512_set_ps(
+        15.5f, 14.5f, 13.5f, 12.5f, 11.5f, 10.5f, 9.5f, 8.5f,
+        7.5f, 6.5f, 5.5f, 4.5f, 3.5f, 2.5f, 1.5f, 0.5f);
+    const __m512 vcx = _mm512_set1_ps(cx);
+    const __m512 vhx_r = _mm512_set1_ps(hx_r);
+    const __m512 vqy = _mm512_set1_ps(qy);
+    const __m512 vmy2 = _mm512_set1_ps(my2);
+    const __m512 vrad = _mm512_set1_ps(rad);
+    const __m512 vmy_minus_rad = _mm512_set1_ps(my - rad);
+    const __m512 vzero = _mm512_setzero_ps();
+    const __m512 vhalf = _mm512_set1_ps(0.5f);
+    const __m512 vneg_half = _mm512_set1_ps(-0.5f);
+    const __m512 vneg_bw = _mm512_set1_ps(-bw);
+    const __m512 v255f = _mm512_set1_ps(255.0f);
+    const __m512i vabs_mask = _mm512_set1_epi32(0x7FFFFFFF);
+    const __m512i vff = _mm512_set1_epi32(0xFF);
+    const __m512i vzero_i = _mm512_setzero_si512();
+    const __m512i vbg_p = _mm512_set1_epi32((int)bg_premul);
+    const __m512i vbdr_p = _mm512_set1_epi32((int)border_premul);
+    const __m512i vbg_s = _mm512_set1_epi32((int)bg_rgba);
+    const __m512i vbdr_s = _mm512_set1_epi32((int)border_rgba);
+
+    for (int32_t x = x0; x < x1; x += 16) {
+        int32_t rem = x1 - x;
+        __mmask16 lane_k = (__mmask16)((rem >= 16) ? 0xFFFFU : ((1U << (unsigned)rem) - 1U));
+        __m512 vpx = _mm512_add_ps(_mm512_set1_ps((float)x), voffs);
+        __m512 vdiff = _mm512_sub_ps(vpx, vcx);
+        __m512 vabs = _mm512_castsi512_ps(_mm512_and_si512(_mm512_castps_si512(vdiff), vabs_mask));
+        __m512 vqx = _mm512_sub_ps(vabs, vhx_r);
+
+        __m512 vd;
+        if (qy > 0.0f) {
+            __mmask16 pos_qx = _mm512_mask_cmp_ps_mask(lane_k, vqx, vzero, _CMP_GT_OQ);
+            if (pos_qx == 0U) {
+                vd = vmy_minus_rad;
+            } else {
+                __m512 vd2 = _mm512_add_ps(_mm512_mul_ps(vqx, vqx), vmy2);
+                __m512 vd_pos = _mm512_sub_ps(_mm512_sqrt_ps(vd2), vrad);
+                vd = _mm512_mask_blend_ps(pos_qx, vmy_minus_rad, vd_pos);
+            }
+        } else {
+            vd = _mm512_sub_ps(_mm512_max_ps(vqx, vqy), vrad);
+        }
+
+        __mmask16 active = _mm512_mask_cmp_ps_mask(lane_k, vd, vhalf, _CMP_LT_OQ);
+        if (active == 0U) {
+            continue;
+        }
+        __mmask16 is_bdr = (bw > 0.0f) ? _mm512_mask_cmp_ps_mask(active, vd, vneg_bw, _CMP_GT_OQ) : 0U;
+        __mmask16 is_solid = _mm512_mask_cmp_ps_mask(active, vd, vneg_half, _CMP_LE_OQ);
+        __mmask16 is_aa = (__mmask16)(active & ~is_solid);
+
+        __m512i vsrc = _mm512_mask_blend_epi32(is_bdr, vbg_p, vbdr_p);
+        if (is_aa != 0U) {
+            __m512 vcov_f = _mm512_mul_ps(_mm512_sub_ps(vhalf, vd), v255f);
+            __m512i vcov = _mm512_maskz_cvttps_epi32(is_aa, vcov_f);
+            __m512i vcol = _mm512_mask_blend_epi32(is_bdr, vbg_s, vbdr_s);
+            __m512i va = avx512_div255_epu32(_mm512_mullo_epi32(_mm512_srli_epi32(vcol, 24), vcov));
+            __m512i vr = avx512_div255_epu32(_mm512_mullo_epi32(_mm512_and_si512(vcol, vff), va));
+            __m512i vg = avx512_div255_epu32(_mm512_mullo_epi32(_mm512_and_si512(_mm512_srli_epi32(vcol, 8), vff), va));
+            __m512i vb = avx512_div255_epu32(_mm512_mullo_epi32(_mm512_and_si512(_mm512_srli_epi32(vcol, 16), vff), va));
+            __m512i vaa = _mm512_or_si512(
+                _mm512_or_si512(vr, _mm512_slli_epi32(vg, 8)),
+                _mm512_or_si512(_mm512_slli_epi32(vb, 16), _mm512_slli_epi32(va, 24)));
+            vsrc = _mm512_mask_blend_epi32(is_aa, vsrc, vaa);
+        }
+
+        __mmask16 nz = _mm512_mask_cmpneq_epi32_mask(active, _mm512_srli_epi32(vsrc, 24), vzero_i);
+        if (nz == 0U) {
+            continue;
+        }
+        avx512_blend_over_masked(row + x, nz, vsrc);
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx512 = {
     .level = GPUI_SIMD_LEVEL_AVX512,
     .name = "x86_64 AVX-512F/BW/VL (512-bit)",

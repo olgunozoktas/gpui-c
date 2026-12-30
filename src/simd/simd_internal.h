@@ -22,4 +22,63 @@ bool gpui_scalar_validate_utf8_from(const uint8_t *data, size_t len, size_t star
 /* Validates contiguous non-ASCII codepoints starting at *io_idx until ASCII or end, allowing SIMD resume */
 bool gpui_scalar_validate_utf8_non_ascii_run(const uint8_t *data, size_t len, size_t *io_idx);
 
+/* OPT-12: Internal bit-exact vectorized SDF shadow & rounded-quad span rasterizers (preserves public ABI) */
+#if defined(__x86_64__) || defined(_M_X64)
+void gpui_avx512_shadow_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t color_rgba,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float blur,
+    float inv_blur);
+void gpui_avx512_quad_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t bg_rgba,
+    uint32_t border_rgba,
+    uint32_t bg_premul,
+    uint32_t border_premul,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float bw);
+int32_t gpui_avx2_shadow_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t color_rgba,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float blur,
+    float inv_blur);
+#elif defined(__wasm_simd128__)
+int32_t gpui_wasm128_shadow_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t color_rgba,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float blur,
+    float inv_blur);
+#endif
+
 #endif /* GPUI_SIMD_INTERNAL_H */

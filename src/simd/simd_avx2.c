@@ -210,6 +210,117 @@ static bool avx2_validate_utf8(const uint8_t *data, size_t len) {
     return gpui_scalar_validate_utf8_from(data, len, i);
 }
 
+static inline __m256i avx2_div255_epu32(__m256i prod) {
+    __m256i v128 = _mm256_set1_epi32(128);
+    __m256i t = _mm256_add_epi32(prod, v128);
+    return _mm256_srli_epi32(_mm256_add_epi32(t, _mm256_srli_epi32(t, 8)), 8);
+}
+
+int32_t gpui_avx2_shadow_span_rgba8(
+    uint32_t *GPUI_RESTRICT row,
+    int32_t x0,
+    int32_t x1,
+    uint32_t color_rgba,
+    float cx,
+    float hx_r,
+    float qy,
+    float my,
+    float my2,
+    float rad,
+    float blur,
+    float inv_blur) {
+    if (x1 - x0 < 8) {
+        return x0;
+    }
+    const uint32_t base_a = color_rgba >> 24U;
+    if (base_a == 0U) {
+        return x1;
+    }
+    const bool is_black = ((color_rgba & 0x00FFFFFFU) == 0U);
+    const __m256 voffs = _mm256_set_ps(7.5f, 6.5f, 5.5f, 4.5f, 3.5f, 2.5f, 1.5f, 0.5f);
+    const __m256 vcx = _mm256_set1_ps(cx);
+    const __m256 vhx_r = _mm256_set1_ps(hx_r);
+    const __m256 vmy2 = _mm256_set1_ps(my2);
+    const __m256 vrad = _mm256_set1_ps(rad);
+    const __m256 vmy_minus_rad = _mm256_set1_ps(my - rad);
+    const __m256 vblur = _mm256_set1_ps(blur);
+    const __m256 vinv_blur = _mm256_set1_ps(inv_blur);
+    const __m256 vzero = _mm256_setzero_ps();
+    const __m256 vone = _mm256_set1_ps(1.0f);
+    const __m256 v255f = _mm256_set1_ps(255.0f);
+    const __m256 vabs_mask = _mm256_castsi256_ps(_mm256_set1_epi32(0x7FFFFFFF));
+    const __m256i vbase_a = _mm256_set1_epi32((int)base_a);
+    const __m256i vzero_i = _mm256_setzero_si256();
+    const __m256i v255_16 = _mm256_set1_epi16(255);
+    const __m256i v128_16 = _mm256_set1_epi16(128);
+    const __m256i shuf_alpha = _mm256_set_epi8(
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6);
+    const __m256i vr_c = _mm256_set1_epi32((int)(color_rgba & 0xFFU));
+    const __m256i vg_c = _mm256_set1_epi32((int)((color_rgba >> 8U) & 0xFFU));
+    const __m256i vb_c = _mm256_set1_epi32((int)((color_rgba >> 16U) & 0xFFU));
+
+    int32_t x = x0;
+    for (; x + 8 <= x1; x += 8) {
+        __m256 vpx = _mm256_add_ps(_mm256_set1_ps((float)x), voffs);
+        __m256 vqx = _mm256_sub_ps(_mm256_and_ps(_mm256_sub_ps(vpx, vcx), vabs_mask), vhx_r);
+
+        __m256 vd;
+        if (qy <= 0.0f) {
+            vd = _mm256_sub_ps(vqx, vrad);
+        } else {
+            __m256 pos_m = _mm256_cmp_ps(vqx, vzero, _CMP_GT_OQ);
+            if (_mm256_movemask_ps(pos_m) == 0) {
+                vd = vmy_minus_rad;
+            } else {
+                __m256 vd2 = _mm256_add_ps(_mm256_mul_ps(vqx, vqx), vmy2);
+                __m256 vd_pos = _mm256_sub_ps(_mm256_sqrt_ps(vd2), vrad);
+                vd = _mm256_blendv_ps(vmy_minus_rad, vd_pos, pos_m);
+            }
+        }
+
+        __m256 act_m = _mm256_cmp_ps(vd, vblur, _CMP_LT_OQ);
+        if (_mm256_movemask_ps(act_m) == 0) {
+            continue;
+        }
+        __m256 vdp = _mm256_max_ps(vd, vzero);
+        __m256 vt = _mm256_sub_ps(vone, _mm256_mul_ps(vdp, vinv_blur));
+        __m256 vtt = _mm256_mul_ps(_mm256_mul_ps(vt, vt), v255f);
+        __m256i vcov = _mm256_and_si256(_mm256_cvttps_epi32(vtt), _mm256_castps_si256(act_m));
+        __m256i vsa = avx2_div255_epu32(_mm256_mullo_epi32(vbase_a, vcov));
+        if (_mm256_testz_si256(vsa, vsa)) {
+            continue;
+        }
+
+        __m256i vsrc;
+        if (is_black) {
+            vsrc = _mm256_slli_epi32(vsa, 24);
+        } else {
+            __m256i vr = avx2_div255_epu32(_mm256_mullo_epi32(vr_c, vsa));
+            __m256i vg = avx2_div255_epu32(_mm256_mullo_epi32(vg_c, vsa));
+            __m256i vb = avx2_div255_epu32(_mm256_mullo_epi32(vb_c, vsa));
+            vsrc = _mm256_or_si256(
+                _mm256_or_si256(vr, _mm256_slli_epi32(vg, 8)),
+                _mm256_or_si256(_mm256_slli_epi32(vb, 16), _mm256_slli_epi32(vsa, 24)));
+        }
+
+        __m256i vd_px = _mm256_loadu_si256((const __m256i *)(const void *)(row + x));
+        __m256i s_lo = _mm256_unpacklo_epi8(vsrc, vzero_i);
+        __m256i s_hi = _mm256_unpackhi_epi8(vsrc, vzero_i);
+        __m256i inv_lo = _mm256_sub_epi16(v255_16, _mm256_shuffle_epi8(s_lo, shuf_alpha));
+        __m256i inv_hi = _mm256_sub_epi16(v255_16, _mm256_shuffle_epi8(s_hi, shuf_alpha));
+        __m256i d_lo = _mm256_unpacklo_epi8(vd_px, vzero_i);
+        __m256i d_hi = _mm256_unpackhi_epi8(vd_px, vzero_i);
+        d_lo = _mm256_add_epi16(_mm256_mullo_epi16(d_lo, inv_lo), v128_16);
+        d_lo = _mm256_srli_epi16(_mm256_add_epi16(d_lo, _mm256_srli_epi16(d_lo, 8)), 8);
+        d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128_16);
+        d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
+        __m256i out = _mm256_adds_epu8(vsrc, _mm256_packus_epi16(d_lo, d_hi));
+        _mm256_storeu_si256((__m256i *)(void *)(row + x), out);
+    }
+    return x;
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx2 = {
     .level = GPUI_SIMD_LEVEL_AVX2,
     .name = "x86_64 AVX2 + FMA (256-bit)",
