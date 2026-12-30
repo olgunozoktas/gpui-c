@@ -180,7 +180,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
   <tbody>
     <tr><td>Linux Native (X11 + Wayland)</td><td><code>x86_64</code></td><td>passed (GSAP ON/OFF)</td><td>passed (13/13 CTest, Xvfb X11, Headless Weston Wayland, Docker)</td><td><code>./tools/verify.sh linux</code></td></tr>
     <tr><td>Linux ARM64 + NEON</td><td><code>aarch64</code></td><td>passed (NEON verified via objdump)</td><td>passed (labeled QEMU user-mode + Docker <code>arm64-test</code>; physical hardware profiling pending)</td><td><code>docker compose run --rm arm64-test</code></td></tr>
-    <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
+    <tr><td>Windows Desktop (Win32)</td><td><code>x86_64</code> / <code>arm64</code></td><td>passed x64 PE32+ (MinGW-w64); ARM64 pending Windows SDK</td><td>x64 account fixture passed under Wine. Native sign-off blocked (requires native Windows x64 &amp; ARM64 hosts)</td><td><code>pwsh -File ./tools/verify.ps1 -Target windows -Arch x64</code></td></tr>
     <tr><td>macOS (AppKit Universal 2)</td><td><code>arm64</code> / <code>x86_64</code></td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires Apple Silicon / Intel Mac)</td><td><code>./tools/verify.sh macos</code></td></tr>
     <tr><td>Android (NDK + 16 KB ELF)</td><td><code>arm64-v8a</code> / <code>x86_64</code></td><td>blocked (requires local licensed <code>ANDROID_SDK_ROOT</code>)</td><td>blocked (no <code>/dev/kvm</code> or licensed SDK in sandbox)</td><td><code>./tools/verify.sh android-emulator</code></td></tr>
     <tr><td>iOS &amp; iPadOS (UIKit XCFramework)</td><td><code>arm64</code> / sim</td><td>blocked (requires macOS + Xcode SDK)</td><td>blocked (requires macOS + <code>xcrun simctl</code>)</td><td><code>./tools/verify.sh ios-simulator</code></td></tr>
@@ -189,7 +189,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
 </table>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 24a5cb53450d · Apache-2.0
+        GPUI-C v0.2.0 · a9162cad0c81 · Apache-2.0
       </footer>
     </main>
   </div>

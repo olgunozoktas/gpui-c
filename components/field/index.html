@@ -89,6 +89,10 @@ cmake --build --preset release-gsap --target account_app
 ./build/release-gsap/account_app --wayland</code></pre>
 <p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. The sample accepts printable ASCII. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
+<h3>Windows x64 preview</h3>
+<p>Run <code>account_app.exe --win32</code> for experimental input. This capture uses the same proportional Noto Sans subset as the web renderer. <a href="win32-legacy.png">Compare the previous bitmap font</a>.</p>
+<a href="win32.png"><img src="win32.png" loading="lazy" width="1120" height="760" style="max-width:100%;height:auto" alt="Windows x64 sign-in form with focus on the email field, captured under Wine"></a>
+<p>Under Wine 10 and Xvfb, Tab navigation took a median of 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760, from posting the key to returning from GDI submission. <a href="win32.json">View the 510 samples per size and the rejected rendering experiment</a>. Measurements exclude the host sleep and display scanout. Physical Windows testing is pending.</p>
 <p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
 
 <h2>C23 Usage Example</h2>
@@ -114,7 +118,7 @@ cmake --build --preset release-gsap --target account_app
 <div class="pager"><a href="../../components/gsap-adapter/">&larr; GSAP-C Animation Lab</a><a href="../../components/x11-platform/">Linux X11 Platform &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 24a5cb53450d · Apache-2.0
+        GPUI-C v0.2.0 · a9162cad0c81 · Apache-2.0
       </footer>
     </main>
   </div>
