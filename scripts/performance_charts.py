@@ -5,13 +5,13 @@ from pathlib import Path
 from dashboard_report import block_summary
 
 
-def _figure(title, sample, metric, rows, unit, note, source, *, key='Median time · Shorter bars are faster'):
+def _figure(title, sample, metric, rows, unit, note, source, *, digits=2, key='Median time · Shorter bars are faster'):
     longest = max(value for _, value in rows)
     bars = "".join(
         f'<div class="plot-row"><span>{label}</span>'
         f'<svg aria-hidden="true" width="100%" height="10">'
         f'<rect width="{100 * value / longest:.3f}%" height="10" rx="3"/></svg>'
-        f'<span>{value:.2f} {unit}</span></div>'
+        f'<span>{value:.{digits}f} {unit}</span></div>'
         for label, value in rows
     )
     return f'''<figure class="wasm-plot">
@@ -1530,3 +1530,47 @@ with the grid alone, {tails["F"]:.2f} ms with the focus call alone and
 {tails["none"]:.2f} ms with neither. The launcher already had keyboard focus.
 This small desktop experiment cannot establish the cause of slow opens or measure
 phone rotation. <a href="viewer-factors.json">Four variant samples</a></p>"""
+
+
+def catalog_startup(report):
+    from native_catalog_check import HOSTS
+
+    if report["viewport"] != [568, 320]:
+        raise ValueError("Unexpected gallery viewport")
+    rows = []
+    for version, label in (("baseline", "Before"), ("candidate", "After")):
+        guides = report[version]["guides"]
+        if guides.keys() != HOSTS:
+            raise ValueError("Missing platform touch trace")
+        for mode in ("direct", "delayed"):
+            hits = 0
+            for host, runs in guides.items():
+                trial = runs[mode]
+                events = trial["events"]
+                target = f"native-{host}-zoom-button"
+                if [(e["type"], e["pointer"]) for e in events] != [("pointerdown", "touch"), ("click", "touch")]:
+                    raise ValueError("Missing touch event")
+                if trial["viewer"] != (events[-1]["target"] == target):
+                    raise ValueError("Inconsistent touch result")
+                if version == "candidate":
+                    if events[0]["target"] != target or not trial["viewer"]:
+                        raise ValueError("Lost gallery touch")
+                    if mode == "delayed" and trial["before"] != trial["after"]:
+                        raise ValueError("Moved gallery target")
+                hits += trial["viewer"]
+            rows.append((f"{label} · {mode}", hits))
+
+    down, click = report["baseline"]["guides"]["linux"]["direct"]["events"]
+    distance = click["scrollY"] - down["scrollY"]
+    if (down["target"], click["target"]) != ("native-linux-zoom-button", "native-linux-button") or (
+            down["clientY"] != click["clientY"] or down["buttonY"] - click["buttonY"] != distance):
+        raise ValueError("Expected the historical Linux scroll trace")
+    return '<h2 id="catalog-startup">Can the first tap open the preview?</h2>' + _figure(
+        "Opening the Button preview", "Chromium · 568 × 320 · default motion",
+        "Successful opens across five guides", rows, "opens",
+        f"The earlier Linux guide scrolled {distance} CSS pixels between pointer down and click. "
+        "The tap started on the expand button and landed on the reference link. Direct visits "
+        "tap as soon as the page loads. Delayed visits hold back the docs module, center the "
+        "button and tap its original screen position after the module arrives. Each bar covers "
+        "one synthetic touch per guide. These checks do not estimate user failure rates.",
+        "catalog-startup", digits=0, key="Successful opens out of five · higher is better")

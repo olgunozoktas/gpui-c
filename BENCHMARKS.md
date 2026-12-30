@@ -4496,3 +4496,30 @@ uses 80 repeats. The unchanged B arm itself varied from 66.0 to 31.0 ms
 across experiments. Neither factor reproduced the earlier gap reliably.
 The trigger already had focus. Keep the mobile behavior and investigate
 the time between forced layout and decode resolution separately.
+
+### Catalog startup and first touch (#189)
+
+Chromium 156, default motion, touch emulation at 568 × 320. Each cell
+covers one attempt per platform guide, with five separate contexts.
+Direct visits tap after load. Delayed visits hold back docs-app.js,
+center the visible zoom button and tap the original coordinates after
+the module arrives. Both modes require the Button viewer to open.
+
+| Scenario | 54ee168 | Updated |
+| --- | ---: | ---: |
+| Direct visits | 4 / 5 | 5 / 5 |
+| Delayed shared module | 0 / 5 | 5 / 5 |
+
+In the original Linux direct trace, the touch started at screen Y 298
+on the zoom button. Scroll Y changed from 4864 to 4891. The button top
+moved from 263 to 236. The click at the same screen Y reached the card
+link. On delayed visits, button document Y changed by 67–1461 CSS pixels
+in the previous build and by zero in all five new checks. The delayed
+case is a controlled race. These counts cannot estimate field failure
+rates or physical device latency. [Raw events](reports/benchmarks/catalog-startup.json)
+
+The shared docs-app.js shrank from 31,790 to 30,806 bytes. The Linux guide
+at 1280 × 800 added 810 decoded body bytes overall in each theme. Initial
+requests stayed at 11 with zero gallery downloads. All 20 forced previews
+and theme switches retained the expected theme.
+[Transfer samples](reports/benchmarks/catalog-startup-transfer.json)

@@ -10,6 +10,7 @@ from build_docs_site import page_shell, verify_gdi_report, verify_wayland_parity
 from component_contract import contracts, generated
 from native_catalog_check import HOSTS, check_guide
 from platform_guides import PLATFORMS, guide
+from performance_charts import catalog_startup
 from render_catalog import PREVIEWS, ROOT
 
 
@@ -26,6 +27,21 @@ class NativeCatalog(unittest.TestCase):
             cls.pages[slug] = page_shell(data["name"], data["intro"], f"platforms/{slug}/",
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
+
+    def test_touch_trace(self):
+        report = json.loads((ROOT / "reports/benchmarks/catalog-startup.json").read_text())
+        self.assertIn("27 CSS pixels", catalog_startup(report))
+        for mutation in (
+            lambda r: r["baseline"]["guides"].pop("ios"),
+            lambda r: r["baseline"]["guides"]["linux"]["direct"]["events"][0].update(clientY=0),
+            lambda r: r["candidate"]["guides"]["android"]["direct"]["events"].pop(),
+            lambda r: r["candidate"]["guides"]["macos"]["delayed"]["after"].update(y=0),
+            lambda r: r["candidate"]["guides"]["windows"]["direct"].update(viewer=False),
+        ):
+            bad = copy.deepcopy(report)
+            mutation(bad)
+            with self.assertRaises(ValueError):
+                catalog_startup(bad)
 
     def test_gdi_report(self):
         report = json.loads((ROOT / "reports/benchmarks/account-gdi.json").read_text())
@@ -76,6 +92,8 @@ class NativeCatalog(unittest.TestCase):
             with self.subTest(slug=slug):
                 self.assertIn('src="../previews.js"', page)
                 self.assertIn('href="../catalog.css"', page)
+                self.assertIn('src="../../assets/docs-app.js" async', page)
+                self.assertLess(page.index('src="../previews.js"'), page.index('src="../../assets/docs-app.js"'))
                 check_guide(page, slug, self.components, self.versions)
 
     def test_bad_cards(self):

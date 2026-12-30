@@ -438,6 +438,11 @@ def check_startup(browser, base):
         requests = []
         page.on("request", lambda request: requests.append(request.url))
         page.goto(route, wait_until="networkidle")
+        search = page.locator("#native-filter")
+        search.fill("gpui_kit_button")
+        expect(page.locator("[data-native-zoom]:visible")).to_have_count(1)
+        expect(page.locator("[data-native-zoom=button]")).to_be_visible()
+        search.clear()
         card = page.locator('[data-native-id="button"]')
         expect(card).to_have_attribute("data-gpui-theme", "light")
         page.locator("#components img, #account img").evaluate_all("""images =>

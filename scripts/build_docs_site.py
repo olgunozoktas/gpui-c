@@ -198,7 +198,7 @@ def page_shell(
   </div>
 
   {'<script src="../previews.js"></script>' if native_css else ''}
-  <script type="module" src="{rp}assets/docs-app.js"></script>
+  <script type="module" src="{rp}assets/docs-app.js"{' async' if native_css else ''}></script>
 </body>
 </html>
 """
@@ -1084,7 +1084,7 @@ async function mountInteractiveDemo() {
   notify(window.__gpuiDocs);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initDocs() {
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
@@ -1154,37 +1154,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
-    const search = catalog.querySelector("#native-filter");
-    const status = catalog.querySelector("[role=status]");
-    const groups = Array.from(catalog.querySelectorAll("section"), group => {
-      const category = group.querySelector("h3").textContent;
-      const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
-        link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
-      }));
-      return {group, entries};
-    });
-    function filterCatalog() {
-      const words = search.value.trim().toLowerCase().split(/\\s+/);
-      let count = 0;
-      for (const {group, entries} of groups) {
-        const before = count;
-        for (const {link, terms} of entries) {
-          link.hidden = !words.every(word => terms.includes(word));
-          link.parentElement.hidden = link.hidden;
-          if (!link.hidden) count++;
-        }
-        group.hidden = count === before;
-      }
-      status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
-    }
-    search.oninput = filterCatalog;
-    catalog.querySelector("header").hidden = false;
     connectControls(catalog);
     connectControls(document.getElementById("native-viewer"));
     const account = document.querySelector(".native-guide #account");
     if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
-    filterCatalog();
   }
   const iosGuide = document.querySelector('[data-gpui-id="agent-ios-account"]');
   if (iosGuide) connectControls(iosGuide);
@@ -1241,7 +1215,14 @@ document.addEventListener("DOMContentLoaded", () => {
   initSearch();
   wireCopyButtons();
   if (!initPerformance()) mountInteractiveDemo();
-});
+}
+
+// Native guides let the browser resolve #components before this module arrives.
+if (document.readyState !== "loading" && document.querySelector(".native-catalog")) {
+  queueMicrotask(initDocs);
+} else {
+  document.addEventListener("DOMContentLoaded", initDocs, {once:true});
+}
 
 window.addEventListener("pagehide", event => {
   if (event.persisted) return;
@@ -2331,6 +2312,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.report_updates(table_report_data("report-updates"))
     perf_body += performance_charts.docs_search(table_report_data("docs-search-layout"), table_report_data("docs-search"))
     perf_body += performance_charts.core_drawer(table_report_data("core-drawer"))
+    perf_body += performance_charts.catalog_startup(table_report_data("catalog-startup"))
     perf_body += performance_charts.viewer_pairs(
         table_report_data("viewer-pairs"), table_report_data("viewer-pilot"), table_report_data("viewer-factors"))
     table_report_data("theme-restore")  # Preserve the published #141 sample URL.

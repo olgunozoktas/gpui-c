@@ -12,7 +12,43 @@
       link.dataset.gpuiTheme = theme;
     }
   }
+  // Reserve the final width even while lazy account captures have no pixels.
+  for (const link of document.querySelectorAll(".account-views a")) {
+    const img = link.querySelector("img");
+    const ratio = Number(img.getAttribute("width")) / Number(img.getAttribute("height"));
+    link.style.setProperty("--capture-ratio", ratio);
+  }
   sync();
+
+  // Expose the filter before any zoom button can receive a touch.
+  const catalog = document.querySelector(".native-catalog");
+  const search = catalog.querySelector("#native-filter");
+  const status = catalog.querySelector("[role=status]");
+  const groups = Array.from(catalog.querySelectorAll("section"), group => {
+    const category = group.querySelector("h3").textContent;
+    const entries = Array.from(group.querySelectorAll("[data-native-id]"), link => ({
+      link, terms:[category, link.dataset.nativeId, link.dataset.symbols, link.querySelector("strong").textContent].join(" ").toLowerCase()
+    }));
+    return {group, entries};
+  });
+  function filterCatalog() {
+    const words = search.value.trim().toLowerCase().split(/\s+/);
+    let count = 0;
+    for (const {group, entries} of groups) {
+      const before = count;
+      for (const {link, terms} of entries) {
+        link.hidden = !words.every(word => terms.includes(word));
+        link.parentElement.hidden = link.hidden;
+        if (!link.hidden) count++;
+      }
+      group.hidden = count === before;
+    }
+    status.textContent = count ? count + (count === 1 ? " entry" : " entries") : "No matches. Try another name.";
+  }
+  search.oninput = filterCatalog;
+  catalog.querySelector("header").hidden = false;
+  filterCatalog();
+
   const viewer = document.getElementById("native-viewer");
   let selected;
   window.addEventListener("gpui-theme", () => {

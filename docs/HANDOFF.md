@@ -3658,3 +3658,23 @@ during startup. The page has smooth anchor scrolling. The precise cause
 was not isolated. The settled guide sweep now checks the hit target and
 destination, with reduced motion and instant centering before a synthetic touch tap.
 This is test stabilization. The production touch handler is unchanged.
+
+## #189 · Default-motion gallery startup
+
+Reproduced an expand touch turning into a link click on the Linux guide.
+The former filter setup ran after zoom activation. Delaying docs-app.js
+also delayed fragment positioning and lazy account images with auto
+sizes could move subsequent content. Moving the filter into previews.js
+stabilized the header. Reserving image bounds from the capture dimensions
+stabilized document coordinates. The intermediate build still jumped
+from screen Y 138 to 479 on the Windows launcher. Loading the shared
+module asynchronously only on native guides lets fragment navigation
+settle independently. The native catalog target uses immediate scrolling.
+The presence of the module still controls agent synchronization, site
+search and copy actions. The catalog filter works with it blocked.
+
+CatalogStartup verified 24 states for header and zoom ordering. The model
+does not check geometry. Chromium traces cover default motion, a delayed
+module and both pointer and click targets. Keep the reduced-motion sweep
+for all 100 reference views. AnTT Polyglot ran on the existing C kernels.
+Repeat with physical devices and dynamic browser bars when available.

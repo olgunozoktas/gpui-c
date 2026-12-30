@@ -1,5 +1,6 @@
 .native-path { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .native-path a:last-child { margin-left:auto; }
+html:has(#components.native-catalog:target) { scroll-behavior:auto; }
 #components.native-catalog { scroll-margin-top:calc(var(--topbar-h) + 18px); }
 .native-catalog header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:16px 0; }
 .native-catalog header[hidden],.native-grid a[hidden],.native-catalog section[hidden] { display:none; }
@@ -31,8 +32,8 @@
   background:radial-gradient(ellipse at top, color-mix(in srgb,var(--tint) 13%,var(--surface)),var(--surface));
 }
 .account-views figure { margin:0; min-width:0; text-align:center; }
-.account-views a { display:inline-block; vertical-align:top; border-radius:16px; max-width:100%; cursor:zoom-in; }
-.account-views img { display:block; width:auto; max-width:100%; height:auto; max-height:490px;
+.account-views a { width:calc(490px * var(--capture-ratio)); display:inline-block; vertical-align:top; border-radius:16px; max-width:100%; cursor:zoom-in; }
+.account-views img { display:block; width:calc(490px * var(--capture-ratio)); max-width:100%; height:auto; max-height:490px;
   border-radius:16px; box-shadow:0 0 0 1px var(--border),0 8px 24px #0002; }
 .account-views figcaption { margin-top:16px; font-size:.85rem; color:var(--text-muted); }
 .account-views strong { color:var(--text); }

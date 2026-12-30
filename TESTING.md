@@ -864,3 +864,28 @@ For #189 keep the touch input real. Wait for the interactive filter,
 font readiness and thumbnail decode, center the trigger without animation
 and verify its hit target before tapping. Report the host and resulting
 URL if the tap navigates. This sweep measures the settled guide with reduced motion enabled.
+
+### First touch with default motion (#189)
+
+Use a verified _site and the original Pages tree for the comparison.
+
+```sh
+set -eo pipefail
+before=$(mktemp -d)
+git archive b17b551 | tar -x -C "$before"
+python3 scripts/test_catalog_startup.py _site --baseline "$before"
+python3 scripts/test_platform_guides.py
+python3 scripts/test_viewer_resize.py _site
+python3 -BS scripts/test_native_catalog.py
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC -metadir "$(mktemp -d)" CatalogStartup)
+```
+
+Omit --baseline for a current-only check. Each visit starts with default
+motion at 568 × 320 in a fresh Chromium context. The direct test asks
+Playwright to tap the first expand control immediately after load.
+The second visit delays the shared docs module at the local server.
+Center the launcher, record geometry, release the module, then touch
+the original screen point without repositioning. Require the same
+pointer and click target and the correct open dialog. Baseline scroll
+positions and misses depend on scheduling. Preserve the original trace.
+The optional reduced-motion sweep covers all previews separately.

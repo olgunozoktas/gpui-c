@@ -24,6 +24,7 @@ SPECS=(
     DocsSearch
     ReportShare
     PreviewViewer
+    CatalogStartup
     ViewerPairs
     KitModuleCache
     ThemeSync

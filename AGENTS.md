@@ -1328,3 +1328,13 @@ requests. Report the median of paired changes separately from the two
 arm medians. Keep synchronous close time distinct from time through the
 queued event. Preserve raw runs, order and asset hashes. Avoid attributing
 a tail change to layout without replication and a controlled comparison.
+
+### Native catalog arrival (#189)
+
+Keep filter setup ahead of zoom activation, reserve the final aspect
+ratio of lazy account captures and let native guides resolve their
+fragment independently of the main docs module. Preserve script integrity
+pins and ordinary navigation when JavaScript is unavailable. Test both
+default motion and reduced motion. Run scripts/test_catalog_startup.py
+with the current build. Record the pointer target and click target
+separately. Never substitute a programmatic click for the first touch.
