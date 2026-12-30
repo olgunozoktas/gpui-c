@@ -315,6 +315,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 .plot-name b { font-size: 13px; color: var(--text); }
 .plot-row { display: grid; align-items: center; grid-template-columns: 64px minmax(0, 1fr) 82px; gap: 8px; font-size: 13px; line-height: 2; }
 .plot-row svg { display: block; background: var(--elevated); border-radius: 3px; fill: var(--text-muted); }
+#task-focus + figure .plot-row:nth-child(3) svg,
 .plot-row:last-child svg { fill: var(--accent); }
 .mount-plot .plot-row { grid-template-columns: 100px minmax(0,1fr) 50px; }
 #dashboard-idle + figure .plot-row { grid-template-columns: 110px minmax(0,1fr) 62px; }

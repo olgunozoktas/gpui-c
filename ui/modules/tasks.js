@@ -248,6 +248,12 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     owners.set(item, record);
     return item;
   }
+  // A connected move keeps keyboard focus and avoids a nested blur callback.
+  function place(list, item, before) {
+    if (item.isConnected && typeof list.moveBefore === "function")
+      list.moveBefore(item, before);
+    else list.insertBefore(item, before);
+  }
   // Page indexes are zero-based internally. Empty lanes publish 0 of 0.
   function renderPage(lane, index) {
     const {rows, list, section, previous, next, nav, position} = lane;
@@ -269,19 +275,20 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
       const item = record.item ?? card(record);
       if (item === cursor) cursor = cursor.nextSibling;
       else {
-        list.insertBefore(item, cursor);
+        place(list, item, cursor);
         binding?.refreshSubtree(item);
       }
     }
     list.classList.toggle("gk-task-long", shown.length > 96);
     const number = pages ? lane.page + 1 : 0;
-    nav.hidden = pages < 2;
-    position.textContent = number + " / " + pages;
-    previous.disabled = number <= 1;
-    next.disabled = number >= pages;
+    if (nav.hidden !== (pages < 2)) nav.hidden = pages < 2;
+    const label = number + " / " + pages;
+    if (position.textContent !== label) position.textContent = label;
+    if (previous.disabled !== (number <= 1)) previous.disabled = number <= 1;
+    if (next.disabled !== (number >= pages)) next.disabled = number >= pages;
     for (const el of [section, previous, next]) {
-      el.dataset.page = number;
-      el.dataset.pages = pages;
+      if (el.dataset.page !== String(number)) el.dataset.page = number;
+      if (el.dataset.pages !== String(pages)) el.dataset.pages = pages;
       if (el !== section) binding?.refreshSubtree(el);
     }
   }
@@ -293,7 +300,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     if (paged) renderPage(lane, Math.floor(index / pageSize));
     else {
       numberRows(lane.rows, index);
-      lane.list.insertBefore(record.item ?? card(record), successor < 0 ? null : after.item);
+      place(lane.list, record.item ?? card(record), successor < 0 ? null : after.item);
     }
   }
   function refresh(text) {
@@ -303,10 +310,13 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
       if (!paged) list.classList.toggle("gk-task-long", list.childElementCount > 96);
     }
     const done = columns.get("done").rows.length;
-    root.dataset.gpuiState = JSON.stringify({total:records.size, done});
-    progress.max = records.size || 1;
-    progress.value = done;
-    total.textContent = done + " of " + records.size + " complete";
+    const state = JSON.stringify({total:records.size, done});
+    if (root.dataset.gpuiState !== state) root.dataset.gpuiState = state;
+    const max = records.size || 1;
+    if (progress.getAttribute("max") !== String(max)) progress.max = max;
+    if (progress.getAttribute("value") !== String(done)) progress.value = done;
+    const summary = done + " of " + records.size + " complete";
+    if (total.textContent !== summary) total.textContent = summary;
     message.textContent = text;
   }
   function clearError() {
@@ -381,7 +391,9 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     const record = owners.get(move.parentElement);
     if (!current(record) || record.move !== move) return;
     const status = move.value;
-    if (!usable(move) || draft || !columns.has(status)) {
+    const destination = columns.get(status);
+    if (!usable(move) || draft || !destination || !usable(destination.list) ||
+        destination.list.parentNode !== destination.section || destination.section.parentNode !== lanes) {
       move.value = record.status;
       binding.refreshSubtree(move);
       return;
@@ -395,9 +407,14 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     record.status = status;
     // Move the live select before reconciling the source so focus and IDs survive.
     insert(record);
+    // A fallback detach can run a host blur handler that replaces this board.
+    if (mounts.get(host) !== api) return;
     if (paged) renderPage(source, source.page);
     refresh("Moved to " + stages[status]);
-    move.focus();
+    // Preserved focus does not automatically follow the card on stacked lanes.
+    if (move.getRootNode().activeElement === move)
+      move.scrollIntoView({block:"nearest", inline:"nearest"});
+    else move.focus();
   });
   listen(lanes, "click", event => {
     const button = event.target.closest("button");
