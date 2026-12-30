@@ -254,7 +254,12 @@ function routeExample() {
 }
 window.addEventListener("hashchange", routeExample);
 gallery.ownerDocument.querySelector(".kit-jumps").addEventListener("click", e => {
-  if (e.target.hash === location.hash) routeExample();
+  if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  const link = e.target.closest("a[href]");
+  if (link?.hash !== location.hash) return;
+  // Repeating a native fragment jump can blur the email after we focus it.
+  if (accountLinks.includes(link.hash)) e.preventDefault();
+  routeExample();
 });
 
 for (const example of gallery.querySelectorAll("[data-gpui-scope]")) {

@@ -102,3 +102,4 @@ footer { margin-top:60px; border-top:1px solid var(--line); padding:24px 0 50px;
   .size { display:block; margin:10px 0; }
   #preview { padding:10px; }
 }
+:root:has(#preview .gk-account) { scroll-padding-block: 72px 12px; }
