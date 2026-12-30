@@ -267,8 +267,9 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 .nav-link:hover { background: var(--elevated); color: var(--text); }
 .nav-link.active { background: rgba(59, 130, 246, 0.14); color: var(--accent); font-weight: 600; }
 .account-shots { display:grid; grid-template-columns: 1fr 2.8fr; gap:1rem; align-items:center; }
+.account-shots.short-windows { grid-template-columns:390fr 620fr; }
 .account-shots img { width:100%; height:auto; border-radius:12px; border:1px solid var(--border); }
-@media (max-width:640px) { .account-shots { grid-template-columns: 1fr; } }
+@media (max-width:640px) { .account-shots, .account-shots.short-windows { grid-template-columns: 1fr; } }
 .tag-native { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .main-content { flex: 1 1 auto; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 32px 40px 64px; }
@@ -1108,6 +1109,13 @@ cmake --build --preset release-gsap --target account_app
 ./build/release-gsap/account_app --light
 ./build/release-gsap/account_app --wayland</code></pre>
 <p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+<h3 id="short-windows">When the keyboard takes up space</h3>
+<p>The offline form stacks its fields at 320 × 240 and puts them side by side at 560 × 160. Both layouts keep the fields and button at least 44 logical units tall. Smaller windows scale down. Resizing cancels unfinished clicks and preserves keyboard focus.</p>
+<div class="account-shots short-windows">
+<a href="short.png"><img src="short.png" width="390" height="240" loading="lazy" alt="Light sign-in form with inline errors at 390 × 240"></a>
+<a href="landscape.png"><img src="landscape.png" width="720" height="280" loading="lazy" alt="Dark form with side-by-side fields at 720 × 280"></a>
+</div>
+<p>At 390 × 240 the email field grew from 22 to 44 units. Median CPU redraw time rose from 71 to 80 µs and p95 from 322 to 1,228 µs in this run. These are headless Linux measurements with simulated window sizes. Device keyboard and touch behavior still need testing. <a href="low.png">560 × 160 preview</a> · <a href="viewports.json">Raw redraw timings and heights</a></p>
 <h3 id="portable-edits">Typing Turkish letters</h3>
 <p>The native demo accepts all 121 characters in the embedded font, including Çç, Ğğ, İı, Öö, Şş, Üü and ₺. Backspace removes one complete character. Unsupported characters, incomplete UTF-8 and input that exceeds a field limit leave the whole edit unchanged.</p>
 <p>Email allows 127 UTF-8 bytes. The password field keeps only a character count, up to 127. Agent inspection exposes neither field value. Use sample data only. The form does not authenticate or check email delivery.</p>
@@ -3201,9 +3209,10 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         if c["id"] == "field":
             target = Path(out_dir) / c["route"]
             target.mkdir(parents=True, exist_ok=True)
-            for view in ("desktop", "compact", "portable", "wayland", "win32", "win32-legacy"):
+            for view in ("desktop", "compact", "portable", "wayland", "win32", "win32-legacy", "short", "landscape", "low"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account-edit.json", target / "edits.json")
+            shutil.copyfile(Path(root) / "reports/benchmarks/account-viewport.json", target / "viewports.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/win32-account.json", target / "win32.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/wayland-account.json", target / "wayland.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account.json", target / "samples.json")

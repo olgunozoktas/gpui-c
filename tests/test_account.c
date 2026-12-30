@@ -7,6 +7,7 @@ static const char local_part[] = "probe";
 static const char domain[] = "@example.test";
 static const char sample[] = "xyzzy123";
 static const char extra[] = "4";
+static const uint64_t controls[] = {ACCOUNT_EMAIL, ACCOUNT_PASSWORD, ACCOUNT_SUBMIT};
 
 static void paint(gpui_window_t *win, void *ctx) {
     account_paint(ctx, win);
@@ -21,8 +22,33 @@ static bool frame(gpui_window_t *win) {
     gpui_agent_snapshot_t view;
     if (gpui_window_step_frame(win, 0, &rendered) != GPUI_OK || !rendered ||
         gpui_window_agent_snapshot(win, &view) != GPUI_OK) return false;
+    uint32_t width, height;
+    float scale;
+    gpui_window_get_size(win, &width, &height, &scale);
+    if (width == 576 && height == 165 && scale == 2) scale = 576.0f/560;
+    for (size_t i = 0; i < 3; ++i) {
+        const gpui_a11y_node_t *node = gpui_window_agent_find(win, controls[i]);
+        if (!node || !node->label[0] || node->disabled ||
+            node->role != (i == 2 ? GPUI_A11Y_BUTTON : GPUI_A11Y_TEXT_INPUT) ||
+            gpui_window_agent_actions(win, controls[i]) != (GPUI_AGENT_CLICK | GPUI_AGENT_FOCUS) ||
+            node->bounds.w < 44*scale || node->bounds.h < 44*scale) return false;
+    }
     for (uint32_t i = 0; i < view.count; ++i) {
         const gpui_a11y_node_t *node = &view.nodes[i];
+        gpui_rect_f_t r = node->bounds;
+        if (!(r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0 &&
+              r.x + r.w <= (float)width && r.y + r.h <= (float)height)) return false;
+        /* Include transient errors and success in the overlap check. */
+        for (uint32_t j = 0; j < i; ++j) {
+            gpui_rect_f_t other = view.nodes[j].bounds;
+            if (r.x < other.x + other.w && other.x < r.x + r.w &&
+                r.y < other.y + other.h && other.y < r.y + r.h) {
+                fprintf(stderr, "Overlapping IDs %llu and %llu at %ux%u\n",
+                        (unsigned long long)node->id, (unsigned long long)view.nodes[j].id,
+                        width, height);
+                return false;
+            }
+        }
         if (strstr(node->label, local_part) || strstr(node->label, "xyzzy")) return false;
         if (node->role == GPUI_A11Y_TEXT_INPUT && node->value_num != 0) return false;
         if (node->id == ACCOUNT_EMAIL && strcmp(node->label, "Email address")) return false;
@@ -51,7 +77,13 @@ static bool pointer(gpui_window_t *win, gpui_event_kind_t kind, gpui_rect_f_t bo
     return gpui_window_inject_event(win, &ev) == GPUI_OK;
 }
 
-static const uint64_t controls[] = {ACCOUNT_EMAIL, ACCOUNT_PASSWORD, ACCOUNT_SUBMIT};
+static bool resize(gpui_window_t *win, uint32_t width, uint32_t height) {
+    gpui_event_t ev = {.kind=GPUI_EVENT_WINDOW_RESIZE, .width=width, .height=height};
+    if (gpui_window_inject_event(win, &ev) != GPUI_OK || !frame(win)) return false;
+    uint32_t w, h;
+    gpui_window_get_size(win, &w, &h, nullptr);
+    return w == width && h == height;
+}
 
 static bool focused(gpui_window_t *win, uint64_t id) {
     for (size_t i = 0; i < 3; ++i) {
@@ -63,28 +95,56 @@ static bool focused(gpui_window_t *win, uint64_t id) {
 
 static bool message(gpui_window_t *win, uint64_t id) {
     const gpui_a11y_node_t *node = gpui_window_agent_find(win, id);
+    uint64_t parent = id == ACCOUNT_EMAIL_ERROR ? ACCOUNT_EMAIL :
+                      id == ACCOUNT_PASSWORD_ERROR ? ACCOUNT_PASSWORD : 0;
     return node && node->role == GPUI_A11Y_LABEL && node->label[0] &&
-           !gpui_window_agent_actions(win, id);
+           node->parent_id == parent && !gpui_window_agent_actions(win, id);
 }
 
-static void exercise(gpui_window_t *win, uint32_t width, uint32_t height) {
-    TEST_ASSERT(frame(win));
+static void exercise_resize(gpui_window_t *win, uint32_t width, uint32_t height, float scale) {
+    const uint32_t wide = (uint32_t)(560*scale), short_height = (uint32_t)(160*scale);
+    gpui_rect_f_t button = gpui_window_agent_find(win, ACCOUNT_SUBMIT)->bounds;
+
+    /* A queued click must not hit the stale pre-resize snapshot. */
+    gpui_event_t ev = {.kind=GPUI_EVENT_WINDOW_RESIZE, .width=wide, .height=short_height};
+    TEST_ASSERT(gpui_window_inject_event(win, &ev) == GPUI_OK);
+    TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_DOWN, button));
+    TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_UP, button) && frame(win));
+    TEST_ASSERT(focused(win, ACCOUNT_PASSWORD));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+
+    /* Release over the new button to distinguish cancellation from a miss.
+     * Direct resize has no resize event for the form to handle. */
+    button = gpui_window_agent_find(win, ACCOUNT_SUBMIT)->bounds;
+    TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_DOWN, button) && frame(win));
+    TEST_ASSERT(focused(win, ACCOUNT_SUBMIT));
+    TEST_ASSERT(gpui_window_resize(win, width, height, scale) == GPUI_OK && frame(win));
+    button = gpui_window_agent_find(win, ACCOUNT_SUBMIT)->bounds;
+    TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_UP, button) && frame(win));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    TEST_ASSERT(focused(win, ACCOUNT_SUBMIT));
+}
+
+static void exercise(gpui_window_t *win, uint32_t width, uint32_t height, float scale) {
+    TEST_ASSERT(frame(win) && focused(win, ACCOUNT_EMAIL));
     gpui_rect_f_t bounds[3];
-    for (size_t i = 0; i < 3; ++i) {
-        const gpui_a11y_node_t *node = gpui_window_agent_find(win, controls[i]);
-        TEST_ASSERT(node && node->label[0] && !node->disabled);
-        TEST_ASSERT(node->role == (i == 2 ? GPUI_A11Y_BUTTON : GPUI_A11Y_TEXT_INPUT));
-        TEST_ASSERT(gpui_window_agent_actions(win, controls[i]) == (GPUI_AGENT_CLICK | GPUI_AGENT_FOCUS));
-        bounds[i] = node->bounds;
-        gpui_rect_f_t r = bounds[i];
-        TEST_ASSERT(r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0);
-        TEST_ASSERT(r.x + r.w <= (float)width && r.y + r.h <= (float)height);
-        TEST_ASSERT(!i || r.y >= bounds[i-1].y + bounds[i-1].h);
+    for (size_t i = 0; i < 3; ++i)
+        bounds[i] = gpui_window_agent_find(win, controls[i])->bounds;
+    if (width == 576 && height == 165 && scale == 2) {
+        TEST_ASSERT(bounds[1].y == bounds[0].y);
+    } else if ((float)width < 560*scale || (float)height >= 480*scale) {
+        TEST_ASSERT(bounds[1].y >= bounds[0].y + bounds[0].h);
+        TEST_ASSERT(bounds[2].y >= bounds[1].y + bounds[1].h);
     }
 
     TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_DOWN, bounds[1]));
     TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_UP, bounds[1]) && frame(win));
     TEST_ASSERT(focused(win, ACCOUNT_PASSWORD));
+
+    bool minimum = (float)width == 320*scale && (float)height == 240*scale;
+    if (minimum) exercise_resize(win, width, height, scale);
 
     /* A release after capture cancellation must not submit the form. */
     TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_DOWN, bounds[2]) && frame(win));
@@ -98,6 +158,12 @@ static void exercise(gpui_window_t *win, uint32_t width, uint32_t height) {
     TEST_ASSERT(pointer(win, GPUI_EVENT_POINTER_UP, bounds[2]) && frame(win));
     TEST_ASSERT(message(win, ACCOUNT_EMAIL_ERROR) && message(win, ACCOUNT_PASSWORD_ERROR));
     TEST_ASSERT(focused(win, ACCOUNT_EMAIL));
+    if (minimum) {
+        TEST_ASSERT(resize(win, (uint32_t)(560*scale), (uint32_t)(160*scale)));
+        TEST_ASSERT(message(win, ACCOUNT_EMAIL_ERROR) && message(win, ACCOUNT_PASSWORD_ERROR));
+        TEST_ASSERT(focused(win, ACCOUNT_EMAIL));
+        TEST_ASSERT(resize(win, width, height));
+    }
     TEST_ASSERT(type_text(win, local_part));
     TEST_ASSERT(key(win, '\t', 0) && focused(win, ACCOUNT_PASSWORD));
     TEST_ASSERT(key(win, '\t', 0) && focused(win, ACCOUNT_SUBMIT));
@@ -238,9 +304,12 @@ static void run_form(uint32_t width, uint32_t height, bool dark, float scale) {
     TEST_ASSERT(win);
     gpui_window_set_render_cb(win, paint, &form);
     gpui_window_set_event_handler(win, handle, &form);
-    exercise(win, width, height);
-    portable_input(&form, win);
-    rejected_input(&form, win);
+    int before = g_test_failed;
+    exercise(win, width, height, scale);
+    if (before == g_test_failed) portable_input(&form, win);
+    if (before == g_test_failed) rejected_input(&form, win);
+    if (before != g_test_failed)
+        fprintf(stderr, "Account viewport %ux%u at %.2fx, dark=%d\n", width, height, (double)scale, dark);
     gpui_window_destroy(win);
     gpui_app_destroy(app);
 }
@@ -256,8 +325,27 @@ static void desktop(void) {
     run_form(780, 1280, true, 2);
 }
 
+static void short_viewports(void) {
+    for (uint32_t scale = 1; scale <= 2; ++scale) {
+        for (int dark = 0; dark <= 1; ++dark) {
+            run_form(320*scale, 240*scale, dark != 0, (float)scale);
+            run_form(560*scale, 160*scale, dark != 0, (float)scale);
+        }
+    }
+    /* Clamped scale rounds up when multiplied back by 560. */
+    run_form(576, 165, true, 2);
+    run_form(559, 240, false, 1);
+    run_form(320, 320, true, 1);
+    run_form(560, 216, false, 1);
+    run_form(560, 479, true, 1);
+    run_form(560, 480, false, 1);
+    run_form(480, 360, false, 1.5f);
+    run_form(840, 240, true, 1.5f);
+}
+
 int main(void) {
     RUN_TEST(compact);
     RUN_TEST(desktop);
+    RUN_TEST(short_viewports);
     TEST_SUMMARY();
 }

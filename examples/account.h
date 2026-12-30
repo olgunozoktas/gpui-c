@@ -12,6 +12,8 @@ typedef struct account {
     size_t password_length; /* Offline demo only needs a count. */
     uint64_t pressed;
     bool email_error, password_error, success, dark;
+    uint32_t painted_width, painted_height;
+    float painted_scale;
 } account_t;
 
 void account_init(account_t *state);

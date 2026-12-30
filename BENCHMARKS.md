@@ -2946,3 +2946,40 @@ done
 "$dir/previous-edit" --ascii-only
 "$dir/account-edit"
 ```
+
+### Short account windows (#98)
+
+The old form scaled everything down to fit. The new layout preserves larger
+targets by changing field placement. Heights below come from the agent tree.
+Times are full invalid-form CPU redraws in µs, baseline a195f53 → responsive.
+Each cell pools six processes with 10 warmups and 101 timed redraws each.
+Order alternated per pair. p95 uses nearest rank.
+
+| Physical pixels | Email height in logical units | Median µs | p95 µs |
+|---|---:|---:|---:|
+| 390 × 240 | 22 → 44 | 71.2 → 79.8 | 322 → 1228 |
+| 720 × 280 | 25.67 → 44 | 88.0 → 127.4 | 369 → 413 |
+| 560 × 160 | 14.67 → 44 | 33.9 → 61.1 | 95 → 137 |
+| 780 × 480 at 2× | 22 → 44 | 104.8 → 155.8 | 240 → 658 |
+
+The updated form draws more pixels. All four medians increased and the
+tail varied widely on this shared host. Profile the slow frames before
+making latency claims. Desktop and compact reference images were unchanged.
+[Samples and image hashes](reports/benchmarks/account-viewport.json).
+Linux x86-64, AMD EPYC 9V74, GCC 14.2, embedded font, headless. This
+excludes OS keyboard handling, presentation, touch and GPU timing.
+
+```sh
+d=$(mktemp -d)
+cmake --preset release -B "$d/build" -DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=TRUE
+cmake --build "$d/build" --target bench_account
+git archive a195f53 examples/account.c examples/account.h src/text/ui_codepoints.h | tar -xC "$d"
+mkdir "$d/benchmarks"
+cp benchmarks/bench_account.c "$d/benchmarks/"
+for version in old new; do
+    src="$d"
+    if [ "$version" = new ]; then src="$PWD"; fi
+    gcc -std=c2x -Iinclude -O3 -DNDEBUG "$src/benchmarks/bench_account.c" "$src/examples/account.c" "$d/build/libgpui_c.a" -lm -pthread -o "$d/$version"
+done
+python3 scripts/bench_account_viewport.py "$d/old" "$d/new" "$d/results.json"
+```

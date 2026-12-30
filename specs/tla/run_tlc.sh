@@ -14,6 +14,7 @@ SPECS=(
     WasmHeap
     AccountForm
     AccountEdits
+    AccountViewport
     WaylandInput
     Win32Text
     FontFallback

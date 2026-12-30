@@ -740,3 +740,12 @@ invalid event before mutating any state. Never store the password or expose
 field contents in agent nodes. Test whole-character deletion and bounded
 edits with AccountEdits, AccountForm and test_account. Run test_account_x11
 only through its isolated Xvfb CTest fixture, which remaps test keys.
+
+### Native account viewport (#98)
+
+Preserve 44 logical units for controls when 320 × 240 or 560 × 160 fits.
+Keep agent bounds and feedback aligned with rendered geometry across scale
+changes. Cancel stale presses on resize and ignore old hit targets until
+paint. Run test_account, AccountViewport TLC and the paired viewport
+benchmark in BENCHMARKS.md. Record slow frames as well as medians.
+A headless resize cannot establish physical keyboard or touch support.

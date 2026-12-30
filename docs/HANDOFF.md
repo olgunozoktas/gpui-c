@@ -2071,3 +2071,26 @@ TLC explored 81 AccountEdits states with abstract scalar widths and 1,101
 AccountForm states. AnTT Polyglot verified existing core kernels only.
 The next native-device sign-offs stay in #83 and #86. Verify physical
 keyboard layouts, IME composition and accessibility before widening scope.
+
+### #98 · Native account viewport
+
+Starting from a195f53, examples/account.c selects tall, stacked or wide
+geometry and reserves feedback space. Controls shrank to 14.67 units at
+560 × 160 before this change. The form now drops pointer hits against stale
+agent geometry. Tests include direct and queued resizing, 1.5×, 2× and the
+576 × 165 rounding case. The account example owns these changes. The public
+core ABI and the independent UI kit are unchanged.
+
+Four independent passes covered tests, model, event handling and layout.
+They exposed stale activation, a six-unit overlap and a rounding boundary.
+AccountViewport checked 183 distinct states for focus and press behavior.
+AccountForm and AccountEdits checked 1101 and 81. TLC abstracts geometry.
+AnTT Polyglot verified the existing core kernels only. Linux release,
+GSAP, sanitized, portable, ARM64 QEMU and Win64 Wine tests passed. All
+six short portable ARM64 frames matched x86-64. The field page shows three
+synthetic previews. See BENCHMARKS.md for the redraw regression and replay.
+
+Next under #83 and #11, measure the 390 × 240 p95 with scheduling traces,
+check real IME insets and touch on Android and iOS and run physical desktop
+tests. Never use real credentials. Roll back by reverting the #98 commit
+and regenerating Pages. No dependency or persisted state migration.

@@ -27,7 +27,16 @@ static void validate(account_t *a, gpui_window_t *win) {
                               a->password_error ? ACCOUNT_PASSWORD : ACCOUNT_SUBMIT);
 }
 
-static uint64_t hit(gpui_window_t *win, const gpui_event_t *ev) {
+static bool same_view(const account_t *a, uint32_t w, uint32_t h, float scale) {
+    return a->painted_width == w && a->painted_height == h && a->painted_scale == scale;
+}
+
+static uint64_t hit(const account_t *a, gpui_window_t *win, const gpui_event_t *ev) {
+    uint32_t w, h;
+    float scale;
+    gpui_window_get_size(win, &w, &h, &scale);
+    /* Events drain before paint. The previous agent bounds may be stale. */
+    if (!same_view(a, w, h, scale)) return 0;
     for (uint64_t id = ACCOUNT_EMAIL; id <= ACCOUNT_SUBMIT; ++id) {
         const gpui_a11y_node_t *node = gpui_window_agent_find(win, id);
         if (!node || node->disabled) continue;
@@ -98,16 +107,19 @@ bool account_event(account_t *a, gpui_window_t *win, const gpui_event_t *ev) {
     if (!id) id = ACCOUNT_EMAIL;
     switch (ev->kind) {
     case GPUI_EVENT_POINTER_DOWN:
-        a->pressed = ev->button <= 1 ? hit(win, ev) : 0;
+        a->pressed = ev->button <= 1 ? hit(a, win, ev) : 0;
         if (a->pressed) gpui_window_set_focus(win, a->pressed);
         return a->pressed != 0;
     case GPUI_EVENT_POINTER_UP:
-        if (ev->button <= 1 && a->pressed == ACCOUNT_SUBMIT && hit(win, ev) == ACCOUNT_SUBMIT)
+        if (ev->button <= 1 && a->pressed == ACCOUNT_SUBMIT && hit(a, win, ev) == ACCOUNT_SUBMIT)
             validate(a, win);
         a->pressed = 0;
         return true;
-    case GPUI_EVENT_POINTER_CANCEL:
     case GPUI_EVENT_WINDOW_RESIZE:
+        a->painted_width = 0;
+        a->pressed = 0;
+        return false;
+    case GPUI_EVENT_POINTER_CANCEL:
     case GPUI_EVENT_FOCUS_CHANGE:
     case GPUI_EVENT_APP_SUSPEND:
         a->pressed = 0;
@@ -156,63 +168,132 @@ static void message(gpui_window_t *win, uint64_t id, uint64_t parent, gpui_rect_
     text(win, b.x, b.y, size, color, s);
 }
 
+static void logo(gpui_window_t *win, const gpui_theme_t *t, float x, float y, float size) {
+    float unit = size / 32;
+    box(win, (gpui_rect_f_t){x,y,size,size}, 9*unit, t->accent_primary, 0);
+    for (int i = 0; i < 3; ++i) {
+        float bar = (i == 1 ? 18 : 10)*unit;
+        box(win, (gpui_rect_f_t){x+(8+6*(float)i)*unit,y+16*unit-bar/2,4*unit,bar},
+            2*unit, t->accent_primary_fg, 0);
+    }
+}
+
+typedef struct account_layout {
+    gpui_rect_f_t card, submit, fields[2], feedback[2], status;
+    bool tall, wide, inline_errors, header;
+} account_layout_t;
+
+/* Reserve all feedback slots up front. Validation never moves a target. */
+static account_layout_t layout(float width, float height, float s) {
+    account_layout_t l = {0};
+    l.tall = height >= 480*s;
+    l.wide = !l.tall && width/560 >= s;
+    l.inline_errors = !l.tall && !l.wide && height < 320*s;
+    l.header = !l.wide || height >= 216*s;
+    float card = fminf((l.wide ? 784 : 432)*s, width - 24*s);
+    float ch = l.tall ? 448*s : fminf((l.wide ? 248 : 368)*s, height - 12*s);
+    float x = roundf((width-card)/2), y = roundf((height-ch)/2);
+    float pad = (l.wide ? 20 : card < 360*s ? 18 : 32)*s;
+    float left = x + pad, span = card - 2*pad;
+    l.card = (gpui_rect_f_t){x,y,card,ch};
+    float first, step;
+    if (l.tall) {
+        first = y + 156*s;
+        step = 94*s;
+        l.submit = (gpui_rect_f_t){left,y+348*s,span,46*s};
+        l.status = (gpui_rect_f_t){left,y+405*s,span,20*s};
+    } else if (l.wide) {
+        float spare = ch - (l.header ? 204 : 148)*s;
+        first = y + (l.header ? 62 : 7)*s + spare*0.3f;
+        step = 0;
+        float bottom = y + ch - 50*s - spare*0.3f;
+        l.submit = (gpui_rect_f_t){left+span-160*s,bottom,160*s,44*s};
+        l.status = (gpui_rect_f_t){left,bottom+14*s,span-176*s,18*s};
+    } else {
+        float spare = ch - (l.inline_errors ? 228 : 308)*s;
+        first = y + (l.inline_errors ? 34 : 50)*s + spare*0.3f;
+        step = (l.inline_errors ? 68 : 96)*s + spare*0.2f;
+        l.submit = (gpui_rect_f_t){left,y+ch-(l.inline_errors ? 52 : 60)*s-spare*0.2f,span,44*s};
+        l.status = (gpui_rect_f_t){left+108*s,y+(l.inline_errors ? 11 : 19)*s,span-108*s,18*s};
+    }
+    float fw = l.wide ? (span-20*s)/2 : span;
+    for (int i = 0; i < 2; ++i) {
+        float fx = left + (l.wide && i ? fw+20*s : 0);
+        float top = first + (float)i*step;
+        float label = (l.inline_errors ? 20 : l.wide ? 19 : 23)*s;
+        l.fields[i] = (gpui_rect_f_t){fx,top+label,fw,44*s};
+        l.feedback[i] = l.inline_errors
+            ? (gpui_rect_f_t){fx+112*s,top+1*s,fw-112*s,18*s}
+            : (gpui_rect_f_t){fx,top+(l.wide ? 69 : 72)*s,fw,18*s};
+    }
+    return l;
+}
+
 void account_paint(account_t *a, gpui_window_t *win) {
     uint32_t w, h;
     float scale;
     gpui_window_get_size(win, &w, &h, &scale);
+    if (!same_view(a, w, h, scale)) a->pressed = 0;
+    a->painted_width = w;
+    a->painted_height = h;
+    a->painted_scale = scale;
     float width = (float)w, height = (float)h;
-    float s = fminf(fmaxf(1, scale), fminf(width / 320, height / 480));
+    float stacked = fminf(width/320, height/240);
+    float landscape = fminf(width/560, height/160);
+    float s = fminf(fmaxf(1, scale), fmaxf(stacked, landscape));
     if (s <= 0) return;
+    account_layout_t l = layout(width, height, s);
     gpui_theme_t t = a->dark ? gpui_kit_theme_dark() : gpui_kit_theme_light();
     t.font_size_md *= s;
     t.font_size_sm *= s;
     t.font_size_lg *= s;
     t.radius_md *= s;
-    float card = fminf(432*s, width - 24*s);
-    float x = roundf((width-card)/2), y = roundf((height-448*s)/2);
-    float pad = card < 360*s ? 18*s : 32*s;
-    float left = x + pad, span = card - 2*pad;
+    float left = l.fields[0].x, y = l.card.y;
     box(win, (gpui_rect_f_t){0,0,width,height}, 0, t.bg_canvas, 0);
-    box(win, (gpui_rect_f_t){x,y,card,448*s}, t.radius_lg*s, t.bg_surface, t.border_subtle);
-    box(win, (gpui_rect_f_t){left,y+28*s,32*s,32*s}, 9*s, t.accent_primary, 0);
-    for (int i=0; i<3; ++i) {
-        float bar = (i == 1 ? 18 : 10)*s;
-        box(win, (gpui_rect_f_t){left+(8+6*(float)i)*s,y+44*s-bar/2,4*s,bar},
-            2*s, t.accent_primary_fg, 0);
+    box(win, l.card, t.radius_lg*s, t.bg_surface, t.border_subtle);
+    if (l.tall) {
+        logo(win, &t, left, y+28*s, 32*s);
+        text(win,left+44*s,y+35*s,14*s,t.text_secondary,"GPUI-C   /   Account");
+        text(win,left,y+78*s,26*s,t.text_primary,"Sign in");
+        text(win,left,y+116*s,13*s,t.text_secondary,"Offline demo. Use sample data.");
+    } else if (l.header) {
+        float size = (l.inline_errors ? 20 : 28)*s;
+        float top = y + (l.inline_errors ? 7 : 13)*s;
+        logo(win, &t, left, top, size);
+        text(win,left+size+8*s,top+(l.inline_errors ? 1 : 5)*s,16*s,t.text_primary,"Sign in");
     }
-    text(win,left+44*s,y+35*s,14*s,t.text_secondary,"GPUI-C   /   Account");
-    text(win,left,y+78*s,26*s,t.text_primary,"Sign in");
-    text(win,left,y+116*s,13*s,t.text_secondary,"Offline demo. Use sample data.");
     if (!gpui_window_focused_id(win)) gpui_window_set_focus(win, ACCOUNT_EMAIL);
     gpui_widget_ctx_t ctx = {.win=win,.theme=&t,.pointer_x=-1,.pointer_y=-1};
-    gpui_rect_f_t submit = {left,y+348*s,span,46*s};
     if (a->pressed == ACCOUNT_SUBMIT) {
-        ctx.pointer_x = left;
-        ctx.pointer_y = submit.y;
+        ctx.pointer_x = l.submit.x;
+        ctx.pointer_y = l.submit.y;
         ctx.pointer_down = true;
     }
-    /* Process an agent submission before emitting validation results. */
-    if (gpui_kit_button(&ctx, ACCOUNT_SUBMIT, submit, "Sign in", GPUI_BTN_PRIMARY, false))
+    if (gpui_kit_button(&ctx, ACCOUNT_SUBMIT, l.submit, "Sign in", GPUI_BTN_PRIMARY, false))
         validate(a, win);
     char mask[sizeof(a->email)];
     memset(mask, '*', a->password_length);
     mask[a->password_length] = 0;
     for (unsigned i = 0; i < 2; ++i) {
-        float top = y + (156 + 94*(float)i)*s;
+        gpui_rect_f_t field = l.fields[i];
         uint64_t id = i ? ACCOUNT_PASSWORD : ACCOUNT_EMAIL;
         const char *label = i ? "Password" : "Email address";
         bool invalid = i ? a->password_error : a->email_error;
-        text(win,left,top,14*s,t.text_primary,label);
-        gpui_kit_field(&ctx,id,(gpui_rect_f_t){left,top+23*s,span,44*s},label,
-                       i ? mask : a->email, i ? "At least 8 characters" : "you@example.com",invalid);
+        text(win,field.x,field.y-(l.inline_errors ? 20 : l.wide ? 19 : 23)*s,14*s,t.text_primary,label);
+        gpui_kit_field(&ctx,id,field,label,i ? mask : a->email,
+                       i ? "At least 8 characters" : "you@example.com",invalid);
         if (invalid) {
             uint32_t danger = a->dark ? gpui_rgba8(255,145,157,255) : t.accent_danger;
+            const char *error = i ? "Use at least 8 characters." : "Enter a valid email address.";
+            if (l.inline_errors) error = i ? "Min. 8 characters" : "Invalid address";
             message(win,i ? ACCOUNT_PASSWORD_ERROR : ACCOUNT_EMAIL_ERROR,id,
-                    (gpui_rect_f_t){left,top+72*s,span,18*s},12*s,danger,
-                    i ? "Use at least 8 characters." : "Enter a valid email address.");
+                    l.feedback[i],12*s,danger,error);
         }
     }
     if (a->success)
-        message(win,ACCOUNT_SUCCESS,0,(gpui_rect_f_t){left,y+405*s,span,20*s},
-                13*s,t.text_primary,"Valid input. Nothing was sent.");
+        message(win,ACCOUNT_SUCCESS,0,l.status,l.tall ? 13*s : 12*s,t.text_primary,
+                l.tall || l.wide ? "Valid input. Nothing was sent." : "Valid. Nothing sent.");
+    else if (!l.tall)
+        text(win,l.status.x,l.status.y,12*s,t.text_secondary,
+             l.wide ? "Offline demo. Use sample data." : "Offline demo");
 }
