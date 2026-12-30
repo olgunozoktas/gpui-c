@@ -1224,3 +1224,11 @@ a public checkout. Preserve empty workflow permissions, exact revision
 checks and read-only validation. Extend the per-card fixtures when
 changing gallery markup or adding a platform. Never fix a stale preview
 by regenerating it in CI. Run the full release and browser checks as well.
+
+### Mapped Linux account views (#175)
+
+Use only the private Xvfb test for account captures. Never set its keymap
+opt-in on a shared desktop. Keep both themes and all states empty. Check
+agent focus, the focus outline and the full X11 server RGB readback before
+saving the software frame. Review the six PNGs in a new directory before
+publishing. Keep server verification time separate from display latency.

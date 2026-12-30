@@ -1166,7 +1166,7 @@ document.addEventListener("DOMContentLoaded", () => {
     search.oninput = filterCatalog;
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
-    const account = document.querySelector('[data-gpui-scope="ios-account"]');
+    const account = document.querySelector(".native-guide #account");
     if (account) connectControls(account);
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
@@ -1473,12 +1473,12 @@ def main():
     print(f"[docs_site] Generated {count} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
 
 
-def copy_account_views(root, folder):
+def copy_account_views(root, folder, platform, names):
     import hashlib
     import struct
     captures = {}
-    source = Path(root) / "docs/ios"
-    for device in ("iPhone", "iPad"):
+    source = Path(root) / "docs" / platform
+    for device in names:
         frames = []
         for theme in ("light", "dark"):
             name = f"{device}-{theme}.png"
@@ -1571,8 +1571,13 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 report = Path(root) / "reports/benchmarks/ios-account.json"
                 shutil.copyfile(report, folder / "account.json")
                 shutil.copyfile(Path(root) / "ports/ios/README.md", folder / "account.txt")
-                captures = copy_account_views(root, folder)
+                captures = copy_account_views(root, folder, slug, ("iPhone", "iPad"))
                 example = platforms.ios_example(json.loads(report.read_text()), captures)
+            elif slug == "linux":
+                report = Path(root) / "reports/benchmarks/account-x11.json"
+                shutil.copyfile(report, folder / report.name)
+                captures = copy_account_views(root, folder, slug, ("email", "password", "errors"))
+                example = platforms.linux_example(json.loads(report.read_text()), captures)
             body = platforms.guide(slug, data, components, preview_versions, example)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":

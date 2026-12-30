@@ -139,6 +139,56 @@ Switch the site theme to view the light or dark version of each WebAssembly prev
 {content}</section>"""
 
 
+def linux_example(report, captures):
+    from statistics import median
+
+    def preview(key, title, action):
+        w, h, light, dark = captures[key]
+        if (w, h) != (390, 640):
+            raise ValueError(f"Unexpected X11 dimensions for {key}")
+        return f'''<figure>
+<a data-gpui-id="linux-preview-{key}" data-light="{light}" data-dark="{dark}" href="{dark}">
+{themed_image(w, h, dark, f"Open full-size X11 form with {title.lower()}")}</a>
+<figcaption><strong>{title}</strong><br>{action}</figcaption>
+</figure>'''
+
+    def row(theme):
+        runs = report["runsNs"]
+        if len(runs) != 3 or any(len(run[theme]) != 32 for run in runs):
+            raise ValueError("Expected three X11 runs per theme")
+        values = sorted(ns for run in runs for ns in run[theme])
+        if not all(type(ns) is int and ns > 0 for ns in values):
+            raise ValueError("Invalid X11 timing")
+        mid = median(values) / 1000
+        tail = values[(len(values) * 95 + 99) // 100 - 1] / 1000
+        if report["summary"][theme] != dict(medianUs=mid, p95Us=tail):
+            raise ValueError("Stale X11 statistics")
+        return f'<tr><th scope="row">{theme.title()}</th><td>{mid/1000:.2f} ms</td><td>{tail/1000:.2f} ms</td></tr>'
+
+    return f'''<section id="account" data-gpui-scope="linux-account" data-gpui-component="example">
+<h2>Keyboard focus on X11</h2>
+<p>Follow the focus ring through an empty sign-in form. Switch themes to compare the two palettes.
+Select a frame to inspect it at full size.</p>
+<div class="account-views x11-views">
+{preview("email", "Email focus", "Open the form")}
+{preview("password", "Password focus", "Press Tab")}
+{preview("errors", "Validation errors", "Press Enter")}
+</div>
+<p>Enter returns focus to the first invalid field. The controls use agent IDs 8301–8303 for email,
+password and submit. The two error messages use 8304 and 8305.</p>
+<p class="native-proof">Linux x86-64 · Xvfb · 390 × 640 · 1× scale. Each saved software frame
+matched all 249,600 RGB pixels read back from the mapped X11 window.</p>
+<h3>How long does a focus change take?</h3>
+<p>We sent Tab and Shift+Tab alternately and timed each change until the test confirmed every pixel on
+the X server. The median is the middle time. The 95th percentile shows how long slower changes took.</p>
+<table><thead><tr><th scope="col">Theme</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
+<tbody>{row("dark")}{row("light")}</tbody></table>
+<p>96 samples per theme across three sessions. Timings include synchronization, drawing, polling
+and full image comparison. They exclude the physical keyboard and monitor. Dark ran first each time,
+so these results cannot isolate the cost of the palette.
+<a href="account-x11.json" data-gpui-id="linux-x11-timings">Raw X11 measurements</a></p></section>'''
+
+
 def ios_example(report, captures):
     def preview(device):
         w, h, light, dark = captures[device]
@@ -158,7 +208,7 @@ def ios_example(report, captures):
     return f'''<section id="account" data-gpui-scope="ios-account" data-gpui-component="example">
 <h2>Offline account form</h2>
 <p>Switch the site theme to compare the light and dark forms. Select a preview to see it at full size.</p>
-<div class="ios-example">
+<div class="account-views">
 {preview("iPhone")}
 {preview("iPad")}
 </div>

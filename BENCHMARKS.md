@@ -4214,3 +4214,24 @@ one warmup, 11 fresh processes took a median 561.916 ms (390.469–722.577)
 during concurrent release checks. Includes Python startup, five pages,
 115 cards, 40 file checks and negative fixtures. Excludes checkout,
 runner startup, browser and WASM rebuild. Use as a local cost estimate.
+
+### X11 account focus and server readback (#175)
+
+[Raw per-transition nanoseconds](reports/benchmarks/account-x11.json)
+from `python3 scripts/bench_account_x11.py`. Linux x86-64, shared EPYC
+9V74, GCC 14.2 release-gsap, scale 1, mapped 390 × 640 software window
+on Xvfb 1024 × 768 × 24. Each of three new sessions ran dark then
+light. Each theme had four warmups and 32 measured Tab / Shift+Tab
+transitions, alternating password and email. Pooled results per theme
+use the median and nearest-rank p95.
+
+| Theme | Samples | Median | p95 |
+| --- | ---: | ---: | ---: |
+| Dark | 96 | 7.02 ms | 38.99 ms |
+| Light | 96 | 4.82 ms | 20.33 ms |
+
+Timing starts before sending a synthetic key and ends after XSync,
+frame processing and polling XGetImage until all 249,600 server RGB
+pixels match the software buffer. This includes test overhead. It
+excludes physical input and monitor scanout. Fixed theme order and
+shared CPU scheduling preclude attributing the difference to colors.

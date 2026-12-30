@@ -1,6 +1,8 @@
 #include "../examples/account.h"
 #include "test_framework.h"
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <inttypes.h>
 #define XK_PUBLISHING
 #include <X11/keysym.h>
 
@@ -66,6 +68,85 @@ static bool frame(Display *d, gpui_window_t *win) {
     return gpui_window_step_frame(win, 0, &rendered) == GPUI_OK && rendered;
 }
 
+/* XFlush can return before the server presents. Compare the entire mapped
+ * RGB image on another connection before saving the software frame. */
+static bool matches_server(Display *d, Window w, gpui_window_t *win) {
+    uint32_t width, height;
+    const uint32_t *pixels = gpui_renderer_framebuffer(gpui_window_renderer(win), &width, &height);
+    if (!pixels || width != 390 || height != 640) return false;
+    const uint64_t start = gpui_time_now_ns();
+    do {
+        XImage *im = XGetImage(d, w, 0, 0, width, height, AllPlanes, ZPixmap);
+        if (!im) return false;
+        bool match = im->red_mask == 0xff0000 && im->green_mask == 0xff00 && im->blue_mask == 0xff;
+        for (uint32_t y = 0; match && y < height; ++y) {
+            for (uint32_t x = 0; x < width; ++x) {
+                const uint32_t p = pixels[y * width + x];
+                const uint32_t rgb = ((p & 255U) << 16) | (p & 0xff00U) | ((p >> 16) & 255U);
+                if ((XGetPixel(im, (int)x, (int)y) & 0xffffffUL) != rgb) {
+                    match = false;
+                    break;
+                }
+            }
+        }
+        XDestroyImage(im);
+        if (match) return true;
+    } while (gpui_time_now_ns() - start < UINT64_C(1000000000));
+    return false;
+}
+
+static bool focus_visible(gpui_window_t *win, uint64_t id, bool dark) {
+    const gpui_a11y_node_t *field = gpui_window_agent_find(win, id);
+    if (!field || gpui_window_focused_id(win) != id) return false;
+    uint32_t width, height;
+    const uint32_t *pixels = gpui_renderer_framebuffer(gpui_window_renderer(win), &width, &height);
+    float x = field->bounds.x + field->bounds.w / 2, y = field->bounds.y - 2;
+    if (!pixels || !(x >= 0 && x < (float)width && y >= 0 && y < (float)height)) return false;
+    gpui_theme_t theme = dark ? gpui_kit_theme_dark() : gpui_kit_theme_light();
+    return pixels[(size_t)y * width + (size_t)x] == theme.border_focus;
+}
+
+static bool capture(gpui_window_t *win, const account_t *account, const char *state) {
+    const char *dir = getenv("GPUI_ACCOUNT_CAPTURE_DIR");
+    if (!dir) return true;
+    if (!*dir || account->email[0] || account->password_length) return false;
+    char path[1024];
+    int n = snprintf(path, sizeof(path), "%s/%s-%s.png", dir, state, account->dark ? "dark" : "light");
+    return n > 0 && (size_t)n < sizeof(path) && gpui_renderer_save_png(gpui_window_renderer(win), path) == GPUI_OK;
+}
+
+static void account_views(Display *d, Window w, gpui_window_t *win, account_t *account, bool dark) {
+    XWindowAttributes a;
+    TEST_ASSERT(XGetWindowAttributes(d, w, &a) && a.map_state == IsViewable &&
+                a.width == 390 && a.height == 640 && a.depth == 24);
+    account_init(account);
+    account->dark = dark;
+    gpui_window_set_focus(win, ACCOUNT_EMAIL);
+    gpui_window_invalidate(win);
+    TEST_ASSERT(frame(d, win) && matches_server(d, w, win));
+    TEST_ASSERT(focus_visible(win, ACCOUNT_EMAIL, dark));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_EMAIL) && gpui_window_agent_find(win, ACCOUNT_PASSWORD));
+    TEST_ASSERT(!gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR));
+    TEST_ASSERT(capture(win, account, "email"));
+
+    const bool bench = getenv("GPUI_BENCH_ACCOUNT") != nullptr;
+    for (unsigned i = 0; i < (bench ? 36U : 1U); ++i) {
+        const bool back = (i & 1U) != 0;
+        const uint64_t start = gpui_time_now_ns();
+        key(d, w, XK_Tab, back ? ShiftMask : 0);
+        TEST_ASSERT(frame(d, win) && matches_server(d, w, win));
+        const uint64_t elapsed = gpui_time_now_ns() - start;
+        TEST_ASSERT(focus_visible(win, back ? ACCOUNT_EMAIL : ACCOUNT_PASSWORD, dark));
+        if (!i) TEST_ASSERT(capture(win, account, "password"));
+        if (i >= 4) printf("account_x11_ns %s %" PRIu64 "\n", dark ? "dark" : "light", elapsed);
+    }
+    key(d, w, XK_Return, 0);
+    TEST_ASSERT(frame(d, win) && matches_server(d, w, win));
+    TEST_ASSERT(gpui_window_agent_find(win, ACCOUNT_EMAIL_ERROR) && gpui_window_agent_find(win, ACCOUNT_PASSWORD_ERROR));
+    TEST_ASSERT(focus_visible(win, ACCOUNT_EMAIL, dark));
+    TEST_ASSERT(capture(win, account, "errors"));
+}
+
 static void exercise(Display *d, Window w, gpui_window_t *win) {
     fixture_t f = {0};
     account_init(&f.account);
@@ -75,6 +156,12 @@ static void exercise(Display *d, Window w, gpui_window_t *win) {
     gpui_window_set_event_handler(win, handle, &f);
     TEST_ASSERT(has_delete(d, w, close));
     TEST_ASSERT(frame(d, win));
+    XResizeWindow(d, w, 390, 640);
+    XSetInputFocus(d, w, RevertToParent, CurrentTime);
+    XSync(d, False);
+    account_views(d, w, win, &f.account, true);
+    account_views(d, w, win, &f.account, false);
+    account_init(&f.account);
     XResizeWindow(d, w, 360, 600);
     XSetInputFocus(d, w, RevertToParent, CurrentTime);
     TEST_ASSERT(frame(d, win));

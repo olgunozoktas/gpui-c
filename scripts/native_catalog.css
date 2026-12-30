@@ -23,20 +23,21 @@
 .native-grid code { margin:auto 18px 16px; color:var(--text); font-size:.78rem; background:none; padding:0; }
 .native-grid a:hover { text-decoration:none; border-color:var(--accent); }
 .native-catalog :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.os-ios #account { scroll-margin-top:calc(var(--topbar-h) + 16px); }
-.ios-example {
+.native-guide #account { scroll-margin-top:calc(var(--topbar-h) + 16px); }
+.account-views {
   display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.6fr);
   gap:clamp(14px,3vw,36px); align-items:end; padding:clamp(14px,3vw,32px);
   border:1px solid var(--border); border-radius:20px;
   background:radial-gradient(ellipse at top, color-mix(in srgb,var(--tint) 13%,var(--surface)),var(--surface));
 }
-.ios-example figure { margin:0; min-width:0; text-align:center; }
-.ios-example a { display:inline-block; vertical-align:top; border-radius:16px; max-width:100%; cursor:zoom-in; }
-.ios-example img { display:block; width:auto; max-width:100%; height:auto; max-height:490px;
+.account-views figure { margin:0; min-width:0; text-align:center; }
+.account-views a { display:inline-block; vertical-align:top; border-radius:16px; max-width:100%; cursor:zoom-in; }
+.account-views img { display:block; width:auto; max-width:100%; height:auto; max-height:490px;
   border-radius:16px; box-shadow:0 0 0 1px var(--border),0 8px 24px #0002; }
-.ios-example figcaption { margin-top:16px; font-size:.85rem; color:var(--text-muted); }
-.ios-example strong { color:var(--text); }
-@media(max-width:700px) { .ios-example { grid-template-columns:minmax(0,1fr); gap:24px; } }
+.account-views figcaption { margin-top:16px; font-size:.85rem; color:var(--text-muted); }
+.account-views strong { color:var(--text); }
+.x11-views { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; }
+@media(max-width:700px) { .account-views { grid-template-columns:minmax(0,1fr); gap:24px; } }
 .ios-runs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px; }
 .ios-runs section { padding:20px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
 .ios-runs h4,.ios-runs p { margin:0; }
@@ -45,3 +46,12 @@
 .ios-runs strong { font-size:.9rem; color:var(--accent); }
 
 .native-guide img:not([src]) { display:none; }
+
+.os-linux #account table {
+  width:100%; max-width:38rem; border-spacing:0; font-variant-numeric:tabular-nums;
+  background:var(--surface); border:1px solid var(--border); border-radius:14px;
+}
+.os-linux #account :is(th,td) { padding:12px clamp(6px,2vw,20px); text-align:right; }
+.os-linux #account th:first-child { text-align:left; }
+.os-linux #account thead { font-size:.88rem; color:var(--text-muted); }
+.os-linux #account tbody :is(th,td) { border-top:1px solid var(--border); }

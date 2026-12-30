@@ -91,6 +91,52 @@ def check_gallery_sources(page, base, theme):
         assert (width, height) == (760, 320), (url, width, height)
 
 
+def check_account_previews(section, route, platform, theme):
+    frames = {"phone": "iPhone", "tablet": "iPad"} if platform == "ios" else {
+        key: key for key in ("email", "password", "errors")
+    }
+    expect(section.locator("img")).to_have_count(len(frames))
+    decoded = set()
+    for key, stem in frames.items():
+        link = section.locator(f'a[data-gpui-id="{platform}-preview-{key}"]')
+        expect(link).to_have_attribute("data-gpui-action", "navigate")
+        expect(link).to_have_accessible_name(re.compile(r"\S"))
+        expect(link).to_have_attribute("data-gpui-theme", theme)
+        filename = f"{stem}-{theme}.png"
+        source = (SITE.parent / "docs" / platform / filename).read_bytes()
+        assert (SITE / route / filename).read_bytes() == source, filename
+        target = link.get_attribute("href")
+        prefix = filename + "?v="
+        version = target.removeprefix(prefix)
+        assert target.startswith(prefix) and len(version) >= 12, target
+        assert hashlib.sha256(source).hexdigest().startswith(version), target
+        img = link.locator("img")
+        expect(img).to_be_visible()
+        expect(img).to_have_attribute("src", target)
+        assert link.evaluate("a => a.href === a.querySelector('img').currentSrc"), target
+        summary = img.evaluate("""async img => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            const levels = new Set();
+            for (let i = 0; i < rgba.length; i += 4) levels.add(rgba[i]);
+            const digest = await crypto.subtle.digest('SHA-256', rgba);
+            return [canvas.width, canvas.height, rgba[0], levels.size, [...new Uint8Array(digest)]];
+        }""")
+        w, h, corner, levels, digest = summary
+        if platform == "linux":
+            assert (w, h) == (390, 640), (filename, w, h)
+        else:
+            assert (320 <= w < 600 if key == "phone" else 600 <= w <= 1400)
+        assert w < h and levels > 32 and (corner < 128) == (theme == "dark"), (filename, summary)
+        assert [int(img.get_attribute(attr)) for attr in ("width", "height")] == [w, h]
+        assert bytes(digest) not in decoded, filename
+        decoded.add(bytes(digest))
+
+
 def check_guide(page, base, name, mobile):
     route = f"platforms/{name.lower()}/"
     selector = f'a[href$="{route}"]'
@@ -118,10 +164,15 @@ def check_guide(page, base, name, mobile):
     ids = controls.evaluate_all(
         "els => els.map(el => el.dataset.gpuiAction && el.dataset.gpuiId)")
     assert ids and all(ids) and len(set(ids)) == len(ids), (page.url, ids)
+    if name in ("iOS", "Linux"):
+        section = page.locator(f'#account[data-gpui-scope="{name.lower()}-account"]')
+    if name == "Linux":
+        expect(section.locator("tbody tr")).to_have_count(2)
+        report = page.request.get(base + route + "account-x11.json")
+        assert report.ok and report.body() == (SITE.parent / "reports/benchmarks/account-x11.json").read_bytes()
+        expect(section.locator('[data-gpui-id="linux-x11-timings"]')).to_have_attribute("href", "account-x11.json")
     if name == "iOS":
-        section = page.locator('#account[data-gpui-scope="ios-account"]')
         expect(section).to_contain_text("8301–8303")
-        expect(section.locator("img")).to_have_count(2)
         for cpu, runtime, phone, tablet in (
             ("arm64", "26.5", "17 Pro", "13-inch (M5)"),
             ("x86_64", "18.5", "16 Pro", "11-inch (M4)"),
@@ -162,33 +213,9 @@ def check_guide(page, base, name, mobile):
         field.clear()
         expect(visible).to_have_count(len(COMPONENTS))
         if name == "iOS":
-            source = SITE.parent / "docs/ios"
             expect(section).to_contain_text("iOS 18.5 Simulator")
-            for family in ("iPhone", "iPad"):
-                key = "phone" if family == "iPhone" else "tablet"
-                link = page.locator(f'[data-gpui-id="ios-preview-{key}"]')
-                expect(link).to_have_attribute("data-gpui-theme", theme)
-                filename = f"{family}-{theme}.png"
-                target = link.get_attribute("href")
-                assert target.startswith(filename + "?v=")
-                img = link.locator("img")
-                expect(img).to_have_attribute("src", target)
-                assert (SITE / route / filename).read_bytes() == (source / filename).read_bytes()
-                summary = img.evaluate("""img => {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = img.naturalWidth;
-                    canvas.height = img.naturalHeight;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0);
-                    const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-                    const levels = new Set();
-                    for (let i = 0; i < rgba.length; i += 4) levels.add(rgba[i]);
-                    return [canvas.width, canvas.height, rgba[0], levels.size];
-                }""")
-                w, h, corner, levels = summary
-                assert (320 <= w < 600 if family == "iPhone" else 600 <= w <= 1400)
-                assert w < h and levels > 32 and (corner < 128) == (theme == "dark"), summary
-                assert [int(img.get_attribute(attr)) for attr in ("width", "height")] == [w, h]
+        if name in ("iOS", "Linux"):
+            check_account_previews(section, route, name.lower(), theme)
         page.evaluate("document.fonts.ready")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
             page.url, page.viewport_size, theme

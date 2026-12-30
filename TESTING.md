@@ -601,3 +601,26 @@ WASM or browser are needed. If the fingerprint fails, review rendering
 input changes and follow #173. For published output run verify_docs_site.py
 and test_platform_guides.py to include packaged assets, iOS account
 captures, active theme selection, focus, navigation and no-script behavior.
+
+### Linux account captures (#175)
+
+On Linux with X11 development headers, Xvfb, xvfb-run, xauth and the
+verified GSAP-C dependency, run from the project root.
+
+```sh
+cmake --preset release-gsap
+cmake --build --preset release-gsap --target test_account_x11
+out=$(mktemp -d)
+GPUI_ACCOUNT_CAPTURE_DIR="$out" ctest --test-dir build/release-gsap -R '^test_account_x11$' --output-on-failure
+diff -qr docs/linux "$out"
+python3 scripts/bench_account_x11.py
+```
+
+CTest starts a private X server. The fixture temporarily remaps test keys.
+Never run the binary with the isolation flag on an existing desktop.
+Verify six empty 390 × 640 images, including the focus ring on email
+then password, two errors on Enter and focus restored to email. Check
+font or rendering changes before accepting any differences. The test
+runs RGB checks even without the capture directory. The benchmark uses
+separate private displays and disables file output. Rebuild the site
+and run scripts/test_platform_guides.py to exercise the published files.

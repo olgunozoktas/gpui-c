@@ -3432,3 +3432,21 @@ page shells. Release verification checks the actual packaged HTML.
 See BENCHMARKS.md for local cost. Keep the #173 browser checks and #83
 device work separate. If hosted checkout changes, reproduce locally
 first and repair the fetch step without introducing write permissions.
+
+### #175 · X11 keyboard and validation views
+
+Follow #83 and #86. The Linux guide at 6bfa7e4 offered one Wayland
+capture. tests/test_account_x11.c now exercises compact keyboard states
+on a private Xvfb server. Validate mapped size and depth, stable focus
+IDs, outline color and both error nodes. XFlush is asynchronous, so
+retry the readback on the observer connection for up to one second
+without forcing a repaint. Save only empty renderer frames after exact
+RGB comparison. Two local captures matched. Follow TESTING.md to repeat.
+
+scripts/platform_guides.py and build_docs_site.py share the existing
+theme-aware image and full-size link behavior with iOS. The Linux
+section uses three states and a verified timing summary. The Chromium
+suite checks source bytes, decoded image uniqueness, agent navigation and
+both themes. See BENCHMARKS.md for limitations. Next compare equivalent
+mapped states on Wayland. Physical keyboard, IME and scanout testing
+remain separate. The shared component thumbnails are still WASM renders.
