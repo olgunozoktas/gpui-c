@@ -54,7 +54,7 @@ def check_guide(page, base, name, mobile):
     images = page.locator("main img")
     expect(images.first).to_be_visible()
     for theme in ("dark", "light"):
-        if theme == "light":
+        if page.locator("html").get_attribute("data-theme") != theme:
             page.locator("#theme-toggle").click()
         expect(page.locator("html")).to_have_attribute("data-theme", theme)
         images.evaluate_all("""images => Promise.all(images.map(image => {

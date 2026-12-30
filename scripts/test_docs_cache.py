@@ -8,7 +8,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 site = Path(__file__).resolve().parents[1] / "_site"
-entries = ("assets/styles.css", "assets/docs-app.js")
+entries = ("assets/styles.css", "assets/docs-app.js", "assets/theme.js")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -25,7 +25,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", self.guess_type(self.path))
             self.end_headers()
-            self.wfile.write(old.read_bytes() if old else b"/* cached release */")
+            self.wfile.write(old.read_bytes() if old and old.exists() else b"/* cached release */")
             return
         self.directory = str(site)
         super().do_GET()

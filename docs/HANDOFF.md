@@ -2260,3 +2260,14 @@ kernel experiments. Only entering the live panel mounts the WASM demo.
 performance_charts.py uses the existing benchmark JSON for the new printed
 values. The live chart reads the two blend timings for the current run.
 Test hash links, Back, keyboard navigation, jump selectors and real live runs.
+
+## #108 Persistent documentation theme
+
+The shell always started dark while the UI Kit already remembered a mode.
+Reuse gk-docs-theme on the same origin. The early theme.js sets the document
+mode before styles load. The controller synchronizes the toggle, canvas,
+other tabs and browser history. A shared demo configuration can still
+override its own preview. Do not store it as a site preference. Storage
+denial keeps toggling usable for the current document. Test navigation,
+reload, UI Kit return, missing module and storage denial with test_docs_theme.
+See BENCHMARKS.md for the combined initial resource change.

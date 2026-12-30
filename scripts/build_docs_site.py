@@ -153,6 +153,7 @@ def page_shell(
   <meta name="description" content="{html.escape(description)}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   {location_meta}
+  <script src="{rp}assets/theme.js"></script>
   <link rel="stylesheet" href="{rp}assets/styles.css">
   {kit_assets}
 </head>
@@ -170,7 +171,7 @@ def page_shell(
         <div id="search-results" class="search-results" hidden></div>
       </div>
       {variant_button}
-      <button type="button" class="btn-ghost" id="theme-toggle" title="Toggle Light / Dark theme">Light</button>
+      <button type="button" class="btn-ghost" id="theme-toggle" data-gpui-id="docs-theme" title="Toggle Light / Dark theme">Light</button>
     </div>
   </header>
 
@@ -523,6 +524,17 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 """
 
 
+# The standalone UI Kit reads the same key. Resolve it before first paint,
+# without depending on module imports, the WASM loader or inline scripting.
+THEME_BOOT = """(() => {
+  try {
+    const mode = localStorage.getItem("gk-docs-theme");
+    if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+  } catch {}
+})();
+"""
+
+
 def build_docs_app_js() -> str:
     return """/**
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
@@ -854,6 +866,8 @@ async function mountInteractiveDemo() {
   const studio = canvas.closest(".studio");
   const binding = studio && connectControls(studio);
   const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
+  const isDark = document.documentElement.dataset.theme === "dark";
+  if (!document.getElementById("ctrl-dark") && !isDark) activeInstance.setPropI32(1, 0);
   // Set bounds before the value when restoring a shared slider.
   ctrlInputs.sort((a,b) => Number(a.dataset.propKey === "value") - Number(b.dataset.propKey === "value"));
 
@@ -863,6 +877,7 @@ async function mountInteractiveDemo() {
     const key = el.dataset.propKey;
     const valEl = document.getElementById(`val-${key}`);
 
+    if (key === "dark") el.checked = isDark;
     if (key in hashCfg) {
       if (el.type === "checkbox") el.checked = hashCfg[key] !== 0;
       else el.value = String(hashCfg[key]);
@@ -1053,9 +1068,28 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const themeBtn = document.getElementById("theme-toggle");
   if (themeBtn) {
+    const key = "gk-docs-theme";
+    connectControls(themeBtn);
+    setTheme(document.documentElement.dataset.theme);
+    function restoreTheme() {
+      try {
+        const mode = localStorage.getItem(key);
+        if ((mode === "light" || mode === "dark") && mode !== document.documentElement.dataset.theme) {
+          setTheme(mode);
+        }
+      } catch {}
+    }
+    window.addEventListener("storage", event => {
+      if (event.key === key) restoreTheme();
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) restoreTheme();
+    });
     themeBtn.addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || "dark";
-      setTheme(cur === "dark" ? "light" : "dark");
+      const next = cur === "dark" ? "light" : "dark";
+      setTheme(next);
+      try { localStorage.setItem(key, next); } catch {}
     });
   }
   const varBtn = document.getElementById("variant-toggle");
@@ -1111,7 +1145,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!initPerformance()) mountInteractiveDemo();
 });
 
-window.addEventListener("pagehide", () => {
+window.addEventListener("pagehide", event => {
+  if (event.persisted) return;
   if (activeInstance) {
     activeInstance.destroy();
     activeInstance = null;
@@ -1358,6 +1393,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
             shutil.copyfile(src, os.path.join(out_dir, "wasm", fname))
 
     # Write static CSS, ES module app, catalog, search index, and .nojekyll
+    write_file(os.path.join(out_dir, "assets", "theme.js"), THEME_BOOT)
     write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css() + platforms.STYLE + performance_page.STYLE)
     write_file(os.path.join(out_dir, "assets", "docs-app.js"), build_docs_app_js() + performance_page.JS)
     shutil.copyfile(catalog_path, os.path.join(out_dir, "assets", "catalog.json"))
@@ -3485,7 +3521,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
             raw = hashlib.sha384(asset.read_bytes()).digest()
             digest = base64.b64encode(raw).decode()
             return match[1] + match[2] + "?v=" + raw.hex()[:24] + '" integrity="sha384-' + digest + '"'
-        page.write_text(re.sub(r'(<(?:script type="module" src|link rel="stylesheet" href)=")([^"]+)"', sri, page.read_text()))
+        page.write_text(re.sub(r'(<(?:script(?: type="module")? src|link rel="stylesheet" href)=")([^"]+)"', sri, page.read_text()))
     # The kit has its own CSP and entry digests, identical to branch docs/.
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:

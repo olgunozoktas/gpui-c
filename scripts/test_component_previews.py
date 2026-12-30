@@ -336,7 +336,7 @@ def check(browser, url, width, variant):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), c["id"]
         assert canvas.evaluate("el=>el.clientWidth <= el.parentElement.clientWidth")
         for mode in ("dark", "light"):
-            if mode == "light":
+            if page.locator("html").get_attribute("data-theme") != mode:
                 page.click("#theme-toggle")
             page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))")
             if c["id"] == "virtual-list":

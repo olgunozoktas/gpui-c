@@ -113,7 +113,7 @@ def main():
     # 2. Required GitHub Pages structural files
     for req in (".nojekyll", "404.html", "sitemap.xml", "index.html", "showcase/index.html",
                 "animation-lab/index.html", "performance/index.html", "api/index.html",
-                "assets/styles.css", "assets/docs-app.js", "assets/search-index.json",
+                "assets/styles.css", "assets/theme.js", "assets/docs-app.js", "assets/search-index.json",
                 "wasm/manifest.json", "wasm/gpui-c.js", "wasm/gpui-c-scalar.wasm", "wasm/gpui-c-simd128.wasm"):
         if not os.path.isfile(os.path.join(site_dir, req)):
             errors.append(f"Missing required site file: {req}")
@@ -171,7 +171,7 @@ def main():
 
             standalone = Path(rel_html).parts[0] == "ui"
             entries = set()
-            for ref, attrs in re.findall(r'<(?:script type="module" src|link rel="stylesheet" href)="([^"]+)"([^>]*)>', text):
+            for ref, attrs in re.findall(r'<(?:script(?: type="module")? src|link rel="stylesheet" href)="([^"]+)"([^>]*)>', text):
                 path, _, query = ref.partition("?")
                 asset = (Path(dirpath) / path).resolve()
                 if not asset.is_relative_to(Path(site_dir).resolve()) or not asset.is_file():
@@ -186,7 +186,7 @@ def main():
                     errors.append(f"Incorrect integrity attribute in {rel_html}: {ref}")
 
             if not standalone:
-                for missing in sorted({"assets/styles.css", "assets/docs-app.js"} - entries):
+                for missing in sorted({"assets/styles.css", "assets/theme.js", "assets/docs-app.js"} - entries):
                     errors.append(f"Missing entry in {rel_html}: {missing}")
 
             # Verify local href/src targets resolve inside _site/
@@ -220,7 +220,7 @@ def main():
         actual = sha256_file(kit / name)
         if hashes.get(name) != actual or (name != "demo.js" and reviewed[name] != actual):
             errors.append(f"Published UI kit digest mismatch: {name}")
-    for js_rel in ("assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
+    for js_rel in ("assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):

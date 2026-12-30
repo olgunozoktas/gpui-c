@@ -1,0 +1,85 @@
+"""Exercise theme persistence across generated docs, canvases and the UI Kit."""
+import argparse
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+import shutil
+import threading
+
+from playwright.sync_api import expect, sync_playwright
+from serve_static import make_handler
+
+
+def check(page, mode):
+    expect(page.locator("html")).to_have_attribute("data-theme", mode)
+    expect(page.locator("#theme-toggle")).to_have_text("Dark" if mode == "light" else "Light")
+
+
+def verify(browser, url):
+    context = browser.new_context(viewport={"width": 1360, "height": 850})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url)
+    check(page, "dark")
+    page.locator("#theme-toggle").click()
+    check(page, "light")
+    page.locator('a[data-gpui-id="nav-perf"]').click()
+    check(page, "light")
+    page.reload()
+    check(page, "light")
+    page.goto(url + "components/button/")
+    check(page, "light")
+    page.wait_for_function("window.__gpuiDocs?.instance.getPropI32(1) === 0", timeout=12000)
+    expect(page.locator("#ctrl-dark")).not_to_be_checked()
+    page.locator("#ctrl-dark").check()
+    assert page.evaluate("localStorage.getItem('gk-docs-theme')") == "light"
+    page.goto(url + "ui-kit/")
+    check(page, "light")
+    expect(page.locator("#kit-gallery")).to_have_attribute("data-mode", "light")
+    page.goto(url + "ui/")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
+    page.locator("#theme").click()
+    page.go_back()
+    check(page, "dark")
+    page.goto(url + "platforms/android/")
+    check(page, "dark")
+    other = context.new_page()
+    other.goto(url + "api/")
+    other.locator("#theme-toggle").click()
+    check(page, "light")
+    # The saved theme still applies when the main ES module cannot start.
+    other.route("**/assets/docs-app.js*", lambda route: route.abort())
+    other.reload()
+    expect(other.locator("html")).to_have_attribute("data-theme", "light")
+    assert not errors, errors
+    context.close()
+
+    page = browser.new_page(viewport={"width": 390, "height": 790})
+    page.add_init_script("""Object.defineProperty(window, 'localStorage', {
+        get() { throw new DOMException('Storage unavailable', 'SecurityError'); }
+    });""")
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url + "platforms/linux/")
+    check(page, "dark")
+    page.locator("#theme-toggle").click()
+    check(page, "light")
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--site-dir", default=Path(__file__).resolve().parents[1] / "_site")
+    args = parser.parse_args()
+
+    class Handler(make_handler(str(args.site_dir), "/gpui-c/")):
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, sync_playwright() as p:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+        verify(browser, f"http://127.0.0.1:{server.server_port}/gpui-c/")
+        browser.close()
+        server.shutdown()
+        print("Theme persistence and storage fallback passed")

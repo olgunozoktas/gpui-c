@@ -3040,3 +3040,20 @@ On Linux x86-64 with GCC 14.2 at -O3, bench_android_account --ime measured
 This excludes Java, JNI, keyboard events, rendering and display. Two local
 builds produced identical 577,615-byte unsigned APKs. A 586,494-byte test
 package passed v2/v3 signature checks and 16 KB alignment checks.
+
+### Performance lab initial resources (#107–108)
+
+On Chromium 156.0.8078.79, Linux, 1360 × 960, a fresh browser context
+loaded /gpui-c/performance/ over local HTTP. At network idle we summed
+decodedBodySize for navigation and resource entries before any interaction.
+
+| Build | Entries | Decoded bytes | WASM bytes |
+| --- | ---: | ---: | ---: |
+| fb13206 | 8 | 601,002 | 285,441 |
+| Tabbed reports with saved theme | 6 | 323,599 | 0 |
+
+The initial resource bodies were 46.2% smaller in this check. This includes
+HTML, scripts and CSS. The live module now loads on demand. Compression,
+wire overhead, cached loads, transfer time and paint latency are outside
+the measurement. Run scripts/test_performance_tabs.py to check that static
+navigation makes no WASM request and that the local benchmark still runs.

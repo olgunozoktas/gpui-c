@@ -798,3 +798,8 @@ Preserve old performance fragments and raw sample links. Source new bars
 from measured values, state units and comparison scope and retain visible
 text for each value. Run scripts/test_performance_tabs.py and
 scripts/test_docs_search.py after changing the performance or search UI.
+
+Preserve gk-docs-theme across same-origin documentation and UI Kit pages.
+Read the saved choice before paint with a versioned, integrity-pinned asset.
+Only persist an explicit global theme choice. Keep per-example overrides
+local and keep controls usable if storage fails. Run scripts/test_docs_theme.py.
