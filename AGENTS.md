@@ -69,3 +69,8 @@ example. Verify the empty state and reset after keyboard edits in both
 themes. Include kit.css, agent.js, scales.css, scales.js and LICENSE in
 the download. Run the upstream range owner and agent checks and the
 portable docs suite before publishing.
+
+For #158 preserve five native radio choices and one stable ID per star.
+Check selection, canceled clicks, form ownership, resets, keyboard and
+touch in the upstream export and docs suites. The example uses 24 fixed
+ratings and one editable rating. Verify the average and meter counts.
