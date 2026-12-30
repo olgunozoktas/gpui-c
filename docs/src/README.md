@@ -229,6 +229,13 @@ value, length, filled flag or callback message is returned. IDs identify
 slots within the mount. Switching back to login reuses its IDs with fresh
 controls. Rediscover the current elements after every mode change.
 
+After an invalid submission, every input event rechecks the edited field
+while any error remains. A corrected field can become invalid again.
+When the last issue clears, editing is quiet until the next submission.
+On validation and keyboard focus the form scrolls the invalid field group
+into view using nearest alignment. Allow space for its label and alert,
+and set scroll-padding on containers with sticky headers.
+
 The account form follows the root font size with a 16px floor for
 input text and a 44px minimum input height. Let fields and messages
 grow vertically. If your host pins navigation above the form, check

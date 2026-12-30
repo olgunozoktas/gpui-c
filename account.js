@@ -93,7 +93,13 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       error.id = input.id + "-error";
       error.setAttribute("role", "alert");
       input.setAttribute("aria-describedby", error.id);
-      const record = {id:input.dataset.gpuiId, input, validate, error, code:""};
+      const record = {id:input.dataset.gpuiId, input, validate, error, showError, code:""};
+      function showError() {
+        if (record.code && input.getRootNode().activeElement === input) {
+          group.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
+        }
+      }
+      input.addEventListener("focus", showError, options);
       function validate() {
         const validity = input.validity;
         record.code = validity.valueMissing ? "required" : validity.typeMismatch ? "malformed" : "";
@@ -105,12 +111,18 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       }
       fields.push(record);
       input.addEventListener("input", () => {
-        // Capture already published the filled flag. Recheck only active errors.
-        if (submit.disabled || phase === "idle") return;
-        const cleared = record.code && validate();
-        const next = fields.some(f => f.code) ? "invalid" : "idle";
-        if (next !== phase) update(next);
-        else if (cleared) binding.refreshSubtree(input);
+        if (phase === "idle" || phase === "pending" || submit.disabled) return;
+        if (phase !== "invalid") {
+          update("idle");
+          return;
+        }
+        // A previously corrected field can regress while another remains invalid.
+        const previous = record.code;
+        validate();
+        if (previous === record.code) return;
+        if (!record.code && !fields.some(f => f.code)) update("idle");
+        else if (!previous || !record.code) binding.refreshSubtree(input);
+        showError();
       }, options);
       return input;
     }
@@ -192,7 +204,9 @@ export function mountAccount(host, {mode = "login", onSignIn, onRecover} = {}) {
       const invalid = fields.filter(field => !field.validate());
       if (invalid.length) {
         update("invalid");
-        if (document.activeElement !== invalid[0].input) invalid[0].input.focus();
+        const first = invalid[0];
+        if (form.getRootNode().activeElement === first.input) first.showError();
+        else first.input.focus();
         return;
       }
       // Disabling a focused control can synchronously run host blur listeners.
