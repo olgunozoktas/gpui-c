@@ -113,6 +113,18 @@ GPUI_INLINE uint32_t div255_exact(uint32_t x) {
     return (t + (t >> 8U)) >> 8U;
 }
 
+GPUI_INLINE float gpui_nextup_f32(float x) {
+    /* Portable IEEE-754 nextafterf(x, +INFINITY) (works in freestanding WASM too). */
+    if (!GPUI_ISFINITE(x)) { return x; }
+    if (x == 0.0f) { return 1.40129846e-45f; }
+    uint32_t bits = 0U;
+    memcpy(&bits, &x, sizeof(bits));
+    bits = (x > 0.0f) ? (bits + 1U) : (bits - 1U);
+    float out = 0.0f;
+    memcpy(&out, &bits, sizeof(out));
+    return out;
+}
+
 GPUI_INLINE float rounded_rect_sdf_row(float px, float cx, float hx_r, float qy, float my, float my2, float r) {
     float qx = fabsf(px - cx) - hx_r;
     if (qx > 0.0f) {
@@ -276,10 +288,10 @@ static void rasterize_quad_tile(
     float max_qx = (left > right ? left : right) - hx_r;
 
     /* Hoisted circular arc radii for OPT-11 row-level corner culling & interior SIMD widening.
-     * Guard against float32 overflow (>1.8e19) and precision absorption (rad + 0.5f == rad). */
-    const float rad_out = rad + 0.5f;
-    const float rad_out2 = rad_out * rad_out;
-    const bool can_cull_out = GPUI_ISFINITE(rad_out2) && (rad_out > rad);
+     * Round cull bounds upward so float32 rounding on rad >= 2^20 can never over-cull (Audit MEDIUM-1). */
+    const float rad_out = gpui_nextup_f32(rad + 0.5f);
+    const float rad_out2 = gpui_nextup_f32(rad_out * rad_out);
+    const bool can_cull_out = GPUI_ISFINITE(rad_out2) && ((rad_out - rad) >= 0.5f);
     const float rad_in = rad - (bw > 0.5f ? bw : 0.5f) - 0.5f;
     const float rad_in2 = (rad_in > 0.0f) ? (rad_in * rad_in) : -1.0f;
     const bool can_widen_in = (rad_in > 0.0f) && GPUI_ISFINITE(rad_in2);
@@ -569,9 +581,9 @@ static void rasterize_shadow_tile(
     bool flat = right > left && fabsf((float)left + 0.5f - cx) <= hx_r &&
                 fabsf((float)(right - 1) + 0.5f - cx) <= hx_r;
 
-    const float max_d = rad + blur;
-    const float max_d2 = max_d * max_d;
-    const bool can_cull_out = GPUI_ISFINITE(max_d2) && (max_d > rad);
+    const float max_d = gpui_nextup_f32(rad + blur);
+    const float max_d2 = gpui_nextup_f32(max_d * max_d);
+    const bool can_cull_out = GPUI_ISFINITE(max_d2) && ((max_d - rad) >= blur);
     const float cull_max_d2 = can_cull_out ? max_d2 : INFINITY;
     const float rad2 = rad * rad;
     const bool can_widen_in = (rad > 0.0f) && GPUI_ISFINITE(rad2);

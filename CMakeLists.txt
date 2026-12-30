@@ -500,6 +500,10 @@ elseif(GPUI_SIMD_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
     list(APPEND GPUI_CORE_SOURCES src/simd/simd_neon.c)
 endif()
 
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(src/renderer/sw_renderer.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+endif()
+
 # Object library so static & shared builds compile once
 add_library(gpui_c_obj OBJECT ${GPUI_CORE_SOURCES})
 set_target_properties(gpui_c_obj PROPERTIES POSITION_INDEPENDENT_CODE ON)
