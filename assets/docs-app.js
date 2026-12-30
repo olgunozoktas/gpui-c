@@ -1,7 +1,7 @@
 /**
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
  */
-import { connectControls } from "../ui-kit/modules/agent.js?v=85807da924480b2636bd35b7";
+import { connectControls } from "../ui-kit/modules/agent.js?v=2367bc1a735351dd53714a41";
 
 const rootPrefix = document.body.dataset.root || "./";
 const pageConfig = JSON.parse(document.body.dataset.pageConfig || "{}");

@@ -171,8 +171,9 @@ export function controlAvailability(el) {
     const dialogs = doc.getElementsByTagName("dialog");
     for (let i = 0; i < dialogs.length; i++) {
       if (dialogs[i].matches(":modal")) {
+        // DOM order cannot identify the top layer after focus is lost.
+        if (modal) return null;
         modal = dialogs[i];
-        break;
       }
     }
   }

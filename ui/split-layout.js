@@ -1,4 +1,4 @@
-import { mountSplitLayout, createButton } from './modules/shell.js?v=c52346cb1c82f4ff8f0b4bc6';
+import { mountSplitLayout, createButton } from './modules/shell.js?v=695b2aca1dfd0325ee8e4879';
 
 const layout = mountSplitLayout(document.querySelector('#preview'), {
   title: 'Design review',

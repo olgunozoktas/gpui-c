@@ -290,7 +290,8 @@ ordered value pair {start,end} of YYYY-MM-DD strings (years 1000–9999).
 Read the current pair via .value. Missing endpoints are null. Dates are
 inclusive and ordered even if the second date precedes the first.
 Arrow keys move days or weeks, Home and End move within a Monday-first
-week, PageUp and PageDown change months. Enter selects. Call reset() to
+week. PageUp and PageDown follow the focused day, clamped to the
+target month’s last day if needed. Paging preserves selection. Enter selects. Call reset() to
 clear the range and destroy() to unmount.
 
 Read a button’s `data-gpui-id`, then call `picker.inspect(id)`. The
@@ -800,3 +801,11 @@ disabled controls. The agent snapshot never publishes labels, query
 text or host keys. Destroy an unused picker with picker.destroy().
 This HTML module runs without WASM. The language datalist remains
 a separate gallery example.
+
+### Modal focus and inspection
+
+When multiple document dialogs are modal and focus falls back to the
+body, the agent cannot infer their stacking order from DOM order. Shared
+availability checks return null until the host restores focus inside the
+active dialog or closes the extra dialogs. Recheck the control before
+acting. This fallback covers document dialogs visible to the DOM collection.
