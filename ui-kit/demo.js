@@ -84,7 +84,7 @@ mountCombobox(gallery.querySelector("#location-picker"), {
     {key:"vie",label:"Vienna",detail:"Austria"}
   ]
 });
-import { mountDateRangePicker } from "./modules/period.js?v=c001c34ef658139006507722";
+import { mountDateRangePicker } from "./modules/period.js?v=b6e094b33deb7cabf159ae60";
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });

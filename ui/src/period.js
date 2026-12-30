@@ -1,4 +1,4 @@
-import { connectControls } from "./agent.js";
+import { connectControls, controlAvailability, inspectControl } from "./agent.js";
 
 let serial = 0;
 const dayMs = 86400000;
@@ -30,11 +30,14 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
     parent.append(el);
     return el;
   };
+  const slots = new Map();
   const button = (parent, part, text, key = part) => {
     const el = node(parent, "button", part, text);
     el.type = "button";
     el.dataset.gpuiId = id + "-" + key;
     el.dataset.gpuiAction = part === "day" ? "select" : part;
+    slots.set(el.dataset.gpuiId, {el, part, action:el.dataset.gpuiAction,
+      parent:part === "day" ? grid : parent, date:part === "day" ? key : null});
     return el;
   };
   const root = node(host, "section", "root");
@@ -64,8 +67,34 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
   const controls = connectControls(root);
   let start = value?.start ?? null, end = value?.end ?? null, cursor = month + "-01", rendered;
   let days = [];
+  const phase = () => end ? "complete" : start ? "end" : "start";
+  function slotFor(controlId) {
+    const slot = slots.get(controlId);
+    if (!slot || events.signal.aborted || root.parentNode !== host || root.dataset.gpuiId !== id)
+      return null;
+    const {el, part, parent, date} = slot;
+    if (el.parentNode !== parent || el.dataset.gpuiPart !== part ||
+        (date && el.dataset.date !== date)) return null;
+    if (parent === shortcuts ? shortcuts.parentNode !== summary || summary.parentNode !== root
+        : parent.parentNode !== calendar || calendar.parentNode !== root) return null;
+    return slot;
+  }
+  function inspect(controlId, options) {
+    const slot = slotFor(controlId);
+    if (!slot) return null;
+    const state = inspectControl(root, slot.el, controlId, slot.action, options);
+    if (state) state.phase = phase();
+    return state;
+  }
+  function enabled(el) {
+    const slot = slotFor(el?.dataset?.gpuiId);
+    return !!slot && slot.el === el && el.isConnected && slot.action === el.dataset.gpuiAction &&
+      controlAvailability(el)?.disabled === false;
+  }
   function draw() {
     if (rendered === month) return;
+    // Drop the previous month's identities even if a host edited a button ID.
+    for (const [key, slot] of slots) if (slot.date) slots.delete(key);
     rendered = month;
     const first = utc(month + "-01");
     title.textContent = months.format(first);
@@ -80,22 +109,23 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
       const el = button(fragment, "day", i+1, date);
       el.dataset.date = date;
       el.setAttribute("aria-label", dates.format(utc(date)));
-      return el;
+      return slots.get(el.dataset.gpuiId);
     });
     grid.replaceChildren(fragment);
   }
   function paint() {
     draw();
-    for (const el of days) {
-      const d = el.dataset.date;
+    if (events.signal.aborted) return;
+    for (const {el, date:d} of days) {
       const edge = d === start || d === end;
       const pressed = String(edge || !!(end && start < d && d < end));
       if (el.getAttribute("aria-pressed") !== pressed) el.setAttribute("aria-pressed", pressed);
       el.toggleAttribute("data-edge", edge);
-      el.tabIndex = d === cursor ? 0 : -1;
+      const index = d === cursor ? 0 : -1;
+      if (el.getAttribute("tabindex") !== String(index)) el.tabIndex = index;
     }
     clear.disabled = !start;
-    root.dataset.gpuiState = JSON.stringify({phase:end ? "complete" : start ? "end" : "start"});
+    root.dataset.gpuiState = JSON.stringify({phase:phase()});
     controls.refresh();
   }
   function update(a, b) {
@@ -114,17 +144,25 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
   }
   function move(date, focus) {
     if (date.length !== 10 || date < "1000-01-01" || date > "9999-12-31") return;
-    cursor = date;
+    const index = Number(date.slice(-2)) - 1;
     if (month !== date.slice(0,7)) {
+      cursor = date;
       month = date.slice(0,7);
       paint();
-    } else {
-      for (const el of days) el.tabIndex = el.dataset.date === cursor ? 0 : -1;
+      // Replacing a focused month may synchronously invoke host blur handlers.
+      if (events.signal.aborted || cursor !== date) return;
     }
-    if (focus) days[Number(date.slice(-2))-1].focus();
+    const target = days[index].el;
+    if (!enabled(target)) return;
+    if (cursor !== date) {
+      days[Number(cursor.slice(-2))-1].el.tabIndex = -1;
+      target.tabIndex = 0;
+      cursor = date;
+    }
+    if (focus) target.focus();
   }
   function page(delta, focus) {
-    if ((delta < 0 ? prev : next).disabled) return;
+    if (!enabled(delta < 0 ? prev : next)) return;
     const date = utc(month + "-01");
     date.setUTCMonth(date.getUTCMonth()+delta);
     const target = iso(date).slice(0,7);
@@ -133,7 +171,7 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
   listen(prev, "click", () => page(-1,false));
   listen(next, "click", () => page(1,false));
   listen(grid, "keydown", e => {
-    if (!e.target.dataset.date || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!e.target.dataset.date || e.altKey || e.ctrlKey || e.metaKey || !enabled(e.target)) return;
     const date = e.target.dataset.date;
     const weekday = (utc(date).getUTCDay()+6)%7;
     const delta = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7, Home:-weekday, End:6-weekday}[e.key];
@@ -144,7 +182,7 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
   });
   listen(grid, "click", e => {
     const date = e.target.dataset.date;
-    if (!date) return;
+    if (!date || !enabled(e.target)) return;
     cursor = date;
     if (!start || end) update(date,null);
     else if (date < start) update(date,start);
@@ -152,14 +190,15 @@ export function mountDateRangePicker(host, {month = iso(new Date()).slice(0,7), 
   });
   const reset = () => update(null,null);
   listen(clear, "click", () => {
-    const focused = document.activeElement === clear;
+    if (!enabled(clear)) return;
+    const focused = root.getRootNode().activeElement === clear;
     reset();
     if (focused && !events.signal.aborted) move(cursor, true);
   });
-  listen(week, "click", () => update(month+"-01",month+"-07"));
-  listen(full, "click", () => update(month+"-01",month+"-"+length(month)));
+  listen(week, "click", () => enabled(week) && update(month+"-01",month+"-07"));
+  listen(full, "click", () => enabled(full) && update(month+"-01",month+"-"+length(month)));
   describe();
   paint();
-  return {root, get value() { return {start,end}; }, reset,
-    destroy() { events.abort(); controls.destroy(); root.remove(); }};
+  return {root, inspect, get value() { return {start,end}; }, reset,
+    destroy() { events.abort(); controls.destroy(); slots.clear(); days = []; root.remove(); }};
 }
