@@ -163,26 +163,38 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
 // then require a new committed frame before reporting success to simctl.
 - (void)smoke {
     static unsigned stage;
+    // A leak on any published frame permanently fails this smoke run.
+    if (stage > 4) return;
+    for (GpuiAccountElement *item in _surface.accessibilityElements) {
+        NSString *metadata = [NSString stringWithFormat:@"%@ %@ %@",
+            item.accessibilityLabel, item.accessibilityHint, item.accessibilityIdentifier];
+        if (item.accessibilityValue || [metadata containsString:@"sample@example.test"] ||
+            [metadata containsString:@"00000000"]) {
+            stage = 5;
+            return;
+        }
+    }
     if (stage == 0) {
         if (![_elements[@(ACCOUNT_SUBMIT)] accessibilityActivate]) return;
     } else if (stage == 1) {
         if (!_email.isFirstResponder || !_host.form.email_error || !_host.form.password_error) return;
         [_email insertText:@"ş"];
+        if (strcmp(_host.form.email, "ş") != 0) return;
         [_email deleteBackward];
+        if (_host.form.email[0]) return;
         [_email insertText:@"sample@example.test"];
         [_email insertText:@"\n"];
     } else if (stage == 2) {
         if (!_password.isFirstResponder || !_password.isSecureTextEntry ||
             strcmp(_host.form.email, "sample@example.test") != 0) return;
         [_password insertText:@"00000000"];
-        [_password insertText:@"\n"];
     } else if (stage == 3) {
+        if (!_password.isFirstResponder || _host.form.password_length != 8 ||
+            ![_surface.accessibilityElements containsObject:_elements[@(ACCOUNT_PASSWORD)]]) return;
+        [_password insertText:@"\n"];
+    } else if (stage == 4) {
         if (!_host.form.success || _host.form.password_length != 0 ||
             ![_surface.accessibilityElements containsObject:_elements[@(ACCOUNT_SUCCESS)]]) return;
-        for (GpuiAccountElement *item in _surface.accessibilityElements) {
-            if (item.accessibilityValue || [item.accessibilityLabel containsString:@"sample@example.test"] ||
-                [item.accessibilityLabel containsString:@"00000000"]) return;
-        }
         NSString *token = NSProcessInfo.processInfo.environment[@"GPUI_SMOKE_TOKEN"];
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"account-smoke"];
         [token writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -239,6 +251,8 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
     if (!_surface) {
         gpui_window_destroy(_win);
         gpui_app_destroy(_app);
+        _win = nullptr;
+        _app = nullptr;
         return NO;
     }
     account_init(&_host.form);
@@ -267,6 +281,7 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
 }
 
 - (void)applicationWillResignActive:(UIApplication *)application {
+    if (!_win) return;
     _clock.paused = YES;
     _surface.hidden = YES;
     ios_account_reset(&_host);
@@ -277,6 +292,7 @@ static bool accountInput(gpui_window_t *win, const gpui_event_t *ev, void *ctx) 
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
+    if (!_win) return;
     gpui_window_invalidate(_win);
     _clock.paused = NO;
 }

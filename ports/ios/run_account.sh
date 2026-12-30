@@ -45,7 +45,7 @@ if [[ "$mode" == smoke ]]; then
     SIMCTL_CHILD_GPUI_SMOKE_TOKEN="$token" xcrun simctl launch --terminate-running-process "$device" "$bundle"
     data=$(xcrun simctl get_app_container "$device" "$bundle" data)
     for ((i=0;i<60;i++)); do
-        if grep -qx "$token" "$data/tmp/account-smoke" 2>/dev/null; then
+        if printf '%s' "$token" | cmp -s - "$data/tmp/account-smoke" 2>/dev/null; then
             echo "GPUI Account simulator smoke passed"
             exit 0
         fi

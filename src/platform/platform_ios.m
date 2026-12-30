@@ -197,7 +197,7 @@ static gpui_status_t ios_present(gpui_platform_window_t *win, const uint32_t *pi
     }
     CGImageRef img = CGImageCreate(
         width, height, 8, 32, (size_t)width * 4U, cs,
-        (CGBitmapInfo)(kCGBitmapByteOrder32Big | kCGImageAlphaPremultipliedLast),
+        (CGBitmapInfo)(kCGBitmapByteOrder32Big | (CGBitmapInfo)kCGImageAlphaPremultipliedLast),
         prov, NULL, false, kCGRenderingIntentDefault);
     CGDataProviderRelease(prov);
     CGColorSpaceRelease(cs);
