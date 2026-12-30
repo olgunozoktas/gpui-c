@@ -1,7 +1,7 @@
 /**
  * GPUI-C Documentation Interactive Controller (Strict CSP, DOM-safe APIs, Zero Node.js)
  */
-import { loadGpuiWasmModule } from "../wasm/gpui-c.js";
+import { loadGpuiWasmModule } from "../wasm/gpui-c.js?v=9ab6b531b09bdd3dfcda59c6";
 import { connectControls } from "../ui-kit/agent.js";
 
 const rootPrefix = document.body.dataset.root || "./";
@@ -219,7 +219,7 @@ async function mountInteractiveDemo() {
   if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
 
   try {
-    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "651b2d5182c64f5e9ebc1e905d28df006b355d6af51a6e02e7769fd3f4ec8ae7", "simd128": "495f10294221f54f84908f0a93866493e236a9b566b4bd5c5da63f4106b4f0e3"},
+    activeRuntime = await loadGpuiWasmModule({trustedSha256:{"scalar": "bcb0a13cd5fecf915e505f611f43ccac7b64a3aa158f5601b9f959a9b37ccb91", "simd128": "3fe7c7a599d63bad124195cf65ee1052b03d61909a6cf8fe1ce1ae041b09ef6b"},
       baseDir: `${rootPrefix}wasm`,
       forceScalar
     });

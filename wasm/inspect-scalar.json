@@ -1,5 +1,5 @@
 {
-  "bytes": 278000,
+  "bytes": 278042,
   "custom_sections": [
     "name",
     "producers",
@@ -397,7 +397,7 @@
       "shared": false
     }
   ],
-  "sha256": "651b2d5182c64f5e9ebc1e905d28df006b355d6af51a6e02e7769fd3f4ec8ae7",
+  "sha256": "bcb0a13cd5fecf915e505f611f43ccac7b64a3aa158f5601b9f959a9b37ccb91",
   "simd128_opcodes": 0,
   "version": 1
 }
