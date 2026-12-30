@@ -127,6 +127,20 @@ def check_virtual_list(page):
     page.wait_for_function("id => window.__gpuiDocs.instance.inspect(id).state.focused", arg=list_id)
 
 
+def check_benchmark_link(browser, url, width):
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page.goto(url + "performance/#dashboard-idle")
+    expect(page.locator("#dashboard-idle + figure svg")).to_have_count(4)
+    for _ in range(2):
+        page.wait_for_function("""() => {
+            const h = document.getElementById("dashboard-idle").getBoundingClientRect();
+            return h.top >= document.querySelector(".topbar").getBoundingClientRect().bottom
+                && h.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth;
+        }""", timeout=3000)
+        page.locator("#theme-toggle").click()
+    page.close()
+
+
 def check(browser, url, width, variant):
     errors = []
     page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
@@ -389,6 +403,8 @@ if __name__ == "__main__":
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = p.chromium.launch(executable_path=shutil.which("chromium"))
         for width, variant in ((1360, "auto"), (390, "scalar")):
-            check(browser, f"http://127.0.0.1:{server.server_port}/", width, variant)
+            url = f"http://127.0.0.1:{server.server_port}/"
+            check(browser, url, width, variant)
+            check_benchmark_link(browser, url, width)
         browser.close()
         server.shutdown()
