@@ -390,6 +390,15 @@ destroy function. Callbacks receive current values for choices, a state
 object for scales or a zero-based index for steps. Scope agent queries
 to the mounted root. Keep user text out of automation logs.
 
+For a range slider, tap to set the nearest handle. Horizontal touch
+motion of at least 8 CSS pixels starts a drag. A vertical pan leaves
+both values unchanged. Drag away from overlapping handles to separate
+them. Keyboard edits take over from pointer input. Disabling a handle
+blocks updates to it. Repeating an accepted value emits no onChange.
+When mounted in a form, a native reset restores the configured values
+without notifying onChange. Read the refreshed metadata in the next
+task. A canceled reset leaves the range intact.
+
 ## Default theme and overrides
 
 The 21 color, radius and typography values in each mode come from the

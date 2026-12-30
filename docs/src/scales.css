@@ -10,7 +10,7 @@
   height: 44px;
   margin-inline: 10px;
   cursor: pointer;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 .gk-scale-track::before, .gk-scale-track [data-gpui-part=interval] {
