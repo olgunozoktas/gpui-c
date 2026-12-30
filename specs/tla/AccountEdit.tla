@@ -34,8 +34,8 @@ Update(next) ==
 Edit(f, value) ==
     /\ status # "pending"
     /\ draft' = [draft EXCEPT ![f] = value]
-    \* Only revalidate a field with an outstanding error.
-    /\ validation' = IF Invalid(validation[f])
+    \* Recheck the edited field until the last error clears.
+    /\ validation' = IF status = "invalid"
                      THEN [validation EXCEPT ![f] = value] ELSE validation
     /\ LET next == IF Errors(validation') = {} THEN "idle" ELSE "invalid"
            \* The capture listener runs before the field's input listener.
@@ -73,7 +73,7 @@ Next ==
        \/ Reset
 
 Synchronized == published = Snapshot(draft, validation)
-CurrentErrors == \A f \in Errors(validation) : validation[f] = draft[f]
+CurrentErrors == status = "invalid" => validation = draft
 FormState ==
     /\ (status = "invalid") <=> (Errors(validation) # {})
     /\ feedback = IF status \in {"pending", "error", "success"} THEN status ELSE "none"

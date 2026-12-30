@@ -1,4 +1,5 @@
 """Paired account input benchmark. Requires the recorded baseline in local git."""
+import argparse
 import hashlib
 import json
 import math
@@ -102,8 +103,13 @@ def measure(page, mode, status):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", default=BASE, help="Trusted local git revision")
+    args = parser.parse_args()
+    base = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options",
+                                    args.base + "^{commit}"], cwd=ROOT, text=True).strip()
     with tempfile.TemporaryDirectory() as directory:
-        sources = setup(Path(directory))
+        sources = setup(Path(directory), base)
         handler = partial(Handler, directory=directory)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -126,6 +132,6 @@ if __name__ == "__main__":
                         raise RuntimeError("Inconsistent mutation counts")
                     case[key] = dict(mutations=mutations.pop(), medianUs=statistics.median(samples),
                                      p95Us=samples[math.ceil(.95 * len(samples))-1])
-            print(json.dumps(dict(baseline=BASE, chromium=version, sources=sources,
+            print(json.dumps(dict(baseline=base, chromium=version, sources=sources,
                                   editsPerBlock=100, cases=cases), indent=2))
             server.shutdown()

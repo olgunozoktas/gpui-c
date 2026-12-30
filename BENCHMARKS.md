@@ -3169,3 +3169,32 @@ test ends when the recorded report is selected, the API controls are
 connected or the requested demo is ready. JavaScript totals exclude
 WASM binaries, HTML, CSS, images and network headers. These results
 cannot predict compressed transfer size, user latency or warm-cache hits.
+
+### Visibility of sign-in and recovery errors (#117–120)
+
+[Chart](https://olgunozoktas.github.io/gpui-c/performance/#account-alerts) ·
+[Keyboard checks, paired samples and hashes](reports/benchmarks/account-alerts.json)
+
+Chromium 156 on Linux compared the HTML kit at d7eaa84 and the revised
+forms. Place email against the lower edge, press Enter empty, then Tab
+and Shift+Tab on login. Each count is a clipped group (label, control and
+alert) after two animation frames with a one-pixel tolerance. Test 320 ×
+240, 320 × 360, 390 × 360 and 1360 × 820 with 16 and 24 px root text,
+both on the page and in a 190 px scroll container.
+
+| Action | Previous clipped | Revised clipped |
+| --- | ---: | ---: |
+| Submit | 30/32 | 0/32 |
+| Tab | 1/16 | 0/16 |
+| Reverse Tab | 10/16 | 0/16 |
+
+Run `python3 scripts/bench_account_alerts.py --site OLD_SITE --measure-only`
+and `python3 scripts/bench_account_alerts.py` on the generated site.
+Use `python3 scripts/bench_account_edit.py --base d7eaa84` for repeated
+synthetic input. Per-edit medians across 60 paired blocks of 100 edits
+rose from 13 to 14 µs (idle login), 16 to 16.5 µs (invalid login), and
+12.5 to 13.5 µs (idle recovery). Invalid recovery stayed at 18 µs but
+its p95 rose from 38 to 54 µs. Both versions recorded zero DOM mutations
+for an unchanged validation state. Hidden-form CPU measurements include
+immediate metadata checks and microtask delivery. They exclude scrolling,
+paint and hardware keyboard latency. No speedup is inferred.

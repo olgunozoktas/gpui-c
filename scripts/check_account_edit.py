@@ -71,6 +71,12 @@ def check_account_edit(page):
                 // Login remains invalid even though the corrected email must publish immediately.
                 await edit('email', email, login ? ['password'] : []);
                 if (login) {
+                    // Regression while a sibling error remains must republish synchronously.
+                    await edit('email', 'synthetic-broken', fields);
+                    await edit('email', 'synthetic-still-broken', fields, true);
+                    await edit('password', sample, ['email']);
+                    await edit('password', '', fields);
+                    await edit('email', email, ['password']);
                     await edit('password', sample);
                     await edit('password', sample + 'x', [], true);
                 }

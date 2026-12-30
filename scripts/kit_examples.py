@@ -225,7 +225,7 @@ render('overview');""",
     "account": {
         "title": "Sign-in and recovery",
         "category": "Forms",
-        "description": "Try sign-in validation, password visibility and recovery offline with sample details.",
+        "description": "Submit empty fields to see errors. Correct the email, then change it again while the password is missing. Use sample details only.",
         "code": """import { mountAccount } from './src/account.js';
 
 const account = mountAccount(document.querySelector('#preview'), {
@@ -240,7 +240,7 @@ function firstError() {
         "api": [
             ("mode", "Start in login or forgot-password mode. Without callbacks, both forms only validate locally."),
             ("onSignIn / onRecover", "Handlers receive (data, {signal}). Forward the signal to your request to cancel pending work on mode change or destroy. Reject on failure. The host manages sessions."),
-            ("account.errors()", "Find published invalid fields in the current view. Each result has id and code (required or malformed). Hidden controls and callback failures are omitted. Check phase separately."),
+            ("account.errors()", "While any error remains, editing rechecks that field even after a correction. Find published invalid fields in the current view. Each result has id and code (required or malformed). Hidden controls and callback failures are omitted. Check phase separately."),
             ("account.inspect(id, options)", "Read phase, invalid, disabled and focused. Only the reveal button includes pressed. Request bounds or colors with true. Inactive IDs return null. Returning to a mode reuses its IDs for new controls."),
             ("account.setMode(mode)", "Switch forms and ignore late results from the prior view."),
             ("account.destroy()", "Clear input values and remove the layout."),

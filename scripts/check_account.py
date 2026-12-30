@@ -353,7 +353,17 @@ def check_lifetime(page):
                 check(!state(field).invalid && state(field).filled, "corrected field");
                 check(state(form).status === (i + 1 === fields.length ? "idle" : "invalid"), "live errors");
             }
+            let blurred = false;
+            fields[0].focus();
+            fields[0].addEventListener("blur", () => {
+                blurred = true;
+                fields[0].dispatchEvent(new Event("input", {bubbles:true}));
+            }, {once:true});
             form.requestSubmit();
+            check(blurred && state(form).status === "pending" && state(form).busy &&
+                  fields.every(el => el.disabled && state(el).disabled), "blur edit while submitting");
+            form.requestSubmit();
+            check(attempts.length === 1, "duplicate pending request");
             const first = attempts[0].context.signal;
             check(first instanceof AbortSignal && !first.aborted, "fresh signal");
             attempts[0].reject(new Error("retry"));

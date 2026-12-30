@@ -2370,3 +2370,30 @@ unnecessary modulepreload request. Restrict the hint with the scripting
 media feature and retain the no-request assertion in test_docs_recovery.py.
 LabStartup TLC explored 60 distinct states covering both dependency orders,
 errors, revisits and reload. The model abstracts browser scheduling.
+
+### Account corrections and short screens (#117–120)
+
+A corrected email could become malformed again while password feedback
+was visible. The old handler only revisited fields that still had a code.
+During invalid phase every dispatched edit now rechecks its field. Refresh
+only that control if its invalid flag changes, or publish idle once the
+last issue clears. Repeated errors with the same code return early. Silent
+assignments still require input dispatch. The old behavior failed the
+new error-list fixture and both strengthened model invariants.
+
+Chromium already preserved pending state during a blur-triggered edit
+in the #118 fixture. The explicit phase guard removes dependence on
+the order in which controls are disabled. Preserve the deferred callback,
+duplicate-submit and retry checks in check_account.py. No observed
+Chromium race or authentication backend is claimed.
+
+An invalid input at the bottom of a short viewport retained focus without
+showing its alert. Scroll its field group using nearest alignment when
+focused or resubmitted. The reference reserves room for the sticky mast.
+The gallery now handles a repeated unmodified account fragment itself,
+since a second native anchor jump cleared email focus after routeExample.
+
+Run the two browser suites, check_account_scale.py, check_gallery_startup.py
+and the benchmark procedure in BENCHMARKS.md. Check physical touch
+keyboards, visual viewport resizing and screen reader announcements before
+claiming mobile device coverage. Account UI changes here target the HTML kit.

@@ -837,3 +837,10 @@ and wait for both the runtime and controls before the readiness event.
 Run scripts/test_docs_on_demand.py and scripts/test_performance_tabs.py
 after loading changes. Measure cold JS bytes separately from WASM,
 compression and timing with scripts/bench_docs_scripts.py.
+
+While the account phase is invalid, revalidate every dispatched edit of
+the edited field, including a corrected field that regresses. Publish
+changes to alert, ARIA, inspect(), errors() and data-gpui-state together.
+Keep idle and pending edits quiet. Cover reentrant blur, repeated account
+links, nested scrollers and reverse Tab. Run scripts/bench_account_alerts.py
+on the generated site and the AccountEdit and FormErrors TLC models.

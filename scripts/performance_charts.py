@@ -187,3 +187,53 @@ reported the same decoded script sizes on all three visits. The baseline was
 589c55e. This counts JavaScript only, excluding HTML, CSS, WASM binaries, images
 and network overhead. It measures neither compressed transfer size nor wait time.</p>
 <a href="docs-scripts.json">Sizes by route and script</a></details></figure>"""
+
+
+def account_alerts(report):
+    """Count clipped field groups by keyboard action, keeping text equivalents."""
+    groups = []
+    for action, title in [("submit", "Enter · submit"), ("tab", "Tab · password"),
+                          ("back", "Shift + Tab · email")]:
+        rows = []
+        for key, label in (("before", "Before"), ("after", "After")):
+            cases = report["visibility"][key]
+            checks = [row["checks"][action] for row in cases if action in row["checks"]]
+            if len(checks) != (32 if action == "submit" else 16):
+                raise ValueError("Incomplete account alert data")
+            missed = sum(row["above"] > 0 or row["below"] > 0 for row in checks)
+            rows.append(f'<div class="plot-row"><span>{label}</span>'
+                        f'<svg aria-hidden="true" width="100%" height="10">'
+                        f'<rect width="{100 * missed / len(checks):.3f}%" height="10" rx="3"/></svg>'
+                        f'<span>{missed} / {len(checks)}</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{title}</div>'
+                      + "".join(rows) + "</div>")
+    edits = []
+    for case in report["cases"]:
+        mode = "Sign in" if case["mode"] == "login" else "Recovery"
+        values = "".join(f'<td>{case[key]["medianUs"]:.1f} / {case[key]["p95Us"]:.1f}</td>'
+                         for key in ("baseline", "candidate"))
+        phase = "Idle" if case["status"] == "idle" else "Invalid"
+        edits.append(f'<tr><th scope="row">{mode}</th><td>{phase}</td>{values}</tr>')
+    return f"""<h2 id="account-alerts">Can you see the whole error?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 64 keyboard checks</span>
+<strong>Partly hidden labels, fields or errors</strong></figcaption>
+<div class="plot-key">Fewer clipped groups is better · Full width means every check failed</div>
+<div class="trace-grid">{"".join(groups)}</div>
+<p>Submit an empty <a href="../ui/account.html">sign-in or recovery form</a>
+with the email box near the bottom edge. The browser can leave the alert
+below the screen even when the input has focus. The form now scrolls
+the group into view. During correction, editing any field rechecks it
+while at least one issue remains.</p>
+<details><summary>Screen sizes and editing cost</summary>
+<p>Compared with d7eaa84 at 320 × 240, 320 × 360, 390 × 360 and 1360 × 820 CSS pixels,
+with 16 and 24 px root text, with and without a nested scroller. A one-pixel
+tolerance allows for rounding. Only login has a password field.</p>
+<div class="scroll-table"><table class="data-tbl"><caption>Time per repeated edit · median / p95 in µs</caption>
+<thead><tr><th>Form</th><th>Status</th><th>Before</th><th>After</th></tr></thead>
+<tbody>{"".join(edits)}</tbody></table></div>
+<p>Each case uses 60 paired blocks of 100 synthetic edits on hidden forms with
+immediate agent checks and a microtask yield. Neither version rewrote the DOM
+for the repeated edit. The measurements exclude layout, painting, scrolling
+and keyboard latency. The new behavior did not improve median edit times.</p></details>
+<a href="account-alerts.json">Geometry, timings and module hashes</a></figure>"""

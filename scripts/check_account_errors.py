@@ -91,6 +91,14 @@ def check_account_errors(page):
                 edit(email, address);
                 check(...remaining);
                 if (password) {
+                    edit(email, "invalid");
+                    check(malformed, ...remaining);
+                    edit(password, crypto.randomUUID());
+                    check(malformed);
+                    edit(password, "");
+                    check(malformed, ...remaining);
+                    edit(email, address);
+                    check(...remaining);
                     form.requestSubmit();
                     if (document.activeElement !== password) throw Error("Missing password focus");
                     edit(email, "");
