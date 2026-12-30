@@ -249,7 +249,7 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 .kit-link { margin-top:8px; border-top:1px solid var(--border); }
 .guide { max-width: 52rem; margin: 0 auto; }
 .guide h1 { font-size:clamp(2rem, 5vw, 3rem); line-height:1.2; }
-.kit-benchmarks h2, .guide h2, #native-api, #web-abi, #targets { scroll-margin-top: 8rem; }
+.kit-benchmarks h2, .guide h2, h2[id], #native-api, #web-abi, #targets { scroll-margin-top: 8rem; }
 .guide p, .guide summary { overflow-wrap:anywhere; }
 .guide summary { cursor:pointer; font-weight:600; }
 .guide pre { margin-top:0; padding:1rem; }

@@ -1900,3 +1900,8 @@ Continue native work separately in #83 and #86.
 - Next isolate flat interior tiles before arc work in src/renderer/sw_renderer.c.
   Compare exact pixels across fractional bounds, clipping, border and alpha cases
   before considering any shortcut. Keep #83 and #86 for platform verification.
+- During #89 release review, a direct mobile link to the dashboard chart put the
+  heading behind the sticky header. Apply the existing 8rem anchor clearance to
+  headings with IDs. Check /performance/#dashboard-idle at 390 and 1360 px in
+  light and dark mode. The heading top must be below the bottom of .topbar.
+  #91 tracks the separate renderer experiment.
