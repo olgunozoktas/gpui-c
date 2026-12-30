@@ -850,3 +850,21 @@ or sends the digits. The password input is unnamed by default. Listen for
 input in your application if you need the value. Keep it out of logs.
 Use field.inspect(id) for public state, field.errors() for published
 reasons, field.reset() to clear and field.destroy() before replacing the host.
+
+### Adjustable split layout
+
+Pass `resizable:true` to mountSplitLayout to opt in. The first panel starts
+at 44 percent. Drag its divider, use Left or Right for one percentage point
+or hold Shift for five. Home and End choose 30 and 60 percent. Double-click
+to restore the default. Arrow directions follow the screen in RTL layouts.
+
+Call `layout.setRatio(percent)` with a finite number or `layout.reset()`.
+Both return false for unavailable dividers. Widths round to whole percentages
+and clamp to the same keyboard limits. Hosts under 42rem stack the panels
+and keep the last ratio until the divider is visible again. No preferences
+are persisted across mounts. Fixed layouts keep their original API.
+
+Look up the separator with its resize action. Use `layout.inspect(id)`
+for focus, availability and ratio. Pass `{bounds:true, colors:true}` as
+a second argument for geometry and style. Unavailable IDs return null.
+Destroy nested controls before calling `layout.destroy()`.

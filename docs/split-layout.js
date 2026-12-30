@@ -1,6 +1,7 @@
-import { mountSplitLayout, createButton } from './modules/shell.js?v=695b2aca1dfd0325ee8e4879';
+import { mountSplitLayout, createButton } from './modules/shell.js?v=adb66027fb1b944d8ad1503e';
 
 const layout = mountSplitLayout(document.querySelector('#preview'), {
+  resizable: true,
   title: 'Design review',
   description: 'A short checklist for your next release.'
 });
