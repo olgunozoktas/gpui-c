@@ -88,8 +88,8 @@ import { mountDateRangePicker } from "./modules/period.js?v=26c9b74ba4a25ee7f768
 mountDateRangePicker(gallery.querySelector("#period"), {
   month:"2024-02", value:{start:"2024-02-12", end:"2024-02-16"}
 });
-import {mountInvitations} from "./modules/invitations.js?v=edd6ece7085533880c0b2a4f";
-import {mountSettings} from "./modules/settings.js?v=e58d27e59547450d2e5e415b";
+import {mountInvitations} from "./modules/invitations.js?v=cec5514a37fbb9d4d2adc72b";
+import {mountSettings} from "./modules/settings.js?v=f3ca3f5529c1f0e6d63d4ca9";
 import {mountAppShell} from "./modules/app-shell.js?v=e4c07253ac44fa1c771ff764";
 const studio = mountAppShell(gallery.querySelector("#app-shell"), {
   title:"Forma Studio",
@@ -207,8 +207,8 @@ function showStudio(key) {
 }
 showStudio("overview");
 
-import { mountButtons } from "./modules/shell.js?v=695b2aca1dfd0325ee8e4879";
-import { mountAccount } from "./modules/account.js?v=1b0dc201b293286ecf356864";
+import { mountButtons } from "./modules/shell.js?v=adb66027fb1b944d8ad1503e";
+import { mountAccount } from "./modules/account.js?v=f3c46cc0b8ebc196205903ad";
 mountButtons(gallery.querySelector("#buttons"));
 const account = mountAccount(gallery.querySelector("#account"));
 // Keep fragment IDs local to this gallery, including user-initiated mode changes.

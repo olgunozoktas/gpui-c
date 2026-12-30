@@ -1,4 +1,4 @@
-import { mountInvitations } from './modules/invitations.js?v=edd6ece7085533880c0b2a4f';
+import { mountInvitations } from './modules/invitations.js?v=cec5514a37fbb9d4d2adc72b';
 
 const host = document.querySelector('#preview');
 const editor = mountInvitations(host);
