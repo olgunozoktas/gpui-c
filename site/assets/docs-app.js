@@ -690,6 +690,7 @@ function initPerformance() {
       jump.hidden = false;
       connectControls(jump);
       jump.addEventListener("change", e => {
+        if (e.target.tagName !== "SELECT") return;
         const chosen = e.target.value;
         if (!chosen) return;
         e.target.selectedIndex = 0;

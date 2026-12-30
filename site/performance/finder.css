@@ -107,3 +107,58 @@
   #report-share { width:44px; justify-content:center; }
   #report-saved { padding:0 8px; gap:4px; }
 }
+
+.report-jump .measure-field {
+  position:relative; width:min(100%,30rem); min-width:0; font-weight:450;
+}
+.measure-field::after {
+  content:""; pointer-events:none; position:absolute; top:50%; color:var(--text-muted);
+}
+.measure-field > svg {
+  position:absolute; top:14px; left:14px; width:18px; height:18px;
+  color:var(--text-muted); pointer-events:none;
+}
+.measure-popup [role=option][hidden] { display:none; }
+.measure-field::after {
+  right:18px; width:8px; height:8px; border:solid currentColor; border-width:0 1.7px 1.7px 0;
+  transform:translateY(-70%) rotate(45deg);
+}
+.measure-field:has([aria-expanded=true])::after { transform:translateY(-25%) rotate(225deg); }
+.measure-field input {
+  width:100%; height:46px; padding:0 40px 0 42px; border-radius:10px;
+  border:1px solid var(--border); background:var(--surface); color:var(--text);
+  font:inherit; font-size:1rem;
+}
+.measure-field input::placeholder { color:var(--text-muted); }
+.measure-field input:focus {
+  outline:2px solid var(--accent); outline-offset:1px;
+}
+.measure-popup {
+  position:absolute; z-index:9; top:calc(100% + 7px); left:0; right:0;
+  padding:5px; border:1px solid var(--border); border-radius:13px;
+  background:var(--surface); box-shadow:0 16px 40px #0003;
+}
+.measure-popup [role=listbox] {
+  position:relative; max-height:min(310px, max(72px, 100dvh - var(--topbar-h) - 190px));
+  overflow:auto; overscroll-behavior:contain;
+}
+.measure-popup [role=option] {
+  position:relative; display:flex; align-items:center; min-height:44px;
+  padding:10px 32px 10px 12px; cursor:pointer; color:var(--text);
+  border-radius:8px; font-size:.9rem; line-height:1.45; overflow-wrap:anywhere;
+}
+.measure-popup [role=option]:hover { background:var(--elevated); }
+.measure-popup [aria-selected=true] {
+  background:color-mix(in srgb,var(--accent) 16%,var(--surface)); font-weight:600;
+}
+.measure-popup [aria-selected=true]::after {
+  content:""; position:absolute; right:15px; width:6px; height:11px;
+  border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.measure-popup [role=status] {
+  padding:8px 12px 4px; font-size:.79rem; color:var(--text-muted);
+  font-variant-numeric:tabular-nums;
+}
+.measure-popup [role=listbox]:not(:empty) + [role=status] {
+  margin-top:4px; border-top:1px solid var(--border);
+}

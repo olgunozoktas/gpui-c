@@ -370,3 +370,170 @@ finder.addEventListener("focusin", e => {
 });
 const controls = connectControls(finder);
 finder.hidden = false;
+
+// Upgrade the generated select only where the performance finder loaded.
+// Keep the topic's exact heading order and route through the common navigator.
+function measurementPicker(select) {
+  const host = select.parentElement;
+  const field = document.createElement("div");
+  field.className = "measure-field";
+  const box = document.createElement("input");
+  box.id = select.id;
+  box.type = "text";
+  box.role = "combobox";
+  box.placeholder = select.options[0].text;
+  box.autocomplete = "off";
+  box.spellcheck = false;
+  box.maxLength = 100;
+  box.dataset.gpuiId = select.dataset.gpuiId;
+  box.setAttribute("aria-expanded", "false");
+  box.setAttribute("aria-autocomplete", "list");
+  const popup = document.createElement("div");
+  popup.className = "measure-popup";
+  popup.hidden = true;
+  const choices = document.createElement("div");
+  choices.id = box.id + "-list";
+  choices.role = "listbox";
+  choices.setAttribute("aria-label", "Measurements");
+  box.setAttribute("aria-controls", choices.id);
+  const summary = document.createElement("div");
+  summary.role = "status";
+  summary.dataset.gpuiId = box.dataset.gpuiId + "-status";
+  summary.dataset.gpuiComponent = "status";
+  popup.append(choices, summary);
+  field.append(finder.querySelector("label svg").cloneNode(true), box, popup);
+  host.dataset.gpuiScope = box.id;
+  host.dataset.gpuiComponent = "combobox";
+  select.replaceWith(field);
+  const binding = connectControls(host);
+  const items = Array.from(select.options).slice(1).map(option => ({
+    id:option.value, title:option.text, terms:normalize(option.value + " " + option.text)
+  }));
+  let rows = [], all = [], active = -1, composing = false, promoted = null;
+  function positionMenu() {
+    if (popup.hidden) return;
+    const top = parseFloat(getComputedStyle(finder).top) + finder.offsetHeight + 10;
+    const rect = box.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const height = viewport?.height || innerHeight;
+    const offset = viewport?.offsetTop || 0;
+    const room = height - top - rect.height - 64;
+    choices.style.maxHeight = Math.min(310, Math.max(48, room)) + "px";
+    if (rect.top < offset + top || rect.bottom + 374 > offset + height)
+      window.scrollBy({top:rect.top - top - offset, behavior:"instant"});
+    if (active >= 0) reveal(rows[active]);
+  }
+  function reveal(row) {
+    if (row.offsetTop < choices.scrollTop) choices.scrollTop = row.offsetTop;
+    else if (row.offsetTop + row.offsetHeight > choices.scrollTop + choices.clientHeight)
+      choices.scrollTop = row.offsetTop + row.offsetHeight - choices.clientHeight;
+  }
+  function highlight(next) {
+    if (active >= 0) {
+      rows[active].setAttribute("aria-selected", "false");
+      binding.refreshSubtree(rows[active]);
+    }
+    active = next;
+    if (active < 0) return box.removeAttribute("aria-activedescendant");
+    const row = rows[active];
+    row.setAttribute("aria-selected", "true");
+    box.setAttribute("aria-activedescendant", row.id);
+    binding.refreshSubtree(row);
+    if (next === 0) choices.scrollTop = 0;
+    else reveal(row);
+  }
+  function close() {
+    composing = false;
+    if (popup.hidden && !box.value) return;
+    popup.hidden = true;
+    box.setAttribute("aria-expanded", "false");
+    box.removeAttribute("aria-activedescendant");
+    box.value = "";
+    active = -1;
+    rows = all = [];
+    promoted = null;
+    choices.replaceChildren();
+    binding.refreshSubtree(box);
+  }
+  function makeRow(item) {
+    const row = document.createElement("div");
+    row.id = "bench-option-" + item.id;
+    row.role = "option";
+    row.tabIndex = -1;
+    row.dataset.gpuiId = row.id;
+    row.dataset.gpuiAction = "select";
+    row.setAttribute("aria-selected", "false");
+    row.textContent = item.title;
+    return row;
+  }
+  function show(last = false) {
+    const query = normalize(box.value);
+    const words = query.split(" ");
+    const opening = popup.hidden;
+    if (opening) {
+      all = items.map(makeRow);
+      choices.replaceChildren(...all);
+      binding.refreshSubtree(choices);
+    }
+    highlight(-1);
+    if (promoted) {
+      choices.insertBefore(promoted, all[all.indexOf(promoted) + 1] || null);
+      promoted = null;
+    }
+    rows = all.filter((row, i) => {
+      const matches = !query || words.every(word => items[i].terms.includes(word));
+      if (row.hidden === matches) row.hidden = !matches;
+      if (matches && query && normalize(items[i].id) === query) promoted = row;
+      return matches;
+    });
+    if (promoted && promoted !== rows[0]) {
+      choices.prepend(promoted);
+      rows.unshift(rows.splice(rows.indexOf(promoted), 1)[0]);
+    } else promoted = null;
+    summary.textContent = rows.length ? rows.length + (rows.length === 1 ? " measurement" : " measurements") :
+      "No matches. Try another search.";
+    popup.hidden = false;
+    box.setAttribute("aria-expanded", "true");
+    binding.refreshSubtree(box);
+    highlight(rows.length && !last ? 0 : rows.length - 1);
+    if (opening) positionMenu();
+  }
+  function choose(row) {
+    if (popup.hidden || !row || row.parentNode !== choices || !rows.includes(row) ||
+        host.closest(".perf-panel").hidden || box.disabled || composing) return;
+    const id = items[all.indexOf(row)].id;
+    close();
+    bar.dispatchEvent(new CustomEvent("gpui-report", {detail:id}));
+  }
+  box.addEventListener("click", () => { if (popup.hidden && !composing) show(); });
+  box.addEventListener("compositionstart", () => { composing = true; });
+  box.addEventListener("compositionend", () => {
+    composing = false;
+    if (document.activeElement === box) show();
+  });
+  box.addEventListener("input", e => { if (!composing && !e.isComposing) show(); });
+  box.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.isComposing || composing || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === "Escape" && !popup.hidden) {
+      e.preventDefault();
+      close();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (popup.hidden) show();
+      else choose(rows[active]);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const up = e.key === "ArrowUp";
+      if (popup.hidden) show(up);
+      else if (rows.length) highlight((active + (up ? -1 : 1) + rows.length) % rows.length);
+    }
+  });
+  choices.addEventListener("mousedown", e => e.preventDefault());
+  choices.addEventListener("click", e => choose(e.target));
+  document.addEventListener("pointerdown", e => { if (!host.contains(e.target)) close(); });
+  window.addEventListener("resize", positionMenu);
+  window.visualViewport?.addEventListener("resize", positionMenu);
+  box.addEventListener("blur", close);
+  window.addEventListener("hashchange", close);
+}
+for (const select of document.querySelectorAll(".report-jump select")) measurementPicker(select);
