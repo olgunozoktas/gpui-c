@@ -3753,3 +3753,23 @@ showed variation. No renderer change is justified from that signal alone.
 Investigate the higher lifecycle p95 next under #194. Retain the original
 raw trial, split timing instrumentation from the control, and avoid
 concurrent browser checks while collecting samples.
+
+## #194 · Dashboard lifecycle stages
+
+The #193 SIMD128 lifecycle tail appeared again in the separate untraced
+A/B trial. The scalar direction reversed. Both paired ratios were 1.005.
+The shell checks the archived packages before bench_lifecycle.py verifies
+the exact module hashes. The probe measures a whole eight-cycle block with
+CDP marks, and groups scene selection with the requested first step. A
+clock inversion of 13.692 ms in a scalar B block prevents attributing the
+observed tail to scheduling. Keep the signed values and the 100 µs timer
+limit when comparing future samples. The TLC model covers order, temporary
+instance counts, pairing and completion in 592 distinct states. AnTT
+Polyglot covers existing C kernels only. See BENCHMARKS.md and TESTING.md.
+
+The next lead is #195. gpui_web_create draws scene 0 before returning.
+The host in wasm/gpui-c.js selects an explicit scene, invalidates and steps
+again. Inspect gpui_web_create, gpui_web_select_scene and mountCanvas
+together. Preserve existing users’ immediate framebuffer, clean step,
+hashes, accessibility semantics and loader compatibility. Keep the original
+benchmark workload and compare an explicit-scene path with matched output.

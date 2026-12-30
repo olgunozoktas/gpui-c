@@ -1004,3 +1004,34 @@ test_report_finder.py, test_docs_search.py, test_docs_on_demand.py and
 test_docs_cache.py with the prior site as the cache fixture. Run
 `java -cp "$TLA_JAR" tlc2.TLC DashboardOrder` from specs/tla to check the
 abstract alternating schedule. Timing and browser behavior are outside TLC.
+
+### Dashboard lifecycle (#194)
+
+Use the verified Pages package directories `$d/a/wasm` and `$d/b/wasm`
+from #193 and Linux Chromium 156.0.8078.79. Stop other browser tests during
+collection. The diagnostic pass requires CDP user timing marks with both
+`ts` and `tts` on the same process and thread. Keep the original report.
+
+```sh
+python3 scripts/bench_lifecycle.py "$d/a/wasm" "$d/b/wasm" "$d/lifecycle.json"
+PYTHONPATH=scripts python3 - "$d/lifecycle.json" <<'PY'
+from lifecycle_report import summarize
+import json, sys
+from pathlib import Path
+trial = json.loads(Path(sys.argv[1]).read_text())
+archive = json.loads(Path("reports/benchmarks/opt18-isolated.json").read_text())
+for key, stats in summarize(trial, archive).items():
+    print(key, stats)
+PY
+python3 -BS scripts/test_native_catalog.py
+```
+
+The collector runs four visits per variant, pairing and mode. Each visit
+starts a new Chromium process. Check all hashes and all 24 pairs per visit.
+The offline fixture rejects missing controls, swapped releases, incorrect
+order, incomplete rows, invalid clocks and impossible stage sums. After a
+site build run the #193 browser suite and verify the new fragment at 320,
+390 and 1360 px, including expanded state and the raw download. From
+specs/tla run `java -cp "$TLA_JAR" tlc2.TLC DashboardLifecycle`. This model
+reduces the schedule to two warmup and two measured blocks with two cycles
+per arm. It covers successful lifecycles, pairing and completion.

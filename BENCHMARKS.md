@@ -4660,3 +4660,53 @@ renderer. It is not a confidence interval. Scalar redraw direction also
 changed from the concurrent run. Lifecycle p95 increased on both targets,
 especially SIMD128. This warrants an isolated lifecycle trace before
 altering the renderer. No speedup or slowdown is established by this run.
+
+### Warm dashboard lifecycle (#194)
+
+[Chart and stage breakdown](https://olgunozoktas.github.io/gpui-c/performance/#dashboard-lifecycle)
+and [raw block totals](reports/benchmarks/dashboard-lifecycle.json).
+Linux Chromium 156.0.8078.79 ran the #193 GSAP-C archives A (01bacfe)
+and B (7688a6e) sequentially on a shared host without concurrent browser
+tests. Each instance used 760 × 320 at scale 1. One dashboard per module
+remained live while a second instance was repeatedly created, switched
+to scene 1, stepped at 16 ms and destroyed. The public create call already
+renders the default gallery. Module loading, presentation, the 96 active
+redraws and the idle workload from #193 are outside this experiment.
+
+Each of 48 fresh processes loaded two modules, alternated execution order
+by block, discarded four warmups and measured 24 paired blocks of eight
+cycles. Four visits per comparison alternate load order. Timed cycles
+total 18,432 across both variants, both modes and three pairings. The
+48-frame reference trace and sample first-frame hash 1304567737 matched.
+Temporary instances before and after timing and the resident at teardown
+reported zero last-frame allocations. This does not count mount allocations.
+
+| Plain comparison | A p50 / p95 µs | B p50 / p95 µs | A/B trial ratio B ÷ A | A/A | B/B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scalar | 1318.75 / 4100 | 1187.50 / 3100 | 1.005 | 1.010 | 0.986 |
+| SIMD128 | 775 / 1450 | 768.75 / 1987.50 | 1.005 | 1.011 | 1.070 |
+
+Each percentile pools 96 block averages. P95 is sorted rank 92. Ratios
+take the median of each visit’s 24 paired ratios, then the median across
+visits. SIMD128 B p95 exceeded A in three visits out of four. Scalar B
+p95 was lower in all four. The third scalar visit reached 15,087.5 µs
+at p95 for A. The paired medians and identical-build controls give no
+basis for attributing the tails to OPT-18.
+
+| Traced stage medians in µs per cycle | Create | Select and step | Destroy | Gaps in slow blocks | Gaps overall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scalar A | 725 | 318.75 | 12.5 | 0/5 | 2/96 |
+| Scalar B | 718.75 | 300 | 12.5 | 1/5 | 1/96 |
+| SIMD128 A | 562.5 | 200 | 12.5 | 0/5 | 0/96 |
+| SIMD128 B | 575 | 200 | 12.5 | 2/5 | 4/96 |
+
+Traced visits used separate processes. Browser timer resolution was
+100 µs in every visit. Stage totals are accumulated across eight cycles
+before division. Destroy medians equal one tick per block. Creation was
+the largest stage in 18 of the 20 blocks at or above their own traced
+p95. A gap means at least 2 ms more elapsed than thread time between
+Chromium marks around a whole block. Only three slow blocks crossed that
+threshold. Thread time also exceeded elapsed time by at least 2 ms once
+(13,692 µs on scalar B). The trace clocks can disagree and include
+instrumentation. No scheduling cause can be inferred. The next experiment
+in #195 targets the initial gallery draw while preserving the legacy ABI.

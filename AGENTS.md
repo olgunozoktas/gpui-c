@@ -1384,3 +1384,15 @@ pooled block percentiles separately. Always identify the timed operation
 and units. Investigate order reversals before claiming a gain. Retain
 reference frames, agent traces, allocation and idle/wake checks. Bind
 report controls with stable IDs and verify expanded state with the keyboard.
+
+### Dashboard lifecycle (#194)
+
+Keep one resident dashboard per module. Separate untraced block totals
+from stage probes in fresh browser processes. Count create’s default
+gallery paint and group scene selection with the first requested step.
+Guard the initial frame hash, accessibility trace and first-step allocation
+count before and after timing. Record timer granularity and report signed
+clock discrepancies. Never convert a trace gap into an attribution to
+scheduling, garbage collection or a particular stage without independent
+evidence. Preserve identical-build controls and failed assumptions in the
+handoff. Verify both archived packages before running a comparison.

@@ -10,6 +10,7 @@ import platform_guides as platforms
 from field_views import field_views
 import performance_page
 import performance_charts
+import lifecycle_report
 from native_reference import native_results
 from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
@@ -2286,7 +2287,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
 <p><a href="components.json" download>Download samples, p95 and hashes (JSON)</a></p>"""
     pairs = Path(root) / "reports/benchmarks/dashboard-pairs.json"
     shutil.copyfile(pairs, Path(out_dir) / "performance/dashboard-pairs.json")
-    perf_body += performance_charts.opt18(table_report_data("opt18-isolated"))
+    opt18 = table_report_data("opt18-isolated")
+    perf_body += lifecycle_report.chart(table_report_data("dashboard-lifecycle"), opt18)
+    perf_body += performance_charts.opt18(opt18)
     perf_body += performance_charts.dashboard_pairs(json.loads(pairs.read_text()))
     trial = Path(root) / "reports/benchmarks/dashboard-opt15-repeat.json"
     shutil.copyfile(trial, Path(out_dir) / "performance" / trial.name)

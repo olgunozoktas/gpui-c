@@ -28,6 +28,30 @@ class NativeCatalog(unittest.TestCase):
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
 
+    def test_dashboard_lifecycle(self):
+        from lifecycle_report import chart, summarize
+        base = ROOT / "reports/benchmarks"
+        data = json.loads((base / "dashboard-lifecycle.json").read_text())
+        archive = json.loads((base / "opt18-isolated.json").read_text())
+        result = summarize(data, archive)
+        self.assertEqual(result["simd128", "plain", "ab"]["b"]["p95"], 1987.5)
+        self.assertEqual(result["scalar", "split", "ab"]["b"]["reverse"], 1)
+        self.assertEqual(result["simd128", "split", "ab"]["b"]["gap_tail"], 2)
+        self.assertIn("18 of 20 blocks", chart(data, archive))
+        for mutate in (
+            lambda t: t["plain"].pop("bb"),
+            lambda t: t["modules"].update(a=t["modules"]["b"]),
+            lambda t: t["split"]["aa"][0].update(order="ba"),
+            lambda t: t["plain"]["ab"][1]["rows"].pop(),
+            lambda t: t["split"]["ab"][0]["rows"][0]["a"].pop(),
+            lambda t: t["split"]["bb"][2]["rows"][0]["b"].__setitem__(1, 99999999),
+            lambda t: t["plain"]["aa"][0].update(quantum_us=0),
+        ):
+            bad = copy.deepcopy(data)
+            mutate(bad["targets"]["simd128"])
+            with self.assertRaises(ValueError):
+                summarize(bad, archive)
+
     def test_dashboard_order(self):
         from dashboard_report import opt18_summary
         from performance_charts import opt18

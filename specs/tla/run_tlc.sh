@@ -27,6 +27,7 @@ SPECS=(
     CatalogStartup
     FieldViews
     DashboardOrder
+    DashboardLifecycle
     ViewerPairs
     ViewerWait
     KitModuleCache
