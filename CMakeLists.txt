@@ -477,12 +477,17 @@ if(GPUI_ENABLE_GSAP)
     list(APPEND GPUI_CORE_SOURCES src/app/gsap_adapter.c)
 endif()
 
+# Apple cross-builds must select kernels for the target, not the runner.
+set(GPUI_SIMD_PROCESSOR "${CMAKE_SYSTEM_PROCESSOR}")
+if(APPLE AND CMAKE_OSX_ARCHITECTURES MATCHES "^(arm64|x86_64)$")
+    set(GPUI_SIMD_PROCESSOR "${CMAKE_OSX_ARCHITECTURES}")
+endif()
 # Target-specific SIMD translation units
 if(GPUI_WEB)
     if(GPUI_ENABLE_SIMD128)
         list(APPEND GPUI_CORE_SOURCES src/simd/simd_wasm.c)
     endif()
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+elseif(GPUI_SIMD_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     list(APPEND GPUI_CORE_SOURCES
         src/simd/simd_sse42.c
         src/simd/simd_avx2.c
@@ -491,7 +496,7 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     set_source_files_properties(src/simd/simd_sse42.c PROPERTIES COMPILE_OPTIONS "-msse4.2")
     set_source_files_properties(src/simd/simd_avx2.c PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
     set_source_files_properties(src/simd/simd_avx512.c PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512dq;-mavx512bw;-mavx512vl")
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+elseif(GPUI_SIMD_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
     list(APPEND GPUI_CORE_SOURCES src/simd/simd_neon.c)
 endif()
 
