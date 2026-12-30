@@ -116,6 +116,20 @@ def check_topic(page, url, key, activate):
     landed(target)
 
 
+def check_fallback(browser, url):
+    page = browser.new_page(reduced_motion="reduce")
+    try:
+        page.route("**/performance/finder.js*", lambda route: route.abort())
+        page.goto(url + "#bench-kit")
+        menu = page.locator("select#jump-kit")
+        expect(menu).to_be_visible()
+        menu.select_option("combobox")
+        expect(page).to_have_url(url + "#combobox")
+        expect(page.locator("#combobox")).to_be_focused()
+    finally:
+        page.close()
+
+
 def check(browser, url, width, height):
     touch = width < 700
     page = browser.new_page(viewport={"width": width, "height": height}, has_touch=touch,
@@ -163,6 +177,7 @@ if __name__ == "__main__":
             browser = getattr(pw, args.browser).launch(executable_path=exe)
             print(args.browser, browser.version, flush=True)
             url = f"http://127.0.0.1:{server.server_port}/performance/"
+            check_fallback(browser, url)
             for width, height in ((1360, 900), (320, 800), (568, 320)):
                 check(browser, url, width, height)
             browser.close()
