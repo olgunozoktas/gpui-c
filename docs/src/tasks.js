@@ -212,6 +212,15 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
       record.item.dataset.task === record.key &&
       columns.get(record.status).list.children[paged ? record.slot % pageSize : record.slot] === record.item;
   }
+  // One splice can shift an unseen card by one. Trust only object identity,
+  // never a stale position or a public key reused after undo.
+  function rowIndex(rows, record) {
+    const i = record.slot;
+    if (rows[i] === record) return i;
+    if (i > 0 && rows[i - 1] === record) return i - 1;
+    if (rows[i + 1] === record) return i + 1;
+    return rows.indexOf(record);
+  }
   // Only visible slots are authoritative after a splice.
   function numberRows(rows, start = 0, offset = 0) {
     for (let i = start; i < rows.length; i++) rows[i].slot = offset + i;
@@ -278,12 +287,13 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
   }
   function insert(record, after) {
     const lane = columns.get(record.status);
-    const index = after ? lane.rows.indexOf(after) : lane.rows.length;
+    const successor = after ? rowIndex(lane.rows, after) : -1;
+    const index = successor < 0 ? lane.rows.length : successor;
     lane.rows.splice(index, 0, record);
     if (paged) renderPage(lane, Math.floor(index / pageSize));
     else {
       numberRows(lane.rows, index);
-      lane.list.insertBefore(record.item ?? card(record), after?.item ?? null);
+      lane.list.insertBefore(record.item ?? card(record), successor < 0 ? null : after.item);
     }
   }
   function refresh(text) {
@@ -378,7 +388,8 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     }
     if (record.status === status) return;
     const source = columns.get(record.status);
-    const previousIndex = source.rows.indexOf(record);
+    const previousIndex = rowIndex(source.rows, record);
+    if (previousIndex < 0) return;
     source.rows.splice(previousIndex, 1);
     if (!paged) numberRows(source.rows, previousIndex);
     record.status = status;
@@ -396,7 +407,8 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     if (button !== record.del) return;
     const {key, title, status, item} = record;
     const lane = columns.get(status);
-    const index = lane.rows.indexOf(record);
+    const index = rowIndex(lane.rows, record);
+    if (index < 0) return;
     lane.rows.splice(index, 1);
     if (!paged) numberRows(lane.rows, index);
     removed = {key, title, status, next:lane.rows[index]?.key};
@@ -465,7 +477,7 @@ export function mountTasks(host, {id = "tasks", tasks = [], pageSize} = {}) {
     const lane = columns.get(record.status);
     if (paged && !record.item) {
       // A move or deletion can shift an unseen row. Verify the hint by identity.
-      const index = lane.rows[record.slot] === record ? record.slot : lane.rows.indexOf(record);
+      const index = rowIndex(lane.rows, record);
       if (index < 0) return false;
       const page = Math.floor(index / pageSize);
       const step = page < lane.page ? lane.previous : lane.next;
