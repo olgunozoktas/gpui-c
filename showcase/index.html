@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/showcase/">
   <script src="../assets/theme.js?v=ec022cdf90d39916c465b31b" integrity="sha384-7AIs35DTmRbEZbMbMQLVVzS/u1DQcg/Vz1zQVT1ZQt0b6liR1uFHydeevsR6wQTD"></script>
-  <link rel="stylesheet" href="../assets/styles.css?v=66936b4e1a106317ac3de07b" integrity="sha384-ZpNrThoQYxesPeB7YUC4izOqdNNaB5fKYzzURWczauVyYCcNdvDxwfh0e+P+hjGp">
+  <link rel="stylesheet" href="../assets/styles.css?v=7dbe57d37182a01075d08716" integrity="sha384-fb5X03GCoBB10IcWojAAThT2UUECDKMfx/VFADOi4AqaAidvB0y6S6xg7Xb1kjnw">
   <link rel="modulepreload" href="../wasm/gpui-c.js?v=14d94bf2d54a585453bd3fad" integrity="sha384-FNlL8tVKWFRTvT+t9iFTKMrKdWFPTn6WfWfNZimFafkE8S0kKPdMJbEmGdxZ+8kQ" media="(scripting: enabled)">
   
 </head>
@@ -83,50 +83,66 @@
 </nav>
     </aside>
     <main class="main-content" id="main-content" tabindex="-1">
-      
-<h1>6 Interactive GPUI-C Application Scenes</h1>
-<p class="lead">Every scene below is rendered directly by the ISO C23 engine inside WebAssembly with zero HTML widget replicas and event-driven idle-frame sleep.</p>
-<div class="scene-tabs" role="tablist">
-  <button type="button" class="scene-tab active" data-scene-tab="0">1. Component Gallery</button>
-  <button type="button" class="scene-tab" data-scene-tab="1">2. Animated Dashboard</button>
-  <button type="button" class="scene-tab" data-scene-tab="2">3. CodeEditor</button>
-  <button type="button" class="scene-tab" data-scene-tab="3">4. 1M VirtualList &amp; Table</button>
-  <button type="button" class="scene-tab" data-scene-tab="4">5. Dock Splits</button>
-  <button type="button" class="scene-tab" data-scene-tab="5">6. Renderer Diagnostics</button>
-</div>
-<section class="demo-card">
+      <link rel="stylesheet" href="./scenes.css?v=323b42fd538f32cb5663e4c1" integrity="sha384-MjtC/VOPMstWY+TBrDyY7d+sHZuxRQZnIe1Q7z310QCRiTYNuHtnruWVRq7rTUI+">
+<script type="module" src="./scenes.js?v=50257ea3b5dea15d6c401227" integrity="sha384-UCV+o7XeoV1sQBIndd5JWfZpGqr89dxHxUYE71wjkgD+KuHatXPf/jU5+qfQ+Ld7"></script>
+<h1>Web examples</h1>
+<p class="lead">Explore six scenes rendered in C with WebAssembly. Use the left and right arrows to
+switch tabs. Copy the page address to share the selected scene.</p>
+<div id="scene-tabs" class="scene-tabs" role="tablist" aria-label="Web examples"><button type="button" role="tab" class="scene-tab" id="scene-gallery"
+ data-gpui-id="scene-gallery" data-slug="gallery" data-scene-tab="0" data-hint="Explore the controls and switch between panels inside the canvas."
+ aria-selected="true" aria-controls="scene-panel" tabindex="0">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+ stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Gallery</button><button type="button" role="tab" class="scene-tab" id="scene-dashboard"
+ data-gpui-id="scene-dashboard" data-slug="dashboard" data-scene-tab="1" data-hint="Animate the bars or reverse the sidebar while it moves."
+ aria-selected="false" aria-controls="scene-panel" tabindex="-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+ stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 20v-6h3v6zM11 20V4h3v16zM18 20V9h3v11z"/></svg>Dashboard</button><button type="button" role="tab" class="scene-tab" id="scene-editor"
+ data-gpui-id="scene-editor" data-slug="editor" data-scene-tab="2" data-hint="Insert a C comment or delete a character from the sample buffer."
+ aria-selected="false" aria-controls="scene-panel" tabindex="-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+ stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg>Code editor</button><button type="button" role="tab" class="scene-tab" id="scene-table"
+ data-gpui-id="scene-table" data-slug="table" data-scene-tab="3" data-hint="Use the mouse wheel over the table to explore 100,000 rows."
+ aria-selected="false" aria-controls="scene-panel" tabindex="-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+ stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M9 9v11"/></svg>Virtual table</button><button type="button" role="tab" class="scene-tab" id="scene-dock"
+ data-gpui-id="scene-dock" data-slug="dock" data-scene-tab="4" data-hint="Inspect how the split layout divides space between panes."
+ aria-selected="false" aria-controls="scene-panel" tabindex="-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+ stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h18v16H3zM10 4v16M10 12h11"/></svg>Dock layout</button><button type="button" role="tab" class="scene-tab" id="scene-diagnostics"
+ data-gpui-id="scene-diagnostics" data-slug="diagnostics" data-scene-tab="5" data-hint="Compare draw calls, tiles and framebuffer hashes across WASM variants."
+ aria-selected="false" aria-controls="scene-panel" tabindex="-1">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+ stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>Diagnostics</button></div>
+<section class="demo-card" id="scene-panel" role="tabpanel" aria-labelledby="scene-gallery" aria-busy="true">
   <div class="demo-toolbar">
-    <strong id="demo-status">Loading WASM...</strong>
-    <div class="ctrl-actions">
-      <button type="button" class="btn-primary" data-action-id="2">Toggle Sidebar</button>
-      <button type="button" class="btn-ghost" data-action-id="3">Reverse</button>
-      <button type="button" class="btn-ghost" data-action-id="4">Animate Bars</button>
-      <button type="button" class="btn-ghost" data-action-id="5">Toggle Dialog</button>
-      <button type="button" class="btn-ghost" data-action-id="6">Scroll &amp; Recycle Rows</button>
-    </div>
+    <p id="scene-hint">Explore the controls and switch between panels inside the canvas.</p>
+    <span id="demo-status" class="demo-status" role="status">Loading WebAssembly…</span>
+    <div class="ctrl-actions" id="scene-actions"><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-2" data-scene="1" data-scene-action="2">Toggle sidebar</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-3" data-scene="1" data-scene-action="3">Reverse sidebar</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-4" data-scene="1" data-scene-action="4">Animate bars</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-5" data-scene="1" data-scene-action="5">Toggle dialog</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-6" data-scene="1" data-scene-action="6">Scroll rows</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-13" data-scene="2" data-scene-action="13">Insert comment</button><button type="button" class="btn-ghost" hidden disabled data-gpui-id="scene-action-12" data-scene="2" data-scene-action="12">Backspace</button></div>
   </div>
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="500" tabindex="0" aria-label="GPUI-C 6-scene interactive canvas"></canvas>
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
+  <details><summary data-gpui-id="scene-details">Frame details and accessible controls</summary>
   <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
   <div class="a11y-mirror">
-    <strong>Live Semantic A11y DOM Mirror</strong>
+    <strong>Accessible controls</strong>
     <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
   </div>
+  </details>
 </section>
 
-<h2>Deterministic Native vs. WebAssembly Trace Parity</h2>
+<h2>Compare dashboard frames</h2>
 <p>Runs the exact same 40-frame Animated Dashboard script (<code>examples/animated_dashboard_scene.c</code>) inside browser WASM. Final geometry (<code>sidebar_w</code>, <code>bar0</code>) and idle-skip invariants match native builds within tolerance, while <code>fb_hash</code> is verified bit-exact between Scalar and SIMD128 WASM (native uses FreeType/HarfBuzz whereas freestanding WASM uses the embedded 5&times;7 glyph atlas).</p>
-<p><button type="button" class="btn-primary" id="btn-run-parity" data-gpui-id="showcase-parity">Run 40-Frame Parity Trace</button></p>
+<p><button type="button" class="btn-primary" id="btn-run-parity" disabled data-gpui-id="showcase-parity">Run 40-Frame Parity Trace</button></p>
 <pre id="parity-output" aria-live="polite">Click "Run 40-Frame Parity Trace" to execute inside WASM.</pre>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · f71c685164bb · Apache-2.0
+        GPUI-C v0.2.0 · b6ce1a0f8253 · Apache-2.0
       </footer>
     </main>
   </div>
 
-  <script type="module" src="../assets/docs-app.js?v=5997db7e29ee3c9618709674" integrity="sha384-WZfbfinuPJYYcJZ0BgNEDFAXEvulcqspEtXe90Nj9dzV3syVDrZd01TidVtmKx4x"></script>
+  <script type="module" src="../assets/docs-app.js?v=086cc7be3dace96f33a73aff" integrity="sha384-CGzHvj2s6W8zpzr//WF1ROj54E50OcH3IRbSQbxiAnVvlELhicm+P9q3Lrn7KtsU"></script>
 </body>
 </html>

@@ -184,9 +184,7 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
 .callout { padding: 12px 14px; border-radius: 6px; border-left: 3px solid var(--accent); background: var(--surface); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 14px 0; }
 .callout.warn { border-left-color: var(--warning); }
 
-.scene-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.scene-tab { padding: 7px 13px; border-radius: 6px; border: 1px solid var(--border); background: var(--elevated); color: var(--text); cursor: pointer; font-weight: 600; font-size: 0.84rem; }
-.scene-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
 
 .pager { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
 .pager a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }

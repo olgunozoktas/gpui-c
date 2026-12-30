@@ -224,6 +224,14 @@ async function mountInteractiveDemo() {
   const errEl = document.getElementById("demo-error");
   const a11yNodesEl = document.getElementById("a11y-mirror-nodes");
   const remount = !!activeInstance;
+  const switcher = document.getElementById("scene-tabs");
+  function notify(detail) {
+    if (switcher) canvas.dispatchEvent(new CustomEvent("gpui-mount", {detail}));
+  }
+  if (switcher) {
+    window.__gpuiDocs = null;
+    notify(null);
+  }
 
   if (activeInstance) {
     activeInstance.destroy();
@@ -239,6 +247,7 @@ async function mountInteractiveDemo() {
     // Both dependencies must be ready before emitting gpui-benchmark-ready.
     [activeRuntime] = await Promise.all([loadDemoRuntime(forceScalar), loadLabControls()]);
   } catch (err) {
+    notify(false);
     if (errEl) {
       errEl.hidden = false;
       errEl.textContent = String(err);
@@ -252,17 +261,19 @@ async function mountInteractiveDemo() {
   if (varBtn) varBtn.textContent = activeRuntime.meta.hasSimd128 ? "SIMD128" : "Scalar";
 
   const selfRc = activeRuntime.exports.gpui_wasm_self_test();
-  const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
+  const initialScene = switcher
+    ? Number(switcher.querySelector('[aria-selected="true"]').dataset.sceneTab)
+    : pageConfig.scene_id ?? 0;
 
   canvasObserver?.disconnect();
   const fluid = initialScene >= 100;
   const fit = () => Math.max(280, Math.min(760, canvas.parentElement.clientWidth));
-  const inspector = document.querySelector(".studio .inspector");
+  const inspector = document.querySelector(".studio .inspector, #scene-panel details");
   canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
   let syncProps;
   const rangeFormat = initialScene === 110 ? new Intl.NumberFormat("en-US") : null;
   let lastRange = "";
-  activeInstance = activeRuntime.mountCanvas(canvas, {
+  const mount = () => activeRuntime.mountCanvas(canvas, {
     width: fluid ? fit() : pageConfig.width || 760,
     height: pageConfig.height || 360,
     sceneId: initialScene,
@@ -325,6 +336,14 @@ async function mountInteractiveDemo() {
     }
   });
 
+  try {
+    activeInstance = mount();
+  } catch (error) {
+    notify(false);
+    if (errEl) { errEl.hidden = false; errEl.textContent = String(error); }
+    if (statusEl) statusEl.textContent = "Canvas unavailable";
+    return;
+  }
   if (statusEl) {
     statusEl.textContent = `WebAssembly ready · ${activeRuntime.meta.variant.toUpperCase()}`;
   }
@@ -428,44 +447,6 @@ async function mountInteractiveDemo() {
     };
   }
 
-  /* 6-scene switcher on Showcase page */
-  const sceneTabs = document.querySelectorAll("[data-scene-tab]");
-  for (const tab of sceneTabs) {
-    tab.onclick = () => {
-      for (const t of sceneTabs) t.classList.remove("active");
-      tab.classList.add("active");
-      activeInstance.selectScene(Number(tab.dataset.sceneTab));
-    };
-  }
-
-  /* Parity trace button */
-  const parityBtn = document.getElementById("btn-run-parity");
-  const parityOut = document.getElementById("parity-output");
-  if (parityBtn && parityOut) {
-    connectControls(parityBtn);
-    parityBtn.onclick = () => {
-      // The native trace resets its dashboard, scene, theme and pointer state.
-      const ex = activeRuntime.exports;
-      const handle = ex.gpui_web_create(320, 180, 1);
-      if (!handle) {
-        parityOut.textContent = "No free WASM instance. Retry after closing another demo.";
-        return;
-      }
-      try {
-        const rc = ex.gpui_web_run_parity_trace(handle);
-        const len = ex.gpui_web_parity_trace_len(handle);
-        const lastW = len > 0 ? ex.gpui_web_parity_sidebar_w(handle, len - 1) : 0;
-        const lastB0 = len > 0 ? ex.gpui_web_parity_bar0(handle, len - 1) : 0;
-        const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
-        parityOut.textContent =
-          `Parity 40-frame trace rc=${rc} | samples=${len} | final sidebar_w=${lastW.toFixed(4)} | final bar0=${lastB0.toFixed(4)} | fb_hash=0x${hash}`;
-      } finally {
-        ex.gpui_web_destroy(handle);
-      }
-    };
-
-  }
-
   if (document.getElementById("btn-run-benchmarks")) {
     document.dispatchEvent(new CustomEvent("gpui-benchmark-ready", {detail:activeRuntime}));
   }
@@ -476,6 +457,7 @@ async function mountInteractiveDemo() {
     instance: activeInstance,
     pageConfig
   };
+  notify(window.__gpuiDocs);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

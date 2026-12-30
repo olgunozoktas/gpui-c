@@ -1,0 +1,111 @@
+{
+  "chromium": "156.0.8078.79",
+  "scalar": {
+    "before": [
+      {
+        "variant": "scalar",
+        "repeatRedraws": 20,
+        "hiddenRedraws": 20,
+        "frameHashes": 40,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "scalar",
+        "repeatRedraws": 20,
+        "hiddenRedraws": 20,
+        "frameHashes": 40,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "scalar",
+        "repeatRedraws": 20,
+        "hiddenRedraws": 20,
+        "frameHashes": 40,
+        "frameCount": 40,
+        "hash": 2024120134
+      }
+    ],
+    "after": [
+      {
+        "variant": "scalar",
+        "repeatRedraws": 0,
+        "hiddenRedraws": 0,
+        "frameHashes": 0,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "scalar",
+        "repeatRedraws": 0,
+        "hiddenRedraws": 0,
+        "frameHashes": 0,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "scalar",
+        "repeatRedraws": 0,
+        "hiddenRedraws": 0,
+        "frameHashes": 0,
+        "frameCount": 40,
+        "hash": 2024120134
+      }
+    ]
+  },
+  "auto": {
+    "before": [
+      {
+        "variant": "simd128",
+        "repeatRedraws": 20,
+        "hiddenRedraws": 20,
+        "frameHashes": 40,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "simd128",
+        "repeatRedraws": 20,
+        "hiddenRedraws": 20,
+        "frameHashes": 40,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "simd128",
+        "repeatRedraws": 20,
+        "hiddenRedraws": 20,
+        "frameHashes": 40,
+        "frameCount": 40,
+        "hash": 2024120134
+      }
+    ],
+    "after": [
+      {
+        "variant": "simd128",
+        "repeatRedraws": 0,
+        "hiddenRedraws": 0,
+        "frameHashes": 0,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "simd128",
+        "repeatRedraws": 0,
+        "hiddenRedraws": 0,
+        "frameHashes": 0,
+        "frameCount": 40,
+        "hash": 2024120134
+      },
+      {
+        "variant": "simd128",
+        "repeatRedraws": 0,
+        "hiddenRedraws": 0,
+        "frameHashes": 0,
+        "frameCount": 40,
+        "hash": 2024120134
+      }
+    ]
+  }
+}
