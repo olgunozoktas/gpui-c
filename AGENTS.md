@@ -862,3 +862,10 @@ storage values and restored pages. Use panel.setTheme(boolean) to change
 the Reset default. Never run the destructive parity trace on a displayed
 handle. Run scripts/test_docs_theme.py and scripts/test_theme_scenes.py
 including variant remounts, exhaustion and cleanup.
+
+For Showcase changes (#124) keep scripts/showcase.py scene and action IDs
+aligned with wasm/gpui_wasm_exports.c. The six named tabs need stable agent
+IDs, ARIA selection, one tab stop and a matching rendered canvas after a
+remount. Test history, failed and delayed loads, retry and repeated clicks
+with scripts/test_showcase.py and test_theme_scenes.py. Verify the versioned
+Showcase module separately. Keep scene-specific code off unrelated routes.

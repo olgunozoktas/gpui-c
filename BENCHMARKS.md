@@ -3228,3 +3228,16 @@ excluding compression and timing. See the Web report under docs-scripts.
 scripts/test_theme_scenes.py checks a single allocation and release per
 40-frame trace after a variant remount. The observed low framebuffer hash
 was 0xd5952527 on both paths. This is a consistency check, not GPU timing.
+
+## Showcase editor work (#124)
+
+Run `python3 scripts/bench_showcase.py OLD_SITE _site` with OLD_SITE built
+from f71c685. [Twelve Chromium sessions](reports/benchmarks/showcase.json)
+cover three trials per build and variant. Twenty repeat clicks went from
+20 redraws to zero. Attempting a dashboard toggle while editing went from
+20 redraws to zero. In a separate 40-frame theme sequence, automatic hash
+calls fell from 40 to zero with details closed. The test calls the underlying
+hash function separately to check final pixels. All 40 updates rendered.
+These counts use simulated 16 ms steps and do not estimate GPU time.
+Shared docs-app.js shrank from 25,842 to 24,892 bytes. Showcase alone
+loads another 4,086 bytes of JS and 1,526 bytes of CSS before compression.

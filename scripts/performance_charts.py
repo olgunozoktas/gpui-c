@@ -289,3 +289,43 @@ the error message, accessibility state and agent state to agree at every edit.</
 <p>Sizes include all decoded JavaScript bodies, even cache hits.
 Request counts stayed at 26 for the gallery and six for the guide.</p>
 <a href="kit-cache.json">View all 12 visits</a></details></figure>"""
+
+
+def showcase(report):
+    groups = []
+    for key, label in (("repeatRedraws", "Repeat tab clicks · redraws"),
+                       ("hiddenRedraws", "Inactive dashboard · redraws"),
+                       ("frameHashes", "Closed details · hash calls")):
+        bars = []
+        for phase, caption in (("before", "Before"), ("after", "After")):
+            runs = [row for variant in ("scalar", "auto") for row in report[variant][phase]]
+            if len(runs) != 6 or {r["variant"] for r in runs} != {"scalar", "simd128"}:
+                raise ValueError("Missing Showcase samples")
+            values = {r[key] for r in runs}
+            if len(values) != 1 or any(r["frameCount"] != 40 for r in runs):
+                raise ValueError("Showcase counts differ across trials")
+            value = values.pop()
+            if type(value) is not int or not 0 <= value <= 40:
+                raise ValueError("Unexpected Showcase chart range")
+            bars.append(f'<div class="plot-row"><span>{caption}</span>'
+                        f'<svg width="100%" height="10" aria-hidden="true">'
+                        f'<rect width="{value * 2.5}%" height="10" rx="3"/></svg>'
+                        f'<span>{value}</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{label}</div>'
+                      + "".join(bars) + "</div>")
+    return f"""<h2 id="showcase-work">What happens when the editor stays open?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · Scalar and SIMD128</span>
+<strong>Work per editor session</strong></figcaption>
+<div class="plot-key">Calls or redraws · 0 to 40 · fewer is better</div>
+<div class="trace-grid">{"".join(groups)}</div>
+<p>Reactivating the selected tab leaves the canvas alone. Dashboard commands
+are unavailable in the editor. Open frame details to enable framebuffer hashing.</p>
+<details><summary>What did we count?</summary>
+<p>Each trial selected the editor, clicked its tab 20 more times and attempted one
+sidebar toggle. We stepped the renderer at simulated 16 ms intervals and counted redraws.
+The last group counts automatic hash calls during 40 theme changes. All 40 frames
+still rendered in both builds. The final 32-bit framebuffer hashes agreed.</p>
+<p>Three fresh sessions per variant and build gave the same counts.
+The baseline was f71c685. This measures browser and WASM work, not GPU time.</p>
+<a href="showcase.json">View the 12 samples</a></details></figure>"""

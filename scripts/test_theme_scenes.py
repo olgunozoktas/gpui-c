@@ -31,8 +31,10 @@ def check(browser, url, width, variant):
         if iteration:
             page.evaluate("window.oldInstance = window.__gpuiDocs.instance")
             page.locator("#variant-toggle").click()
-            page.wait_for_function("() => window.oldInstance !== window.__gpuiDocs.instance")
-        page.locator('[data-scene-tab="2"]').click()
+            page.wait_for_function("() => window.__gpuiDocs?.instance && window.oldInstance !== window.__gpuiDocs.instance")
+            assert page.evaluate("window.__gpuiDocs.instance.sceneId") == 2
+        else:
+            page.locator('[data-scene-tab="2"]').click()
         page.evaluate("""() => {
           const rt = window.__gpuiDocs.runtime, ex = rt.exports;
           const stats = window.traceStats = {creates:0, destroys:0, runs:0};

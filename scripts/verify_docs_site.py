@@ -254,6 +254,7 @@ def main():
         verify_runtime(KIT, kit / "modules", [
             (kit / "demo.js", "./modules/"),
             (site / "assets/docs-app.js", "../ui-kit/modules/"),
+            (site / "showcase/scenes.js", "../ui-kit/modules/"),
             (site / "performance/live.js", "../ui-kit/modules/"),
         ])
         verify_runtime(KIT, site / "ui/modules", [
@@ -261,7 +262,7 @@ def main():
         ])
     except (ValueError, OSError) as error:
         errors.append(str(error))
-    for js_rel in ("performance/live.js", "performance/pairs.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
+    for js_rel in ("showcase/scenes.js", "performance/live.js", "performance/pairs.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):

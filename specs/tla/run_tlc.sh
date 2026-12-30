@@ -22,6 +22,7 @@ SPECS=(
     LabStartup
     KitModuleCache
     ThemeSync
+    Showcase
     SeekBatch
     WaylandInput
     Win32Text

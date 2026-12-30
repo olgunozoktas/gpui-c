@@ -384,9 +384,7 @@ table.data-tbl th { background: var(--elevated); font-weight: 600; }
 .callout { padding: 12px 14px; border-radius: 6px; border-left: 3px solid var(--accent); background: var(--surface); border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 14px 0; }
 .callout.warn { border-left-color: var(--warning); }
 
-.scene-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.scene-tab { padding: 7px 13px; border-radius: 6px; border: 1px solid var(--border); background: var(--elevated); color: var(--text); cursor: pointer; font-weight: 600; font-size: 0.84rem; }
-.scene-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
 
 .pager { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); }
 .pager a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
@@ -756,6 +754,14 @@ async function mountInteractiveDemo() {
   const errEl = document.getElementById("demo-error");
   const a11yNodesEl = document.getElementById("a11y-mirror-nodes");
   const remount = !!activeInstance;
+  const switcher = document.getElementById("scene-tabs");
+  function notify(detail) {
+    if (switcher) canvas.dispatchEvent(new CustomEvent("gpui-mount", {detail}));
+  }
+  if (switcher) {
+    window.__gpuiDocs = null;
+    notify(null);
+  }
 
   if (activeInstance) {
     activeInstance.destroy();
@@ -771,6 +777,7 @@ async function mountInteractiveDemo() {
     // Both dependencies must be ready before emitting gpui-benchmark-ready.
     [activeRuntime] = await Promise.all([loadDemoRuntime(forceScalar), loadLabControls()]);
   } catch (err) {
+    notify(false);
     if (errEl) {
       errEl.hidden = false;
       errEl.textContent = String(err);
@@ -784,17 +791,19 @@ async function mountInteractiveDemo() {
   if (varBtn) varBtn.textContent = activeRuntime.meta.hasSimd128 ? "SIMD128" : "Scalar";
 
   const selfRc = activeRuntime.exports.gpui_wasm_self_test();
-  const initialScene = typeof pageConfig.scene_id === "number" ? pageConfig.scene_id : 0;
+  const initialScene = switcher
+    ? Number(switcher.querySelector('[aria-selected="true"]').dataset.sceneTab)
+    : pageConfig.scene_id ?? 0;
 
   canvasObserver?.disconnect();
   const fluid = initialScene >= 100;
   const fit = () => Math.max(280, Math.min(760, canvas.parentElement.clientWidth));
-  const inspector = document.querySelector(".studio .inspector");
+  const inspector = document.querySelector(".studio .inspector, #scene-panel details");
   canvas.dataset.captureWheel = [110,111].includes(initialScene) ? "1" : "0";
   let syncProps;
   const rangeFormat = initialScene === 110 ? new Intl.NumberFormat("en-US") : null;
   let lastRange = "";
-  activeInstance = activeRuntime.mountCanvas(canvas, {
+  const mount = () => activeRuntime.mountCanvas(canvas, {
     width: fluid ? fit() : pageConfig.width || 760,
     height: pageConfig.height || 360,
     sceneId: initialScene,
@@ -857,6 +866,14 @@ async function mountInteractiveDemo() {
     }
   });
 
+  try {
+    activeInstance = mount();
+  } catch (error) {
+    notify(false);
+    if (errEl) { errEl.hidden = false; errEl.textContent = String(error); }
+    if (statusEl) statusEl.textContent = "Canvas unavailable";
+    return;
+  }
   if (statusEl) {
     statusEl.textContent = `WebAssembly ready · ${activeRuntime.meta.variant.toUpperCase()}`;
   }
@@ -960,44 +977,6 @@ async function mountInteractiveDemo() {
     };
   }
 
-  /* 6-scene switcher on Showcase page */
-  const sceneTabs = document.querySelectorAll("[data-scene-tab]");
-  for (const tab of sceneTabs) {
-    tab.onclick = () => {
-      for (const t of sceneTabs) t.classList.remove("active");
-      tab.classList.add("active");
-      activeInstance.selectScene(Number(tab.dataset.sceneTab));
-    };
-  }
-
-  /* Parity trace button */
-  const parityBtn = document.getElementById("btn-run-parity");
-  const parityOut = document.getElementById("parity-output");
-  if (parityBtn && parityOut) {
-    connectControls(parityBtn);
-    parityBtn.onclick = () => {
-      // The native trace resets its dashboard, scene, theme and pointer state.
-      const ex = activeRuntime.exports;
-      const handle = ex.gpui_web_create(320, 180, 1);
-      if (!handle) {
-        parityOut.textContent = "No free WASM instance. Retry after closing another demo.";
-        return;
-      }
-      try {
-        const rc = ex.gpui_web_run_parity_trace(handle);
-        const len = ex.gpui_web_parity_trace_len(handle);
-        const lastW = len > 0 ? ex.gpui_web_parity_sidebar_w(handle, len - 1) : 0;
-        const lastB0 = len > 0 ? ex.gpui_web_parity_bar0(handle, len - 1) : 0;
-        const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
-        parityOut.textContent =
-          `Parity 40-frame trace rc=${rc} | samples=${len} | final sidebar_w=${lastW.toFixed(4)} | final bar0=${lastB0.toFixed(4)} | fb_hash=0x${hash}`;
-      } finally {
-        ex.gpui_web_destroy(handle);
-      }
-    };
-
-  }
-
   if (document.getElementById("btn-run-benchmarks")) {
     document.dispatchEvent(new CustomEvent("gpui-benchmark-ready", {detail:activeRuntime}));
   }
@@ -1008,6 +987,7 @@ async function mountInteractiveDemo() {
     instance: activeInstance,
     pageConfig
   };
+  notify(window.__gpuiDocs);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1843,42 +1823,24 @@ fonts and layout on your target device.</p>
     )
 
     # 2. 6-Scene Showcase Page
-    showcase_body = """
-<h1>6 Interactive GPUI-C Application Scenes</h1>
-<p class="lead">Every scene below is rendered directly by the ISO C23 engine inside WebAssembly with zero HTML widget replicas and event-driven idle-frame sleep.</p>
-<div class="scene-tabs" role="tablist">
-  <button type="button" class="scene-tab active" data-scene-tab="0">1. Component Gallery</button>
-  <button type="button" class="scene-tab" data-scene-tab="1">2. Animated Dashboard</button>
-  <button type="button" class="scene-tab" data-scene-tab="2">3. CodeEditor</button>
-  <button type="button" class="scene-tab" data-scene-tab="3">4. 1M VirtualList &amp; Table</button>
-  <button type="button" class="scene-tab" data-scene-tab="4">5. Dock Splits</button>
-  <button type="button" class="scene-tab" data-scene-tab="5">6. Renderer Diagnostics</button>
-</div>
-<section class="demo-card">
-  <div class="demo-toolbar">
-    <strong id="demo-status">Loading WASM...</strong>
-    <div class="ctrl-actions">
-      <button type="button" class="btn-primary" data-action-id="2">Toggle Sidebar</button>
-      <button type="button" class="btn-ghost" data-action-id="3">Reverse</button>
-      <button type="button" class="btn-ghost" data-action-id="4">Animate Bars</button>
-      <button type="button" class="btn-ghost" data-action-id="5">Toggle Dialog</button>
-      <button type="button" class="btn-ghost" data-action-id="6">Scroll &amp; Recycle Rows</button>
-    </div>
-  </div>
+    from showcase import showcase_header
+    showcase_body = showcase_header() + """
   <div class="canvas-frame">
     <canvas id="gpui-demo-canvas" class="gpui-canvas" width="800" height="500" tabindex="0" aria-label="GPUI-C 6-scene interactive canvas"></canvas>
     <div id="demo-error" class="canvas-error" hidden></div>
   </div>
+  <details><summary data-gpui-id="scene-details">Frame details and accessible controls</summary>
   <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
   <div class="a11y-mirror">
-    <strong>Live Semantic A11y DOM Mirror</strong>
+    <strong>Accessible controls</strong>
     <div id="a11y-mirror-nodes" class="a11y-mirror-nodes" aria-live="polite"></div>
   </div>
+  </details>
 </section>
 
-<h2>Deterministic Native vs. WebAssembly Trace Parity</h2>
+<h2>Compare dashboard frames</h2>
 <p>Runs the exact same 40-frame Animated Dashboard script (<code>examples/animated_dashboard_scene.c</code>) inside browser WASM. Final geometry (<code>sidebar_w</code>, <code>bar0</code>) and idle-skip invariants match native builds within tolerance, while <code>fb_hash</code> is verified bit-exact between Scalar and SIMD128 WASM (native uses FreeType/HarfBuzz whereas freestanding WASM uses the embedded 5&times;7 glyph atlas).</p>
-<p><button type="button" class="btn-primary" id="btn-run-parity" data-gpui-id="showcase-parity">Run 40-Frame Parity Trace</button></p>
+<p><button type="button" class="btn-primary" id="btn-run-parity" disabled data-gpui-id="showcase-parity">Run 40-Frame Parity Trace</button></p>
 <pre id="parity-output" aria-live="polite">Click "Run 40-Frame Parity Trace" to execute inside WASM.</pre>
 """
     write_file(
@@ -1886,6 +1848,9 @@ fonts and layout on your target device.</p>
         page_shell("6 Interactive Scenes", "Six live C-rendered GPUI-C WebAssembly application scenes", "showcase/", base_path, components, rev, version, showcase_body, {"scene_id": 0, "width": 800, "height": 500}),
     )
     all_urls.append(f"https://olgunozoktas.github.io{base_path}showcase/")
+
+    for name in ("scenes.js", "scenes.css"):
+        shutil.copyfile(Path(root) / "docs/showcase" / name, Path(out_dir) / "showcase" / name)
 
     # 3. Dedicated GSAP-C Animation Lab
     gsap_comp = next(c for c in components if c["id"] == "gsap-adapter")
@@ -2029,6 +1994,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))
+    scenes = Path(root) / "reports/benchmarks/showcase.json"
+    shutil.copyfile(scenes, Path(out_dir) / "performance/showcase.json")
+    perf_body += performance_charts.showcase(json.loads(scenes.read_text()))
     scripts_report = Path(root) / "reports/benchmarks/docs-scripts.json"
     shutil.copyfile(scripts_report, Path(out_dir) / "performance/docs-scripts.json")
     theme_report = Path(root) / "reports/benchmarks/theme-scripts.json"
@@ -3523,6 +3491,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
     kit_modules.publish(site / "ui-kit", site / "ui-kit/modules", [
         (site / "ui-kit/demo.js", "./", "./modules/"),
         (site / "assets/docs-app.js", "../ui-kit/", "../ui-kit/modules/"),
+        (site / "showcase/scenes.js", "../ui-kit/", "../ui-kit/modules/"),
         (site / "performance/live.js", "../ui-kit/", "../ui-kit/modules/"),
     ])
     live = site / "performance/live.js"
