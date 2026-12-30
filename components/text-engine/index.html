@@ -96,6 +96,24 @@
 </section>
 
 
+<h2 id="portable-font">Typography without a system font</h2>
+<div class="account-shots">
+<a href="../field/portable.png"><img loading="lazy" width="390" height="640" src="../field/portable.png" alt="Compact validation state with embedded Noto Sans"></a>
+<div>
+<p>GPUI-C uses a built-in subset of Noto Sans when no system face is loaded. The 121 glyphs include printable ASCII, Turkish letters and common symbols. Unsupported characters use the question mark.</p>
+<p>Linux x86-64 and emulated Linux ARM64 produced identical images at 390 × 640 and 1120 × 760 without FreeType. The larger image matched the <a href="../field/win32.png">Windows capture under Wine</a> pixel for pixel. Android, macOS and iOS use the same fallback code. Their displays still need device tests.</p>
+<p>Keep the <a href="ui_font.OFL.txt">SIL Open Font License</a> with distributed applications.</p>
+</div>
+</div>
+<h3>First render of 107 characters</h3>
+<div class="scroll-table"><table class="data-tbl">
+<thead><tr><th>Size</th><th>Legacy bitmap</th><th>Noto scalar</th><th>Noto optimized</th></tr></thead>
+<tbody>
+<tr><td>14 px</td><td>84.19 µs</td><td>18.90 µs</td><td>12.75 µs</td></tr>
+<tr><td>26 px</td><td>302.09 µs</td><td>445.67 µs</td><td>190.41 µs</td></tr>
+</tbody></table></div>
+<p>Median time to shape and rasterize into a fresh atlas on Linux x86-64. Each cell pools 606 samples. The two Noto implementations produced matching atlas hashes. Timing excludes engine creation and display submission. <a href="portable-font.json">Raw timings and hashes</a>.</p>
+
 <h2>C23 Usage Example</h2>
 <div class="code-head">
   <span>Header: <code>include/gpui/text.h</code> · Source: <code>wasm/gpui_wasm_exports.c</code></span>
@@ -119,7 +137,7 @@
 <div class="pager"><a href="../../components/layout/">&larr; Flexbox Layout Engine</a><a href="../../components/reactive/">Reactive Entity DAG &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · a9162cad0c81 · Apache-2.0
+        GPUI-C v0.2.0 · 2d54cc3b7c7a · Apache-2.0
       </footer>
     </main>
   </div>
