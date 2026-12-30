@@ -51,6 +51,7 @@ SPECS=(
     TaskBoard
     TaskPages
     TaskPosition
+    TaskTitle
     TaskKeys
     FormReset
     FormErrors

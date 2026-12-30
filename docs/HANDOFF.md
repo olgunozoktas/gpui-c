@@ -2654,3 +2654,22 @@ issue #135 for timing and release evidence. TaskPages and TaskPosition
 cover ordering and pagination only. AnTT checks existing C kernels.
 Follow up with physical keyboard and screen reader tests on Safari and
 Firefox before claiming continuous focus across all browser engines.
+
+## #136 • Task draft validation from 4887e76
+
+The task editor used to remove the alert on any input. After a rejected
+Save, tasks.js now validates the trimmed title until corrected. Reuse the
+existing UTF-16 boundary and publish required or too-long on the title
+input and board.errors(). The latter reads published state, never draft
+text. Avoid rewriting unchanged alerts. Independent review reproduced
+stale filled metadata after a host silently changed empty to whitespace
+then retried. Explicitly refresh the input on repeated failed Save.
+
+See ui-kit/tasks.css and README.md, scripts/kit_registry.py, kit_examples.py,
+check_registry_forms.py and check_task_errors.py. Run test_kit_export.py,
+test_kit_docs.py and test_ui_kit.py after building the site. TaskTitle.tla
+checks abstract draft boundaries, rejection, correction and cancellation.
+Chromium checks synchronous focus, keyboard, privacy, teardown and stale
+controls. AnTT covers existing C kernels only. See #136 for releases and
+BENCHMARKS.md for measurement scope. Next review whether inline error
+codes should follow the same convention across the other kit forms.

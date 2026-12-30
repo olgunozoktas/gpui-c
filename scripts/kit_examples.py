@@ -72,11 +72,12 @@ const board = mountTasks(document.querySelector('#preview'), {
             ("id", "Give each board a unique public slug."),
             ("tasks", "Pass unique keys, single-line titles up to 120 characters and a status of todo, doing or done."),
             ("pageSize", "Limit the visible cards in each column. Omit to show all tasks."),
+            ("board.errors()", "After a failed Save, read {id, code} for the title. A blank title reports required. More than 120 UTF-16 units after trimming reports too-long. Editing updates the error until corrected."),
             ("board.reveal(key)", "Call board.reveal('t3') to focus the third title on page two. Only its column changes. Returns false if unavailable or editing."),
             ("board.inspect(id, options)", "Use sprint:move:t1 to read the current lane index. Request bounds or colors with true. Hidden or off-page controls return null. Draft text is excluded."),
             ("board.destroy()", "Remove the board and discard its local changes."),
         ],
-        "agents": "Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Look up controls again after paging or undo. New local-N keys skip occupied ranges and never reuse deleted IDs within the mount.",
+        "agents": "Find cards by data-task and controls by data-gpui-id. Editing locks other tasks. Inspect sprint:set for invalid, or read data-gpui-error on the title field for the code. Neither returns the draft. Look up controls again after paging or undo. New local-N keys skip occupied ranges and never reuse deleted IDs within the mount.",
     },
     "projects": {
         "title": "Project browser",

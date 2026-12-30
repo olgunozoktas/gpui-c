@@ -952,3 +952,9 @@ For #135 keep a focused task selector mounted across columns when
 moveBefore is available. Test fallback teardown during blur, disconnected
 and inert destinations, explicit progress attributes and keyboard scrolling
 on stacked lanes. Check both immediate agent metadata and actual focus.
+
+For #136 task drafts, keep validation quiet until Save rejects a title.
+Publish the same error through the alert, ARIA, data-gpui-error, inspect
+and errors before focus returns. Refresh filled state on a repeated Save
+even for silent edits. Keep draft contents and lengths out of metadata.
+Exercise the registry contract and check_task_errors.py on both exports.

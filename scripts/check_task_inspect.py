@@ -37,6 +37,7 @@ def check_task_inspect(page):
                 id, action:el.dataset.gpuiAction, disabled:el.matches(":disabled"),
                 focused:el.getRootNode().activeElement === el
             };
+            if (el.matches("input")) expected.invalid = el.ariaInvalid === "true";
             if (el.matches("select")) expected.index = el.selectedIndex;
             if (options?.bounds) {
                 const {x,y,width,height} = el.getBoundingClientRect();

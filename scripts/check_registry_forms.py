@@ -10,6 +10,7 @@ def check_registry_forms(page, registry):
             ("account", "forgot-password"),
             ("combobox", "combobox"),
             ("settings", "settings"),
+            ("tasks", "tasks"),
             ("invitations", "invitations"),
         )
     }
@@ -88,6 +89,21 @@ def check_registry_forms(page, registry):
                 picker.destroy();
                 form.remove();
             }
+
+            const {mountTasks} = await import("./tasks.js");
+            const board = mountTasks(host);
+            try {
+                exercise("tasks", board, check => {
+                    board.root.querySelector('[data-gpui-action="add"]').click();
+                    const title = part("title");
+                    board.root.querySelector('[data-gpui-action="save"]').click();
+                    check([title, "required"]);
+                    edit(title, "x".repeat(121));
+                    check([title, "too-long"]);
+                    edit(title, "x".repeat(120));
+                    check();
+                });
+            } finally { board.destroy(); }
 
             const settings = mountSettings(host);
             try {

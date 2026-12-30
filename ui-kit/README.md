@@ -522,6 +522,15 @@ Committed titles are visible plain text. Never put secrets in task data.
 Use a unique ID per mounted board. A valid remount replaces the previous
 instance and clears its draft.
 
+After a rejected Save, `board.errors()` returns a fresh array with
+`{id:"sprint:set", code:"required"}` for a blank title or `too-long`
+above 120 UTF-16 units after trimming. The title input publishes
+`data-gpui-part="title"` and `board.inspect("sprint:set").invalid`. While invalid, the field also exposes
+its code directly in `data-gpui-error`.
+Each input event updates the error until correction. Cancel and save
+clear it. A silent value change does not trigger validation. Hidden or
+unmounted editors return an empty list. Neither API returns the draft.
+
 Use Add task in any column or select a title to edit. Enter saves, Escape
 cancels. Other tasks are disabled while editing. Move via the native
 status selector. Browsers with Element.moveBefore keep the focused selector

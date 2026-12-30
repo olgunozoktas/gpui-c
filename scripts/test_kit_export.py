@@ -42,6 +42,7 @@ from check_task_inspect import check_task_inspect
 from check_task_reveal import check_task_reveal
 from check_task_mutation import check_task_mutation
 from check_task_focus import check_task_focus
+from check_task_errors import check_task_errors
 from check_task_keys import check_task_keys
 from check_task_dense import check_task_dense
 from check_project_inspect import check_project_inspect
@@ -153,6 +154,7 @@ def check(tmp):
             check_task_reveal(page)
             check_task_mutation(page)
             check_task_focus(page)
+            check_task_errors(page)
             check_task_keys(page)
             check_task_dense(page)
             check_project_inspect(page)

@@ -779,3 +779,37 @@ def task_focus(report):
         'the new board uses <code>moveBefore</code> and skips unchanged writes. '
         'Older browsers may briefly lose focus. Times exclude paint and deferred observers. '
         '<a href="../ui/tasks.html">Try the board</a> ·', "task-focus")
+
+
+def task_errors(report):
+    n = report["cycles_per_build"]
+    old, new = (report["results"][v] for v in ("before", "after"))
+    groups = []
+    for key, title in (("empty", "Empty save"), ("whitespace", "Only spaces"),
+                       ("overlength", "121 letters"), ("corrected", "Corrected title")):
+        bars = []
+        for build, label in ((old, "Previous"), (new, "Current")):
+            hits = build["correct"][key]["both"]
+            if not 0 <= hits <= n or len(build["samples_ms"]) != n:
+                raise ValueError("Unexpected task validation workload")
+            bars.append(f'<div class="plot-row"><span>{label}</span>'
+                        f'<svg aria-hidden="true" width="100%" height="10">'
+                        f'<rect width="{100 * hits/n:.2f}%" height="10" rx="3"/></svg>'
+                        f'<span>{hits} / {n}</span></div>')
+        groups.append(f'<div class="plot-group"><div class="plot-name">{title}</div>'
+                      f'{"".join(bars)}</div>')
+    before, after = old["summary_ms"], new["summary_ms"]
+    return f"""<h2 id="task-errors">Task title errors during correction</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · {n} edit cycles per build</span>
+<strong>Do the field and agent both report the right state?</strong></figcaption>
+<div class="plot-key">Correct checks · higher is better</div>
+<div class="trace-grid">{''.join(groups)}</div>
+<p>Save a blank title, type three spaces, enter 121 letters, then correct and save.
+The test checks the linked alert, ARIA state and agent invalid flag after each step.
+The previous build (4887e76) cleared the error on the first keystroke.</p>
+<p>The full cycle took {before["median"]:.2f} ms before and {after["median"]:.2f} ms
+after at the median. The 95th percentile went from {before["p95"]:.2f} to
+{after["p95"]:.2f} ms. Includes checks and forced layout, excludes paint and
+deferred observers. <a href="../ui/tasks.html">Try the task board</a> ·
+<a href="task-errors.json">Raw checks and timings</a></p></figure>"""

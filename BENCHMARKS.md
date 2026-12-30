@@ -3512,3 +3512,26 @@ includes instrumented change dispatch through forced layout. Setup, checks,
 deferred observer work and paint are excluded. This measures the combined
 change to DOM movement and metadata writes. The older browser fallback
 still refocuses. The workload differs from #134 in size and starting focus.
+
+### Task title feedback (#136)
+
+Run `python3 scripts/bench_task_errors.py` for the
+[paired results](reports/benchmarks/task-errors.json). Chromium 156
+headless on Linux x86-64 at 1360 × 900. Four sessions alternate launch
+order. Each has five warmups and thirty measured pairs with alternating
+execution order. Edit one task, save empty, enter spaces, enter 121 ASCII
+letters, correct and save. Check ARIA, alert linkage and invalid metadata
+synchronously at four checkpoints.
+
+| Correct checkpoints | 4887e76 | #136 |
+| --- | ---: | ---: |
+| Empty save | 120 | 120 |
+| Three spaces | 0 | 120 |
+| 121 letters | 0 | 120 |
+| Valid correction | 120 | 120 |
+
+Median full-cycle latency remained 4.75 ms. Nearest-rank p95 changed
+from 12.00 to 9.00 ms in this run. Includes synchronous checks and final
+forced layout, excludes mount, deferred observers, human delays and paint.
+These checks measure published state. Screen reader output requires
+separate verification.

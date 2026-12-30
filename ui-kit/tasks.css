@@ -67,7 +67,11 @@
 .gk-task-editor label, .gk-task-editor [role=alert] { flex-basis:100%; }
 .gk-task-editor input { width:100%; margin-top:.5em; padding:.55em .75em; cursor:text; background:var(--gk-bg); border-color:var(--gk-line); }
 .gk-task-editor input[aria-invalid] { border-color:var(--gk-accent-danger); }
-.gk-task-editor [role=alert] { font-size:.94em; }
+.gk-task-editor [role=alert] {
+  font-size:.94em; padding:.65em .85em; border-radius:8px;
+  background:color-mix(in srgb,var(--gk-accent-danger) 9%,transparent);
+  border-inline-start:3px solid var(--gk-accent-danger);
+}
 .gk-task-editor [data-gpui-action=save] { background:var(--gk-accent-primary); color:var(--gk-accent-primary-fg); padding-inline:1.25em; }
 .gk-task-editor [data-gpui-action=save]:enabled:hover { background:color-mix(in srgb,var(--gk-accent-primary) 90%,black); }
 @container (max-width:46em) {
