@@ -103,8 +103,9 @@ html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.88); }
 .nav-link:hover { background: var(--elevated); color: var(--text); }
 .nav-link.active { background: rgba(59, 130, 246, 0.14); color: var(--accent); font-weight: 600; }
 .account-shots { display:grid; grid-template-columns: 1fr 2.8fr; gap:1rem; align-items:center; }
+.account-shots.short-windows { grid-template-columns:390fr 620fr; }
 .account-shots img { width:100%; height:auto; border-radius:12px; border:1px solid var(--border); }
-@media (max-width:640px) { .account-shots { grid-template-columns: 1fr; } }
+@media (max-width:640px) { .account-shots, .account-shots.short-windows { grid-template-columns: 1fr; } }
 .tag-native { font-size: 0.75rem; padding: 1px 6px; border-radius: 4px; background: var(--elevated); border: 1px solid var(--border); color: var(--text-muted); }
 
 .main-content { flex: 1 1 auto; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 32px 40px 64px; }
