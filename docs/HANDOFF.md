@@ -2559,3 +2559,25 @@ clipboard behavior. AnTT Polyglot covers existing verified C kernels only.
 Next check mobile virtual keyboards and real screen readers. Chrome
 touch emulation does not establish either. For multilingual headings
 extend the search normalization beyond the English catalog.
+
+## #131 · Share the report in view
+
+At bf1d031 a manual scroll left location.hash pointing at the previous
+report. The finder now checks positions only when the user copies a link.
+For each panel, keep the ordered report references and binary search for
+the last heading at or above the reading line just below the sticky bar.
+Before the first heading use the topic. At the document end several short
+reports can share a scroll position. Prefer a selected heading that is
+also clamped there, otherwise use the last visible report. Search can
+resolve this ambiguity. Do not forward arbitrary hashes or query fields.
+The success message names the destination and exposes its fragment as
+data-copied. The read-only clipboard fallback uses the same URL.
+
+The browser test reproduces manual forward and reverse scrolling, checks
+all indexed report destinations and verifies hidden tabs do not interfere.
+ReportShare.tla compares the binary search with a linear count for up to
+four sorted positions. TLC covered 2,729 distinct states including ties,
+empty ranges and termination under weak fairness. CSS and the end-of-page
+exception require browser tests. AnTT Polyglot covers existing C kernels
+only. Next check the mobile visual viewport with a physical keyboard or
+screen reader and preserve the no-scroll-listener design.

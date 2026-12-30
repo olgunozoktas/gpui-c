@@ -49,10 +49,10 @@ def render(sections, charts):
 <label><span class="sr-only">Search benchmark reports</span>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
 <input type="search" id="report-search" data-gpui-id="report-search" maxlength="100" autocomplete="off" aria-controls="report-results" placeholder="Search reports"></label>
-<button type="button" id="report-share" data-gpui-id="report-share" class="btn-ghost" aria-label="Copy link to current selection" title="Copy link to current selection">
+<button type="button" id="report-share" data-gpui-id="report-share" class="btn-ghost" aria-label="Copy link to visible report" title="Copy link to visible report">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m10 14 4-4M8 11l-2 2a4 4 0 0 0 6 6l2-2M16 13l2-2a4 4 0 0 0-6-6l-2 2"/></svg><span>Copy link</span></button>
 <input id="report-url" type="text" readonly aria-label="Selected report link" data-gpui-id="report-url" data-gpui-action="select" hidden>
-<div id="report-status" role="status"></div>
+<div id="report-status" data-gpui-id="report-status" data-gpui-component="status" role="status"></div>
 <nav id="report-results" aria-label="Matching reports" hidden></nav>
 </search>
 <nav id="perf-tabs" aria-label="Benchmark topics">""" + "".join(links) + "</nav>" + "".join(panels))

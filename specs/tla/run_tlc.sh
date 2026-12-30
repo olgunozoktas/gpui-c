@@ -21,6 +21,7 @@ SPECS=(
     BenchSeries
     LabStartup
     ReportFinder
+    ReportShare
     KitModuleCache
     ThemeSync
     Showcase

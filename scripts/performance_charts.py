@@ -641,3 +641,39 @@ The index uses the headings already on the page. Searching loads no WebAssembly.
 {report['delta']['gzip_bytes']:,} bytes relative to 30033d4, estimated by compressing
 each file separately with gzip level 9. Actual network transfer depends on the server.</p>
 <a href="report-finder.json">Download measurements</a></details></figure>"""
+
+
+def report_share(report):
+    bars, rows = [], []
+    for phase, name in (("before", "Previous"), ("after", "Current")):
+        for run in report[phase]:
+            count = run["total"]
+            if count != 30 or run["history_mutations"] or len(run["samples_ms"]) != count:
+                raise ValueError("Unexpected sharing workload")
+            viewport = run["viewport"].replace("x", " × ")
+            hits = run["correct"]
+            bars.append(f'<div class="plot-row"><span>{name}</span>'
+                        f'<svg aria-hidden="true" width="100%" height="10">'
+                        f'<rect width="{100 * hits/count:.1f}%" height="10" rx="3"/></svg>'
+                        f'<span>{hits} / {count}</span></div>')
+            rows.append(f'<tr><th scope="row">{viewport} · {name}</th>'
+                        f'<td>{run["median_ms"]:.1f}</td><td>{run["p95_ms"]:.1f}</td></tr>')
+    groups = "".join(f'<div class="plot-group"><div class="plot-name">{size}</div>'
+                     f'{bars[i]}{bars[i+2]}</div>'
+                     for i, size in enumerate(("1360 × 900", "390 × 844")))
+    return f"""<h2 id="report-sharing">Sharing a report after scrolling</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · 5 destinations · 6 rounds per viewport</span>
+<strong>How often did Copy link choose the visible report?</strong></figcaption>
+<div class="plot-key">Correct links out of 30 · higher is better</div>
+<div class="trace-grid">{groups}</div>
+<p>Scroll to a report and press Copy link. The confirmation names the report.
+If several headings share the last scroll position, select one in search to disambiguate.</p>
+<details><summary>Time to prepare a link</summary>
+<div class="table-wrap"><table><caption>Milliseconds from click to simulated clipboard request</caption>
+<thead><tr><th>Viewport and build</th><th>Median</th><th>p95</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>
+<p>Each test opened the inventory profile and scrolled to a different heading without
+following a link. The previous build (bf1d031) kept copying the starting address.
+Neither build changed browser history. Timing excludes scrolling, clipboard I/O and paint.</p>
+<a href="report-share.json">Download fragments and timings</a></details></figure>"""

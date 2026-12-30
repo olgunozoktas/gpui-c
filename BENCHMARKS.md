@@ -3396,3 +3396,22 @@ checks all result IDs and counts, including one missing term.
 Cold page HTML, CSS and JavaScript totaled 78,965 → 82,623 bytes when each
 file was compressed separately at gzip level 9 (+3,658 bytes). This models
 asset size only. The finder does not request WASM or a separate index.
+
+## #131 · Copying after a manual scroll
+
+Run `python3 scripts/bench_report_share.py OLD_SITE _site` with bf1d031
+as OLD_SITE. [Samples and destinations](reports/benchmarks/report-share.json)
+use Chromium 156 with reduced motion. Starting at inventory-profile, the
+test aligns five other Web headings without navigating, warms up one round
+and measures six. It deliberately measures the stale-link case. Neither
+version changed history. Times in ms run from a scripted click to entry
+into a clipboard stub. They exclude scrolling, actual clipboard I/O and
+paint. The functional test separately checks real clipboard and denial.
+
+| Viewport | Previous correct | Current correct | Median before → after | p95 before → after |
+|---|---:|---:|---:|---:|
+| 1360 × 900 | 0/30 | 30/30 | 0.3 → 0.4 | 0.6 → 1.6 |
+| 390 × 844 | 0/30 | 30/30 | 0.3 → 0.3 | 1.3 → 0.8 |
+
+This is a correctness improvement. Desktop request preparation took longer
+in this small sample. The browser timer has limited precision.

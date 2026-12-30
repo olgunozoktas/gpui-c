@@ -2044,6 +2044,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.docs_scripts(json.loads(scripts_report.read_text()),
                                                  json.loads(theme_report.read_text()))
     perf_body += performance_charts.report_finder(table_report_data("report-finder"))
+    perf_body += performance_charts.report_share(table_report_data("report-share"))
     perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)

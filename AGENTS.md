@@ -923,3 +923,10 @@ on explicit navigation. Check the clipboard fallback, focus, browser
 history, narrow tables and the existing docs search. Run test_report_finder.py,
 test_performance_tabs.py, test_docs_on_demand.py and test_docs_cache.py
 against the previous site. Verify finder assets and versioned kit imports.
+
+Resolve Copy link against the active report at click time. Keep report
+headings in document order outside collapsed details. Cover the sticky
+toolbar offset, clamped final headings, introduction, query filtering
+and clipboard denial. Do not record scroll events or mutate browser
+history on copy. Run test_report_share.py, bench_report_share.py OLD_SITE
+_site and the bounded ReportShare model after changing this behavior.
