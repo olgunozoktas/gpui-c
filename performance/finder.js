@@ -24,20 +24,76 @@ for (const target of document.querySelectorAll(".perf-panel h2[id], #desktop, #u
   const terms = normalize([topic, target.id, title, ...workloads,
     target.id === "desktop" ? "Linux Vulkan X11 latency software offscreen" : "",
     topic === "WebAssembly" ? "WASM" : ""].join(" "));
-  const report = {target, topic, title, terms};
+  const report = {target, topic, title, terms, key:normalize(target.id), link:null};
   index.push(report);
   reports.get(panel).push(report);
 }
 input.placeholder = "Search " + index.length + " reports";
 
 let reset, revision = 0;
+let rendered = [];
+function linkFor(item) {
+  if (item.link) return item.link;
+  const link = document.createElement("a");
+  link.href = "#" + item.target.id;
+  link.dataset.gpuiId = "report-hit-" + item.target.id;
+  const topic = document.createElement("span");
+  topic.textContent = item.topic;
+  link.append(topic, item.title);
+  // A retained reference to a detached anchor can still change location.
+  link.addEventListener("click", event => {
+    if (!link.isConnected || link.parentNode !== list || list.hidden) event.preventDefault();
+  });
+  return item.link = link;
+}
+
+function fitResults() {
+  if (list.hidden) return;
+  if (innerHeight <= 720) finder.scrollIntoView({block:"start", behavior:"instant"});
+  if (list.contains(document.activeElement)) {
+    document.activeElement.scrollIntoView({block:"nearest", behavior:"instant"});
+  }
+}
+window.addEventListener("resize", fitResults);
+
+function render(matches) {
+  if (matches.length === rendered.length && matches.every((item, i) => item === rendered[i])) return;
+  const opening = !rendered.length;
+  // Reset before mutations so Enter's target stays visible on a new result set.
+  if (!opening && matches.length) list.scrollTop = 0;
+  if (list.contains(document.activeElement)) input.focus({preventScroll:true});
+  if (!matches.length || opening) {
+    list.replaceChildren(...matches.map(linkFor));
+  } else {
+    // Preserve common rows in document order, including moves for exact IDs.
+    const wanted = new Set(matches);
+    for (const item of rendered) if (!wanted.has(item)) item.link.remove();
+    let cursor = list.firstElementChild;
+    for (const item of matches) {
+      const link = linkFor(item);
+      if (link === cursor) cursor = cursor.nextElementSibling;
+      else list.insertBefore(link, cursor);
+    }
+  }
+  rendered = matches;
+  list.hidden = !matches.length;
+  if (matches.length) {
+    controls.refresh();
+    if (opening) fitResults();
+  }
+}
+
+function setStatus(message) {
+  if (message !== status.textContent) status.textContent = message;
+}
+
 function dismiss() {
   ++revision;
   clearTimeout(reset);
   status.removeAttribute("data-copied");
   status.textContent = "";
-  list.hidden = manual.hidden = true;
-  list.replaceChildren();
+  manual.hidden = true;
+  render([]);
   input.value = "";
   input.dispatchEvent(new Event("change", {bubbles:true}));
 }
@@ -46,37 +102,25 @@ function search() {
   ++revision;
   clearTimeout(reset);
   status.removeAttribute("data-copied");
-  manual.hidden = true;
+  if (!manual.hidden) manual.hidden = true;
   const query = normalize(input.value);
   if (!query) {
-    list.replaceChildren();
-    list.hidden = true;
-    status.textContent = "";
+    setStatus("");
+    render([]);
     return;
   }
   const words = query.split(" ");
   const matches = index.filter(item => words.every(word => item.terms.includes(word)));
-  const first = matches.findIndex(item => normalize(item.target.id) === query);
+  const first = matches.findIndex(item => item.key === query);
   if (first > 0) matches.unshift(matches.splice(first, 1)[0]);
-  const fragment = document.createDocumentFragment();
-  for (const item of matches) {
-    const link = document.createElement("a");
-    link.href = "#" + item.target.id;
-    link.dataset.gpuiId = "report-hit-" + item.target.id;
-    const topic = document.createElement("span");
-    topic.textContent = item.topic;
-    link.append(topic, item.title);
-    fragment.append(link);
-  }
-  list.replaceChildren(fragment);
-  list.hidden = !matches.length;
-  status.textContent = matches.length ? matches.length + (matches.length === 1 ? " match" : " matches") :
-    "No matches. Try a different word.";
+  setStatus(matches.length ? matches.length + (matches.length === 1 ? " match" : " matches") :
+    "No matches. Try a different word.");
+  render(matches);
 }
 
 input.addEventListener("input", search);
 finder.addEventListener("keydown", e => {
-  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   if (e.key === "Escape") {
     e.preventDefault();
     dismiss();
@@ -85,7 +129,10 @@ finder.addEventListener("keydown", e => {
     e.preventDefault();
     list.firstElementChild?.click();
   } else if (list.childElementCount && (e.target === input || list.contains(e.target))) {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (list.contains(e.target) && (e.key === "Home" || e.key === "End")) {
+      e.preventDefault();
+      (e.key === "Home" ? list.firstElementChild : list.lastElementChild).focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const next = e.key === "ArrowDown";
       const item = e.target === input ? (next ? list.firstElementChild : list.lastElementChild)
@@ -96,7 +143,7 @@ finder.addEventListener("keydown", e => {
 });
 list.addEventListener("click", event => {
   const link = event.target.closest("a");
-  if (!link || bar.getAttribute("role") !== "tablist" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+  if (event.defaultPrevented || !link || bar.getAttribute("role") !== "tablist" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
   event.preventDefault();
   const id = link.hash.slice(1);
   dismiss();
@@ -161,5 +208,5 @@ share.addEventListener("click", async () => {
     status.textContent = "Copy the selected link · " + title;
   }
 });
-connectControls(finder);
+const controls = connectControls(finder);
 finder.hidden = false;

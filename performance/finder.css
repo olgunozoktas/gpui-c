@@ -58,3 +58,7 @@
   border-left:3px solid var(--success); border-radius:10px;
   box-shadow:0 8px 22px #0002; pointer-events:none;
 }
+@media (max-height:720px) {
+  #report-finder { scroll-margin-top:var(--topbar-h); }
+  #report-results { max-height:min(45dvh, 100dvh - var(--topbar-h) - 112px); }
+}
