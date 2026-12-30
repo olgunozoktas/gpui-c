@@ -1,0 +1,29 @@
+name: UIKit account
+on:
+  workflow_dispatch:
+  push:
+    branches: [checks/ios-account-170]
+permissions: {}
+jobs:
+  simulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact public revision
+        run: |
+          git init .
+          git fetch --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Link both simulator slices and test iPhone and iPad
+        run: |
+          set -o pipefail
+          bash ports/ios/check_simulators.sh 2>&1 | tee "$RUNNER_TEMP/simulator.log" || {
+            grep -E 'error:|fatal:|Undefined symbols|No shutdown|did not reach' "$RUNNER_TEMP/simulator.log" |
+              head -10 | cut -c1-240 | sed 's/^/::error::/'
+            exit 1
+          }
