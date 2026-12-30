@@ -700,7 +700,7 @@ function initPerformance() {
   });
   function goTo(id) {
     const heading = document.getElementById(id);
-    if (!heading?.matches(".perf-panel h2[id], #desktop, #upstream")) return;
+    if (!heading?.matches(".perf-panel h2[id], #desktop, #upstream, .perf-intro:not(#bench-live)")) return;
     if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
     reveal(true);
   }
