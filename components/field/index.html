@@ -101,6 +101,12 @@ cmake --build --preset release-gsap --target account_app
 <p>Appending and deleting <code>ş</code> took a median 22.50 ns in the email handler and 15.16 ns in the password handler on Linux x86-64. These batch averages exclude platform events and drawing. <a href="edits.json">Raw test timings</a>.</p>
 <p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
 <p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
+<h3 id="appkit">macOS input verification</h3>
+<p>Portable tests cover Shift+Tab, Return, Backspace, Option characters, shortcut filtering and close delivery when queues fill. The C code translated and delivered a synthetic key in 25.43 ns per key at the median and 35.09 ns at p95 across batch averages on Linux x86-64. This excludes AppKit, drawing and display latency. <a href="macos-events.json">Raw batch timings</a></p>
+<p>The interactive account demo is still gated on macOS. The following opt-in test opens its own window on a logged-in Mac and checks synthetic input, resizing, frame replacement and closure. The Apple SDK build, Retina display and physical keyboard checks are pending.</p>
+<pre><code>cmake -S . -B build/appkit -DGPUI_TEST_APPKIT=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build/appkit --target test_appkit test_macos_keys test_macos_events
+ctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure</code></pre>
 <h3>Windows x64 preview</h3>
 <p>Run <code>account_app.exe --win32</code> for experimental input. This capture uses the same proportional Noto Sans subset as the web renderer. <a href="win32-legacy.png">Compare the previous bitmap font</a>.</p>
 <a href="win32.png"><img src="win32.png" loading="lazy" width="1120" height="760" style="max-width:100%;height:auto" alt="Windows x64 sign-in form with focus on the email field, captured under Wine"></a>
@@ -130,7 +136,7 @@ cmake --build --preset release-gsap --target account_app
 <div class="pager"><a href="../../components/gsap-adapter/">&larr; GSAP-C Animation Lab</a><a href="../../components/x11-platform/">Linux X11 Platform &rarr;</a></div>
 
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 427d66b390e5 · Apache-2.0
+        GPUI-C v0.2.0 · 65735818fcc5 · Apache-2.0
       </footer>
     </main>
   </div>
