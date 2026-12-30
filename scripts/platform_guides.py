@@ -113,14 +113,14 @@ def guide(slug, data):
 DESIGN = """<article class="native-guide panel-study">
 <div class="native-path"><a href="../android/">Android</a> / Design study</div>
 <h1>Open Design C vs RS</h1>
-<p class="lead">One Android guide, 54 nodes and the same 1152 × 720 canvas. Drag the divider to compare the two outputs. These are design studies, separate from the native app captures.</p>
+<p class="lead">One Android guide, 54 nodes and the same 1152 × 720 canvas. Drag across the image to reveal C on the left and RS on the right. Use the slider below for keyboard control. These are design studies, separate from the native app captures.</p>
 <figure class="panel-compare">
 <div class="compare-stage">
 <img src="design-rs.png" width="1152" height="720" alt="Open Design RS panel with the build command below the preview">
 <img src="design-c.png" width="1152" height="720" alt="Open Design C panel with a more compact title block">
 <span aria-hidden="true"></span>
 </div>
-<figcaption><strong>RS only</strong><input type="range" min="0" value="50" max="100" aria-label="Percentage of C preview shown" id="compare-position"><strong>C only</strong></figcaption>
+<figcaption><strong>RS only</strong><input type="range" min="0" value="50" max="100" aria-label="Percentage of C preview shown" id="compare-position" data-gpui-component="slider" data-gpui-id="design-split" data-gpui-part="control" data-gpui-action="set" data-gpui-actions='["set"]' ><strong>C only</strong></figcaption>
 </figure>
 <div class="native-evidence">
 <section><h2>Open Design C</h2><p>The title and build command sit higher. The active Android row has more space around its text. This is the C library’s HTML export, captured with Chromium using the system font. Its headless PPM path omitted text in our test.</p><a href="design-c.png">View the C panel</a></section>
@@ -174,10 +174,12 @@ STYLE = """
 .native-guide .code-head + pre { border-radius:0 0 12px 12px; }
 .native-evidence { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
 .panel-compare { margin:0; }
-.compare-stage { position:relative; overflow:hidden; border-radius:14px; border:1px solid var(--border); }
-.compare-stage img { display:block; width:100%; height:auto; }
+.compare-stage { position:relative; touch-action:pan-y pinch-zoom; cursor:ew-resize; user-select:none; overflow:hidden; border-radius:14px; border:1px solid var(--border); }
+.compare-stage img { pointer-events:none; display:block; width:100%; height:auto; }
 .compare-stage img+img { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split,50%)) 0 0); }
 .compare-stage span { position:absolute; top:0; bottom:0; left:var(--split,50%); width:2px; background:#b5adff; }
+.compare-stage span::after { content:'‹  ›'; white-space:pre; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; place-items:center; width:36px; height:36px; border-radius:50%; color:#201947; background:#e2dfff; box-shadow:0 2px 10px #0005; font:bold 18px system-ui; }
+.compare-stage[data-edge] span { visibility:hidden; }
 .panel-compare figcaption { display:flex; align-items:center; gap:18px; margin:10px 0; }
 .panel-compare input { flex:1; min-width:0; height:40px; accent-color:var(--action); cursor:ew-resize; }
 @media(max-width:900px) {

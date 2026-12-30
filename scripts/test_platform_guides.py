@@ -79,7 +79,7 @@ def check_guide(page, base, name, mobile):
 
 
 def check(browser, base, width):
-    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page = browser.new_page(has_touch=width < 900, viewport={"width": width, "height": 900}, reduced_motion="reduce")
     page.set_default_timeout(5000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -93,6 +93,21 @@ def check(browser, base, width):
     assert stage.locator("img").count() == 2
     for img in stage.locator("img").all():
         assert img.evaluate("async el => { await el.decode(); return [el.naturalWidth, el.naturalHeight] }") == [1152, 720]
+    control = page.locator('[data-gpui-id="design-split"]')
+    stage.scroll_into_view_if_needed()
+    box = stage.bounding_box()
+    x, y = box["x"], box["y"] + box["height"] / 2
+    if width < 900:
+        page.touchscreen.tap(x + box["width"] * 0.25, y)
+    else:
+        page.mouse.move(x + box["width"] * 0.5, y)
+        page.mouse.down()
+        page.mouse.move(x + box["width"] * 0.25, y, steps=4)
+        page.mouse.up()
+    expect(control).to_have_value("25")
+    expect(control).to_be_focused()
+    expect(control).to_have_attribute("aria-valuetext", "25% C, 75% RS")
+    assert control.evaluate("el => JSON.parse(el.dataset.gpuiState).value") == 25
     for key in ("Home", "End"):
         page.locator("#compare-position").press(key)
         expected = 0 if key == "Home" else stage.evaluate("el => el.clientWidth")

@@ -2210,3 +2210,12 @@ and digests. Standalone ui/ remains independent. Run scripts/test_docs_cache.py
 with an optional old site directory containing assets/ to reproduce the check.
 Older cached HTML can still require a refresh. If reports recur, collect
 response status, MIME type and console messages without personal data.
+
+## #103 Direct comparison input
+
+The original line had no pointer handling. The stage now maps pointer
+position to the native slider and captures drags. Preserve touch pan-y,
+keyboard focus, both full-image links, aria-valuetext and the design-split
+agent state. In Chromium, default pointer handling blurred the range after
+a tap. The guide test now checks focus, touch and mouse input at 25 percent
+and keyboard endpoints. Device touch behavior still needs hardware checks.

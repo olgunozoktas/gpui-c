@@ -960,7 +960,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const split = document.getElementById("compare-position");
   if (split) {
-    const update = () => split.closest("figure").style.setProperty("--split", split.value + "%");
+    const stage = split.closest("figure").querySelector(".compare-stage");
+    const update = () => {
+      const value = split.valueAsNumber;
+      stage.style.setProperty("--split", value + "%");
+      stage.toggleAttribute("data-edge", value === 0 || value === 100);
+      split.setAttribute("aria-valuetext", value + "% C, " + (100 - value) + "% RS");
+      split.dataset.gpuiState = JSON.stringify({value, disabled:split.disabled});
+    };
+    const drag = event => {
+      const rect = stage.getBoundingClientRect();
+      const before = split.value;
+      split.valueAsNumber = Math.round(100 * (event.clientX - rect.left) / rect.width);
+      if (before !== split.value) split.dispatchEvent(new Event("input", {bubbles:true}));
+    };
+    stage.addEventListener("pointerdown", event => {
+      if (!event.isPrimary || event.button !== 0 || split.disabled) return;
+      event.preventDefault();
+      stage.setPointerCapture(event.pointerId);
+      split.focus({preventScroll:true});
+      drag(event);
+    });
+    stage.addEventListener("pointermove", event => {
+      if (event.isPrimary && stage.hasPointerCapture(event.pointerId)) drag(event);
+    });
+    stage.addEventListener("pointerup", event => {
+      if (!event.isPrimary || !stage.hasPointerCapture(event.pointerId)) return;
+      drag(event);
+      split.dispatchEvent(new Event("change", {bubbles:true}));
+    });
     split.addEventListener("input", update);
     update();
   }
