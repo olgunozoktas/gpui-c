@@ -26,10 +26,10 @@
 }
 #report-results a:hover,#report-results a:focus-visible { background:var(--elevated); }
 #report-results span { flex:none; width:7rem; font-size:.78rem; color:var(--accent); font-weight:600; }
-#perf-tabs, .perf-panel [id] { scroll-margin-top:140px; }
+#perf-tabs, .perf-panel [id], #desktop, #upstream { scroll-margin-top:140px; }
 @media(max-width:900px) {
-  #report-finder { top:96px; }
-  #perf-tabs, .perf-panel [id] { scroll-margin-top:180px; }
+  #report-finder { top:88px; }
+  #perf-tabs, .perf-panel [id], #desktop, #upstream { scroll-margin-top:180px; }
   #report-finder input { font-size:1rem; }
   #report-results a { display:grid; gap:3px; }
 }
@@ -47,7 +47,15 @@
 .perf-panel .table-wrap thead { background:var(--elevated); }
 .perf-panel .table-wrap caption { text-align:left; color:var(--text-muted); padding:8px 0; }
 @media(max-width:900px) {
-  #report-finder { top:88px; }
   .perf-panel :is(.table-wrap,.scroll-table) { max-width:100%; }
   .perf-panel table:not(.bench-stats) { display:block; max-width:100%; overflow-x:auto; }
+}
+
+#report-status[data-copied]:not(:empty) {
+  position:fixed; bottom:max(16px, env(safe-area-inset-bottom)); right:16px;
+  width:fit-content; max-width:min(32rem, 100vw - 32px);
+  padding:10px 14px; font-size:.88rem; font-weight:550; line-height:1.45;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+  border-left:3px solid var(--success); border-radius:10px;
+  box-shadow:0 8px 22px #0002; pointer-events:none;
 }

@@ -14,6 +14,8 @@ const comparisons = {
   upstream: "Zed GPUI · Scrolling, editor hover and dashboard CPU time"
 };
 const index = [];
+const panels = Array.from(document.querySelectorAll(".perf-panel"));
+const reports = new Map(panels.map(panel => [panel, []]));
 for (const target of document.querySelectorAll(".perf-panel h2[id], #desktop, #upstream")) {
   const panel = target.closest(".perf-panel");
   const topic = document.getElementById(panel.getAttribute("aria-labelledby")).textContent;
@@ -22,7 +24,9 @@ for (const target of document.querySelectorAll(".perf-panel h2[id], #desktop, #u
   const terms = normalize([topic, target.id, title, ...workloads,
     target.id === "desktop" ? "Linux Vulkan X11 latency software offscreen" : "",
     topic === "WebAssembly" ? "WASM" : ""].join(" "));
-  index.push({target, topic, title, terms});
+  const report = {target, topic, title, terms};
+  index.push(report);
+  reports.get(panel).push(report);
 }
 input.placeholder = "Search " + index.length + " reports";
 
@@ -30,6 +34,7 @@ let reset, revision = 0;
 function dismiss() {
   ++revision;
   clearTimeout(reset);
+  status.removeAttribute("data-copied");
   status.textContent = "";
   list.hidden = manual.hidden = true;
   list.replaceChildren();
@@ -40,6 +45,7 @@ function dismiss() {
 function search() {
   ++revision;
   clearTimeout(reset);
+  status.removeAttribute("data-copied");
   manual.hidden = true;
   const query = normalize(input.value);
   if (!query) {
@@ -103,24 +109,56 @@ finder.addEventListener("focusout", e => {
   if (e.relatedTarget && !finder.contains(e.relatedTarget)) dismiss();
 });
 window.addEventListener("hashchange", dismiss);
+// Measure on demand. Only the active panel participates, and each lookup
+// uses the current geometry so expanded details and resizes need no cache.
+function readingTarget() {
+  // Ignore temporary result counts and manual copy feedback.
+  const line = share.getBoundingClientRect().bottom + 42;
+  const panel = panels.find(p => !p.hidden && p.getBoundingClientRect().bottom > line)
+    || panels.find(p => !p.hidden);
+  const items = reports.get(panel);
+  const last = items.at(-1);
+  // Short final sections can never reach the sticky toolbar.
+  if (last && scrollY + innerHeight >= document.documentElement.scrollHeight - 1 &&
+      last.target.getBoundingClientRect().top < innerHeight) {
+    // Multiple short reports may share the same clamped scroll position.
+    // Keep an explicitly selected heading if it too cannot reach the line.
+    const chosen = items.find(item => item.target.id === location.hash.slice(1));
+    if (chosen && chosen.target.getBoundingClientRect().top >= line - 16) return chosen;
+    return last;
+  }
+  let lo = 0, hi = items.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (items[mid].target.getBoundingClientRect().top <= line) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo) return items[lo - 1];
+  const target = panel.querySelector(".perf-intro");
+  return {target, title:target.querySelector("h2").textContent};
+}
+
 share.addEventListener("click", async () => {
+  const {target, title} = readingTarget();
   dismiss();
   const token = revision;
   const url = new URL(location.href);
   const variant = url.searchParams.get("variant");
   url.search = "";
+  url.hash = target.id;
   if (variant === "scalar" || variant === "auto") url.searchParams.set("variant", variant);
   try {
     await navigator.clipboard.writeText(url.href);
     if (token !== revision) return;
-    status.textContent = "Link copied";
-    reset = setTimeout(() => { status.textContent = ""; }, 2500);
+    status.dataset.copied = target.id;
+    status.textContent = "Link copied · " + title;
+    reset = setTimeout(dismiss, 3200);
   } catch {
     if (token !== revision) return;
     manual.value = url.href;
     manual.hidden = false;
     manual.select();
-    status.textContent = "Copy the selected link";
+    status.textContent = "Copy the selected link · " + title;
   }
 });
 connectControls(finder);
