@@ -775,3 +775,8 @@ Exercise both launcher entries and the legacy account extra after Android
 changes. Invalidate stale input connections on focus and lifecycle changes.
 Test composition replacement, deletion, unsupported input and failed edits
 with AndroidIme TLC, the JVM harness and native tests. Never log field values.
+
+Keep host-specific instructions in scripts/platform_guides.py. Preserve older
+field anchors, sidebar discovery, search and sitemap entries. Label every
+preview with its capture environment. Never describe a simulated viewport
+as device evidence. Run scripts/test_platform_guides.py after building _site.

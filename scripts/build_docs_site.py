@@ -6,6 +6,7 @@ Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.x
 (default /gpui-c/). Zero Node.js, zero inline <script>, zero remote CDNs, zero innerHTML.
 """
 import argparse
+import platform_guides as platforms
 from native_reference import native_results
 from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
@@ -74,12 +75,15 @@ GUIDES = [
 
 def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
     out = ['<nav class="nav-group" aria-label="Primary"><div class="nav-title">Guide</div>']
-    for route, label, _ in GUIDES:
-        current = ' aria-current="page"' if route == (active_route or "index.html") else ""
-        cls = "nav-link active" if current else "nav-link"
-        out.append(f'<a class="{cls}" href="{rp}{route}"{current}>{html.escape(label)}</a>')
+    for key, (route, label, _) in zip(("start","api","web","matrix","perf"), GUIDES, strict=True):
+        out.append(platforms.nav(key, label, route, rp, active_route or "index.html"))
     out.append(f'<a class="nav-link kit-link" href="{rp}ui/">UI Kit docs <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"><path d="M3 11 11 3M4 3h7v7"/></svg></a></nav>')
 
+    out.append('<nav class="nav-group" aria-label="Native platforms"><div class="nav-title">Native platforms</div>')
+    for slug, data in platforms.PLATFORMS.items():
+        out.append(platforms.nav(slug, data["name"], f"platforms/{slug}/", rp, active_route))
+    out.append(platforms.nav("design", "Design comparison", "platforms/design/", rp, active_route))
+    out.append("</nav>")
     cats = {}
     for c in catalog:
         cats.setdefault(c["category"], []).append(c)
@@ -87,8 +91,9 @@ def build_sidebar(catalog: list, active_route: str, rp: str) -> str:
         out.append(f'<nav class="nav-group" aria-label="{html.escape(cat_name)}"><div class="nav-title">{html.escape(cat_name)}</div>')
         for c in items:
             cls = "nav-link active" if c["route"] == active_route else "nav-link"
+            current = ' aria-current="page"' if c["route"] == active_route else ""
             badge = "" if c["browser_capable"] else ' <span class="tag-native">native</span>'
-            out.append(f'<a class="{cls}" href="{rp}{c["route"]}">{html.escape(c["name"])}{badge}</a>')
+            out.append(f'<a class="{cls}" href="{rp}{c["route"]}"{current}>{html.escape(c["name"])}{badge}</a>')
         out.append("</nav>")
     return "\n".join(out)
 
@@ -953,6 +958,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const split = document.getElementById("compare-position");
+  if (split) {
+    const update = () => split.closest("figure").style.setProperty("--split", split.value + "%");
+    split.addEventListener("input", update);
+    update();
+  }
   initSearch();
   wireCopyButtons();
   mountInteractiveDemo();
@@ -1120,23 +1131,9 @@ cmake --build --preset release-gsap --target account_app
 <p>The native demo accepts all 121 characters in the embedded font, including Çç, Ğğ, İı, Öö, Şş, Üü and ₺. Backspace removes one complete character. Unsupported characters, incomplete UTF-8 and input that exceeds a field limit leave the whole edit unchanged.</p>
 <p>Email allows 127 UTF-8 bytes. The password field keeps only a character count, up to 127. Agent inspection exposes neither field value. Use sample data only. The form does not authenticate or check email delivery.</p>
 <p>Appending and deleting <code>ş</code> took a median 22.50 ns in the email handler and 15.16 ns in the password handler on Linux x86-64. These batch averages exclude platform events and drawing. <a href="edits.json">Raw test timings</a>.</p>
-<p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
-<p><a href="../text-engine/#portable-font">See the portable font preview and measurements</a> for hosts without a system font.</p>
-<h3 id="android-account">Android account demo · alpha</h3>
-<p>The Android sample opens the dashboard by default. On an installed test build, launch the offline form with the command below. Use sample data only. Tap a field, enter text on a hardware keyboard and press Enter to validate. Tab and Shift+Tab move focus. The password field stores a count and the accessibility tree omits both field values.</p>
-<pre><code>adb shell am start -S -n io.gpui.c/.GpuiActivity --ez account true</code></pre>
-<p>Built for Android 8.0 and later, targeting API 35 on arm64-v8a and x86_64. The 565,872-byte local test APK passed v2/v3 signature and 16 KB alignment checks. Device execution, TalkBack, rotation and touch still need verification. This version has no soft keyboard integration.</p>
-<p>On Linux x86-64 the portable adapter took a median 27.31 ns to append and delete a Turkish character and 73.07 ns to focus the password field and return to email. These are batch averages excluding JNI and drawing. <a href="android-account.json">Raw timings</a> · <a href="android-guide.txt">Build and test guide</a></p>
-<h3 id="appkit">macOS input verification</h3>
-<p>Portable tests cover Shift+Tab, Return, Backspace, Option characters, shortcut filtering and close delivery when queues fill. The C code translated and delivered a synthetic key in 25.43 ns per key at the median and 35.09 ns at p95 across batch averages on Linux x86-64. This excludes AppKit, drawing and display latency. <a href="macos-events.json">Raw batch timings</a></p>
-<p>The interactive account demo is still gated on macOS. The following opt-in test opens its own window on a logged-in Mac and checks synthetic input, resizing, frame replacement and closure. The Apple SDK build, Retina display and physical keyboard checks are pending.</p>
-<pre><code>cmake -S . -B build/appkit -DGPUI_TEST_APPKIT=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build/appkit --target test_appkit test_macos_keys test_macos_events
-ctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure</code></pre>
-<h3>Windows x64 preview</h3>
-<p>Run <code>account_app.exe --win32</code> for experimental input. This capture uses the same proportional Noto Sans subset as the web renderer. <a href="win32-legacy.png">Compare the previous bitmap font</a>.</p>
-<a href="win32.png"><img src="win32.png" loading="lazy" width="1120" height="760" style="max-width:100%;height:auto" alt="Windows x64 sign-in form with focus on the email field, captured under Wine"></a>
-<p>Under Wine 10 and Xvfb, Tab navigation took a median of 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760, from posting the key to returning from GDI submission. <a href="win32.json">View the 510 samples per size and the rejected rendering experiment</a>. Measurements exclude the host sleep and display scanout. Physical Windows testing is pending.</p>
+<h3 id="android-account"><span id="appkit"></span>Native platform guides</h3>
+<p>Choose a system for setup instructions, visual previews and device test results.</p>
+""" + platforms.links(rp) + """
 <p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
 """
     prev_link = f'<a href="{rp}{prev_c["route"]}">&larr; {html.escape(prev_c["name"])}</a>' if prev_c else "<span></span>"
@@ -1219,7 +1216,7 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
             shutil.copyfile(src, os.path.join(out_dir, "wasm", fname))
 
     # Write static CSS, ES module app, catalog, search index, and .nojekyll
-    write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css())
+    write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css() + platforms.STYLE)
     write_file(os.path.join(out_dir, "assets", "docs-app.js"), build_docs_app_js())
     shutil.copyfile(catalog_path, os.path.join(out_dir, "assets", "catalog.json"))
     write_file(os.path.join(out_dir, ".nojekyll"), "\n")
@@ -1242,6 +1239,29 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
 
 
     all_urls = [f"https://olgunozoktas.github.io{base_path}"]
+
+    for slug, data in [*platforms.PLATFORMS.items(), ("design", None)]:
+        route = f"platforms/{slug}/"
+        folder = Path(out_dir) / route
+        folder.mkdir(parents=True, exist_ok=True)
+        if data:
+            name, summary = data["name"], data["intro"]
+            body = platforms.guide(slug, data)
+            shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
+            if slug == "android":
+                shutil.copyfile(Path(root) / "reports/benchmarks/android-ime.json", folder / "ime.json")
+            keywords = data["search"]
+        else:
+            name, summary = "Open Design C vs RS", "Compare two outputs from the same Android guide markup."
+            body = platforms.DESIGN
+            keywords = "design panel comparison sidebar"
+            for asset in ("design-c.png", "design-rs.png", "platform-panel.xml"):
+                shutil.copyfile(Path(root) / "docs" / asset, folder / ("panel.txt" if asset.endswith(".xml") else asset))
+        search_index.insert(0, {"id":route, "name":name, "category":"Native platforms",
+                                "route":route, "symbols":[], "search":f"{name} {keywords}".lower()})
+        write_file(folder / "index.html", page_shell(name, summary, route, base_path, components,
+                                                     rev, version, body, {"scene_id": -1}))
+        all_urls.append(f"https://olgunozoktas.github.io{base_path}{route}")
 
     choices = "".join(f'<option value="{c["scene_id"]}"{" selected" if c["id"] == "slider" else ""}>{html.escape(c["name"])}</option>'
                       for c in components if c["browser_capable"])
@@ -1667,6 +1687,7 @@ cmake --install build/release --prefix "$PWD/build/local"</code></pre>
 </section>
 
 <h2 id="platforms">Platform support</h2>
+{platforms.links("./")}
 <p>For desktop and mobile applications, GPUI-C provides native C controls and platform
 backends. Linux X11 and Wayland have run in virtual displays. Windows x64 input has run under Wine. Native Windows execution, macOS AppKit, Android and iOS device tests remain open.</p>
 <p>The <a href="./ui/">standalone UI Kit</a> provides HTML, CSS and JavaScript modules.

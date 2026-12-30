@@ -1,0 +1,193 @@
+"""Native platform guide content and navigation. All previews are local assets."""
+from html import escape
+
+PLATFORMS = {
+    "android": dict(name="Android", kind="Mobile", state="APK built", target="Android 8+ · target 35",
+        cpu="arm64-v8a · x86_64", runtime="NDK r27c · JNI", search="apk jni ime talkback phone keyboard",
+        intro="Launch GPUI-C for the dashboard or GPUI Account for the offline sign-in form. Both entries use the same C renderer.",
+        image="account-portable.png", size=(390,640), alt="Compact sign-in form with two validation errors",
+        caption="Portable C render · 390 × 640", proof="Linux reference at phone width. No device capture yet.",
+        title="Build the Android package", command="ports/android/build_local.sh\ntests/android_host/check.sh",
+        setup="On Linux, set ANDROID_HOME to an SDK with platform 35, Build Tools 35.0.0 and NDK 27.2.12479018. Install CMake, Ninja, a JDK and Python 3. The build expects the verified GSAP-C sources.",
+        use='Sign <code>build/android-local/gpui-c-unsigned.apk</code> with a test key before installing it. See the <a href="../../components/field/android-guide.txt">signing and installation guide</a>. Open GPUI Account, tap Email address, use Next for Password and Done to validate. Use synthetic input only.',
+        verified='Both architectures passed 16 KB alignment checks. A local test package passed v2 and v3 signature verification. The JNI test uses a real JVM with a simulated surface. The C adapter took a median 69.27 ns per compose, replace and delete cycle on Linux x86-64, excluding JNI and drawing. <a href="ime.json">IME timings</a> · <a href="../../components/field/android-account.json">Focus and edit timings</a>.',
+        pending="Verify actual launch, touch, keyboard resizing, TalkBack and rotation on Android. Editing is limited to the end of a field and the portable font repertoire. The form has no authentication service."),
+    "ios": dict(name="iOS & iPadOS", kind="Mobile", state="Xcode required", target="iPhone · iPad",
+        cpu="arm64 · Simulator x86_64 / arm64", runtime="UIKit · XCFramework", search="apple swift mobile ipad iphone simulator xcframework uikit",
+        intro="Embed the C library in a UIKit app. The sample host connects the dashboard to a native view and follows the display refresh cycle.",
+        image="platform-tablet.png", size=(1024,768), alt="Light dashboard with navigation, chart and rows in a tablet layout",
+        caption="Tablet layout · 1024 × 768", proof="Shared C dashboard rendered headlessly on Linux. UIKit capture pending.",
+        title="Build the XCFramework", command="bash ports/ios/build_xcframework.sh",
+        setup="Use a Mac with Xcode, the iOS and Simulator SDKs, CMake and Ninja. The script builds separate device and simulator slices and checks the Objective-C sample with ARC.",
+        use="Link <code>dist/ios/GpuiC.xcframework</code> in an app target. Add <code>ui_font.OFL.txt</code> to Copy Bundle Resources. Use <code>ports/ios/GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> as the integration example.",
+        verified="The screenshot uses the shared dashboard scene at tablet size with the portable font. The build script prepares a library. A host application supplies its own signing, lifecycle and resources.",
+        pending="Build on Xcode and verify both simulator and device slices. Test VoiceOver, safe areas, split view, rotation and touch cancellation. There is no installable iOS package here."),
+    "macos": dict(name="macOS", kind="Desktop", state="Xcode required", target="Universal 2 · macOS 13+",
+        cpu="Apple Silicon · Intel", runtime="AppKit · Core Graphics", search="mac apple appkit cocoa retina universal desktop",
+        intro="Build the dashboard as an unsigned Universal 2 sample. Use the AppKit fixture to check keyboard input, window resizing and closure.",
+        image="platform-mac.png", size=(800,500), alt="Dark GPUI-C dashboard with expanded sidebar and grouped bars",
+        caption="Dashboard · 800 × 500", proof="Portable Linux render of the smoke runner. AppKit capture pending.",
+        title="Build on a Mac", command="bash ports/macos/build_universal_app.sh\ndist/macos/GPUI-C.app/Contents/MacOS/gpui-c --platform macos --screenshot macos.ppm",
+        setup="Install Xcode, CMake and Ninja. The bundle contains a smoke runner that exits after its frame sequence. Run it from a logged-in desktop.",
+        use='Use the commands below to open a temporary test window. The fixture sends synthetic events directly to the view. The interactive account example remains gated on macOS.',
+        extra="cmake -S . -B build/appkit -DGPUI_TEST_APPKIT=ON -DCMAKE_BUILD_TYPE=Release\ncmake --build build/appkit --target test_appkit test_macos_keys test_macos_events\nctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure",
+        verified='Portable tests cover Shift+Tab, Option input, shortcut filtering and close delivery under queue pressure. The portable C path measured 25.43 ns per key at the median of batch averages on Linux. <a href="../../components/field/macos-events.json">Raw timings</a>.',
+        pending="Build with the Apple SDK. Check actual key dispatch, input methods, Retina coordinates, moving across displays and retained frame memory on a Mac."),
+    "windows": dict(name="Windows", kind="Desktop", state="Tested in Wine", target="Windows x64",
+        cpu="x86_64", runtime="Win32 · MinGW-w64", search="win32 mingw windows wine exe",
+        intro="Try the Win32 account window with keyboard navigation and inline validation. The executable runs in experimental mode.",
+        image="account-win32.png", size=(1120,760), alt="Windows account form captured from the Win32 example under Wine",
+        caption="Win32 · Wine 10 · 1120 × 760", proof="Captured with Wine and Xvfb on Linux. Native Windows checks pending.",
+        title="Cross-compile the example", command="cmake --preset win64-mingw-gsap\ncmake --build --preset win64-mingw-gsap",
+        setup="Use the MinGW-w64 toolchain and Ninja with the pinned GSAP-C sources. Copy the executable, its required runtime libraries and the font notice to an isolated Windows test desktop.",
+        use="Start in the build output directory. Run the test in a private session because it sends synthetic input to its window.",
+        extra="account_app.exe --win32 --smoke\ntest_account_win32.exe\naccount_app.exe --win32",
+        verified='Under Wine, median Tab navigation took 0.81 ms at 390 × 640 and 1.78 ms at 1120 × 760. These measurements include the software window path. <a href="../../components/field/win32.json">Window timings</a>.',
+        pending="Verify on physical Windows with multiple DPI settings, Narrator and IME. Check keyboard focus after switching applications."),
+    "linux": dict(name="Linux", kind="Desktop", state="Virtual display tested", target="X11 · Wayland",
+        cpu="x86_64 · ARM64 via QEMU", runtime="Xlib · xkbcommon", search="x11 wayland ubuntu sway xkbcommon linux",
+        intro="Run the account example on X11 or Wayland. Both backends share the same field layout, keyboard controls and validation.",
+        image="account-wayland.png", size=(1120,760), alt="GPUI-C validation screen captured in a Wayland session",
+        caption="Wayland · Sway · 1120 × 760", proof="Captured on Linux with a headless compositor and software rendering.",
+        title="Build the native window", command="cmake --preset release-gsap\ncmake --build --preset release-gsap --target account_app",
+        setup="Install CMake, Ninja and a C23 compiler. Provide X11 development headers or Wayland client libraries, protocols and xkbcommon. The GSAP preset requires the verified pinned dependency.",
+        use="Run one command in the matching display session. Tab moves forward, Shift+Tab moves back and Enter checks both fields.",
+        extra="./build/release-gsap/account_app --light\n./build/release-gsap/account_app --wayland",
+        verified='X11 ran under Xvfb and Wayland under Sway with pixman. Median launch through first frame submission and teardown was 32.91 ms on Wayland. <a href="../../components/field/wayland.json">21 launch samples</a>.',
+        pending="Check physical display latency and GPU behavior separately. ARM64 rendering was exercised under QEMU. Full input method composition remains unverified."),
+}
+ICONS = {
+    'android':'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M11 18h2 M10 6h4',
+    'ios':'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M10 17h4',
+    'macos':'M4 5h16v12H4z M2 19h20',
+    'windows':'M3 4h8v7H3z M14 4h7v7h-7z M3 14h8v7H3z M14 14h7v7h-7z',
+    'linux':'M3 5h18v14H3z M7 9l3 3-3 3 M13 15h4',
+    'design':'M3 4h18v16H3z M12 4v16 M7 10l-2 2 2 2 M17 10l2 2-2 2',
+    'start':'M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1z M12 6v14',
+    'api':'M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16',
+    'web':'M3 4h18v16H3z M3 9h18 M6 6.5h1',
+    'matrix':'M4 5l8-3 8 3-8 4z M4 11l8 4 8-4 M4 17l8 4 8-4',
+    'perf':'M3 17l6-7 4 4 8-10 M15 4h6v6',
+}
+
+
+def icon(slug):
+    return f'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="{ICONS[slug]}"/></svg>'
+
+
+def nav(slug, name, route, rp, active):
+    current = ' aria-current="page"' if active == route else ''
+    return f'<a class="nav-link nav-icon{" active" if current else ""}" href="{rp}{route}"{current}>{icon(slug)}{escape(name)}</a>'
+
+
+def links(rp):
+    return '<nav class="os-links" aria-label="Platform guides">' + ''.join(
+        f'<a href="{rp}platforms/{slug}/">{icon(slug)}{escape(data["name"])}</a>'
+        for slug, data in PLATFORMS.items()) + '</nav>'
+
+
+def snippet(cmd, key):
+    return f'''<div class="code-head"><span>Terminal</span><button type="button" class="btn-ghost" data-copy-target="{key}">Copy</button></div>
+<pre id="{key}"><code>{escape(cmd)}</code></pre>'''
+
+
+def guide(slug, data):
+    w,h = data['size']
+    facts = ''.join(f'<div><dt>{k}</dt><dd>{data[v]}</dd></div>' for k,v in [
+        ('Target','target'),('Architecture','cpu'),('Backend','runtime')])
+    return f'''<article class="native-guide os-{slug}">
+<div class="native-path"><a href="../../index.html#platforms">Native platforms</a> / {data["kind"]}</div>
+<section class="native-hero">
+<div class="native-copy"><span class="native-state">{data["state"]}</span>
+<h1>{escape(data["name"])}</h1><p>{data["intro"]}</p><dl>{facts}</dl></div>
+<figure><a href="{data["image"]}"><img width="{w}" height="{h}" src="{data["image"]}" alt="{data["alt"]}"></a>
+<figcaption>{data["caption"]}</figcaption></figure></section>
+<p class="native-proof">{data["proof"]} Select the image to view it at full size.</p>
+<h2>{data["title"]}</h2><p>{data["setup"]}</p>{snippet(data["command"],"platform-build")}
+<h2>Run the sample</h2><p>{data["use"]}</p>{snippet(data["extra"],"platform-run") if "extra" in data else ""}
+<div class="native-evidence"><section><h2>What we tested</h2><p>{data["verified"]}</p></section>
+<section><h2>Still to verify</h2><p>{data["pending"]}</p></section></div>
+<h2>Explore other platforms</h2>{links("../../")}
+<p><a href="../design/">Compare the Open Design C and RS panels</a></p></article>'''
+
+DESIGN = """<article class="native-guide panel-study">
+<div class="native-path"><a href="../android/">Android</a> / Design study</div>
+<h1>Open Design C vs RS</h1>
+<p class="lead">One Android guide, 54 nodes and the same 1152 × 720 canvas. Drag the divider to compare the two outputs. These are design studies, separate from the native app captures.</p>
+<figure class="panel-compare">
+<div class="compare-stage">
+<img src="design-rs.png" width="1152" height="720" alt="Open Design RS panel with the build command below the preview">
+<img src="design-c.png" width="1152" height="720" alt="Open Design C panel with a more compact title block">
+<span aria-hidden="true"></span>
+</div>
+<figcaption><strong>RS only</strong><input type="range" min="0" value="50" max="100" aria-label="Percentage of C preview shown" id="compare-position"><strong>C only</strong></figcaption>
+</figure>
+<div class="native-evidence">
+<section><h2>Open Design C</h2><p>The title and build command sit higher. The active Android row has more space around its text. This is the C library’s HTML export, captured with Chromium using the system font. Its headless PPM path omitted text in our test.</p><a href="design-c.png">View the C panel</a></section>
+<section><h2>Open Design RS</h2><p>The navigation and summary use taller text lines. The command starts lower on the page. This is the native PNG export at 1× using the Inter fallback.</p><a href="design-rs.png">View the RS panel</a></section>
+</div>
+<h2>How we compared them</h2>
+<p>Both tools imported the <a href="panel.txt">same source markup</a>. The export paths and fonts differ, so the images describe layout and typography only. They do not measure renderer speed. The shipped pages use responsive HTML, system fonts and native links. At narrow widths, the preview follows the summary and navigation moves into the menu.</p>
+<p><a href="../android/">Open the finished Android guide</a></p></article>"""
+
+STYLE = """
+.sidebar { padding:18px 14px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+.sidebar .nav-group { padding:0 0 14px; margin:0 0 14px; border-bottom:1px solid var(--border); }
+.sidebar .nav-title { letter-spacing:.095em; margin-bottom:5px; }
+.sidebar .nav-link { min-height:36px; border-radius:8px; font-weight:500; }
+.sidebar .nav-icon { gap:12px; justify-content:flex-start; }
+.sidebar .nav-icon svg { color:var(--text-muted); }
+.sidebar .active { background:color-mix(in srgb,var(--accent) 14%,transparent); color:var(--accent); font-weight:650; }
+.sidebar .active svg { color:inherit; }
+.sidebar .active::after { content:''; margin-left:auto; width:5px; height:5px; border-radius:50%; background:currentColor; }
+.sidebar .kit-link { margin-top:4px; border:0; color:var(--text); }
+.sidebar .nav-link:focus-visible,.os-links a:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.os-links { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+.main-content .os-links a { color:var(--text); text-decoration:none; font-size:.88rem; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; display:inline-flex; gap:9px; align-items:center; }
+.os-links a svg { color:var(--accent); }
+.main-content .os-links a:hover { border-color:var(--accent); }
+.native-guide { --tint:#9c95ff; overflow-wrap:anywhere; }
+.os-android { --tint:#40d9ae; }
+.os-ios { --tint:#65a7ff; }
+.os-windows { --tint:#4caef5; }
+.os-linux { --tint:#f0b269; }
+.native-path,.native-proof,.native-guide .code-head { font-size:.845rem; color:var(--text-muted); }
+.native-path { margin:2px 0 20px; }
+.native-path a { text-decoration:none; margin-right:6px; }
+.native-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.18fr); align-items:center; gap:clamp(18px,3vw,42px); background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:clamp(18px,2vw,32px); }
+.native-copy { padding:4px 0 4px 5px; }
+.native-state { display:inline-flex; align-items:center; gap:8px; color:var(--text); font-size:.8rem; font-weight:600; }
+.native-state::before { content:''; width:8px; height:8px; border-radius:50%; background:color-mix(in srgb,var(--tint) 82%,var(--text)); box-shadow:0 0 0 4px color-mix(in srgb,var(--tint) 12%,transparent); }
+.native-guide h1 { font-size:clamp(2rem,3.7vw,3.35rem); line-height:1.1; letter-spacing:-.045em; margin:16px 0; }
+.native-guide p { line-height:1.65; }
+.native-copy p,.native-evidence p { color:var(--text-muted); }
+.native-copy dl { margin:20px 0 0; font-size:.88rem; }
+.native-copy dl div { display:flex; gap:12px; justify-content:space-between; align-items:baseline; padding:10px 0; border-top:1px solid var(--border); }
+.native-copy dt { color:var(--text-muted); }
+.native-copy dd { margin:0; font-weight:600; text-align:right; }
+.native-hero figure { display:grid; place-content:center; text-align:center; margin:0; height:100%; padding:24px 16px 16px; border-radius:13px; background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--tint) 24%,var(--bg)),transparent 80%),color-mix(in srgb,var(--tint) 8%,var(--bg)); }
+.native-hero img { display:block; width:100%; height:auto; border-radius:7px; margin:auto; box-shadow:0 12px 28px #0003; }
+.os-android img { max-width:196px; border-radius:12px; }
+.native-hero figcaption { font-size:.78rem; font-weight:550; margin-top:18px; }
+.native-guide pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+.native-guide .code-head { padding:8px 12px; margin:0; background:var(--surface); border:1px solid var(--border); border-bottom:0; border-radius:12px 12px 0 0; }
+.native-guide .code-head + pre { border-radius:0 0 12px 12px; }
+.native-evidence { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.panel-compare { margin:0; }
+.compare-stage { position:relative; overflow:hidden; border-radius:14px; border:1px solid var(--border); }
+.compare-stage img { display:block; width:100%; height:auto; }
+.compare-stage img+img { position:absolute; inset:0; clip-path:inset(0 calc(100% - var(--split,50%)) 0 0); }
+.compare-stage span { position:absolute; top:0; bottom:0; left:var(--split,50%); width:2px; background:#b5adff; }
+.panel-compare figcaption { display:flex; align-items:center; gap:18px; margin:10px 0; }
+.panel-compare input { flex:1; min-width:0; height:40px; accent-color:var(--action); cursor:ew-resize; }
+@media(max-width:900px) {
+.sidebar .nav-link { min-height:44px; }
+.sidebar.open { box-shadow:18px 0 36px #0003; }
+}
+@media(max-width:720px),(min-width:901px) and (max-width:1040px) {
+.native-hero,.native-evidence { grid-template-columns:minmax(0,1fr); gap:10px; }
+.native-hero figure { height:auto; }
+.native-evidence { gap:0; }
+.native-copy { padding:0; }
+}
+"""

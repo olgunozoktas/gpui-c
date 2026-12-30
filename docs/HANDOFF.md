@@ -2181,3 +2181,20 @@ The AnTT Polyglot checks cover core kernels only. See BENCHMARKS.md for the
 Linux cost of a replacement cycle. The dual-ABI build passed packaging checks.
 Next run the device checklist in ports/android/README.md under #83 and #4.
 Check Next, Done, Turkish composition, TalkBack and rotation on a real device.
+
+## #101 Native guides and panel comparison
+
+The field page had become a long mix of host instructions. Its legacy anchors
+now point readers to five guides in the Native platforms sidebar. Each guide
+separates tested behavior from checks still needed. Android uses a Linux
+portable reference, Apple previews come from scripts/render_platform_references.sh,
+Windows uses Wine and Linux uses headless Sway. Replace these with labeled
+device captures after host validation. Keep the source and tests together
+when reverting the guide change.
+
+Both design studies use docs/platform-panel.xml at 1152 × 720. C used the
+library markup importer and Chromium capture of HTML because the headless
+PPM omitted text. RS used ods 0.8.0 picture at scale 1. Fonts differ, so use
+this comparison for spacing and hierarchy only. Keep the production pages
+responsive. Run the site verifier and Chromium guide tests including image
+decoding, menu, themes, search and keyboard slider endpoints after updates.

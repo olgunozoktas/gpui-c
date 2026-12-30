@@ -1,0 +1,113 @@
+"""Exercise the generated native platform guides in Chromium."""
+import re
+import shutil
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+SITE = Path(__file__).resolve().parents[1] / "_site"
+PLATFORMS = ("Android", "iOS", "macOS", "Windows", "Linux")
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def open_sidebar(page, mobile):
+    sidebar = page.locator("#sidebar")
+    if mobile:
+        menu = page.locator("#menu-toggle")
+        expect(sidebar).to_be_hidden()
+        menu.press("Enter")
+        expect(menu).to_have_attribute("aria-expanded", "true")
+        expect(sidebar.locator("a").first).to_be_focused()
+    expect(sidebar).to_be_visible()
+    return sidebar
+
+
+def check_guide(page, base, name, mobile):
+    route = f"platforms/{name.lower()}/"
+    selector = f'a[href$="{route}"]'
+    link = open_sidebar(page, mobile).locator(selector)
+    expect(link).to_contain_text(name)
+    link.click()
+    expect(page).to_have_url(base + route)
+    heading = page.locator("main h1")
+    expect(heading).to_be_visible()
+    expect(heading).to_have_text(re.compile(rf"\b{name}\b"))
+
+    sidebar = open_sidebar(page, mobile)
+    expect(sidebar.locator('a[aria-current="page"]')).to_have_count(1)
+    expect(sidebar.locator(selector)).to_have_attribute("aria-current", "page")
+    if mobile:
+        page.keyboard.press("Escape")
+        expect(sidebar).to_be_hidden()
+        menu = page.locator("#menu-toggle")
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        expect(menu).to_be_focused()
+
+    images = page.locator("main img")
+    expect(images.first).to_be_visible()
+    for theme in ("dark", "light"):
+        if theme == "light":
+            page.locator("#theme-toggle").click()
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        images.evaluate_all("""images => Promise.all(images.map(image => {
+            image.loading = 'eager';
+            return image.decode();
+        }))""")
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
+            page.url, page.viewport_size, theme
+        )
+
+    search = page.locator("#site-search")
+    search.fill(name)
+    results = page.locator("#search-results")
+    result = results.locator(selector)
+    expect(result).to_be_visible()
+    assert result.evaluate("link => link.href") == base + route, page.url
+    search.press("Escape")
+    expect(results).to_be_hidden()
+    expect(search).to_be_focused()
+    search.clear()
+    expect(results.locator("a")).to_have_count(0)
+
+
+def check(browser, base, width):
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base)
+    for name in PLATFORMS:
+        check_guide(page, base, name, width < 900)
+        assert not errors, (name, width, errors)
+        print(width, name, flush=True)
+    page.goto(base + "platforms/design/")
+    stage = page.locator(".compare-stage")
+    assert stage.locator("img").count() == 2
+    for img in stage.locator("img").all():
+        assert img.evaluate("async el => { await el.decode(); return [el.naturalWidth, el.naturalHeight] }") == [1152, 720]
+    for key in ("Home", "End"):
+        page.locator("#compare-position").press(key)
+        expected = 0 if key == "Home" else stage.evaluate("el => el.clientWidth")
+        assert stage.locator("span").evaluate("el => el.offsetLeft") == expected
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert not errors, (width, errors)
+    page.close()
+
+
+if __name__ == "__main__":
+    handler = partial(Handler, directory=str(SITE))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as p:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+        for width in (320, 390, 1360):
+            check(browser, f"http://127.0.0.1:{server.server_port}/", width)
+        browser.close()
+        server.shutdown()
