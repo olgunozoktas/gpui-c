@@ -183,3 +183,23 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 
 
 
+---
+
+## OPT-12: Bit-Exact 16-Wide Predicated AVX-512, 8-Wide AVX2 & 4-Wide WASM SIMD128 SDF Shadow and Rounded-Quad Span Rasterization
+
+- **Problem**: Even after OPT-11 cut `Render 1080p 1.5K rounded+shadow (FULL)` from `144.9–148.3 ms` to `75.2–79.5 ms`, the remaining ~12M blur-halo and rounded-corner edge pixels per frame still ran 1 pixel at a time in scalar C (`sqrtf`, `(uint32_t)((t*t)*255.0f)`, and scalar SWAR blending). Moreover, typical UI shadow blur tails (`10–14 px`) are narrower than a 16-pixel AVX-512 register, so naive unpredicated vector loops would skip them.
+- **Root Cause**: Scalar per-pixel `sqrtf()` latency and loop overhead dominated the remaining ~75 ms on shadowed rounded cards; public ABI stability prevented adding new function pointers to `gpui_simd_ops_t`.
+- **Proposed Solution**:
+  - Add ABI-preserving internal SIMD SDF span kernels in `src/simd/simd_internal.h` dispatched via `simd->level` with finite-float safety guards:
+    - `gpui_avx512_shadow_span_rgba8` & `gpui_avx512_quad_span_rgba8` (`src/simd/simd_avx512.c`): **16-wide predicated AVX-512** (`__mmask16` lane masks handle full 16px chunks AND `<16px` blur tails in a single vector iteration, empty-chunk early skip before framebuffer loads, vectorized `_mm512_sqrt_ps`, `_mm512_maskz_cvttps_epi32`, and in-register premultiplied RGBA8 `OVER` blend).
+    - `gpui_avx2_shadow_span_rgba8` (`src/simd/simd_avx2.c`): **8-wide AVX2** shadow SDF + blend with scalar tail.
+    - `gpui_wasm128_shadow_span_rgba8` (`src/simd/simd_wasm.c`): **4-wide WebAssembly SIMD128** shadow SDF + blend with scalar tail.
+  - Compile `simd_avx2.c` and `simd_avx512.c` with `-ffp-contract=off` (supported by both GCC and Clang) so separate `mul` + `add`/`sub` remain **100% IEEE-754 bit-exact** with the scalar software renderer (no FMA rounding drift).
+- **Before / After Measurements (Matched Idle A/B, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512, 2×60 runs)**:
+  - `Render 1080p 1.5K rounded+shadow (FULL)`: **75,226.12–79,492.70 µs → 35,605.62–35,623.23 µs median (2.11×–2.23× faster over OPT-11; min 63.46–64.28 ms → 27.03–27.47 ms, 2.31×–2.38×; mean 75.94–78.16 ms → 36.07–36.68 ms, 2.11×–2.13×; P90 83.45–86.39 ms → 41.54–43.88 ms, 1.97×–2.01×)**
+  - **Cumulative speedup vs. pre-OPT-11 baseline**: **`144.9–148.3 ms → 35.6 ms` median (`4.07×–4.16×` faster; min `4.51×` faster)** with `frame_allocs = 0` and zero public ABI changes.
+- **Correctness Verification**:
+  - `test_rounded_quad_and_shadow_bit_exact_reference` verifies **0 / 20,480 pixel mismatches** between AVX-512 SIMD, Scalar backend, and the independent scalar reference across black + colored shadows, translucent bordered cards, opaque cover-skipped cards, fractional coordinates, and 64px tile boundaries.
+  - `test_opt11_extreme_radii_and_nan_cover` verifies fallback safety for `1e20f` overflow radii, `2^24` float32 precision absorption, and `NaN` cover bounds.
+  - Verified across all 6 native presets (Release, ASan+UBSan, TSan, Clang 18 `-Werror`, Release-Hardened, Release-GSAP) and Node-free WASM Scalar + SIMD128.
+- **Final Decision**: **KEPT**.
