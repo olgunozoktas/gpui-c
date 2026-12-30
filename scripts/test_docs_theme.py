@@ -90,7 +90,37 @@ def verify_reconciliation(browser, url):
         context.close()
 
 
+def check_storage_recovery(browser, url):
+    page = browser.new_page()
+    try:
+        page.add_init_script("""(() => {
+          const read = Storage.prototype.getItem;
+          Storage.prototype.getItem = function(key) {
+            if (this === sessionStorage && window.denyReads) throw new DOMException("Blocked");
+            return read.call(this, key);
+          };
+          const write = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === "gk-docs-theme") throw new DOMException("Blocked");
+            return write.call(this, key, value);
+          };
+        })()""")
+        page.goto(url + "api/")
+        page.evaluate("window.denyReads = true")
+        page.locator("#theme-toggle").click()
+        check(page, "light")
+        # Recovering access to an empty store provides no newer preference.
+        page.evaluate("""() => {
+          window.denyReads = false;
+          dispatchEvent(new PageTransitionEvent("pageshow", {persisted:true}));
+        }""")
+        check(page, "light")
+    finally:
+        page.close()
+
+
 def verify(browser, url):
+    check_storage_recovery(browser, url)
     verify_reconciliation(browser, url)
     context = browser.new_context(viewport={"width": 1360, "height": 850})
     page = context.new_page()

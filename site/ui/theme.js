@@ -79,7 +79,7 @@
       try {
         sessionStorage.setItem(key, choice);
         memory = undefined;
-      } catch { memory = {choice, observed:session()}; }
+      } catch { memory = {choice, observed:session() ?? null}; }
     }
   }
   function bind() {
