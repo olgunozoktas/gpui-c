@@ -793,3 +793,8 @@ Keep sidebar reference groups compact on guide pages. Every catalog route
 must select its own link within exactly one open group. Keep group IDs
 stable, use native details/summary and connectControls, and exercise keyboard,
 mobile menu reopening and search in scripts/test_platform_guides.py.
+
+Preserve old performance fragments and raw sample links. Source new bars
+from measured values, state units and comparison scope and retain visible
+text for each value. Run scripts/test_performance_tabs.py and
+scripts/test_docs_search.py after changing the performance or search UI.

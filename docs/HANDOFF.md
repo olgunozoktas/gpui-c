@@ -2250,3 +2250,13 @@ input events against the two builds. This measures ranking only. The
 standalone picker benchmark was also run against the verified export.
 Run scripts/test_docs_search.py and retain arrow, Escape, Enter and Tab
 semantics, short-screen scrolling and privacy of typed queries.
+
+## #107 Performance lab
+
+Six link-based tabs expose the desktop, CPU, WebAssembly, agent, kit and
+local reports. Without scripting the reports stay visible. Keep historical
+IDs for direct links, and keep the original GPUI crate separate from Rust
+kernel experiments. Only entering the live panel mounts the WASM demo.
+performance_charts.py uses the existing benchmark JSON for the new printed
+values. The live chart reads the two blend timings for the current run.
+Test hash links, Back, keyboard navigation, jump selectors and real live runs.

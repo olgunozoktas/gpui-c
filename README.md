@@ -4,6 +4,7 @@
 
 [UI Kit docs and examples](https://olgunozoktas.github.io/gpui-c/ui/) · [Copyable UI Kit source](https://github.com/olgunozoktas/gpui-c-ui)
 [Native account example](https://olgunozoktas.github.io/gpui-c/components/field/) · [Short windows](https://olgunozoktas.github.io/gpui-c/components/field/#short-windows) · [Turkish input](https://olgunozoktas.github.io/gpui-c/components/field/#portable-edits) · [macOS input checks](https://olgunozoktas.github.io/gpui-c/platforms/macos/) · [Android APK build](https://olgunozoktas.github.io/gpui-c/platforms/android/) · [C and RS comparison](https://olgunozoktas.github.io/gpui-c/platforms/design/) · [C source](examples/account.c) · [Measurements](BENCHMARKS.md#native-account-example)
+[Performance lab](https://olgunozoktas.github.io/gpui-c/performance/) · [Run in your browser](https://olgunozoktas.github.io/gpui-c/performance/#bench-live) · [UI Kit measurements](https://olgunozoktas.github.io/gpui-c/performance/#bench-kit)
 [One million uniform rows](https://olgunozoktas.github.io/gpui-c/performance/#uniform) · [Method and costs](BENCHMARKS.md#uniform-lists-88) · [Allocator trial](https://olgunozoktas.github.io/gpui-c/performance/#remount)
 [Dashboard idle costs](https://olgunozoktas.github.io/gpui-c/performance/#dashboard-idle) · [Controls and limits](BENCHMARKS.md#dashboard-idle-89-90)
 [Active redraw trials](https://olgunozoktas.github.io/gpui-c/performance/#tile-rows) · [Tile workloads](BENCHMARKS.md#wasm-tile-rows-91-92)

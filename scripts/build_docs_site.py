@@ -7,6 +7,8 @@ Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.x
 """
 import argparse
 import platform_guides as platforms
+import performance_page
+import performance_charts
 from native_reference import native_results
 from accordion_report import accordion_report, merged_report
 from combobox_report import mount_report
@@ -960,8 +962,12 @@ async function mountInteractiveDemo() {
   const benchBtn = document.getElementById("btn-run-benchmarks");
   const benchOut = document.getElementById("bench-output");
   if (benchBtn && benchOut) {
+    benchBtn.disabled = false;
+    connectControls(benchBtn.closest(".demo-toolbar"));
+    const chart = document.getElementById("local-blend");
     benchBtn.addEventListener("click", () => {
       const ex = activeRuntime.exports;
+      chart.hidden = true;
       const scBlend = ex.gpui_wasm_bench_blend_us(518400, 0);
       const simdBlend = ex.gpui_wasm_bench_blend_us(518400, 1);
       const layUs = ex.gpui_wasm_bench_layout_us(50, 20);
@@ -984,6 +990,12 @@ async function mountInteractiveDemo() {
           return;
         }
         const hash = (ex.gpui_web_parity_fb_hash_lo(handle) >>> 0).toString(16).padStart(8, "0");
+        const rows = chart.querySelectorAll(".plot-row");
+        [scBlend, simdBlend].forEach((time, i) => {
+          rows[i].querySelector("rect").setAttribute("width", (100*time/Math.max(scBlend,simdBlend))+"%");
+          rows[i].lastElementChild.textContent = time.toFixed(1) + " µs";
+        });
+        chart.hidden = false;
         benchOut.textContent =
           `Device-local WASM observation (${activeRuntime.meta.variant.toUpperCase()}):\n` +
           `  Alpha Blend 518,400 px Scalar : ${scBlend.toFixed(1)} us\n` +
@@ -1006,16 +1018,6 @@ async function mountInteractiveDemo() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  function revealBenchmark() {
-    const target = document.getElementById(location.hash.slice(1));
-    const group = target?.closest("details.kit-benchmarks");
-    if (group) {
-      group.open = true;
-      target.scrollIntoView();
-    }
-  }
-  revealBenchmark();
-  window.addEventListener("hashchange", revealBenchmark);
   const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.getElementById("sidebar");
   if (menuBtn && sidebar) {
@@ -1060,7 +1062,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (varBtn) {
     varBtn.addEventListener("click", () => {
       forceScalar = !forceScalar;
-      if (document.getElementById("kit-demo")) {
+      if (document.getElementById("kit-demo") || document.getElementById("perf-tabs")) {
         const url = new URL(location.href);
         url.searchParams.set("variant", forceScalar ? "scalar" : "auto");
         location.assign(url);
@@ -1106,7 +1108,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   initSearch();
   wireCopyButtons();
-  mountInteractiveDemo();
+  if (!initPerformance()) mountInteractiveDemo();
 });
 
 window.addEventListener("pagehide", () => {
@@ -1356,8 +1358,8 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
             shutil.copyfile(src, os.path.join(out_dir, "wasm", fname))
 
     # Write static CSS, ES module app, catalog, search index, and .nojekyll
-    write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css() + platforms.STYLE)
-    write_file(os.path.join(out_dir, "assets", "docs-app.js"), build_docs_app_js())
+    write_file(os.path.join(out_dir, "assets", "styles.css"), build_styles_css() + platforms.STYLE + performance_page.STYLE)
+    write_file(os.path.join(out_dir, "assets", "docs-app.js"), build_docs_app_js() + performance_page.JS)
     shutil.copyfile(catalog_path, os.path.join(out_dir, "assets", "catalog.json"))
     write_file(os.path.join(out_dir, ".nojekyll"), "\n")
 
@@ -1931,13 +1933,12 @@ fonts and layout on your target device.</p>
         "rows_50000": ("50K rows", "Additional anonymous resident memory"),
         "rows_500000": ("500K rows", "Additional anonymous resident memory"),
     }
+    sections = {}
     perf_body = """
-<h1>Performance Lab &amp; Verified Benchmarks</h1>
-<p class="lead">Compare GPUI-C with Zed’s original GPUI library on Linux, then run the WebAssembly tests on your device.</p>
 <figure class="wasm-plot" id="desktop">
-  <figcaption><span>Linux desktop · Zed GPUI 0.3.0</span><strong>Rendering, windows, text &amp; memory</strong></figcaption>
-  <p><strong>Software Vulkan on a CPU.</strong> The Vulkan paths used Mesa llvmpipe. All 40 frames matched the SIMD output byte for byte. This host had no physical GPU. Window timings use Xvfb.</p>
-  <div class="plot-key">Median per workload · Lower is better · Each pair has its own scale</div>
+  <figcaption><span>Linux desktop · Zed GPUI 0.3.0</span><strong>GPUI and GPUI-C by workload</strong></figcaption>
+  <p>All 40 frames matched the SIMD output byte for byte.</p>
+  <div class="plot-key">Median per workload · Time in ms or µs · Memory in KiB</div>
   <div class="trace-grid">
 """
     for key, (title, note) in cases.items():
@@ -1963,6 +1964,9 @@ fonts and layout on your target device.</p>
   </details>
   <p><a href="desktop.json" download>Download desktop samples and validation data (JSON)</a></p>
 </figure>
+"""
+    sections["desktop"] = perf_body
+    perf_body = """
 <figure class="wasm-plot" id="upstream">
   <figcaption><span>Direct comparison · Native CPU</span><strong>GPUI-C and Zed GPUI 0.3.0</strong></figcaption>
   <div class="plot-key">Median time per workload · Lower is faster · Each pair has its own scale</div>
@@ -1994,7 +1998,8 @@ fonts and layout on your target device.</p>
         ui = json.load(f)
     write_file(os.path.join(out_dir, "performance", "components.json"), json.dumps(ui) + "\n")
     shutil.copyfile(os.path.join(root, "reports/benchmarks/agent-dom.json"), os.path.join(out_dir, "performance/agent-dom.json"))
-    perf_body += patch_table + '<p><a href="../agent-id/#patch">Patch API and raw samples</a></p>'
+    sections["cpu"] = perf_body
+    perf_body = patch_table + '<p><a href="../agent-id/#patch">Patch API and raw samples</a></p>'
     shutil.copyfile(os.path.join(root, "reports/benchmarks/forms.json"), os.path.join(out_dir, "performance/forms.json"))
     kit_metrics = """<h2 id="forms">Forms and date ranges</h2>
 <p>Median synchronous time per operation across 20 blocks of 50 in headless Chromium 156.
@@ -2018,7 +2023,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += '<p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p>'
     perf_body += """<h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 12.1 µs per synchronization with stable DOM nodes and 58.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
-<h2 id="components">Historical component redraws</h2>
+"""
+    sections["agents"] = perf_body
+    perf_body = """<h2 id="components">Historical component redraws</h2>
 <p>Published 8e01541 vs agent-enabled 1f6dd88, in microseconds per WASM redraw (lower is better). Scenes changed visually. Each number is the median of eight round medians with alternating order, four warmups and 16 timed pointer redraws per round. One AMD EPYC 9V74 thread, Node 24.22.3, 760 × 320, GSAP enabled. Timing covers gpui_web_step and excludes browser presentation. All new scalar and SIMD128 final hashes matched. The font and UI changes increased the respective raw modules from 203,646 to 261,145 and 211,918 to 269,011 bytes.</p>
 <div class="scroll-table"><table class="data-tbl">
 <thead><tr><th>Component</th><th>Old scalar</th><th>Old SIMD128</th><th>New scalar</th><th>New SIMD128</th></tr></thead><tbody>"""
@@ -3051,7 +3058,7 @@ with paging. Prefer the default for small lists.
     kit_metrics += """<h2 id="projects">Original full grid · before paging</h2>
 <p>Open the <a href="../ui-kit/#example-projects">project browser</a>, search for
 one match, clear the search, then pin the final card. Median / p95 in milliseconds.</p>
-<div style="overflow:auto"><table><thead><tr><th>Cards</th><th>Mount</th>
+<div class="scroll-table"><table><thead><tr><th>Cards</th><th>Mount</th>
 <th>Search</th><th>Clear</th><th>Pin</th><th>Body elements</th></tr></thead><tbody>"""
     for sample in projects["results"]:
         kit_metrics += f'<tr><td>{sample["rows"]}</td>'
@@ -3195,19 +3202,32 @@ Positive means slower. The interval assumes independent process pairs with a com
 Shared host load and startup order can still affect results. The SIMD128 step p95 rose from
 610 to 822 µs across process medians. No browser presentation is included.</p>
 <p><a href="switch-profile.json" download>Download timings, startup costs, build hashes and run order</a></p>
-<h2>Live WebAssembly tests</h2>
+"""
+    sections["web"] = perf_body
+    sections["live"] = """<noscript>Enable JavaScript to run local measurements.</noscript>
 <section class="demo-card">
   <div class="demo-toolbar">
     <strong id="demo-status">Loading WASM runtime...</strong>
-    <button type="button" class="btn-primary" id="btn-run-benchmarks">Run Live Browser Benchmarks</button>
+    <button type="button" class="btn-primary" id="btn-run-benchmarks" data-gpui-id="bench-run" disabled>Run benchmarks</button>
   </div>
+  <figure class="wasm-plot" id="local-blend" hidden>
+    <figcaption><strong>Alpha blending · 518,400 pixels</strong><span>Local run · microseconds</span></figcaption>
+    <div class="plot-row"><span>Scalar</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
+    <div class="plot-row"><span>Active</span><svg aria-hidden="true" width="100%" height="10"><rect width="0" height="10" rx="3"/></svg><span></span></div>
+  </figure>
   <canvas id="gpui-demo-canvas" class="gpui-canvas" width="760" height="220" tabindex="0" aria-label="Renderer diagnostics canvas"></canvas>
   <div id="demo-error" class="canvas-error" hidden></div>
   <div id="demo-telemetry" class="telemetry-bar">Waiting for first WASM frame...</div>
   <h3>Device-Dependent Browser Observation</h3>
-  <pre id="bench-output">Click "Run Live Browser Benchmarks" to measure Scalar vs. SIMD128 alpha blend, SoA layout, and 200K VirtualList seek on this device.</pre>
+  <pre id="bench-output" role="status">Select Run benchmarks to measure this device.</pre>
+  <details><summary>What does one run include?</summary>
+    <p>Blending averages ten passes over 518,400 pixels after a warmup. Layout resizes a tree of 1,051 nodes between two widths. The list test averages 4,000 seeks across 200,000 rows.</p>
+    <p>The dashboard time covers 40 frames together. The hash identifies the final image for comparison across runs. These timings exclude presenting the image on a display.</p>
+  </details>
 </section>
 
+"""
+    sections["web"] += """
 <figure class="wasm-plot">
   <figcaption><span>Historical · 29e9860</span><strong>40 dashboard frames</strong></figcaption>
   <div class="plot-key">Lower is faster · 0–400 ms</div>
@@ -3223,7 +3243,8 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
   </div>
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>
-<h2>Earlier experiment · Standalone Rust kernels</h2>
+"""
+    perf_body = """<h2>Earlier experiment · Standalone Rust kernels</h2>
 <p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
 <table class="data-tbl native-times">
   <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
@@ -3238,8 +3259,9 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 <p>GCC 14.2 used the release-native preset with loop unrolling. Rust 1.101 used native CPU targeting and fat LTO. Both used optimization level 3. The two languages ran first in alternating rounds.</p>
 <p>The arena tests use the checked inline allocator. UTF-8, blending and hit testing use AVX-512. The resize test alternates viewport widths after warm-up. GPUI-C reuses unchanged child constraints while the Rust tree recomputes all nodes. Row height changes compare Fenwick updates with rewriting the suffix of a prefix array.</p>
 """
-    perf_body += ('<details class="kit-benchmarks"><summary>UI Kit browser benchmarks</summary>'
-                  '<p><a href="../ui/">Explore UI Kit components</a> · <a href="#directory-pair">Directory</a> · <a href="#combobox-mount">Combobox</a> · <a href="#accordion-repeat">Accordion</a> · <a href="#dialog-cpu">Dialog</a></p>' + kit_metrics + '</details>')
+    sections["cpu"] += perf_body
+    sections["kit"] = '<p><a href="../ui/">Explore UI Kit components</a></p>' + kit_metrics
+    perf_body = performance_page.render(sections, performance_charts.charts(root))
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
         page_shell("Performance Lab", "Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests", "performance/", base_path, components, rev, version, perf_body, {"scene_id": 5, "width": 760, "height": 220}),
