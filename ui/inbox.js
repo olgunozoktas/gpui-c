@@ -1,4 +1,4 @@
-import { mountInbox } from './modules/inbox.js?v=d7bfa1ea39afb2eb9b827cda';
+import { mountInbox } from './modules/inbox.js?v=3eeb415d9de4f001a39fd36a';
 
 // Offline host. Only the requested page crosses into the inbox.
 const messages = [

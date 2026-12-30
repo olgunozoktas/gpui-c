@@ -1,4 +1,4 @@
-import { mountOtpInput } from './modules/otp-input.js?v=c980db90919c2854de21e94b';
+import { mountOtpInput } from './modules/otp-input.js?v=981ca3abc7e4f16cc3ad5a97';
 
 const form = document.createElement('form');
 form.className = 'gk-code-example';

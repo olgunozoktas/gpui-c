@@ -1,4 +1,4 @@
-import { connectControls, controlAvailability, inspectControl } from "./agent.js?v=2367bc1a735351dd53714a41";
+import { connectControls, controlAvailability, inspectControl } from "./agent.js?v=d1d33a00f79d5803a8d877bb";
 
 let serial = 0;
 const dayMs = 86400000;

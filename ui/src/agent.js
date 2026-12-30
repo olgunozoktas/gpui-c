@@ -1,6 +1,11 @@
 /** Local metadata only. Never serialize typed text, URLs, filenames or clipboard data. */
 const interactive = "button,input,select,textarea,summary,a[href],[role=link],video[controls],[contenteditable]:not([contenteditable=false]),[role=radiogroup],[role=treeitem],[role=menuitem],[role=slider],[tabindex]";
 const changeKeys = ["aria-busy","aria-invalid","aria-checked","aria-current","aria-selected","aria-pressed","aria-expanded","aria-disabled","disabled","open","aria-valuenow"];
+// Plain native radios have four possible states. Additional ARIA state
+// still goes through the general serializer on each event.
+const extendedRadio = ":not([data-gpui-id][data-gpui-part][data-gpui-component][data-gpui-action][data-gpui-actions]),[role],[data-gpui-scope],[data-gpui-mirror],[aria-busy],[aria-invalid],[aria-checked],[aria-selected],[aria-pressed],[aria-expanded],[aria-current],[aria-valuenow]";
+const radioStates = [false, true].flatMap(disabled =>
+  [false, true].map(checked => JSON.stringify({disabled, checked})));
 const connected = new WeakMap();
 const publishers = new WeakMap();
 const resetRoots = new WeakMap();
@@ -58,7 +63,7 @@ export function connectControls(host) {
   if (connected.has(host)) return connected.get(host);
   const ids = new WeakMap();
   const counts = new Map();
-  function sync(el) {
+  function sync(el, selected) {
     if (!el?.matches?.(interactive) || el.matches("canvas,[data-gpui-mirror],[data-gpui-scope]")) return;
     const d = el.dataset;
     const type = el.getAttribute("role") || (el.localName === "input" ? el.type : el.localName);
@@ -86,7 +91,7 @@ export function connectControls(host) {
       else if (el.matches("input[type=number],input[type=range]")) state.value = el.valueAsNumber;
       else state.filled = !!el.value;
     } else if (tag === "textarea") state.filled = !!el.value;
-    if (el.matches("[role=radiogroup]")) state.index = [...el.querySelectorAll("input")].findIndex(n => n.checked);
+    if (el.matches("[role=radiogroup]")) state.index = selected ?? [...el.querySelectorAll("input")].findIndex(n => n.checked);
     if (tag === "select") state.index = el.selectedIndex;
     if (tag === "summary") state.expanded = el.parentElement.open;
     if (tag === "video") state.paused = el.paused;
@@ -108,18 +113,56 @@ export function connectControls(host) {
     sync(node);
     for (const el of node.querySelectorAll?.(interactive) || []) sync(el);
   }
+  let group, choices, siblings;
+  function mirrorChoices() {
+    let selected = -1;
+    for (let i = 0; i < choices.length; i++) {
+      const el = choices[i];
+      if (el.checked && selected === -1) selected = i;
+      if (el.type !== "radio" || !ids.has(el) || el.matches(extendedRadio)) {
+        sync(el);
+        continue;
+      }
+      const disabled = el.matches(":disabled,[aria-disabled=true]");
+      const json = radioStates[(disabled ? 2 : 0) + Number(el.checked)];
+      if (el.getAttribute("data-gpui-state") !== json) el.setAttribute("data-gpui-state", json);
+    }
+    sync(group, selected);
+    for (const el of siblings) sync(el);
+  }
   function event(e) {
+    if (group && e.target.type === "radio" && group.contains(e.target)) {
+      // A listener can extend the card between events before observers run.
+      mutations(observer.takeRecords());
+      if (!siblings) {
+        // Rebuild only after structural changes. The review example adds
+        // a reset button alongside the group after mounting.
+        siblings = [...host.querySelectorAll(interactive)].filter(el =>
+          el !== group && !(el.localName === "input" && group.contains(el)));
+      }
+      if (group.parentElement === host) {
+        mirrorChoices();
+        return;
+      }
+    }
     if (e.target.matches("details,input[type=radio]")) visit(e.target.parentElement.closest("[data-gpui-scope]") || host);
     else sync(e.target);
   }
-  const observer = new MutationObserver(records => {
+  function mutations(records) {
     for (const r of records) {
-      if (r.type === "childList") { for (const n of r.addedNodes) if (n.nodeType === 1) visit(n); }
+      if (r.type === "childList") {
+        // Text changes (output and caption) leave the radio structure intact.
+        // Drop the cached sibling controls as soon as the tree changes.
+        if (group && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1))
+          siblings = null;
+        for (const n of r.addedNodes) if (n.nodeType === 1) visit(n);
+      }
       else if (r.attributeName === "open" ||
                (r.attributeName === "disabled" && r.target.localName === "fieldset")) visit(r.target);
       else sync(r.target);
     }
-  });
+  }
+  const observer = new MutationObserver(mutations);
   // Share one listener per event root without retaining individual hosts.
   const root = host.getRootNode();
   const scope = root instanceof ShadowRoot ? root : host.ownerDocument;
@@ -131,11 +174,21 @@ export function connectControls(host) {
   for (const key of events) host.addEventListener(key, event, true);
   observer.observe(host, {subtree:true, childList:true, attributes:true, attributeFilter:changeKeys});
   visit(host);
-  const binding = {refresh() {
+  const binding = {trackRadioGroup(node) {
+    // Opt in only for a component owning one self-contained radio group.
+    // The live collection follows replacements without retaining old nodes.
+    if (connected.get(host) !== binding || !host.contains(node) ||
+        !node.matches('[role="radiogroup"]')) return false;
+    group = node;
+    choices = group.getElementsByTagName("input");
+    siblings = null;
+    return true;
+  }, refresh() {
     if (connected.get(host) !== binding) return;
     // A complete scan supersedes queued changes. Mutations caused by the
     // scan itself must still be delivered, as must siblings of a partial scan.
     observer.takeRecords();
+    siblings = null;
     visit(host);
   }, refreshSubtree(node) {
     if (connected.get(host) === binding && node?.nodeType === 1 && host.contains(node)) visit(node);
@@ -145,6 +198,7 @@ export function connectControls(host) {
     const remaining = resetRoots.get(scope) - 1;
     if (!remaining) scope.removeEventListener("reset", onReset, true);
     resetRoots.set(scope, remaining);
+    group = choices = siblings = null;
     observer.disconnect();
     for (const key of events) host.removeEventListener(key, event, true);
     connected.delete(host);

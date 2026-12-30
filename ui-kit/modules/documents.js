@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js?v=2367bc1a735351dd53714a41";
+import {connectControls} from "./agent.js?v=d1d33a00f79d5803a8d877bb";
 function part(root, tag, name, text = "", classes = "") {
   const node = document.createElement(tag);
   node.dataset.gpuiPart = name;

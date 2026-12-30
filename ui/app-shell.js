@@ -1,4 +1,4 @@
-import { mountAppShell } from './modules/app-shell.js?v=e4c07253ac44fa1c771ff764';
+import { mountAppShell } from './modules/app-shell.js?v=dc9b37360be33c628d643ea4';
 
 const views = {
   overview: ['3 active projects', '2 reviews scheduled'],

@@ -1,4 +1,4 @@
-import {connectControls} from "./agent.js?v=2367bc1a735351dd53714a41";
+import {connectControls} from "./agent.js?v=d1d33a00f79d5803a8d877bb";
 
 let sequence = 0;
 const layouts = ["list", "grid", "board"];

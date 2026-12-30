@@ -1,4 +1,4 @@
-import { connectControls, inspectControl } from "./agent.js?v=2367bc1a735351dd53714a41";
+import { connectControls, inspectControl } from "./agent.js?v=d1d33a00f79d5803a8d877bb";
 
 // Resolve ownership at reset time, including mounts inserted after creation.
 // One listener per tree, with no strong references from the tree to sliders.
@@ -49,7 +49,7 @@ function card(host, kind, scope, label) {
   const binding = connectControls(root);
   return {
     root, output, options: {signal:handlers.signal},
-    refreshThumb:binding.refreshSubtree,
+    refreshThumb:binding.refreshSubtree, trackRadioGroup:binding.trackRadioGroup,
     publish(state) {
       root.dataset.gpuiState = JSON.stringify(state);
       binding.refresh();
@@ -228,7 +228,7 @@ let groupId = 0;
 export function mountRating(host, {scope = "rating", label = "Rating", value = 4, onChange} = {}) {
   if (!Number.isInteger(value) || value < 1 || value > 5)
     throw new RangeError("Expected a rating from 1 to 5");
-  const {root, output, options, publish, mount, refreshThumb:refresh} = card(host, "rating", scope, label);
+  const {root, output, options, publish, mount, trackRadioGroup, refreshThumb:refresh} = card(host, "rating", scope, label);
   const stars = part(root, "div", "stars", "gk-stars");
   stars.setAttribute("role", "radiogroup");
   stars.setAttribute("aria-label", label);
@@ -265,6 +265,7 @@ export function mountRating(host, {scope = "rating", label = "Rating", value = 4
   output.defaultValue = initial + " / 5";
   paint();
   publish({value});
+  trackRadioGroup(stars);
   const ids = radios.map(radio => radio.dataset.gpuiId);
   function intact() {
     const owner = radios[0].form;
