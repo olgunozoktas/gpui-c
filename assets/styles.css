@@ -250,6 +250,7 @@ html[data-theme="light"] { --bg:#f5f6f8; --surface:#fff; --elevated:#eff0f4; --b
 #fields [data-gpui-action=reset] { background:transparent; border-color:transparent; color:var(--accent); padding:4px 8px; min-height:36px; }
 #fields [data-gpui-action=reset]:hover { background:var(--gk-soft); border-color:var(--gk-line); }
 #fields .gk-control:not(button) { min-height:44px; }
+#example-otp-input input:not(:placeholder-shown) { letter-spacing:.45em; text-align:center; font-size:1.125rem; direction:ltr; }
 #fields input:not([type=color],[type=radio]) { cursor:text; }
 #fields [data-gpui-part=option] { min-height:44px; }
 #kit-gallery [id^=example-]:target:not(.gk-settings,.gk-invitations,.gk-projects,.gk-tasks) { outline:2px solid var(--accent); outline-offset:3px; }
