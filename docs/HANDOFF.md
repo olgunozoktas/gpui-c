@@ -2094,3 +2094,39 @@ Next under #83 and #11, measure the 390 × 240 p95 with scheduling traces,
 check real IME insets and touch on Android and iOS and run physical desktop
 tests. Never use real credentials. Roll back by reverting the #98 commit
 and regenerating Pages. No dependency or persisted state migration.
+
+### #86 · AppKit follow-up after 427d66b
+
+The original adapter lost close requests, exposed control characters as
+edits and could reuse or free pixels still referenced by Core Graphics.
+The new private C helpers translate virtual controls and preserve Option
+text. The AppKit view delegates focus, resize and closure. Event pressure
+cancels a press, keeps the last resize and retries close until accepted.
+Input can still be dropped on overflow. The frame provider now owns
+immutable CFData. This costs a frame-sized allocation per presentation.
+Window and view use explicit retain/release semantics. No public ABI change.
+
+Four independent reviews and implementations covered keyboard semantics,
+ownership, queue pressure and the model. A reviewer caught lost final
+resizes. Tests reproduce that case with a one-slot output queue. Linux
+release, GSAP, sanitizers, portable, ARM64 QEMU and Win64 Wine passed.
+TLC checked AppKitClose (18 states, capacity three) assuming a draining
+consumer and fair retries. It abstracts the staging ring and teardown.
+AccountViewport, AccountForm and AccountEdits also passed. AnTT Polyglot
+covered only verified C kernels. Local Objective-C syntax checks used
+temporary declarations on Linux. Apple framework compilation is pending.
+See BENCHMARKS.md for the portable event timing.
+
+On a logged-in Mac with Xcode, run the fixture from the repository root.
+
+```sh
+cmake -S . -B build/appkit -DGPUI_TEST_APPKIT=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build build/appkit --target test_appkit test_macos_keys test_macos_events
+ctest --test-dir build/appkit -R 'test_appkit|test_macos' --output-on-failure
+```
+
+This fixture sends synthetic events directly to the test view. Before
+enabling the interactive account demo, check actual dispatch, focus loss,
+keyboard layouts, composition, Retina pointer alignment, screen changes
+and close on a Mac. Record OS, SDK and scale under #86. Track #83 and #11
+for devices. Revert this AppKit change and rebuild Pages for rollback.

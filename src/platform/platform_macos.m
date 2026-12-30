@@ -7,11 +7,13 @@
 #if defined(__APPLE__) && !TARGET_OS_IPHONE
 #  import <Cocoa/Cocoa.h>
 #  import <CoreGraphics/CoreGraphics.h>
-#  include <string.h>
+#  include <limits.h>
+#  include "macos_events.h"
+#  include "macos_keys.h"
 
 typedef struct macos_window_impl macos_window_impl_t;
 
-@interface GpuiMacView : NSView
+@interface GpuiMacView : NSView <NSWindowDelegate>
 @property (nonatomic, assign) macos_window_impl_t *impl;
 @property (nonatomic, assign) CGImageRef currentImage;
 @end
@@ -22,22 +24,27 @@ struct macos_window_impl {
     uint32_t width;
     uint32_t height;
     float scale;
-    uint32_t *rgba_copy;
-    size_t rgba_cap_pixels;
-    gpui_event_t pending_evs[128];
-    uint32_t pending_head;
-    uint32_t pending_tail;
-    uint32_t pending_count;
+    mac_events_t events;
     gpui_allocator_t backing;
 };
 
 static void mac_enqueue(macos_window_impl_t *w, const gpui_event_t *ev) {
-    if (w == nullptr || ev == nullptr || w->pending_count >= 128U) {
-        return;
-    }
-    w->pending_evs[w->pending_tail & 127U] = *ev;
-    w->pending_tail += 1U;
-    w->pending_count += 1U;
+    if (w) mac_post(&w->events, ev, 1);
+}
+
+static void mac_key(macos_window_impl_t *w, NSEvent *event, bool down) {
+    if (!w) return;
+    NSEventModifierFlags f = event.modifierFlags;
+    uint32_t mods = 0;
+    if (f & NSEventModifierFlagShift) mods |= GPUI_MOD_SHIFT;
+    if (f & NSEventModifierFlagControl) mods |= GPUI_MOD_CTRL;
+    if (f & NSEventModifierFlagOption) mods |= GPUI_MOD_ALT;
+    if (f & NSEventModifierFlagCommand) mods |= GPUI_MOD_SUPER;
+    NSString *chars = down ? event.characters : nil;
+    gpui_event_t events[2];
+    size_t count = gpui_macos_key_events(event.keyCode, mods, down, chars.UTF8String,
+        [chars lengthOfBytesUsingEncoding:NSUTF8StringEncoding], events);
+    mac_post(&w->events, events, (unsigned)count);
 }
 
 @implementation GpuiMacView
@@ -88,30 +95,29 @@ static void mac_enqueue(macos_window_impl_t *w, const gpui_event_t *ev) {
     mac_enqueue(self.impl, &ev);
 }
 
-- (void)keyDown:(NSEvent *)event {
-    gpui_event_t kev = {.kind = GPUI_EVENT_KEY_DOWN, .key_code = (uint32_t)event.keyCode};
-    mac_enqueue(self.impl, &kev);
-    NSString *chars = event.characters;
-    if (chars != nil && chars.length > 0) {
-        const char *utf8 = [chars UTF8String];
-        if (utf8 != NULL) {
-            size_t len = strlen(utf8);
-            if (len > 0U && len <= sizeof(kev.text)) {
-                gpui_event_t tev = {.kind = GPUI_EVENT_TEXT_INPUT, .text_len = (uint8_t)len};
-                memcpy(tev.text, utf8, len);
-                mac_enqueue(self.impl, &tev);
-            }
-        }
-    }
+- (void)keyDown:(NSEvent *)event { mac_key(self.impl, event, true); }
+- (void)keyUp:(NSEvent *)event { mac_key(self.impl, event, false); }
+
+- (void)windowDidBecomeKey:(NSNotification *)note {
+    (void)note;
+    gpui_event_t ev = {.kind=GPUI_EVENT_FOCUS_CHANGE, .button=1};
+    mac_enqueue(self.impl, &ev);
 }
 
-- (void)keyUp:(NSEvent *)event {
-    gpui_event_t kev = {.kind = GPUI_EVENT_KEY_UP, .key_code = (uint32_t)event.keyCode};
-    mac_enqueue(self.impl, &kev);
+- (void)windowDidResignKey:(NSNotification *)note {
+    (void)note;
+    gpui_event_t ev = {.kind=GPUI_EVENT_FOCUS_CHANGE};
+    mac_enqueue(self.impl, &ev);
 }
 
-- (void)viewDidEndLiveResize {
-    if (self.impl != nullptr) {
+- (void)windowWillClose:(NSNotification *)note {
+    (void)note;
+    if (self.impl) self.impl->events.closed = true;
+}
+
+- (void)windowDidResize:(NSNotification *)note {
+    (void)note;
+    if (self.impl && self.bounds.size.width >= 1 && self.bounds.size.height >= 1) {
         self.impl->width = (uint32_t)self.bounds.size.width;
         self.impl->height = (uint32_t)self.bounds.size.height;
         self.impl->scale = (float)self.window.backingScaleFactor;
@@ -141,7 +147,11 @@ static gpui_status_t mac_create(
         return GPUI_ERR_INVALID_ARG;
     }
     @autoreleasepool {
-        [NSApplication sharedApplication];
+        if (![NSThread isMainThread]) return GPUI_ERR_INVALID_ARG;
+        if (!NSApp) {
+            [NSApplication sharedApplication];
+            [NSApp finishLaunching];
+        }
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         macos_window_impl_t *w = (macos_window_impl_t *)backing.alloc(
             backing.ctx, sizeof(macos_window_impl_t), alignof(macos_window_impl_t));
@@ -165,15 +175,27 @@ static gpui_status_t mac_create(
         NSString *title = desc->title != nullptr
             ? [NSString stringWithUTF8String:desc->title]
             : @"GPUI-C";
-        [w->window setTitle:title];
+        [w->window setReleasedWhenClosed:NO];
+        [w->window setTitle:title ? title : @"GPUI-C"];
         [w->window setAcceptsMouseMovedEvents:YES];
 
         w->view = [[GpuiMacView alloc] initWithFrame:NSMakeRect(0, 0, w->width, w->height)];
+        if (!w->view) {
+            [w->window close];
+            [w->window release];
+            backing.free(backing.ctx, w, sizeof(*w));
+            return GPUI_ERR_OUT_OF_MEMORY;
+        }
         w->view.impl = w;
+        [w->window setDelegate:w->view];
         [w->window setContentView:w->view];
         [w->window makeFirstResponder:w->view];
         [w->window makeKeyAndOrderFront:nil];
-        [NSApp activateIgnoringOtherApps:YES];
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 140000
+        if (@available(macOS 14.0, *)) [NSApp activate];
+        else
+#endif
+            [NSApp activateIgnoringOtherApps:YES];
         w->scale = (float)[w->window backingScaleFactor];
         if (w->scale <= 0.0f) { w->scale = 1.0f; }
 
@@ -187,18 +209,15 @@ static void mac_destroy(gpui_platform_window_t *win) {
     @autoreleasepool {
         macos_window_impl_t *w = (macos_window_impl_t *)win;
         gpui_allocator_t b = w->backing;
-        if (w->view != nil && w->view.currentImage != NULL) {
+        [w->window setDelegate:nil];
+        w->view.impl = nullptr;
+        if (!w->events.closed) [w->window close];
+        if (w->view.currentImage) {
             CGImageRelease(w->view.currentImage);
             w->view.currentImage = NULL;
         }
-        if (w->window != nil) {
-            [w->window close];
-            w->window = nil;
-        }
-        w->view = nil;
-        if (w->rgba_copy != nullptr) {
-            b.free(b.ctx, w->rgba_copy, w->rgba_cap_pixels * sizeof(uint32_t));
-        }
+        [w->window release];
+        [w->view release];
         b.free(b.ctx, w, sizeof(macos_window_impl_t));
     }
 }
@@ -207,7 +226,7 @@ static gpui_status_t mac_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
     if (win == nullptr || out_queue == nullptr) { return GPUI_ERR_INVALID_ARG; }
     macos_window_impl_t *w = (macos_window_impl_t *)win;
     @autoreleasepool {
-        NSDate *until = (wait_timeout_ms > 0U && w->pending_count == 0U)
+        NSDate *until = (wait_timeout_ms > 0U && !w->events.count && !w->events.cancel && !w->events.resize_width && !w->events.closed)
             ? [NSDate dateWithTimeIntervalSinceNow:(double)wait_timeout_ms / 1000.0]
             : [NSDate distantPast];
         NSEvent *ev = nil;
@@ -220,12 +239,7 @@ static gpui_status_t mac_poll(gpui_platform_window_t *win, gpui_event_queue_t *o
         }
         [NSApp updateWindows];
     }
-    while (w->pending_count > 0U) {
-        gpui_event_t gev = w->pending_evs[w->pending_head & 127U];
-        w->pending_head += 1U;
-        w->pending_count -= 1U;
-        (void)gpui_event_push(out_queue, &gev);
-    }
+    mac_flush(&w->events, out_queue);
     return GPUI_OK;
 }
 
@@ -239,20 +253,20 @@ static gpui_status_t mac_present(gpui_platform_window_t *win, const uint32_t *pi
         gpui_ckd_mul_size(&bytes, n, sizeof(uint32_t))) {
         return GPUI_ERR_OVERFLOW;
     }
-    if (n > w->rgba_cap_pixels) {
-        uint32_t *fresh = (uint32_t *)w->backing.alloc(w->backing.ctx, bytes, GPUI_CACHE_LINE_SIZE);
-        if (fresh == nullptr) { return GPUI_ERR_OUT_OF_MEMORY; }
-        if (w->rgba_copy != nullptr) {
-            w->backing.free(w->backing.ctx, w->rgba_copy, w->rgba_cap_pixels * sizeof(uint32_t));
-        }
-        w->rgba_copy = fresh;
-        w->rgba_cap_pixels = n;
-    }
-    memcpy(w->rgba_copy, pixels, bytes);
-
+    if (w->events.closed) return GPUI_OK;
+    if (bytes > (size_t)LONG_MAX) return GPUI_ERR_OVERFLOW;
     @autoreleasepool {
+        /* A provider may outlive this call. Never overwrite its pixels. */
+        CFDataRef data = CFDataCreate(NULL, (const UInt8 *)pixels, (CFIndex)bytes);
+        if (!data) return GPUI_ERR_OUT_OF_MEMORY;
+        CGDataProviderRef prov = CGDataProviderCreateWithCFData(data);
+        CFRelease(data);
+        if (!prov) return GPUI_ERR_OUT_OF_MEMORY;
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-        CGDataProviderRef prov = CGDataProviderCreateWithData(NULL, w->rgba_copy, bytes, NULL);
+        if (!cs) {
+            CGDataProviderRelease(prov);
+            return GPUI_ERR_OUT_OF_MEMORY;
+        }
         CGImageRef img = CGImageCreate(
             width, height, 8, 32, (size_t)width * 4U, cs,
             (CGBitmapInfo)(kCGBitmapByteOrder32Big | kCGImageAlphaPremultipliedLast),

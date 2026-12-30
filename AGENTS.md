@@ -749,3 +749,13 @@ changes. Cancel stale presses on resize and ignore old hit targets until
 paint. Run test_account, AccountViewport TLC and the paired viewport
 benchmark in BENCHMARKS.md. Record slow frames as well as medians.
 A headless resize cannot establish physical keyboard or touch support.
+
+### AppKit host (#86)
+
+Keep macOS input and window ownership on the main thread. Preserve native
+key codes. Test translated controls separately from printable input,
+including Option, raw key collisions and a full event queue. Keep the last
+resize and a single close request across backpressure. Run test_macos_keys,
+test_macos_events and AppKitClose. On a logged-in Mac, run the opt-in
+test_appkit fixture from docs/HANDOFF.md. Portable test success alone does
+not qualify the interactive account app or establish Retina and IME support.

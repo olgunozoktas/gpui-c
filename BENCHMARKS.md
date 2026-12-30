@@ -2983,3 +2983,26 @@ for version in old new; do
 done
 python3 scripts/bench_account_viewport.py "$d/old" "$d/new" "$d/results.json"
 ```
+
+### Portable AppKit event path (#86)
+
+On Linux x86-64 (AMD EPYC 9V74, GCC 14.2, Release -O3, no LTO), the
+portable translator, window ring, GPUI queue and result checks took
+25.43 ns per key at the median and 35.09 ns at p95 of batch averages.
+[Raw timings](reports/benchmarks/macos-events.json) come from one process
+with 10 warmup batches and 101 timed batches. Each batch alternated 2048
+synthetic Turkish letters and 2048 reverse tabs. One letter emits two
+events. A reverse tab emits one. Any mismatch or unconsumed event fails
+the run. Sort batch_ns and divide entries 50 and 95 (zero-based) by 4096.
+
+```sh
+cmake --preset release
+cmake --build build/release --target bench_macos_events
+build/release/bench_macos_events
+```
+
+This is a portable CPU baseline. It excludes NSString conversion, native
+dispatch, rendering, presentation and display latency. The previous host
+did not normalize controls, so it has no equivalent workload. Profile
+AppKit frame allocation and retained bytes on a Mac before tuning the
+new immutable image storage.
