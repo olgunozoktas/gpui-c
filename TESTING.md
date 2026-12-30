@@ -324,3 +324,14 @@ jitter. Require a scroll delta and no transient range publication.
 The full `python3 scripts/test_ui_kit.py` run covers coincident mouse
 drags, clamping, disabled inputs, form reset, an immediate edit, prevented
 reset and disposal. Run TLC on specs/tla/RangeGesture.tla with its cfg.
+
+### Portable price filter (#157)
+
+Run `python3 scripts/test_kit_export.py` to check the extracted ZIP, the
+standalone registry and the per-handle and form ownership tests. Run
+`python3 scripts/test_kit_docs.py` for nested paths, previews, keyboard
+input and Reset. The initial 100–240 selection includes 141 sample stays.
+At 240–240 there are five. At 239–239 there are none. Reset must restore
+both handles, the count and 15 highlighted price buckets. Recheck
+`specs/tla/RangeOwner.tla` with its configuration when changing reset
+timing, ownership or teardown.

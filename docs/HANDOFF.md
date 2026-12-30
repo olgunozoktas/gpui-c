@@ -3038,3 +3038,25 @@ abstracts pixels and excludes DOM and form reset. AnTT checks C kernels.
 See TESTING.md and BENCHMARKS.md for reproduction and limits. The earlier
 isolated mouse miss still has no confirmed cause. Next check real touch
 devices and screen readers and test moving a mounted slider between forms.
+
+### #157 · Portable range slider
+
+The standalone kit now has 13 copyable groups. range-slider.html is a
+local nightly price filter with a histogram, match count and empty state.
+The portable registry points to scales.js. Capture the IDs only after
+initial publication. The two inspect results have different effective
+limits. setValue rejects crossing, non-integer and unavailable targets.
+
+At 2adc4da, moving the mounted range to a new form left the first reset
+listener behind. Immediate edits could use a stale upper bound of 91
+instead of 68. The new handler routes native reset by current form
+membership with weak per-input registration and a shared tree listener.
+An accepted reset survives a move before the timer runs. An unrelated
+or canceled reset cannot overwrite it. Both handles must travel together
+within one document or shadow tree. Remount when changing trees.
+
+TLC explored 1,433 distinct RangeOwner states with two forms, no owner,
+five positions, disposal and eventual timer delivery. Browser tests cover
+actual event ordering. AnTT checks the existing C kernels. See TESTING.md
+and BENCHMARKS.md. Further work should check physical mobile screen readers
+and consider a separate portable rating guide using the same scale module.

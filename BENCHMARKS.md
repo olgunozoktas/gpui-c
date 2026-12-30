@@ -3823,7 +3823,7 @@ p95 for changes. At a414cee the recorded figures were 544.27 µs and
 not establish a speedup or a regression. The functional touch check uses
 Chromium emulation and reports no latency estimate.
 
-### Range input processing (#156)
+### Range input processing (#156 and #157)
 
 ```sh
 tmp=$(mktemp -d)
@@ -3838,15 +3838,23 @@ and 40 paired batches of 200 events. Build order alternates each batch
 and case order every two batches. Values are µs per event across batch
 means. The p95 uses nearest rank.
 
-| Input | 990462d median | #156 median | 990462d p95 | #156 p95 |
+| Input | 990462d median | #157 median | 990462d p95 | #157 p95 |
 |---|---:|---:|---:|---:|
-| Change both handles in turn | 57.05 | 32.14 | 104.38 | 64.30 |
-| Repeat the same values | 42.01 | 13.29 | 69.75 | 29.93 |
+| Change both handles in turn | 86.38 | 47.98 | 135.15 | 97.95 |
+| Repeat the same values | 59.36 | 20.10 | 113.40 | 46.27 |
 
 The timed loop assigns native values, dispatches synthetic bubbling
 input events and includes callbacks and microtask checkpoints. It excludes
 layout reads, paint and device input. A separate audit counted six versus
 five subtree mutation records per changed value and three versus zero for
 repeats. There were 200 change callbacks and zero repeat callbacks per
-variant in that audit. Uncompressed scales.js grew from 5,807 to 8,781
-bytes including gesture and reset handling.
+variant in that audit. Uncompressed scales.js grew from 5,807 to 10,873
+bytes including gestures, reset routing and ID-based agent methods.
+
+The #157 run compares both implementations in the same session. The earlier
+#156 baseline was 57.05 µs for changes and 42.01 µs for repeats. Host timing
+varied, so do not infer a #156 to #157 regression from separate runs.
+The fixture excludes the example histogram and does not call inspect or
+setValue. The offline price filter ZIP is 13,626 bytes. The complete
+[registry](reports/benchmarks/platform-registry.json) describes 13 groups
+and 14 views, at 6,829 bytes with local gzip level 9.

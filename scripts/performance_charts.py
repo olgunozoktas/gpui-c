@@ -1091,11 +1091,11 @@ def range_input(report):
             title, f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} paired batches'
             f' × {report["events_per_batch"]} events',
             "Time per input including agent updates",
-            [("990462d", a["median"]), ("#156", b["median"])], "µs",
+            [("990462d", a["median"]), ("#157", b["median"])], "µs",
             f'The p95 of batch averages changed from {a["p95"]:.2f} to {b["p95"]:.2f} µs. '
             f'DOM mutations per event went from {old["audit"][case]["mutations_per_event"]:g} '
             f'to {new["audit"][case]["mutations_per_event"]:g}. '
             'The test assigns native slider values and dispatches input events. '
             'It includes callbacks and microtasks, excluding pointer delivery, forced layout and paint.',
             "range-input")
-    return out + '<p><a href="../ui-kit/#example-range-slider">Try the price range</a></p>'
+    return out + '<p><a href="../ui/range-slider.html">Try the price range</a></p>'

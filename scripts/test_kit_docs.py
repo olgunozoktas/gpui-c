@@ -18,6 +18,7 @@ from verify_kit import PUBLIC, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIEWS = {
+    "range-slider": '[data-gpui-component="range-slider"]',
     "directory": '[data-gpui-scope="directory"]',
     "inbox": ".gk-inbox",
     "tasks": ".gk-tasks",
@@ -177,6 +178,22 @@ def check_detail(page, slug):
             expect(move).to_be_in_viewport()
             if page.evaluate("typeof Element.prototype.moveBefore === 'function'"):
                 assert page.evaluate("window.taskBlurs") == 0
+    elif slug == "range-slider":
+        low = component.get_by_role("slider", name="Minimum")
+        high = component.get_by_role("slider", name="Maximum")
+        matches = component.locator('[data-gpui-part="matches"]')
+        expect(matches).to_have_text("141 stays in range")
+        low.press("End")
+        expect(low).to_have_attribute("aria-valuetext", "$240 per night")
+        expect(matches).to_have_text("5 stays in range")
+        low.press("ArrowLeft")
+        high.press("Home")
+        expect(matches).to_have_text("No stays in range")
+        expect(matches).to_have_attribute("data-gpui-state", '{"total":0}')
+        component.get_by_role("button", name="Reset").click()
+        expect(matches).to_have_text("141 stays in range")
+        expect(low).to_have_attribute("aria-valuetext", "$100 per night")
+        expect(component.locator(".included")).to_have_count(15)
     elif slug == "combobox":
         field = component.get_by_role("combobox")
         assert field.evaluate("(el, label) => el.value === label", "Lisbon")

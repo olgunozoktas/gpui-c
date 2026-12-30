@@ -1085,3 +1085,11 @@ through test_ui_kit.py, then test_range_touch.py and the RangeGesture TLC
 model. Include canceled resets and edits before the next task. Compare
 with the pinned 990462d fixture via bench_range_input.py. Report separate
 changed and repeated workloads, not a device latency estimate.
+
+For #157 keep range-slider in the portable registry and its example ZIP.
+Check each handle's captured identity after initial publication, live
+availability and effective limits. Use check_range_owner.py and
+check_range_agent.py via test_kit_export.py. Keep the owner tests for
+detached initialization, immediate edits and a canceled reset following
+a successful reset in another form. Run RangeOwner.tla with its cfg.
+Rebuild the performance chart and report from the same measurement.

@@ -886,3 +886,24 @@ the last published ratio. The grip uses system colors in forced colors mode.
 If the focused divider disappears when the panels stack, focus moves to
 the named layout region without scrolling. The region stays outside normal
 Tab order. Expanding the layout never forces focus back to the divider.
+
+## [Range slider](https://olgunozoktas.github.io/gpui-c/ui/range-slider.html)
+
+Copy the range-slider group with its license. Load kit.css then scales.css
+and keep agent.js beside scales.js. The example filters sample stays by
+nightly price. Assign each mounted range a unique scope.
+
+```js
+const low = price.root.querySelector('[data-gpui-key="lower"]')
+const id = low.dataset.gpuiId
+const current = price.inspect(id, {bounds:true, colors:true})
+if (current && !current.disabled) price.setValue(id, current.min)
+```
+
+Inspect returns effective min, max and value for a live handle. Bounds
+and colors describe the native input. setValue accepts safe integers
+within the effective limits. It returns false for disabled, unavailable
+or invalid targets. No callback fires on a repeated value. Move the two
+handles together between forms in the same document or shadow root.
+A native reset uses the owner at reset time. Reconcile derived UI after
+the default action, as shown in the downloadable example.

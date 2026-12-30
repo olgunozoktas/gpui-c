@@ -15,6 +15,9 @@ from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
 from check_split import check_split
+from check_range_owner import check_range_owner
+from check_range_agent import check_range_agent
+from playwright.sync_api import expect
 from check_otp import check_otp
 from check_otp_form import check_otp_form
 from check_registry_forms import check_registry_forms
@@ -104,6 +107,10 @@ def check(tmp):
         assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
     site = tmp / "demo"
     site.mkdir()
+    with ZipFile(source / "docs/range-slider.zip") as example:
+        assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
+                                           "src/kit.css", "src/scales.js", "src/scales.css"}
+        example.extractall(site / "range")
     with ZipFile(source / "docs/otp-input.zip") as example:
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
                                            "src/kit.css", "src/otp-input.js", "src/otp-input.css", "src/code-edit.js"}
@@ -135,6 +142,14 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             base = f"http://127.0.0.1:{server.server_port}/"
+            page.goto(base + "range/")
+            matches = page.locator('[data-gpui-part="matches"]')
+            expect(matches).to_have_text("141 stays in range")
+            low = page.get_by_role("slider", name="Minimum")
+            low.press("End")
+            expect(matches).to_have_text("5 stays in range")
+            page.get_by_role("button", name="Reset").click()
+            expect(matches).to_have_text("141 stays in range")
             page.goto(base + "otp/")
             code = page.locator(".gk-otp input")
             code.focus()
@@ -162,6 +177,8 @@ def check(tmp):
             page.locator('[data-gpui-part="previous"]').press("Enter")
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
+            check_range_agent(page)
+            check_range_owner(page)
             check_split(page)
             check_otp(page)
             check_otp_form(page)
