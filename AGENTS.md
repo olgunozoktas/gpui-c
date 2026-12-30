@@ -63,3 +63,9 @@ For #156 the range slider uses two native inputs with independent
 data-gpui-key values. Preserve both names, synchronous clamped values,
 keyboard takeover, scrolling and form resets. Run upstream check_scales.py
 via test_ui_kit.py and the trusted test_range_touch.py on the gallery.
+
+For #157 preserve the price histogram and result count in the range-slider
+example. Verify the empty state and reset after keyboard edits in both
+themes. Include kit.css, agent.js, scales.css, scales.js and LICENSE in
+the download. Run the upstream range owner and agent checks and the
+portable docs suite before publishing.
