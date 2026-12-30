@@ -1,4 +1,5 @@
 #report-finder {
+  contain:layout style;
   position:sticky; top:var(--topbar-h); z-index:10; background:var(--bg);
   padding:10px 0; margin:-4px 0 8px; font-size:.9rem;
 }
@@ -71,6 +72,8 @@
 #report-saved[aria-expanded=true] { color:var(--accent); border-color:currentColor; }
 #report-saved[data-filled] svg { fill:var(--accent); stroke:var(--accent); }
 #saved-panel {
+  /* Reserve space before measuring titles so a scrollbar cannot rewrap all rows. */
+  scrollbar-gutter:stable;
   position:absolute; top:100%; right:0; width:min(100%,26rem); padding:10px;
   max-height:min(32rem, 100dvh - var(--topbar-h) - 82px);
   background:var(--surface); border-radius:16px; border:1px solid var(--border);

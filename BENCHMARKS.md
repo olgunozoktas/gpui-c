@@ -4067,3 +4067,39 @@ inserting these charts and before a read-error notice adjustment. No read
 failures were injected in timing runs. saved-warm-165.json records a separate
 bench_saved_reports.py run on the updated page. Median warm open/close
 times were 1.13 ms empty and 1.99 ms full. All files are in reports/benchmarks.
+
+### Saved panel first opening (#168)
+
+Headless Linux Chromium 156, 1360 × 900, reduced motion. Compare each
+candidate against Pages afa5d8f (source aa8af67) on the same host. The
+measured page preceded publication of these new charts. Only the finder
+assets and their HTML pins differed in each pair. Each arm had 4 warmups
+and 30 fresh documents per fixture with alternating order. The first click
+includes event dispatch, a microtask checkpoint and forced layout. It
+excludes page loading, paint, hardware input and live benchmark startup.
+
+| Build and workload | Median before / after (ms) | p95 before / after (ms) | Faster pairs |
+| --- | --- | --- | --- |
+| Single scan, empty | 3.55 / 2.60 | 12.50 / 12.50 | 18/30 |
+| Single scan, 12 | 4.45 / 4.90 | 12.70 / 18.60 | 15/30 |
+| Single scan with CSS, empty | 3.50 / 3.50 | 18.10 / 9.10 | 16/30 |
+| Single scan with CSS, 12 | 5.60 / 5.25 | 15.70 / 17.90 | 15/30 |
+| Repeat with CSS, 12 | 5.85 / 5.40 | 15.90 / 15.30 | 17/30 |
+| Repeat with CSS, remove and save | 2.33 / 1.925 | 6.81 / 5.63 | 16/30 |
+
+The repeat used bench_saved_edits.py with 10 edit cycles after opening
+each fresh document. Each cycle still added one row and removed one.
+The first-open p95 for twelve rows varied in direction. No consistent
+tail reduction is established. In the main CSS run the median went from
+7.1 to 7.7 ms with the baseline first and 5.3 to 4.9 ms in reverse order.
+Do not compare candidates across runs without accounting for their different
+baselines. Short samples on this host cannot predict device latency.
+
+Under reports/benchmarks, saved-open-scan.json records the intermediate
+JavaScript-only trial. saved-open.json includes the paired layout changes.
+saved-open-edits.json is the repeat. CSS hashes for the initial trials
+were attached from the measured builds after verifying HTML and JS hashes.
+saved-profile-{before,scan,after}.json are separate instrumented 12-sample
+runs. In the baseline, scroll_and_return includes a forced layout. With
+the update, remaining_layout captures that deferred work. The single
+metadata pass is included in disclosure. Never add phase medians.

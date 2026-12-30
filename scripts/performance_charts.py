@@ -1307,3 +1307,55 @@ The first opening still creates all twelve rows.</p>'''
 paint, physical input and cross-tab delivery. The plots compare against the preceding release.
 A <a href="saved-edits-164.json">separate comparison with the original Saved panel</a>
 also includes intervening documentation changes.</p>''')
+
+
+def saved_open(report, baseline_profile, candidate_profile, scan, repeat):
+    """Validate the comparison and link the instrumented traces separately."""
+    from math import ceil, isfinite
+    from statistics import median
+
+    count = report["samples"]
+    if count < 20 or len(report["ids"]) != 12:
+        raise ValueError("Expected at least 20 paired first openings and a full list")
+    arms = report["results"]
+    for name, profile in (("baseline", baseline_profile), ("candidate", candidate_profile)):
+        if (arms[name]["finder_sha256"] != profile["finder_sha256"] or profile["ids"] != report["ids"]
+                or arms[name]["css_sha256"] != profile["css_sha256"]
+                or repeat["results"][name]["html_sha256"] != arms[name]["html_sha256"]):
+            raise ValueError("Profile and first-open workload differ")
+        for size in ("empty", "twelve"):
+            result = arms[name][size]
+            values = result["samples_ms"]
+            if (len(values) != count or not all(isfinite(t) and t > 0 for t in values)
+                    or round(median(values), 6) != result["median_ms"]
+                    or sorted(values)[ceil(.95 * count) - 1] != result["p95_ms"]):
+                raise ValueError("Invalid first-open timing summary")
+
+    def chart(size, title):
+        old, new = (arms[name][size] for name in ("baseline", "candidate"))
+        faster = sum(b < a for a, b in zip(old["samples_ms"], new["samples_ms"]))
+        return _figure(title, f'Linux Chromium {report["chromium"].split(".")[0]} · {count} pairs',
+                       "Time to first layout", [("aa8af67", old["median_ms"]), ("Updated", new["median_ms"])],
+                       "ms", f'The p95 went from {old["p95_ms"]:.2f} to {new["p95_ms"]:.2f} ms. '
+                       f'The new panel opened faster in {faster} of {count} pairs.', "saved-open")
+
+    def tails(data, metric):
+        a, b = (data["results"][name][metric]["p95_ms"] for name in ("baseline", "candidate"))
+        return f"{a:.2f} to {b:.2f} ms"
+
+    return ('''<h2 id="saved-open">Opening Saved for the first time</h2>
+<p>Open the bookmark menu after a fresh page load. The panel builds its rows on demand.
+It publishes agent actions and state in one pass, reserves scrollbar space and resets
+scroll position only on subsequent openings.</p>'''
+            + chart("empty", "Empty list") + chart("twelve", "Twelve saved reports")
+            + f'''<p>The slower openings varied between runs. With twelve rows, the p95 went from
+{tails(report, "twelve")} here and from {tails(repeat, "first_open")} in a
+<a href="saved-open-edits.json">second run that also timed edits</a>.
+These samples do not establish a consistent improvement in the slowest openings.</p>
+<p>The <a href="saved-open-scan.json">earlier JavaScript-only trial</a> recorded a full-list p95
+change from {tails(scan, "twelve")}. Each comparison used its own baseline. The builds took turns
+going first. Timings include synthetic clicks and layout, including work after the handler returns.
+They exclude loading, paint and physical input.</p>
+<p>Compare instrumented traces for the <a href="saved-profile-before.json">original</a>,
+<a href="saved-profile-scan.json">single scan</a> and
+<a href="saved-profile-after.json">updated layout</a>. Their phase medians do not add up to a total.</p>''')

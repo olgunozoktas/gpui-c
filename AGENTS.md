@@ -1172,3 +1172,10 @@ the rest of the document. Never write the private snapshot back on retry.
 Run test_saved_edits.py in all three engines, TLC SavedRows and SavedReports,
 and bench_saved_edits.py against a verified earlier site. Report first
 opening separately from edits and record both row churn and tail times.
+
+For #168 avoid speculative creation of saved rows. Publish agent metadata
+before the first click returns and preserve zero scroll on every reopen.
+When changing first-open work, compare matched empty and twelve-row sites
+in alternating orders using bench_saved_open.py. Preserve unfavorable
+outcomes and distinguish layout cost from handler duration. Keep profiling
+probes out of the shipped module and repeat saved edit tests and TLC.

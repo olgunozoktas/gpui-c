@@ -1,0 +1,165 @@
+{
+  "chromium": "156.0.8078.79",
+  "finder_sha256": "31cb3d85a8e9286418fa8be03833e0d90153cb01c93939d1faf729571fd53a70",
+  "css_sha256": "de819a477b2d0abcf0c671f5b51264546edccb278c4ab868df3ef8f8be3e0c7a",
+  "ids": [
+    "worker-pairs",
+    "seek-clock",
+    "inventory-profile",
+    "table-scroll",
+    "table-jumps",
+    "table-cells",
+    "table-seek",
+    "showcase-work",
+    "docs-scripts",
+    "report-updates",
+    "docs-search",
+    "components"
+  ],
+  "scope": "Instrumented first click after loading, 2 warmups. Phase medians are not additive.",
+  "median_ms": {
+    "dispatch_and_target": 0.35,
+    "selection": 0.05,
+    "rows": 0.2,
+    "metadata_and_note": 0.0,
+    "disclosure": 0.4,
+    "unhide": 0.0,
+    "scroll_and_return": 0.0,
+    "microtasks": 0.0,
+    "remaining_layout": 1.85
+  },
+  "samples_ms": [
+    {
+      "dispatch_and_target": 0.7000000029802322,
+      "selection": 0,
+      "rows": 0.4000000059604645,
+      "metadata_and_note": 0,
+      "disclosure": 0.5999999940395355,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.7999999970197678
+    },
+    {
+      "dispatch_and_target": 0.4000000059604645,
+      "selection": 0,
+      "rows": 0.19999998807907104,
+      "metadata_and_note": 0,
+      "disclosure": 0.30000001192092896,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 2
+    },
+    {
+      "dispatch_and_target": 0.29999999701976776,
+      "selection": 0.09999999403953552,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0,
+      "disclosure": 0.29999999701976776,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0.10000000894069672,
+      "remaining_layout": 2.3999999910593033
+    },
+    {
+      "dispatch_and_target": 0.19999998807907104,
+      "selection": 0.10000000894069672,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0.09999999403953552,
+      "disclosure": 0.4000000059604645,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.699999988079071
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0,
+      "disclosure": 0.5999999940395355,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.7999999970197678
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0.10000000894069672,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0.09999999403953552,
+      "disclosure": 0.5,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.9000000059604645
+    },
+    {
+      "dispatch_and_target": 0.29999999701976776,
+      "selection": 0.10000000894069672,
+      "rows": 0.19999998807907104,
+      "metadata_and_note": 0,
+      "disclosure": 0.30000001192092896,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.7999999970197678
+    },
+    {
+      "dispatch_and_target": 0.20000000298023224,
+      "selection": 0.29999999701976776,
+      "rows": 0.10000000894069672,
+      "metadata_and_note": 0,
+      "disclosure": 0.3999999910593033,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.5
+    },
+    {
+      "dispatch_and_target": 0.29999999701976776,
+      "selection": 0,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0,
+      "disclosure": 0.5,
+      "unhide": 0,
+      "scroll_and_return": 0.09999999403953552,
+      "microtasks": 0,
+      "remaining_layout": 2.800000011920929
+    },
+    {
+      "dispatch_and_target": 0.5,
+      "selection": 0,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0,
+      "disclosure": 0.5,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 1.5
+    },
+    {
+      "dispatch_and_target": 1,
+      "selection": 0,
+      "rows": 0.20000000298023224,
+      "metadata_and_note": 0,
+      "disclosure": 0.4000000059604645,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 7.899999991059303
+    },
+    {
+      "dispatch_and_target": 0.20000000298023224,
+      "selection": 0.09999999403953552,
+      "rows": 0.29999999701976776,
+      "metadata_and_note": 0,
+      "disclosure": 0.29999999701976776,
+      "unhide": 0,
+      "scroll_and_return": 0,
+      "microtasks": 0,
+      "remaining_layout": 4.600000008940697
+    }
+  ]
+}

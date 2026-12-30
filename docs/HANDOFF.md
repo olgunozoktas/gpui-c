@@ -3246,3 +3246,26 @@ The three-engine regression suite passed with Chromium 156 locally and
 Linux Firefox 153 and WebKit 26.5 on fixture e262585 in Actions run
 52711362829. #168 tracks first-open tail profiling. #83 tracks native
 UI Kit parity independently of these browser-only measurements.
+
+### #168 — first-open measurements and regression coverage
+
+The original Saved first-open handler set scrollTop even on an untouched
+scroller. It also published metadata for inserted rows synchronously and
+then visited them again during mutation delivery. Use the existing full
+finder refresh once after first-open ARIA changes. It drains queued records
+and visits the completed controls before returning. Keep the selective
+refresh path for edits. Reset scrolling only on subsequent openings.
+The second trial also isolated the finder layout and reserved gutter
+space to avoid wrapping twice with classic scrollbars.
+
+See TESTING.md for the paired protocol. BENCHMARKS.md includes both trials
+and the repeat. The full list showed mixed p95 results. Follow up on a
+controlled host with longer runs, separating wall time and renderer CPU
+time before claiming a tail improvement. Do not infer device latency from
+these browser results. #83 remains the separate shared native UI Kit effort.
+
+Linux Firefox and WebKit passed all six jobs on the final generated
+fixture 9e17a7f in Actions run 52713357151. The matrix exercised Saved
+editing, normal and restricted storage, reopening and searchable menus.
+TLC rechecked SavedRows and SavedReports. The chart generator rejected a
+mismatched profile, invalid median and missing sample in local controls.

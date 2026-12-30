@@ -511,3 +511,33 @@ failed writes. Neither models concurrent storage writes or browser geometry.
 The browser suite uses two tabs, a temporary quota failure, a read denial,
 stale handles, real storage notifications and a 568 × 320 landscape layout
 at 150% root font size. Keep focus and hit testing assertions together.
+
+### First Saved opening (#168)
+
+Use a verified site extracted from Pages commit afa5d8f as BASE_SITE.
+For matched content, copy that site, rebuild the finder module with the
+same versioned agent import and update its integrity pin and URL in the
+copy. Alternatively use the same docs generator and catalog in both arms.
+Do not rebuild either directory while the benchmark runs.
+
+```sh
+python3 scripts/profile_saved_open.py "$BASE_SITE" > before.json
+python3 scripts/profile_saved_open.py _site > after.json
+python3 scripts/bench_saved_open.py --baseline "$BASE_SITE" --candidate _site --samples 30 > open.json
+python3 scripts/bench_saved_edits.py --baseline "$BASE_SITE" --candidate _site
+```
+
+The profiler adds markers to a temporary copy only. The setter and the
+scroll reset can trigger layout in different phases. Compare complete
+clicks through forced layout in the separate uninstrumented benchmark.
+The synchronous contract check uses another document before any pending
+mutation observers run. Repeat the three-engine Saved tests above. Check
+keyboard reopening on a scrolled list with 150% text and verify all
+controls are usable immediately after a click.
+
+For the #168 intermediate build use the updated finder.js with the
+aa8af67 finder.css. For the second build use both updated assets. Match
+the HTML apart from entry asset version and integrity attributes. Compare
+each build to its own paired baseline. The 15 observations per order make
+each order-specific nearest-rank p95 its maximum. Avoid inferring a stable
+tail or a change in device response times from those values.
