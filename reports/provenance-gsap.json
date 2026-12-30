@@ -3,7 +3,7 @@
     "gpui-c-scalar.wasm": "05c0b67d6a029ed58ba1e08333653f6b5d9161c57c8ee68681e6e7f1219931b8",
     "gpui-c-simd128.wasm": "d107285b450addafe97d8c85b07b1e2df24b53e9f0ae8a70e5c4e2c4bd3ee71f",
     "gpui-c.d.ts": "279e245c3f22c021bff1d7b595e5b35e7f61f2ba06865196fcf44552202d9033",
-    "gpui-c.js": "c8ae662ac4826ae278c53a5b01f433d91bce4b9f01e040430370ec9feba6b928",
+    "gpui-c.js": "fd9a4748df3c30f545742fed8b2e83a6111ec0db647b10743442d784e47b8927",
     "inspect-scalar.json": "fbbd0cd92de1aa6e2fd4d65229f771716734673b220b3862b1ad5164ce2dd0fa",
     "inspect-simd128.json": "05868322d319df72b43e800c3e89dfbcf87eabce9d829491e1a66bffeb37889c",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
@@ -13,7 +13,7 @@
   "node_free": true,
   "scalar_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "27a3e9327fd11e48f3f1ea0bdbd72df8b85605a7",
+    "git_revision": "e64ad411fd25b36e66e55c25a4eff8600c9e645c",
     "gsap_enabled": true,
     "gsap_profile": "d6a210bd825a0d011e8dcbd9b76561537b6ec5ec6bc222e033ff351af896b14a",
     "sha256": "05c0b67d6a029ed58ba1e08333653f6b5d9161c57c8ee68681e6e7f1219931b8",
@@ -24,7 +24,7 @@
   "signed": false,
   "simd128_meta": {
     "compiler": "Clang 19.1.7",
-    "git_revision": "27a3e9327fd11e48f3f1ea0bdbd72df8b85605a7",
+    "git_revision": "e64ad411fd25b36e66e55c25a4eff8600c9e645c",
     "gsap_enabled": true,
     "gsap_profile": "d6a210bd825a0d011e8dcbd9b76561537b6ec5ec6bc222e033ff351af896b14a",
     "sha256": "d107285b450addafe97d8c85b07b1e2df24b53e9f0ae8a70e5c4e2c4bd3ee71f",
@@ -32,7 +32,7 @@
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "27a3e9327fd11e48f3f1ea0bdbd72df8b85605a7",
+  "source_revision": "e64ad411fd25b36e66e55c25a4eff8600c9e645c",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,
