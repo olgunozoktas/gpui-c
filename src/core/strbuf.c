@@ -3,15 +3,15 @@
 #include <math.h>
 
 /* Two-digit decimal lookup table for fast integer formatting (no division-by-10 per single digit) */
-static const char kDigits200[200] =
+static const char kDigits200[] =
     "0001020304050607080910111213141516171819"
     "2021222324252627282930313233343536373839"
     "4041424344454647484950515253545556575859"
     "6061626364656667686970717273747576777879"
     "8081828384858687888990919293949596979899";
 
-static const char kHexLower[16] = "0123456789abcdef";
-static const char kHexUpper[16] = "0123456789ABCDEF";
+static const char kHexLower[] = "0123456789abcdef";
+static const char kHexUpper[] = "0123456789ABCDEF";
 
 void gpui_sb_u32(gpui_strbuf_t *sb, uint32_t v) {
     char tmp[16];
