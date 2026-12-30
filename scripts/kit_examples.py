@@ -284,6 +284,27 @@ layout.main.append(panel);""",
         ],
         "agents": "Scope queries to the layout root. Activate the visible, enabled button by its data-gpui-id and read the updated output.",
     },
+    "otp-input": {
+        "title": "One-time code",
+        "category": "Forms",
+        "description": "Try six sample digits. Leave the field early to see feedback, then correct the code or clear it. This offline example checks format only.",
+        "code": """import { mountOtpInput } from './src/otp-input.js';
+
+const code = mountOtpInput(document.querySelector('#preview'), {
+  label: 'Verification code',
+  required: true
+});""",
+        "api": [
+            ("label", "Use a nonempty visible label. The default is Verification code."),
+            ("required", "Set true to reject an empty field. A nonempty code always needs six digits."),
+            ("code.validate()", "Check the format and focus an invalid field. Returns a boolean. Verify the code separately in your application."),
+            ("code.errors()", "Read the published field ID and error code. The two reasons are required and malformed."),
+            ("code.inspect(id, options)", "Read live focus, availability and completion. Request bounds or colors with true. No digits are returned."),
+            ("code.reset()", "Clear the value and validation state. The field also follows its enclosing form’s reset."),
+            ("code.destroy()", "Clear the input, release listeners and remove the component."),
+        ],
+        "agents": "Use sample data only. Identify the input by its set action. Read complete and invalid through inspect. The Clear button has action reset. Never log the field value or include it in a snapshot.",
+    },
     "combobox": {
         "title": "Searchable combobox",
         "category": "Forms",

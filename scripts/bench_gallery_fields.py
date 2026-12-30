@@ -96,7 +96,10 @@ class IsolatedHandler(Handler):
 def prepare(site, directory):
     directory.mkdir()
     hashes = {}
-    for name in ("fields.js", "agent.js", "kit.css"):
+    names = ["fields.js", "agent.js", "kit.css"]
+    if (site / "ui-kit/code-edit.js").exists():
+        names.append("code-edit.js")
+    for name in names:
         data = (site / "ui-kit" / name).read_bytes()
         hashes[name] = hashlib.sha256(data).hexdigest()
         (directory / name).write_bytes(data)

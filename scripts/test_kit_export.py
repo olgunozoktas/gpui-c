@@ -14,6 +14,7 @@ from playwright.sync_api import sync_playwright
 from export_kit import export, GROUPS
 from kit_registry import COMPONENTS, agent_registry
 from test_ui_kit import Handler
+from check_otp import check_otp
 from check_registry_forms import check_registry_forms
 from check_registry_platforms import check_platforms
 from check_registry_mounts import check_registry_mounts
@@ -101,6 +102,10 @@ def check(tmp):
         assert hashlib.sha256((source / name).read_bytes()).hexdigest() == digest
     site = tmp / "demo"
     site.mkdir()
+    with ZipFile(source / "docs/otp-input.zip") as example:
+        assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
+                                           "src/kit.css", "src/otp-input.js", "src/otp-input.css", "src/code-edit.js"}
+        example.extractall(site / "otp")
     with ZipFile(source / "docs/combobox.zip") as example:
         assert set(example.namelist()) == {"index.html", "example.js", "LICENSE", "src/agent.js",
                                            "src/kit.css", "src/combobox.js", "src/combobox.css"}
@@ -128,6 +133,13 @@ def check(tmp):
             page = browser.new_page(viewport={"width":390,"height":900}, timezone_id="America/New_York")
             page.set_default_timeout(4000)
             base = f"http://127.0.0.1:{server.server_port}/"
+            page.goto(base + "otp/")
+            code = page.locator(".gk-otp input")
+            code.focus()
+            page.keyboard.insert_text("１２３ 456")
+            assert code.evaluate("el => el.value === '123456'")
+            page.locator(".gk-otp button").click()
+            assert code.evaluate("el => !el.value && document.activeElement === el")
             page.goto(base + "destination/")
             field = page.get_by_role("combobox")
             assert field.evaluate("(el, label) => el.value === label", "Lisbon")
@@ -145,6 +157,7 @@ def check(tmp):
             page.locator('[data-gpui-part="previous"]').press("Enter")
             assert rows.evaluate_all("els => els.length === 6 && els.every(el => !el.checked)")
             page.goto(base)
+            check_otp(page)
             check_registry_forms(page, registry)
             check_registry_mounts(page, registry)
             check_inbox(page)

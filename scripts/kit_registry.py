@@ -14,6 +14,9 @@ def component(slug, mount, *methods, module=None, views=None, conditional=None, 
 
 
 COMPONENTS = {
+    "otp-input": component("otp-input", "mountOtpInput", "inspect", "errors", "reset", "validate", views={
+        "otp-input": {"input": ["required", "malformed"]},
+    }),
     "inbox": component("inbox", "mountInbox", "inspect", conditional={"reload": "source"}),
     "tasks": component("tasks", "mountTasks", "inspect", "reveal", "errors", views={
         "tasks": {"title": ["required", "too-long"]},

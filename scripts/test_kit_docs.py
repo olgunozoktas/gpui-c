@@ -28,6 +28,7 @@ PREVIEWS = {
     "account": ".gk-account",
     "split-layout": ".gk-split",
     "combobox": ".gk-combobox",
+    "otp-input": ".gk-otp",
     "date-range-picker": ".gk-period",
 }
 
@@ -189,6 +190,32 @@ def check_detail(page, slug):
             assert field.evaluate("(el, label) => el.value === label", city)
             expect(field).to_have_attribute("aria-expanded", "false")
             page.locator("#theme").click()
+    elif slug == "otp-input":
+        field = component.locator('input[data-gpui-part="input"]')
+        expect(field).to_have_attribute("type", "password")
+        assert field.evaluate("el => el.required")
+        identity = field.get_attribute("data-gpui-id")
+        assert identity
+        field.fill("314")
+        field.press("Tab")
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_attribute("data-gpui-error", "malformed")
+        check_width(page)
+        page.locator("#theme").click()
+        field.fill("314159")
+        expect(field).to_be_focused()
+        expect(field).to_have_value("314159")
+        expect(field).not_to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_attribute("data-gpui-id", identity)
+        assert json.loads(component.get_attribute("data-gpui-state"))["complete"]
+        assert component.evaluate("""root => [root, ...root.querySelectorAll('*')].every(el =>
+            !JSON.stringify(el.dataset).includes('314159'))""")
+        check_width(page)
+        component.locator('[data-gpui-action="reset"]').press("Enter")
+        expect(field).to_be_focused()
+        expect(field).to_have_value("")
+        assert not json.loads(component.get_attribute("data-gpui-state"))["complete"]
+        page.locator("#theme").click()
     if slug == "directory":
         sort = component.locator('[data-gpui-part="sort-role"]')
         rows = component.locator('[data-gpui-part="select-row"]')

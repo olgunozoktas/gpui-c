@@ -2929,3 +2929,27 @@ Next check native undo and change events after transformed edits on real
 mobile keyboards. The custom path dispatches input and uses setRangeText,
 which need not record native undo history. A noncancelable edit already
 truncated by the browser cannot recover omitted characters.
+
+## #151 • Portable one-time code field
+
+The previous gallery required mounting 14 examples to get the code input.
+The new otp-input group shares code-edit.js with fields.js. Keep the
+existing gallery route. The independent page is ui/otp-input.html with
+a deterministic ZIP. The component checks six-digit format only. It
+does not authenticate, send messages or name the field for submission.
+
+Use mountOtpInput(host, {required:true}) in a themed container and call
+validate() before reading application input. The agent interface reports
+live completion, focus, availability, optional geometry and colors, and
+published required or malformed errors. A revision protects newer validation
+from a queued reset. Review found that read-only inputs also need to
+disable the Clear action. Teardown erases the field and detaches listeners.
+
+Run test_ui_kit.py, test_kit_export.py, test_kit_docs.py, test_kit_modules.py,
+test_performance_tabs.py, check_gallery_startup.py and test_docs_cache.py
+with the previous build. Regenerate the registry report with
+bench_kit_registry.py and see BENCHMARKS.md. TLC models CodeInsertion
+and FormReset cover selection and abstract reset delivery. Browser tests
+cover actual focus, registry claims and stale instances. AnTT covers C
+kernels only. Follow up on real device composition and autofill policies
+before enabling OS suggestions. The web example keeps autocomplete off.

@@ -1034,3 +1034,19 @@ def code_paste(report):
             "code-paste")
     return out + """<p>The filter stops once six digits fit. Reading the supplied text can still
 take longer for large inputs. <a href="../ui-kit/#example-otp-input">Try a sample code</a></p>"""
+
+
+def otp_input(report):
+    samples = report["summary_us"]
+    rows = [("inspect", "State"), ("bounds_colors", "With style")]
+    figures = _figure(
+        "Reading a masked field", f'Chromium {report["chromium"].split(".")[0]} · {report["batches"]} batches',
+        "Agent inspection with a clean layout",
+        [(label, samples[key]["median"]) for key, label in rows], "µs",
+        "State includes focus and completion. The second call also requests bounds and computed colors. "
+        "Neither returns the code. Paint and deferred observers are excluded.", "otp-input")
+    cycle = samples["mount_destroy"]
+    return f"""<h2 id="otp-input">One-time code field</h2>{figures}
+<p>Mounting and removing the component took a median {cycle["median"]:.2f} µs per cycle
+with a p95 of {cycle["p95"]:.2f} µs across batch averages.
+<a href="../ui/otp-input.html">Try the field</a> · <a href="../ui/otp-input.zip">Download the example</a></p>"""

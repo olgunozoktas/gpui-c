@@ -1572,6 +1572,7 @@ data-gpui-state='{{"disabled":false}}'>Copy the component</a></p>
 <div class="gk-grid gk-gap-4 kit-pair" id="scales"></div>
 <div class="gk-grid gk-gap-4 kit-pair" id="steps"></div>
 <h2>Fields</h2>
+<a href="../ui/otp-input.html" data-gpui-id="kit-otp-docs" data-gpui-component="link" data-gpui-part="documentation" data-gpui-action="navigate" data-gpui-actions='["navigate"]' data-gpui-state='{{"disabled":false}}'>One-time code · Preview and download</a>
 <p>Try a quantity from 1 to 99, a file name without path separators or a six-digit sample code. Paste a code with spaces or hyphens, or select digits to replace them. Fullwidth, Arabic-Indic and Persian digits are also accepted. Leave the field to check an incomplete code. Reset affects only its own card.</p>
 <div class="gk-grid gk-gap-4" id="fields"></div>
 <h2>Navigation and overlays</h2>
@@ -3092,6 +3093,7 @@ Includes forced layout. Excludes sample generation, deferred observers and prese
     kit_metrics += performance_charts.kit_drawer(table_report_data("kit-drawer"))
     kit_metrics += performance_charts.period_months(table_report_data("period-months"))
     kit_metrics += performance_charts.period_keys(table_report_data("period-keys"))
+    kit_metrics += performance_charts.otp_input(table_report_data("otp-input"))
     kit_metrics += performance_charts.code_paste(table_report_data("code-paste"))
     kit_metrics += performance_charts.gallery_fields(table_report_data("gallery-fields"))
     kit_metrics += performance_charts.field_codes(table_report_data("field-codes"))

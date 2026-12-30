@@ -10,6 +10,7 @@ MOUNTS = {
     "directory": ("directory.js", "mountDirectory"),
     "inbox": ("inbox.js", "mountInbox"),
     "invitations": ("invitations.js", "mountInvitations"),
+    "otp-input": ("otp-input.js", "mountOtpInput"),
     "projects": ("projects.js", "mountProjects"),
     "settings": ("settings.js", "mountSettings"),
     "split-layout": ("shell.js", "mountSplitLayout"),
@@ -80,6 +81,8 @@ def check_registry_mounts(page, registry):
         views = ["login", "forgot-password"] if slug == "account" else [slug]
         assert actual["views"] == views and entry["views"].keys() == set(views), slug
         assert sorted(actual["methods"]) == sorted(entry["methods"]), (slug, actual["methods"])
+        if slug == "otp-input":
+            assert sorted(actual["methods"]) == ["destroy", "errors", "inspect", "reset", "validate"]
         if conditional:
             remote = actual["remote"]
             assert remote["views"] == views, slug

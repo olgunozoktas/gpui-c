@@ -1044,3 +1044,13 @@ publish code contents. Check keyboard, paste and composition in
 scripts/check_code_input.py through test_ui_kit.py. Run CodeInsertion
 with TLC and compare built sites with bench_code_paste.py. Keep synthetic
 dispatch measurements separate from device and system clipboard latency.
+
+### Portable masked code field (#151)
+
+Share code-edit.js between the gallery and otp-input.js. Never include
+drafts in inspect, errors, serialized attributes, telemetry or thrown
+messages. Keep the offline preview unnamed and masked. Test validation
+before focus, read-only clearing, native reset cancellation, validation
+after reset, replacement nodes, multiple mounts and stale handles through
+check_otp.py in test_kit_export.py. Recheck the extracted archive and
+generated reference. Keep geometry and color reads opt-in.

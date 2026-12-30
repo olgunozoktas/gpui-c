@@ -15,6 +15,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "docs/kit-site"
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
           "connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'")
 ICONS = {
+    "otp-input":"M2 5h20v14H2zM6 11v2M10 11v2M14 11v2M18 11v2",
     "dismiss":"M5 5l14 14M19 5 5 19",
     "menu":"M3 6h18M3 12h18M3 18h18",
     "search":"M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6",

@@ -833,3 +833,20 @@ bubbling `input` event to observe changes. Plain digit edits use the
 browser's editing behavior. Transformed edits use `setRangeText`, so
 native undo and change events are browser dependent. The example keeps
 autocomplete off and never requests a code from an external service.
+
+## [One-time code](https://olgunozoktas.github.io/gpui-c/ui/otp-input.html)
+
+Copy the otp-input group with its license. Load kit.css and otp-input.css
+and keep code-edit.js and agent.js beside otp-input.js. Mount inside a .gk
+element, optionally within a form.
+
+```js
+import {mountOtpInput} from "./otp-input.js"
+const field = mountOtpInput(host, {required:true})
+```
+
+Call field.validate() to check format. This component never authenticates
+or sends the digits. The password input is unnamed by default. Listen for
+input in your application if you need the value. Keep it out of logs.
+Use field.inspect(id) for public state, field.errors() for published
+reasons, field.reset() to clear and field.destroy() before replacing the host.

@@ -3763,3 +3763,22 @@ a long prefix without digits can still scale with input size. The timer
 includes synchronous input handling and excludes system clipboard access,
 deferred observers, layout and paint. The uncompressed fields.js module
 grew from 9,672 to 10,904 bytes.
+
+## Portable verification code input (#151)
+
+Run `python3 scripts/bench_otp.py _site`. [Raw batches and source hashes](reports/benchmarks/otp-input.json)
+cover Chromium 156. After four warmups, each of 30 batches measured 500
+calls per inspection mode in alternating order. A separate workload
+measured 50 mount and destroy cycles per batch.
+
+| Operation | Median µs | p95 µs |
+| --- | ---: | ---: |
+| Inspect focused field | 3.88 | 13.06 |
+| Inspect including bounds and computed colors | 9.275 | 31.54 |
+| Mount and destroy | 187.60 | 436.20 |
+
+These are percentiles of batch means with clean layout. Imports, checks,
+deferred observers and paint are excluded. The group contains 24,252
+bytes of uncompressed source. The example archive including the license
+and host is 11,563 bytes. The [registry measurement](reports/benchmarks/platform-registry.json)
+covers 12 groups and 13 views. This establishes a browser baseline only.

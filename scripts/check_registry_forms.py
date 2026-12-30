@@ -9,6 +9,7 @@ def check_registry_forms(page, registry):
             ("account", "login"),
             ("account", "forgot-password"),
             ("combobox", "combobox"),
+            ("otp-input", "otp-input"),
             ("settings", "settings"),
             ("tasks", "tasks"),
             ("invitations", "invitations"),
@@ -17,6 +18,7 @@ def check_registry_forms(page, registry):
     page.evaluate("""async declared => {
         const {mountAccount} = await import("./account.js");
         const {mountCombobox} = await import("./combobox.js");
+        const {mountOtpInput} = await import("./otp-input.js");
         const {mountSettings} = await import("./settings.js");
         const {mountInvitations} = await import("./invitations.js");
         const host = document.body.appendChild(document.createElement("div"));
@@ -94,6 +96,34 @@ def check_registry_forms(page, registry):
                 picker.destroy();
                 form.remove();
             }
+
+            const otp = mountOtpInput(host, {required:true});
+            try {
+                exercise("otp-input", otp, check => {
+                    const input = part("input");
+                    const inspect = () => otp.inspect(input.dataset.gpuiId);
+                    function validate(code = "") {
+                        const valid = code === "";
+                        if (otp.validate() !== valid) throw Error("Unexpected code validation result");
+                        if (code) check([input, code]);
+                        else check();
+                        if (inspect().invalid !== !valid) throw Error("Stale code inspection");
+                    }
+                    validate("required");
+                    edit(input, "314");
+                    validate("malformed");
+                    edit(input, "314159");
+                    validate();
+                    if (JSON.stringify(inspect()).includes(input.value))
+                        throw Error("Code disclosed by inspect");
+                    otp.reset();
+                    check();
+                    if (input.value || inspect().invalid || JSON.parse(input.dataset.gpuiState).filled)
+                        throw Error("Stale code after reset");
+                    validate("required");
+                });
+            } finally { otp.destroy(); }
+            if (host.childElementCount) throw Error("Code input left mounted after destroy");
 
             const {mountTasks} = await import("./tasks.js");
             const board = mountTasks(host);
