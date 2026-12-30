@@ -702,3 +702,13 @@ overwrites. A quad may overwrite only when its source is opaque. Partial rows
 must respect clipping. Assume no vector alignment for odd framebuffer strides.
 Run scripts/test_tile_pixels.py OLD NEW after building both web GSAP targets.
 Measure real active frames and the same-binary control before keeping a shortcut.
+
+### Wayland input (#93)
+
+Keep X11 available and test the no-xkbcommon build. Preserve raw evdev
+codes and apply the offset once inside XKB. Never deliver buffered edits
+after input loss. On focus loss reset repeat and composition. Exercise
+test_wayland_keys, the WaylandInput and AccountForm models and the isolated
+scripts/test_account_wayland.py fixture. Never direct synthetic input at a
+user session or collect field contents. Report desktop, mobile, IME and
+physical display evidence separately.

@@ -1,0 +1,29 @@
+{
+  "scenario": "account_app --wayland --smoke, process launch to exit including first submission",
+  "display": "private Sway, headless pixman 1120x760",
+  "warmups": 1,
+  "samples_ns": [
+    80326236,
+    128140711,
+    35616836,
+    34202795,
+    50361089,
+    28742752,
+    37334933,
+    32914586,
+    41439297,
+    27915098,
+    28687461,
+    23480004,
+    26143924,
+    36129054,
+    32379460,
+    33367115,
+    33997181,
+    28253233,
+    24481140,
+    24261210,
+    29567512
+  ],
+  "median_ns": 32914586
+}

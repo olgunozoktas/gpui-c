@@ -1816,7 +1816,7 @@ Keep #83, #11 and #4 open. Next compare equivalent browser and native
 scenes including error messages. The browser also has recovery and
 asynchronous handlers. Normalize platform keys before enabling interaction
 outside X11. macOS key codes are physical and need a window-close hook.
-Wayland lacks text delivery. Test Windows execution, macOS, Android and
+Wayland text delivery landed in #93. Test Windows execution, macOS, Android and
 iOS with real keyboards, accessibility and touch, including short windows
 where scaling down can make controls too small. Recheck on device before
 claiming visual parity. #85 remains separate WASM memory work.
@@ -1934,3 +1934,37 @@ TileStores cases for overwrite eligibility and word ranges. Neither model
 proves compiler behavior or floating-point blend output. AnTT covers existing
 core kernels. Next revisit the scalar and SIMD128 idle shifts on a quiet host
 and the SIMD128 lifecycle spread before changing allocation or scheduling.
+
+## #93 · Wayland account input, part of #86 and #83
+
+At 15ed829, zero-time polls missed fresh socket data, BTN_LEFT was
+truncated and raw key numbers could not edit the account fields.
+The native adapter now handles XKB keymap replacement, composition,
+modifiers, repeat, focus and close. The public event ABI and control IDs
+are unchanged. Retain the evdev code even when emitting UTF-8 separately.
+A 512-event private callback buffer coalesces consecutive motion. Overflow
+or connection loss returns an I/O error to avoid submitting a partial edit.
+Presentation retries after buffer release without a blocking roundtrip.
+
+Build account_app, test_account_wayland and test_wayland_keys via release-gsap
+with system wayland-client, wayland-scanner, xdg-shell.xml, xkbcommon and
+xkeyboard-config. For a private sysroot set XDG_SHELL_XML explicitly.
+Use --wayland for interaction or omit it for X11. Disabling
+GPUI_ENABLE_WAYLAND_XKB keeps Wayland --smoke and raw key events.
+See BENCHMARKS.md for the private Sway fixture and process timing.
+
+Release, release-gsap and ASan/UBSan suites passed 24, 25 and 26 tests.
+The private compositor exercised empty submit, Shift+Tab, held input and
+deletion, shortcut suppression, invalid retry, count reset, idle close and
+display disconnect. A separate local wlr virtual pointer run clicked submit.
+Sway IPC cursor commands alone did not create a pointer on the headless seat.
+The repeat model explored 236 distinct states and AccountForm explored
+1,101. They abstract transport, capacity, keymaps and rendering. AnTT
+Polyglot verified the existing core kernels only. Four independent reviews
+covered keyboard tests, the model, host integration and lifecycle issues.
+
+Keep #86 open for Win32 and AppKit and #83 for mobile parity. The example
+accepts printable ASCII, even though the backend emits UTF-8. Still test
+physical input, IME, fractional scale, touch and accessibility on devices.
+The browser kit remains separate. No GPU timing or cross-platform visual
+parity follows from this software compositor run.

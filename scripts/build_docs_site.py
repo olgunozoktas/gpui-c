@@ -1085,8 +1085,10 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
 </div>
 <pre><code>cmake --preset release-gsap
 cmake --build --preset release-gsap --target account_app
-./build/release-gsap/account_app --light</code></pre>
-<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. It supports X11 input. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+./build/release-gsap/account_app --light
+./build/release-gsap/account_app --wayland</code></pre>
+<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. The sample accepts printable ASCII. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+<p><a href="wayland.png">Wayland validation screenshot</a> · <a href="wayland.json">21 launch samples</a>. On Linux x86-64 with headless Sway and pixman, the median time from launching the demo to exiting after its first frame submission was 32.91 ms. This includes teardown and excludes any guarantee of display timing.</p>
 <p>Median headless redraw took 94 µs at 390 × 640 and 131 µs at 1120 × 760 on one Linux host. <a href="samples.json">Raw samples</a>. Five processes per view, ten warmup frames and 101 timed redraws each. Display latency is excluded.</p>
 """
     prev_link = f'<a href="{rp}{prev_c["route"]}">&larr; {html.escape(prev_c["name"])}</a>' if prev_c else "<span></span>"
@@ -3166,8 +3168,9 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         if c["id"] == "field":
             target = Path(out_dir) / c["route"]
             target.mkdir(parents=True, exist_ok=True)
-            for view in ("desktop", "compact"):
+            for view in ("desktop", "compact", "wayland"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
+            shutil.copyfile(Path(root) / "reports/benchmarks/wayland-account.json", target / "wayland.json")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account.json", target / "samples.json")
         write_file(
             os.path.join(out_dir, c["route"], "index.html"),

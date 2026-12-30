@@ -13,6 +13,7 @@ SPECS=(
     Interner
     WasmHeap
     AccountForm
+    WaylandInput
     AgentControls
     ModalFocus
     FocusRing

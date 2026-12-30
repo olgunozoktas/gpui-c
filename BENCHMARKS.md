@@ -2817,3 +2817,18 @@ A separate taskset -c 2,3 run of scripts/bench_gsap_arena.py --rounds 10
 Its shorter eight-frame bursts measured 425 → 340.625 µs scalar and
 325 → 300 µs SIMD128. SIMD128 creation rose from 1,050 to 1,100 µs.
 Use the paired release trials for the final integrated renderer.
+
+### Wayland account process timing (#93)
+
+The release-gsap executable on Linux x86-64 (AMD EPYC 9V74, GCC 14.2)
+took **32.91 ms median** from launching `account_app --wayland --smoke`
+through the first frame submission and process exit. [21 samples](reports/benchmarks/wayland-account.json)
+after one warmup, including teardown and process scheduling, with Sway 1.10.1
+already running on a private 1120 × 760 headless pixman output. This measures
+neither physical display latency nor GPU work. Do not compare it with a
+redraw, X11 MapNotify, or a Zed window opening measurement.
+
+Build account_app and test_account_wayland with xkbcommon, then run
+`python3 scripts/test_account_wayland.py --bench /tmp/wayland.json`
+with sway, swaymsg and wtype available. Add `--capture /tmp/errors.png`
+with grim for a screenshot. Only synthetic input is used.

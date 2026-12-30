@@ -8,6 +8,12 @@
 #  include <errno.h>
 #  include <fcntl.h>
 #  include <poll.h>
+#  include <limits.h>
+#  include <sys/stat.h>
+#  if defined(GPUI_HAS_WAYLAND_XKB)
+#    include "wayland_keys.h"
+#    include "gpui/scheduler.h"
+#  endif
 #  include <sys/mman.h>
 #  include <unistd.h>
 #  include <wayland-client.h>
@@ -45,10 +51,19 @@ typedef struct wl_window_impl {
     float scale;
     bool configured;
     bool closed;
+    bool close_pending;
+    bool focused;
+    uint32_t seat_id;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    gpui_wl_keys_t keys;
+    uint32_t repeat_key;
+    uint64_t repeat_due, repeat_step, repeat_delay;
+#endif
     bool frame_pending;
 
     /* Pending events captured in Wayland callbacks and drained into poll_events */
-    gpui_event_t pending_evs[128];
+    bool input_lost;
+    gpui_event_t pending_evs[512];
     uint32_t pending_head;
     uint32_t pending_tail;
     uint32_t pending_count;
@@ -59,10 +74,19 @@ typedef struct wl_window_impl {
 } wl_window_impl_t;
 
 static void wl_enqueue(wl_window_impl_t *w, const gpui_event_t *ev) {
-    if (w == nullptr || ev == nullptr || w->pending_count >= 128U) {
+    if (!w || !ev || w->closed || w->input_lost) return;
+    if (ev->kind == GPUI_EVENT_POINTER_MOVE && w->pending_count &&
+        w->pending_evs[(w->pending_tail - 1U) & 511U].kind == GPUI_EVENT_POINTER_MOVE) {
+        w->pending_evs[(w->pending_tail - 1U) & 511U] = *ev;
         return;
     }
-    w->pending_evs[w->pending_tail & 127U] = *ev;
+    if (w->pending_count >= 512U) {
+        /* Input loss is fatal. Never dispatch a partial edit or a later
+         * submit after dropping part of the same compositor burst. */
+        w->input_lost = true;
+        return;
+    }
+    w->pending_evs[w->pending_tail & 511U] = *ev;
     w->pending_tail += 1U;
     w->pending_count += 1U;
 }
@@ -233,8 +257,7 @@ static void on_toplevel_close(void *data, struct xdg_toplevel *toplevel) {
     wl_window_impl_t *w = (wl_window_impl_t *)data;
     if (w != nullptr) {
         w->closed = true;
-        gpui_event_t ev = {.kind = GPUI_EVENT_WINDOW_CLOSE};
-        wl_enqueue(w, &ev);
+        w->close_pending = true;
     }
 }
 
@@ -253,7 +276,8 @@ static void on_ptr_enter(void *data, struct wl_pointer *p, uint32_t serial, stru
     }
 }
 static void on_ptr_leave(void *data, struct wl_pointer *p, uint32_t serial, struct wl_surface *s) {
-    (void)data; (void)p; (void)serial; (void)s;
+    (void)p; (void)serial; (void)s;
+    wl_enqueue(data, &(gpui_event_t){.kind = GPUI_EVENT_POINTER_CANCEL});
 }
 static void on_ptr_motion(void *data, struct wl_pointer *p, uint32_t time_ms, wl_fixed_t sx, wl_fixed_t sy) {
     (void)p; (void)time_ms;
@@ -271,7 +295,7 @@ static void on_ptr_button(void *data, struct wl_pointer *p, uint32_t serial, uin
     if (w != nullptr) {
         gpui_event_t ev = {
             .kind = (state == WL_POINTER_BUTTON_STATE_PRESSED) ? GPUI_EVENT_POINTER_DOWN : GPUI_EVENT_POINTER_UP,
-            .button = (uint8_t)(button & 0xFFU),
+            .button = button == 0x110U ? 1U : button == 0x111U ? 3U : button == 0x112U ? 2U : 4U,
             .x = w->last_ptr_x,
             .y = w->last_ptr_y,
         };
@@ -300,64 +324,147 @@ static const struct wl_pointer_listener kPointerListener = {
 
 /* Wayland keyboard listener */
 static void on_kb_keymap(void *data, struct wl_keyboard *kb, uint32_t fmt, int32_t fd, uint32_t sz) {
-    (void)data; (void)kb; (void)fmt; (void)sz;
-    if (fd >= 0) { close(fd); }
+    (void)kb;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    wl_window_impl_t *w = data;
+    w->repeat_due = 0;
+    gpui_wl_keys_destroy(&w->keys);
+    struct stat info;
+    if (fmt == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1 && sz > 1U && sz <= 16U * 1024U * 1024U &&
+        fd >= 0 && fstat(fd, &info) == 0 && info.st_size >= (off_t)sz) {
+        const char *map = mmap(nullptr, sz, PROT_READ, MAP_PRIVATE, fd, 0);
+        if (map != MAP_FAILED) {
+            if (!map[sz - 1U]) (void)gpui_wl_keys_load(&w->keys, map, sz - 1U);
+            munmap((void *)map, sz);
+        }
+    }
+#else
+    (void)data; (void)fmt; (void)sz;
+#endif
+    if (fd >= 0) close(fd);
 }
+
+static void keyboard_focus(wl_window_impl_t *w, bool focused) {
+    if (w->focused == focused) return;
+    w->focused = focused;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    w->repeat_due = 0;
+    if (!focused) {
+        if (w->keys.compose) xkb_compose_state_reset(w->keys.compose);
+        gpui_wl_keys_modifiers(&w->keys, 0, 0, 0, 0);
+    }
+#endif
+    wl_enqueue(w, &(gpui_event_t){.kind = GPUI_EVENT_FOCUS_CHANGE, .button = focused ? 1U : 0U});
+}
+
 static void on_kb_enter(void *data, struct wl_keyboard *kb, uint32_t serial, struct wl_surface *s, struct wl_array *keys) {
     (void)kb; (void)serial; (void)s; (void)keys;
-    wl_window_impl_t *w = (wl_window_impl_t *)data;
-    if (w != nullptr) {
-        gpui_event_t ev = {.kind = GPUI_EVENT_FOCUS_CHANGE, .button = 1U};
-        wl_enqueue(w, &ev);
-    }
+    keyboard_focus(data, true);
 }
+
 static void on_kb_leave(void *data, struct wl_keyboard *kb, uint32_t serial, struct wl_surface *s) {
     (void)kb; (void)serial; (void)s;
-    wl_window_impl_t *w = (wl_window_impl_t *)data;
-    if (w != nullptr) {
-        gpui_event_t ev = {.kind = GPUI_EVENT_FOCUS_CHANGE, .button = 0U};
-        wl_enqueue(w, &ev);
-    }
+    keyboard_focus(data, false);
 }
+
+static void keyboard_event(wl_window_impl_t *w, uint32_t key, bool down, bool repeat) {
+    if (!w->focused || w->closed) return;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    gpui_event_t events[2];
+    size_t count = gpui_wl_keys_translate(&w->keys, key, down, events);
+    if (!repeat) {
+        if (down || key == w->repeat_key) w->repeat_due = 0;
+        if (down && w->repeat_step && (count == 2U || events[0].text[0] == '\b') &&
+            !(events[0].modifiers & (GPUI_MOD_CTRL | GPUI_MOD_ALT | GPUI_MOD_SUPER)) &&
+            xkb_keymap_key_repeats(xkb_state_get_keymap(w->keys.state), key + 8U)) {
+            w->repeat_key = key;
+            w->repeat_due = gpui_time_now_ns() + w->repeat_delay;
+        }
+    }
+    for (size_t i = 0; i < count; ++i) wl_enqueue(w, &events[i]);
+#else
+    (void)repeat;
+    wl_enqueue(w, &(gpui_event_t){.kind = down ? GPUI_EVENT_KEY_DOWN : GPUI_EVENT_KEY_UP, .key_code = key});
+#endif
+}
+
 static void on_kb_key(void *data, struct wl_keyboard *kb, uint32_t serial, uint32_t time_ms, uint32_t key, uint32_t state) {
     (void)kb; (void)serial; (void)time_ms;
-    wl_window_impl_t *w = (wl_window_impl_t *)data;
-    if (w != nullptr) {
-        gpui_event_t ev = {
-            .kind = (state == WL_KEYBOARD_KEY_STATE_PRESSED) ? GPUI_EVENT_KEY_DOWN : GPUI_EVENT_KEY_UP,
-            .key_code = key,
-        };
-        wl_enqueue(w, &ev);
-    }
+    keyboard_event(data, key, state == WL_KEYBOARD_KEY_STATE_PRESSED, false);
 }
+
 static void on_kb_modifiers(void *data, struct wl_keyboard *kb, uint32_t serial, uint32_t dep, uint32_t lat, uint32_t loc, uint32_t grp) {
-    (void)data; (void)kb; (void)serial; (void)dep; (void)lat; (void)loc; (void)grp;
+    (void)kb; (void)serial;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    wl_window_impl_t *w = data;
+    gpui_wl_keys_modifiers(&w->keys, dep, lat, loc, grp);
+    if (w->keys.mods & (GPUI_MOD_CTRL | GPUI_MOD_ALT | GPUI_MOD_SUPER)) w->repeat_due = 0;
+#else
+    (void)data; (void)dep; (void)lat; (void)loc; (void)grp;
+#endif
+}
+
+static void on_kb_repeat(void *data, struct wl_keyboard *kb, int32_t rate, int32_t delay) {
+    (void)kb;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    wl_window_impl_t *w = data;
+    w->repeat_due = 0;
+    w->repeat_step = rate > 0 ? UINT64_C(1000000000) / (uint32_t)rate : 0;
+    w->repeat_delay = delay > 0 ? (uint64_t)delay * UINT64_C(1000000) : 0;
+#else
+    (void)data; (void)rate; (void)delay;
+#endif
 }
 
 static const struct wl_keyboard_listener kKeyboardListener = {
-    .keymap = on_kb_keymap,
-    .enter = on_kb_enter,
-    .leave = on_kb_leave,
-    .key = on_kb_key,
-    .modifiers = on_kb_modifiers,
+    .keymap = on_kb_keymap, .enter = on_kb_enter, .leave = on_kb_leave,
+    .key = on_kb_key, .modifiers = on_kb_modifiers, .repeat_info = on_kb_repeat,
 };
 
-/* Seat capabilities */
+static void release_pointer(struct wl_pointer *device) {
+    if (wl_pointer_get_version(device) >= WL_POINTER_RELEASE_SINCE_VERSION)
+        wl_pointer_release(device);
+    else
+        wl_pointer_destroy(device);
+}
+
+static void release_keyboard(struct wl_keyboard *device) {
+    if (wl_keyboard_get_version(device) >= WL_KEYBOARD_RELEASE_SINCE_VERSION)
+        wl_keyboard_release(device);
+    else
+        wl_keyboard_destroy(device);
+}
+
 static void on_seat_caps(void *data, struct wl_seat *seat, uint32_t caps) {
-    wl_window_impl_t *w = (wl_window_impl_t *)data;
-    if (w == nullptr) { return; }
-    if ((caps & WL_SEAT_CAPABILITY_POINTER) != 0U && w->pointer == nullptr) {
+    wl_window_impl_t *w = data;
+    if ((caps & WL_SEAT_CAPABILITY_POINTER) && !w->pointer) {
         w->pointer = wl_seat_get_pointer(seat);
-        wl_pointer_add_listener(w->pointer, &kPointerListener, w);
+        if (w->pointer) wl_pointer_add_listener(w->pointer, &kPointerListener, w);
+    } else if (!(caps & WL_SEAT_CAPABILITY_POINTER) && w->pointer) {
+        release_pointer(w->pointer);
+        w->pointer = nullptr;
+        wl_enqueue(w, &(gpui_event_t){.kind = GPUI_EVENT_POINTER_CANCEL});
     }
-    if ((caps & WL_SEAT_CAPABILITY_KEYBOARD) != 0U && w->keyboard == nullptr) {
+    if ((caps & WL_SEAT_CAPABILITY_KEYBOARD) && !w->keyboard) {
         w->keyboard = wl_seat_get_keyboard(seat);
-        wl_keyboard_add_listener(w->keyboard, &kKeyboardListener, w);
+        if (w->keyboard) wl_keyboard_add_listener(w->keyboard, &kKeyboardListener, w);
+    } else if (!(caps & WL_SEAT_CAPABILITY_KEYBOARD) && w->keyboard) {
+        keyboard_focus(w, false);
+        release_keyboard(w->keyboard);
+        w->keyboard = nullptr;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+        gpui_wl_keys_destroy(&w->keys);
+        w->repeat_step = 0;
+#endif
     }
 }
 
+static void on_seat_name(void *data, struct wl_seat *seat, const char *name) {
+    (void)data; (void)seat; (void)name;
+}
+
 static const struct wl_seat_listener kSeatListener = {
-    .capabilities = on_seat_caps,
+    .capabilities = on_seat_caps, .name = on_seat_name,
 };
 
 /* Output scale listener */
@@ -395,7 +502,8 @@ static void on_reg_global(void *data, struct wl_registry *reg, uint32_t name, co
         w->wm_base = (struct xdg_wm_base *)wl_registry_bind(reg, name, &xdg_wm_base_interface, 1U);
         xdg_wm_base_add_listener(w->wm_base, &kWmBaseListener, w);
     } else if (strcmp(iface, wl_seat_interface.name) == 0 && w->seat == nullptr) {
-        w->seat = (struct wl_seat *)wl_registry_bind(reg, name, &wl_seat_interface, 1U);
+        w->seat_id = name;
+        w->seat = (struct wl_seat *)wl_registry_bind(reg, name, &wl_seat_interface, ver < 4U ? ver : 4U);
         wl_seat_add_listener(w->seat, &kSeatListener, w);
     } else if (strcmp(iface, wl_output_interface.name) == 0 && w->output == nullptr) {
         w->output = (struct wl_output *)wl_registry_bind(reg, name, &wl_output_interface, ver < 2U ? ver : 2U);
@@ -404,7 +512,13 @@ static void on_reg_global(void *data, struct wl_registry *reg, uint32_t name, co
 }
 
 static void on_reg_remove(void *data, struct wl_registry *reg, uint32_t name) {
-    (void)data; (void)reg; (void)name;
+    (void)reg;
+    wl_window_impl_t *w = data;
+    if (w->seat && w->seat_id == name) {
+        on_seat_caps(w, w->seat, 0);
+        wl_seat_destroy(w->seat);
+        w->seat = nullptr;
+    }
 }
 
 static const struct wl_registry_listener kRegistryListener = {
@@ -435,8 +549,11 @@ static void wl_destroy(gpui_platform_window_t *win) {
     if (w->xdg_toplevel != nullptr) { xdg_toplevel_destroy(w->xdg_toplevel); }
     if (w->xdg_surface != nullptr) { xdg_surface_destroy(w->xdg_surface); }
     if (w->surface != nullptr) { wl_surface_destroy(w->surface); }
-    if (w->pointer != nullptr) { wl_pointer_destroy(w->pointer); }
-    if (w->keyboard != nullptr) { wl_keyboard_destroy(w->keyboard); }
+    if (w->pointer != nullptr) { release_pointer(w->pointer); }
+    if (w->keyboard != nullptr) { release_keyboard(w->keyboard); }
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    gpui_wl_keys_destroy(&w->keys);
+#endif
     if (w->seat != nullptr) { wl_seat_destroy(w->seat); }
     if (w->output != nullptr) { wl_output_destroy(w->output); }
     if (w->wm_base != nullptr) { xdg_wm_base_destroy(w->wm_base); }
@@ -474,7 +591,10 @@ static gpui_status_t wl_create(
 
     w->registry = wl_display_get_registry(d);
     wl_registry_add_listener(w->registry, &kRegistryListener, w);
-    wl_display_roundtrip(d);
+    if (wl_display_roundtrip(d) < 0) {
+        wl_destroy((gpui_platform_window_t *)w);
+        return GPUI_ERR_IO;
+    }
 
     if (w->compositor == nullptr || w->shm == nullptr || w->wm_base == nullptr) {
         wl_destroy((gpui_platform_window_t *)w);
@@ -491,7 +611,10 @@ static gpui_status_t wl_create(
     }
     xdg_toplevel_set_app_id(w->xdg_toplevel, "io.gpui.c");
     wl_surface_commit(w->surface);
-    wl_display_roundtrip(d);
+    if (wl_display_roundtrip(d) < 0) {
+        wl_destroy((gpui_platform_window_t *)w);
+        return GPUI_ERR_IO;
+    }
 
     *out_win = (gpui_platform_window_t *)w;
     return GPUI_OK;
@@ -502,29 +625,58 @@ static gpui_status_t wl_poll(gpui_platform_window_t *win, gpui_event_queue_t *ou
         return GPUI_ERR_INVALID_ARG;
     }
     wl_window_impl_t *w = (wl_window_impl_t *)win;
-    wl_display_dispatch_pending(w->display);
-    wl_display_flush(w->display);
-
-    if (w->pending_count == 0U && wait_timeout_ms > 0U) {
-        if (wl_display_prepare_read(w->display) == 0) {
-            struct pollfd pfd = {.fd = wl_display_get_fd(w->display), .events = POLLIN};
-            int rc = poll(&pfd, 1U, (int)wait_timeout_ms);
-            if (rc > 0) {
-                (void)wl_display_read_events(w->display);
-                wl_display_dispatch_pending(w->display);
-            } else {
+    /* The application polls with timeout zero even when idle. Dispatching
+     * buffered callbacks alone would never read the compositor socket. */
+    if (wl_display_dispatch_pending(w->display) < 0) return GPUI_ERR_IO;
+    if (!w->closed && wl_display_prepare_read(w->display) == 0) {
+        int timeout = wait_timeout_ms > INT_MAX ? INT_MAX : (int)wait_timeout_ms;
+        if (w->pending_count) timeout = 0;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+        if (w->repeat_due) {
+            uint64_t now = gpui_time_now_ns();
+            uint64_t ms = w->repeat_due > now ? (w->repeat_due - now + 999999U) / 1000000U : 0;
+            if (ms < (uint64_t)timeout) timeout = (int)ms;
+        }
+#endif
+        struct pollfd pfd = {.fd = wl_display_get_fd(w->display), .events = POLLIN};
+        if (wl_display_flush(w->display) < 0) {
+            if (errno != EAGAIN) {
                 wl_display_cancel_read(w->display);
+                return GPUI_ERR_IO;
             }
+            pfd.events |= POLLOUT;
+        }
+        int rc = poll(&pfd, 1U, timeout);
+        if (rc > 0 && (pfd.revents & POLLIN)) {
+            if (wl_display_read_events(w->display) < 0 ||
+                wl_display_dispatch_pending(w->display) < 0) return GPUI_ERR_IO;
         } else {
-            wl_display_dispatch_pending(w->display);
+            bool failed = (rc < 0 && errno != EINTR) || (pfd.revents & (POLLERR | POLLHUP | POLLNVAL));
+            wl_display_cancel_read(w->display);
+            if (failed) return GPUI_ERR_IO;
         }
     }
-
-    while (w->pending_count > 0U) {
-        gpui_event_t ev = w->pending_evs[w->pending_head & 127U];
+    if (wl_display_flush(w->display) < 0 && errno != EAGAIN) return GPUI_ERR_IO;
+#if defined(GPUI_HAS_WAYLAND_XKB)
+    if (w->repeat_due && !w->closed) {
+        uint64_t now = gpui_time_now_ns();
+        if (now >= w->repeat_due) {
+            keyboard_event(w, w->repeat_key, true, true);
+            w->repeat_due = now + w->repeat_step;
+        }
+    }
+#endif
+    if (w->input_lost) return GPUI_ERR_IO;
+    while (w->pending_count) {
+        if (gpui_event_push(out_queue, &w->pending_evs[w->pending_head & 511U]) != GPUI_OK)
+            return GPUI_ERR_CAPACITY_EXCEEDED;
         w->pending_head += 1U;
         w->pending_count -= 1U;
-        (void)gpui_event_push(out_queue, &ev);
+    }
+    if (w->close_pending) {
+        if (gpui_event_push(out_queue, &(gpui_event_t){.kind = GPUI_EVENT_WINDOW_CLOSE}) != GPUI_OK)
+            return GPUI_ERR_CAPACITY_EXCEEDED;
+        w->close_pending = false;
     }
     return GPUI_OK;
 }
@@ -536,15 +688,15 @@ static gpui_status_t wl_present(gpui_platform_window_t *win, const uint32_t *pix
     wl_window_impl_t *w = (wl_window_impl_t *)win;
     if (wl_display_dispatch_pending(w->display) < 0) return GPUI_ERR_IO;
 
-    /* A roundtrip alone never grants ownership. Only wl_buffer.release does. */
+    if (w->closed) return GPUI_OK;
+    if (!w->configured) return GPUI_ERR_CAPACITY_EXCEEDED;
+    /* Only wl_buffer.release grants ownership. Retry on the next poll
+     * instead of blocking the input loop on a compositor roundtrip. */
     wl_shm_slot_t *slot = nullptr;
-    for (unsigned attempt = 0; attempt < 2 && !slot; ++attempt) {
-        if (attempt && wl_display_roundtrip(w->display) < 0) return GPUI_ERR_IO;
-        for (uint32_t i = 0U; i < GPUI_WL_NUM_BUFFERS; ++i) {
-            if (!w->slots[i].busy) {
-                slot = &w->slots[i];
-                break;
-            }
+    for (uint32_t i = 0U; i < GPUI_WL_NUM_BUFFERS; ++i) {
+        if (!w->slots[i].busy) {
+            slot = &w->slots[i];
+            break;
         }
     }
     if (!slot) return GPUI_ERR_CAPACITY_EXCEEDED;
@@ -564,14 +716,17 @@ static gpui_status_t wl_present(gpui_platform_window_t *win, const uint32_t *pix
 
     slot->busy = true;
     wl_surface_attach(w->surface, slot->buffer, 0, 0);
-    wl_surface_damage_buffer(w->surface, 0, 0, (int32_t)width, (int32_t)height);
+    if (wl_surface_get_version(w->surface) >= WL_SURFACE_DAMAGE_BUFFER_SINCE_VERSION)
+        wl_surface_damage_buffer(w->surface, 0, 0, (int32_t)width, (int32_t)height);
+    else
+        wl_surface_damage(w->surface, 0, 0, (int32_t)width, (int32_t)height);
     if (!w->frame_pending) {
         w->frame_cb = wl_surface_frame(w->surface);
         wl_callback_add_listener(w->frame_cb, &kFrameListener, w);
         w->frame_pending = true;
     }
     wl_surface_commit(w->surface);
-    wl_display_flush(w->display);
+    if (wl_display_flush(w->display) < 0 && errno != EAGAIN) return GPUI_ERR_IO;
     return GPUI_OK;
 }
 

@@ -38,14 +38,21 @@ static int run(gpui_window_t *win, bool dark, bool smoke) {
     gpui_window_set_event_handler(win, handle_event, &host);
     uint32_t clear = (dark ? gpui_kit_theme_dark() : gpui_kit_theme_light()).bg_canvas;
 
+    int result = 0;
+    unsigned attempts = 0;
     while (!host.closed) {
         bool rendered = false;
         gpui_status_t status = gpui_window_step_frame(win, clear, &rendered);
         if (status != GPUI_OK) {
             fprintf(stderr, "Account frame failed (%s)\n", gpui_status_str(status));
-            return 1;
+            result = 1;
+            break;
         }
-        if (smoke) return rendered ? 0 : 1;
+        if (smoke && rendered) break;
+        if (smoke && ++attempts >= 120U) {
+            result = 1;
+            break;
+        }
         if (host.closed) break;
 #ifdef _WIN32
         Sleep(16);
@@ -54,20 +61,29 @@ static int run(gpui_window_t *win, bool dark, bool smoke) {
         (void)nanosleep(&delay, nullptr);
 #endif
     }
-    return 0;
+    gpui_window_set_event_handler(win, nullptr, nullptr);
+    gpui_window_set_render_cb(win, nullptr, nullptr);
+    return result;
 }
 
 int main(int argc, char **argv) {
-    bool dark = true, smoke = false;
+    bool dark = true, smoke = false, wayland = false;
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--light") == 0) dark = false;
         else if (strcmp(argv[i], "--smoke") == 0) smoke = true;
+        else if (strcmp(argv[i], "--wayland") == 0) wayland = true;
         else {
-            fprintf(stderr, "Usage: %s [--light] [--smoke]\n", argv[0]);
+            fprintf(stderr, "Usage: %s [--light] [--smoke] [--wayland]\n", argv[0]);
             return 2;
         }
     }
 
+#if !defined(GPUI_HAS_WAYLAND_XKB)
+    if (wayland && !smoke) {
+        fputs("Wayland keyboard input requires a build with xkbcommon.\n", stderr);
+        return 1;
+    }
+#endif
     gpui_app_t *app = gpui_app_create(nullptr);
     if (!app) {
         fputs("Could not initialize GPUI.\n", stderr);
@@ -79,17 +95,17 @@ int main(int argc, char **argv) {
         .scale_factor = 1.0f,
         .target_hz = 60U,
 #if defined(__linux__) && !defined(__ANDROID__)
-        /* The Wayland adapter does not yet deliver text input. */
-        .platform = GPUI_PLATFORM_LINUX_X11,
+        .platform = wayland ? GPUI_PLATFORM_LINUX_WAYLAND : GPUI_PLATFORM_LINUX_X11,
 #else
         .platform = GPUI_PLATFORM_AUTO,
 #endif
     };
     gpui_window_t *win = gpui_window_create(app, &desc);
     int result = 1;
-    if (!win || gpui_window_platform_kind(win) == GPUI_PLATFORM_HEADLESS ||
-        (!smoke && gpui_window_platform_kind(win) != GPUI_PLATFORM_LINUX_X11)) {
-        fputs("A native display is required. Interactive input currently requires X11.\n", stderr);
+    gpui_platform_kind_t kind = win ? gpui_window_platform_kind(win) : GPUI_PLATFORM_HEADLESS;
+    if (kind == GPUI_PLATFORM_HEADLESS || (wayland && kind != GPUI_PLATFORM_LINUX_WAYLAND) ||
+        (!smoke && !wayland && kind != GPUI_PLATFORM_LINUX_X11)) {
+        fputs("A native display is required. Interactive input supports X11 and --wayland.\n", stderr);
     } else {
         result = run(win, dark, smoke);
     }
