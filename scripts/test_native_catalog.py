@@ -151,6 +151,46 @@ class NativeCatalog(unittest.TestCase):
                         "revisit_gets": 0,
                     })
 
+    def test_wide_redraw(self):
+        from wide_redraw_report import chart, summarize
+        original, direct = [json.loads((ROOT / f"reports/benchmarks/wide-{name}.json").read_text())
+                            for name in ("opt19", "direct")]
+        html = chart(original, direct)
+        self.assertEqual(html.count('class="plot-row"'), 24)
+        for mutation in (
+            lambda r: r["runs"].pop(),
+            lambda r: r["runs"][2].update(order="AB"),
+            lambda r: r["runs"][0]["cases"][0].update(hash=0),
+            lambda r: r["runs"][0]["cases"][0]["times"][1].__setitem__(0, False),
+            lambda r: r["modules"].update(scalarB=r["modules"]["scalarA"]),
+        ):
+            bad = copy.deepcopy(direct)
+            mutation(bad)
+            with self.assertRaises(ValueError):
+                summarize(bad, True)
+        exact = copy.deepcopy(original)
+        for run in exact["runs"]:
+            for case in run["cases"]:
+                case["times"] = [[1 if tag == "A" else 2 for tag in run["order"]]] * 8
+        for paired, controls in summarize(exact, False).values():
+            self.assertEqual(paired, [2] * 4)
+            self.assertEqual(controls, [1] * 4)
+
+    def test_dashboard_repeat(self):
+        from wide_redraw_report import repeat_chart
+        data = json.loads((ROOT / "reports/benchmarks/wide-repeat.json").read_text())
+        self.assertEqual(repeat_chart(data).count('class="plot-row"'), 4)
+        for mutation in (
+            lambda r: r["runs"][0].update(order="AB"),
+            lambda r: r["runs"][-1]["cases"][0]["times"].pop(),
+            lambda r: r["runs"][0]["cases"][0].update(early=0),
+            lambda r: r["modules"]["scalarB"].pop(),
+        ):
+            bad = copy.deepcopy(data)
+            mutation(bad)
+            with self.assertRaises(ValueError):
+                repeat_chart(bad)
+
     def test_guide_startup(self):
         from performance_charts import guide_startup
         data = json.loads((ROOT / "reports/benchmarks/guide-startup.json").read_text())

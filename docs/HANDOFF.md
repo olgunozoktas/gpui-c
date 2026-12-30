@@ -3895,3 +3895,27 @@ That run did not preserve raw inputs. A controlled decimal case reproduces
 the arithmetic failure independently. The local chart and paired worker
 display now use the same ratio-first helper. Keep the strict assertion and
 the separate controlled test even if normal timings happen to pass.
+
+### #203–206 · WebAssembly row routing and native correctness
+
+Renderer source 5e8498e. Independent review found that the old destination
+pointer could advance beyond one-past-end after the last bottom row. Native
+flushes now index only copied rows and keep full-width constant copies.
+The tile cache no longer reserves 16 KiB per instance in WASM. The native
+cache and heuristics remain intact. Both AVX-512 scale array pairs have
+64-byte alignment. Two GCC 14 sanitizer failures at the scale load preceded
+five successful isolated reruns with alignment. The underlying compiler
+or runtime cause remains unproven. Release passed 29 tests, ASan/UBSan
+passed 29 and skipped offscreen Vulkan. Both GSAP profiles passed package
+verification, 312 catalog comparisons, mixed loaders, mount and growth
+checks. The published 40 PNGs were unchanged. See TESTING.md for the
+TLC scope and BENCHMARKS.md for the raw report method. Keep the historical
+results pinned when updating packages.
+
+The #206 isolated repeat did not reproduce the initial 1.28× early slowdown.
+The last eight blocks reached 1.137× with noisy identical-build controls.
+No narrow-specific workaround was applied. For a future change, repeat on
+a second browser and device with separate compilation telemetry before
+attributing any difference to V8 or the cache layout. The dashboard
+sidebar changes the node count during the trace. Compare ordered IDs
+between builds at matching steps and check initial counts separately.

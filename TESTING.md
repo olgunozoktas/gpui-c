@@ -1188,3 +1188,38 @@ Run `python3 scripts/test_live_benchmarks.py --site "$B"` and
 built site directory. Run `python3 scripts/test_docs_cache.py "$A" "$B"`
 with old and new roots to exercise worker comparisons with stale cache
 entries. The controlled test injects values only in a disposable test page.
+
+### Wide redraw gate (#203–205)
+
+Use GSAP package directories from 9fa3507, 27a32e2 and 5e8498e respectively.
+The harness checks SHA-256 before loading modules. Use Chromium and Python
+Playwright with an idle runner. Do not benchmark alongside CI tests.
+
+```sh
+python3 scripts/bench_wide_redraw.py "$EARLY" "$OPT19" > /tmp/opt.json
+python3 scripts/bench_wide_redraw.py --patched "$OPT19" "$DIRECT" > /tmp/direct.json
+python3 -BS scripts/test_native_catalog.py
+python3 scripts/test_performance_tabs.py
+ctest --test-dir build/asan-ubsan-gsap -R '^test_scene_renderer$' --repeat until-fail:5 --output-on-failure
+ctest --test-dir build/asan-ubsan-gsap --output-on-failure
+ctest --test-dir build/release-gsap --output-on-failure
+```
+
+The offline test validates the committed reports, including synthetic BA
+inversion, controls, corrupt hashes and missing visits. The published
+browser version is pinned for this historical record. Review new versions
+separately. The scene test compares clipped 1024×256 and 1025×257 surfaces
+against the original-stride reference. Inspect row address expressions too.
+Pixels alone cannot detect formation of an unused out-of-range pointer.
+
+For #206 rerun on the same host without concurrent tests.
+
+```sh
+python3 scripts/bench_wide_redraw.py --repeat "$OPT19" "$DIRECT" > /tmp/repeat.json
+(cd specs/tla && java -cp "$TLA_JAR" tlc2.TLC -workers 1 WideRedraw)
+```
+
+WideRedraw covers the successful 8-visit and 16-visit schedules, exclusion
+of the warmup pairs, equal order counts and balanced first slots in each
+phase. TLC checked 650 distinct states. This model omits browser behavior,
+timings and raster arithmetic. AnTT Polyglot covers gpui_verified.c only.

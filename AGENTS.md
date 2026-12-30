@@ -1461,3 +1461,13 @@ version in historical reports and document subsequent build changes.
 Normalize positive measurements against the maximum before multiplying
 by 100. Keep exact full-width assertions. Exercise ties, extreme finite
 inputs and non-binary decimal values without changing downloaded results.
+
+### Wide redraws and native rows (#203–205)
+
+Before changing tile routing, compare GSAP scalar and SIMD128 on both
+sides of the width threshold and at 1440. Keep reversed orders and
+same-module controls. Publish unfavorable outcomes and keep frame,
+pixel, allocation and semantic checks. Track the scalar exception in #206.
+Keep native row addresses within the object even after the final copy,
+and preserve alignment of both AVX-512 scale arrays in both blend paths.
+Run release and instrumented builds with SIMD dispatch enabled.

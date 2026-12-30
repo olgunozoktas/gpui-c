@@ -4900,3 +4900,42 @@ for equal positive inputs and avoids intermediate overflow for a single
 finite maximum. A controlled Chromium test checks both ties, a 50 percent
 bar and a 25 percent bar against Number.MAX_VALUE. Only SVG widths
 changed. Input samples, units, summary statistics and downloads are unchanged.
+
+### Wide WebAssembly redraws (#203)
+
+See [the four charts](https://olgunozoktas.github.io/gpui-c/performance/#wide-redraw)
+and reports/benchmarks/wide-{opt19,direct}.json. Chromium 156 on Linux,
+GSAP in both arms. Scalar and SIMD128 use separate processes. Each visit
+loads six scenes in forward or reverse order, with fresh module instances
+per case. AB, AA, BA, BB, BA, AB, BB, AA gives four cross-build visits
+and four controls per target. Each pair stores left and right block times
+in rounded microseconds. Alternate the first slot, discard two warmups,
+take the median of eight B/A ratios per visit then the median across the
+four cross-build visits. For controls use right/left. All eight frames
+per block advance by 16 simulated ms. Time includes input, JS, stepping
+and the last-frame allocation counter. Compare full RGBA and ordered
+accessibility IDs at mount and every block boundary outside timing.
+
+| GSAP release | Scalar bytes | SIMD128 bytes | 1440 table scalar ratio | SIMD128 ratio |
+|---|---:|---:|---:|---:|
+| 9fa3507 | 306700 | 320225 | baseline | baseline |
+| 27a32e2 | 307918 | 321509 | 1.336 | 1.302 |
+| 5e8498e | 306788 | 320611 | 0.795 | 0.844 |
+
+Each ratio compares to the preceding row in a separate run. OPT-19
+required a cache, width ≥1024 and at least 3 remaining commands on a full
+redraw or 16 on a partial redraw. We did not count eligible tiles.
+Direct writes reduced median time across all eight eligible-width
+cases. The 1023 scalar dashboard rose to 1.28× in the second run (#206).
+Controls fluctuate substantially. These are whole-build observations on
+one host, excluding presentation, with no inference about AVX-512 or GPUs.
+
+The isolated scalar repeat (#206, wide-repeat.json) ran only 1023×720
+dashboard in 16 fresh Chromium processes. Reverse the eight-visit sequence,
+then replay it forward. After two warmups use 32 measured blocks grouped
+into consecutive phases of eight. Median paired ratios were 0.973, 0.987,
+0.968 and 1.137. The first phase did not reproduce the original slowdown.
+The final phase was slower in six of eight cross-build visits. Same-build
+right/left ratios across all phases spanned 0.76–1.26. These controls
+give context, not confidence intervals. Phase boundaries do not identify
+JIT tier changes. Keep the 1023 case in future experiments.

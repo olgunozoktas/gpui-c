@@ -28,6 +28,7 @@ SPECS=(
     CatalogSource
     FieldViews
     DashboardOrder
+    WideRedraw
     DashboardLifecycle
     ExplicitMount
     ViewerPairs

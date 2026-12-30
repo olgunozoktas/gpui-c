@@ -10,6 +10,7 @@ import platform_guides as platforms
 from field_views import field_views
 import performance_page
 import performance_charts
+import wide_redraw_report
 import lifecycle_report
 import scene_mount_report
 from native_reference import native_results
@@ -2354,6 +2355,8 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     perf_body += performance_charts.core_drawer(table_report_data("core-drawer"))
     perf_body += performance_charts.catalog_startup(table_report_data("catalog-startup"))
     perf_body += performance_charts.guide_startup(table_report_data("guide-startup"))
+    perf_body += wide_redraw_report.chart(table_report_data("wide-opt19"), table_report_data("wide-direct"))
+    perf_body += wide_redraw_report.repeat_chart(table_report_data("wide-repeat"))
     perf_body += performance_charts.catalog_restore(table_report_data("catalog-restore"))
     perf_body += performance_charts.viewer_wait(table_report_data("viewer-wait"))
     perf_body += performance_charts.viewer_pairs(
