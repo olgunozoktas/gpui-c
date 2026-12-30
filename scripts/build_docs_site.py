@@ -7,6 +7,7 @@ Generates ordinary static HTML, CSS, local ES module JS, search index, sitemap.x
 """
 import argparse
 import platform_guides as platforms
+from field_views import field_views
 import performance_page
 import performance_charts
 from native_reference import native_results
@@ -162,6 +163,7 @@ def page_shell(
   <link rel="stylesheet" href="{rp}assets/styles.css">
   {preload}
   {native_css}{kit_assets}
+  {'<link rel="stylesheet" href="views.css">' if active_route == "components/field/" else ''}
 </head>
 <body data-root="{rp}" data-base-path="{html.escape(base_path)}" data-page-config="{cfg_attr}">
   <header class="topbar">
@@ -198,6 +200,7 @@ def page_shell(
   </div>
 
   {'<script src="../previews.js"></script>' if native_css else ''}
+  {'<script src="views.js"></script>' if active_route == "components/field/" else ''}
   <script type="module" src="{rp}assets/docs-app.js"{' async' if native_css else ''}></script>
 </body>
 </html>
@@ -1152,6 +1155,7 @@ function initDocs() {
           !sidebar.contains(event.target)) setMenu(false);
     });
   }
+  if (document.getElementById("field-views")) connectControls(document.getElementById("main-content"));
   const catalog = document.querySelector(".native-catalog");
   if (catalog) {
     connectControls(catalog);
@@ -1283,7 +1287,7 @@ def render_prop_controls(props: list, actions: list) -> tuple[str, str]:
     return "\n".join(parts), tools
 
 
-def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
+def render_component_page(c: dict, prev_c, next_c, rp: str, captures=None) -> str:
     syms = " ".join(f"<code>{html.escape(s)}</code>" for s in c["symbols"])
     flags = ", ".join(c["required_flags"]) if c["required_flags"] else "None (default build)"
     plat_badges = (
@@ -1364,18 +1368,13 @@ def render_component_page(c: dict, prev_c, next_c, rp: str) -> str:
 <p>Median time to shape and rasterize into a fresh atlas on Linux x86-64. Each cell pools 606 samples. The two Noto implementations produced matching atlas hashes. Timing excludes engine creation and display submission. <a href="portable-font.json">Raw timings and hashes</a>.</p>
 """
     if c["id"] == "field":
-        preview = """
-<h2>Native account example</h2>
-<p>These are frames from the C renderer. The compact view shows validation after submitting an empty form. The desktop view starts with email focused.</p>
-<div class="account-shots">
-<a href="compact.png"><img src="compact.png" width="390" height="640" alt="Light compact form with errors under both fields"></a>
-<a href="desktop.png"><img src="desktop.png" width="1120" height="760" alt="Dark desktop sign-in form with email focused"></a>
-</div>
+        preview = field_views(captures) + """
+<h2>Run the offline form</h2>
 <pre><code>cmake --preset release-gsap
 cmake --build --preset release-gsap --target account_app
 ./build/release-gsap/account_app --light
 ./build/release-gsap/account_app --wayland</code></pre>
-<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The offline example counts password characters and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. Mobile widths are simulated, and device keyboards and IME remain untested.</p>
+<p>Use Tab or Shift+Tab to move, Backspace to delete and Enter to validate. The password field starts empty. The offline example draws one asterisk per character, keeps only the count and sends nothing. Linux defaults to X11. For Wayland, install the system xkbcommon development files before configuring. The Linux examples below use simulated window sizes. Verify mobile keyboards and input methods on a device.</p>
 <h3 id="short-windows">When the keyboard takes up space</h3>
 <p>The offline form stacks its fields at 320 × 240 and puts them side by side at 560 × 160. Both layouts keep the fields and button at least 44 logical units tall. Smaller windows scale down. Resizing cancels unfinished clicks and preserves keyboard focus.</p>
 <div class="account-shots short-windows">
@@ -1419,14 +1418,14 @@ text as their accessible name and omit a separate <code>aria-label</code>.</p>
 <p class="lead">{html.escape(c["summary"])}</p>
 {"" if c["browser_capable"] else '<div class="badge-row">' + plat_badges + '</div>'}
 {preview}
-<h2>C23 Usage Example</h2>
+<h2{' id="field-code"' if c["id"] == "field" else ""}>C23 Usage Example</h2>
 <div class="code-head">
   <span>Header: <code>{html.escape(c["header"])}</code> · Source: <code>{html.escape(c["example_file"])}</code></span>
   <button type="button" class="btn-ghost" data-copy-target="code-snippet">Copy C</button>
 </div>
 <pre id="code-snippet"><code>{html.escape(c["snippet"])}</code></pre>
 
-<h2>API Surface &amp; Contract</h2>
+<h2{' id="field-api"' if c["id"] == "field" else ""}>API Surface &amp; Contract</h2>
 <table class="data-tbl">
   <tbody>
     <tr><th>Public Symbols</th><td>{syms}</td></tr>
@@ -1609,6 +1608,11 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 shutil.copyfile(Path(root) / "docs/previews" / filename, previews / filename)
                 preview_versions[filename] = hashlib.sha256((previews / filename).read_bytes()).hexdigest()[:24]
 
+    field_captures = {}
+    for host, key, w, h in (("android", "portable", 390, 640), ("macos", "desktop", 1120, 760)):
+        png = (Path(root) / "docs" / f"account-{key}.png").read_bytes()
+        path = f"{key}.png?v={hashlib.sha256(png).hexdigest()[:12]}"
+        field_captures[host] = {key: (w, h, path, path)}
     for slug, data in [*platforms.PLATFORMS.items(), ("design", None)]:
         route = f"platforms/{slug}/"
         folder = Path(out_dir) / route
@@ -1638,6 +1642,8 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 verify_wayland_parity(root, parity)
                 shutil.copyfile(evidence, folder / evidence.name)
                 example = platforms.linux_example(json.loads(report.read_text()), captures, parity)
+            if slug in ("linux", "windows", "ios"):
+                field_captures[slug] = captures
             body = platforms.guide(slug, data, components, preview_versions, example)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":
@@ -3786,7 +3792,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         prev_c = components[idx - 1] if idx > 0 else None
         next_c = components[idx + 1] if idx + 1 < len(components) else None
         rp = rel_prefix(c["route"])
-        body = render_component_page(c, prev_c, next_c, rp)
+        body = render_component_page(c, prev_c, next_c, rp, field_captures)
         if c["id"] == "text-engine":
             target = Path(out_dir) / c["route"]
             target.mkdir(parents=True, exist_ok=True)
@@ -3795,6 +3801,8 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         if c["id"] == "field":
             target = Path(out_dir) / c["route"]
             target.mkdir(parents=True, exist_ok=True)
+            for ext in ("css", "js"):
+                shutil.copyfile(Path(root) / f"scripts/field_views.{ext}", target / f"views.{ext}")
             for view in ("desktop", "compact", "portable", "wayland", "win32", "win32-legacy", "short", "landscape", "low"):
                 shutil.copyfile(Path(root) / f"docs/account-{view}.png", target / f"{view}.png")
             shutil.copyfile(Path(root) / "reports/benchmarks/native-account-edit.json", target / "edits.json")

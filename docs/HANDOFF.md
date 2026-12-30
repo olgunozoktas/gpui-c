@@ -3697,3 +3697,19 @@ completion, close and restored focus. TLC found 548 distinct states.
 It abstracts timing and rendering. AnTT Polyglot covers the existing
 C kernels. The report stores fixed labels, relative times, viewport,
 browser version and asset hashes without browser traces or local paths.
+
+## #190 · Return to the same platform from Text field
+
+The five native cards formerly opened a shared example without platform
+context. The field page now uses the existing reviewed account images in
+`scripts/field_views.py` and route-local JS and CSS. Linux is the default.
+The guide link in each panel returns to that host. Keep the old fragment
+targets for links from existing documents. No WASM scene or runtime changed.
+
+TLC explored 6,430 distinct states. The AnTT Polyglot run covers the existing
+C kernels only. See BENCHMARKS.md for gallery transfer and TESTING.md for
+the browser replay. Next obtain Android and macOS host captures with the
+same focus and validation states, document scale and input conditions,
+then replace the fixed Linux references and update the TLC variants,
+gallery budget and offline assertions together. Confirm real hardware,
+IME and screen reader behavior independently of the screenshots.

@@ -7,6 +7,7 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -46,7 +47,8 @@ def check_components(page):
     ]))""")
     for component in COMPONENTS:
         href, preview = rows[component["id"]]
-        assert href == "../../" + component["route"], (page.url, href)
+        fragment = "#field-" + urlsplit(page.url).path.rstrip("/").split("/")[-1] if component["id"] == "field" else ""
+        assert href == "../../" + component["route"] + fragment, (page.url, href)
         if component["browser_capable"]:
             assert preview, (page.url, component["id"])
     ids = section.locator("#native-filter, a[data-native-id]").evaluate_all(

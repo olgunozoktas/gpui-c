@@ -127,8 +127,9 @@ def catalog(slug, components, versions):
                 "ios": "The offline account sample uses separate keyboard responders for email and password. Device checks are pending.",
                 "macos": "Shared single-line field. The interactive AppKit account demo is gated.",
             }[slug]
+        fragment = f"#field-{slug}" if key == "field" else ""
         groups.setdefault(item["category"], []).append(
-            f'<div class="native-card"><a href="../../{escape(item["route"])}" data-native-id="{key}" '
+            f'<div class="native-card"><a href="../../{escape(item["route"])}{fragment}" data-native-id="{key}" '
             f'data-gpui-id="native-{slug}-{key}" data-symbols="{escape(" ".join(item["symbols"]))}">'
             f'{preview}<strong>{escape(item["name"])}</strong><span>{description}</span>'
             f'<code>{escape(item["symbols"][0])}</code></a>{zoom}</div>')

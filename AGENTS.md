@@ -1349,3 +1349,14 @@ separately or exclude it as a declared warm-up. Never pool task probes
 with primary timings. Use only relative numeric durations, fixed labels
 and artifact hashes in diagnostic output. No paths, URLs, profiles or
 input data. A decode promise measures elapsed wait, including scheduling.
+
+### Native field views (#190)
+
+Keep the five Text field cards linked to their matching `#field-{host}`.
+Keep each tab, guide and full-size link addressable by stable agent ID.
+Selection must track the visible panel and stay separate from keyboard focus.
+Preserve fragments, theme-aware full-size links, readable no-script views
+and direct links if the script is blocked. Identify every reference by its
+actual renderer and capture environment. Replace portable references only
+with reviewed host evidence. Regenerate the gallery request report after
+capture changes and run both field and platform suites before publishing.

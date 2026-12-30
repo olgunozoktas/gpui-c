@@ -100,7 +100,8 @@ def check_guide(html, slug, components, versions):
     for item in components:
         key = item["id"]
         attrs, images = gallery.cards[key]
-        if (attrs.get("href") != "../../" + item["route"]
+        fragment = f"#field-{slug}" if key == "field" else ""
+        if (attrs.get("href") != "../../" + item["route"] + fragment
                 or attrs.get("data-gpui-id") != f"native-{slug}-{key}"
                 or attrs.get("data-symbols") != " ".join(item["symbols"])):
             raise ValueError(f"{key} route, agent ID or search symbols mismatch")

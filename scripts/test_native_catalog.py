@@ -28,6 +28,24 @@ class NativeCatalog(unittest.TestCase):
                                          "/gpui-c/", cls.components, "test", catalog["version"], body,
                                          {"scene_id": -1, "native_catalog": True})
 
+    def test_field_gallery_budget(self):
+        report = json.loads((ROOT / "reports/benchmarks/field-views.json").read_text())
+        for theme in ("dark", "light"):
+            self.assertEqual(set(report[theme]), HOSTS)
+            for host in HOSTS:
+                if host in ("macos", "android"):
+                    name = "desktop" if host == "macos" else "portable"
+                    files = [ROOT / "docs" / f"account-{name}.png"]
+                else:
+                    names = ("iPhone", "iPad") if host == "ios" else ("email", "password", "errors")
+                    files = [ROOT / "docs" / host / f"{key}-{theme}.png" for key in names]
+                with self.subTest(host=host, theme=theme):
+                    self.assertEqual(report[theme][host], {
+                        "cold_png_gets": len(files),
+                        "cold_png_bytes": sum(path.stat().st_size for path in files),
+                        "revisit_gets": 0,
+                    })
+
     def test_touch_trace(self):
         report = json.loads((ROOT / "reports/benchmarks/catalog-startup.json").read_text())
         self.assertIn("27 CSS pixels", catalog_startup(report))
@@ -111,6 +129,7 @@ class NativeCatalog(unittest.TestCase):
                          page.replace('data-native-id="button"', 'data-native-id="button" data-light="x" data-dark="y"'),
                          page.replace('width="760" height="320"', 'width="320" height="760"', 1),
                          page.replace('data-gpui-id="native-android-button"', 'data-gpui-id="other"'),
+                         page.replace("components/field/#field-android", "components/field/#field-ios"),
                          page.replace('data-native-id="field"', 'data-native-id="button"'),
                          page[:field] + '<img alt="">' + page[field:],
                          page.replace('href="../../components/button/" data-native-id=', 'href="#" data-native-id='),

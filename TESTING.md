@@ -919,3 +919,23 @@ computing percentiles. The separate MessageChannel run waits for both
 callbacks before closing. Rounded timestamps cannot prove callback order.
 Run the performance tabs, resize, catalog and cached-asset checks after
 updating the charts.
+
+### Platform-specific field reference (#190)
+
+Build `_site`, then run from the repository root with Playwright and Chromium.
+
+```sh
+python3 scripts/test_field_views.py --report /tmp/field-views.json
+diff -u reports/benchmarks/field-views.json /tmp/field-views.json
+python3 -BS scripts/test_native_catalog.py
+python3 scripts/test_platform_guides.py
+```
+
+Review any browser version change separately. Check each theme and direct
+entry in a fresh context. Reject extra GETs, wrong hashes, broken dimensions,
+incorrect guide fragments and missing agent selection. Exercise focus
+without selection, Space, Enter, history, touch, reload and fallback links
+at 320, 390 and 1360 px for navigation and at desktop size for script failures.
+Run TLC in specs/tla with `java -cp "$TLA_JAR" tlc2.TLC FieldViews`.
+The model bounds history to three entries. Browser tests cover actual image
+loads, layout and DOM behavior outside that abstraction.

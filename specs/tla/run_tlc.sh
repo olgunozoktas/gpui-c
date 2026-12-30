@@ -25,6 +25,7 @@ SPECS=(
     ReportShare
     PreviewViewer
     CatalogStartup
+    FieldViews
     ViewerPairs
     ViewerWait
     KitModuleCache

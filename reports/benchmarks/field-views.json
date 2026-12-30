@@ -1,0 +1,62 @@
+{
+  "chromium": "156.0.8078.79",
+  "viewport": [
+    1360,
+    900
+  ],
+  "scope": "Gallery PNG bodies only. Fresh context per start. Decode all active images, visit other tabs, revisit all five.",
+  "dark": {
+    "linux": {
+      "cold_png_gets": 3,
+      "cold_png_bytes": 56818,
+      "revisit_gets": 0
+    },
+    "windows": {
+      "cold_png_gets": 3,
+      "cold_png_bytes": 51386,
+      "revisit_gets": 0
+    },
+    "macos": {
+      "cold_png_gets": 1,
+      "cold_png_bytes": 19369,
+      "revisit_gets": 0
+    },
+    "android": {
+      "cold_png_gets": 1,
+      "cold_png_bytes": 17041,
+      "revisit_gets": 0
+    },
+    "ios": {
+      "cold_png_gets": 2,
+      "cold_png_bytes": 64840,
+      "revisit_gets": 0
+    }
+  },
+  "light": {
+    "linux": {
+      "cold_png_gets": 3,
+      "cold_png_bytes": 56703,
+      "revisit_gets": 0
+    },
+    "windows": {
+      "cold_png_gets": 3,
+      "cold_png_bytes": 50705,
+      "revisit_gets": 0
+    },
+    "macos": {
+      "cold_png_gets": 1,
+      "cold_png_bytes": 19369,
+      "revisit_gets": 0
+    },
+    "android": {
+      "cold_png_gets": 1,
+      "cold_png_bytes": 17041,
+      "revisit_gets": 0
+    },
+    "ios": {
+      "cold_png_gets": 2,
+      "cold_png_bytes": 62153,
+      "revisit_gets": 0
+    }
+  }
+}

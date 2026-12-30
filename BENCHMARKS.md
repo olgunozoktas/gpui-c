@@ -4558,3 +4558,25 @@ delays without assigning them to CPU, GPU or a specific browser queue.
 The production viewer does not wait on this benchmark's decode promise.
 Across 704 cycles including warm-ups, no additional PNG GETs occurred
 during observation, and focus returned to the opener.
+
+### Text field gallery transfer (#190)
+
+[Chromium 156 results](reports/benchmarks/field-views.json) at 1360 × 900.
+Each cell counts PNG body bytes for a fresh context opened directly on
+that platform with a saved theme. The test decodes all active images.
+The last column counts additional gallery GETs when revisiting all five
+tabs after visiting each once, within the same document and theme.
+
+| Start | Images | Light bytes | Dark bytes | Revisit GETs |
+| --- | ---: | ---: | ---: | ---: |
+| Linux X11 | 3 | 56,703 | 56,818 | 0 |
+| Windows under Wine | 3 | 50,705 | 51,386 | 0 |
+| macOS desktop reference on Linux | 1 | 19,369 | 19,369 | 0 |
+| Android phone-width reference on Linux | 1 | 17,041 | 17,041 | 0 |
+| iOS Simulator | 2 | 62,153 | 64,840 | 0 |
+
+No inactive gallery PNG or WASM was requested on entry. Loading all ten
+images would sum to 205,971 light or 209,454 dark bytes. These sums are
+derived from files. Counts exclude headers, scripts, styles and unrelated
+images farther down the page. They measure transfer on loopback, without
+estimating rendering latency or device performance.
