@@ -1318,3 +1318,13 @@ a resize or image change. Keep ordinary fit mode free of geometry reads
 for centering. Exercise keyboard panning followed immediately by Next.
 Run scripts/test_viewer_resize.py and PreviewViewer alongside the guide
 checks when editing dialog, toolbar, frame or focus behavior.
+
+### Viewer timing comparisons (#187)
+
+Run alternating AB and BA pairs with a fresh context for every arm and
+the same decoded pixels. Preserve the first open and all repeats for
+each session. Check agent state, cleanup, returned focus and extra image
+requests. Report the median of paired changes separately from the two
+arm medians. Keep synchronous close time distinct from time through the
+queued event. Preserve raw runs, order and asset hashes. Avoid attributing
+a tail change to layout without replication and a controlled comparison.

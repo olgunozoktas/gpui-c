@@ -1490,3 +1490,43 @@ to estimate waiting. Paint is excluded.</p>
 Other tests shared the host during that repeat. These runs cannot establish a stable
 worst-case latency on a dedicated device.</p>""")
     return "".join(parts)
+
+
+def viewer_pairs(report, pilot, experiment):
+    from viewer_report import factors, summary
+
+    results = summary(report)
+    earlier = summary(pilot, pilot=True)
+    tails = factors(experiment)
+    html = """<h2 id="viewer-pairs">Opening a platform preview</h2>
+<p>Does keeping the controls visible during rotation change the time to open a preview?
+We measured the Button image on the Linux guide in desktop Chromium at 1280 × 800.
+Each pair compares the original viewer (A, be21c92) with the rotation update (B, c742e63).
+The thumbnail was already decoded. Timing starts at a synthetic click and ends when the
+enlarged image decodes, including a forced layout. It excludes display latency.</p>"""
+    for theme in ("light", "dark"):
+        data = results[theme]["open_decode_ms"]
+        rows = [(label + " · " + arm, data[key][arm])
+                for key, label in (("first", "First"), ("median", "Repeat")) for arm in "AB"]
+        tail = data["pooled_p95"]
+        html += _figure(
+            theme.title() + " theme", "12 pairs · 10 repeats per session",
+            "Time to decode", rows, "ms",
+            f'B was faster in {data["first"]["faster"]} of 12 pairs on first open and '
+            f'{data["median"]["faster"]} of 12 on repeat medians. Across 120 repeats per build, '
+            f'p95 was {tail["A"]:.2f} ms for A and {tail["B"]:.2f} ms for B.',
+            "viewer-pairs")
+    dark = earlier["dark"]["open_decode_ms"]["pooled_p95"]
+    return html + f"""<p>We switched the order each round and used a fresh browser context per build.
+First bars show the median across sessions. Repeat bars show the median of session medians.
+The 120 repeats share 12 sessions. Browser scheduling can affect both decode and close events.
+The <a href="viewer-pilot.json">pilot</a> measured dark repeat p95 at {dark["A"]:.2f} ms
+for A and {dark["B"]:.2f} ms for B. The follow-up also verified cleanup after closing and
+watched for delayed image requests. Both files separate synchronous close work from
+elapsed time through the queued close event.</p>
+<p>We also tested four temporary variants of B in dark mode. Repeat p95 across 80
+opens per variant was {tails["GF"]:.2f} ms with both changes, {tails["G"]:.2f} ms
+with the grid alone, {tails["F"]:.2f} ms with the focus call alone and
+{tails["none"]:.2f} ms with neither. The launcher already had keyboard focus.
+This small desktop experiment cannot establish the cause of slow opens or measure
+phone rotation. <a href="viewer-factors.json">Four variant samples</a></p>"""

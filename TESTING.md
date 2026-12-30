@@ -823,3 +823,44 @@ focus after closing. The follow-up at 568 × 320 taps the launcher and
 close button on each platform and decodes every available preview. Width
 and height are CSS pixels. This does not simulate a physical rotation
 sensor, browser chrome or device safe-area insets.
+
+### Paired viewer timings (#187)
+
+Use a full Pages history. Extract the published trees without changing
+the current checkout. Run timing jobs sequentially on an otherwise idle
+host with Playwright and Chromium installed. The script uses local HTTP
+servers, normal caching and a fresh context for each arm.
+
+```sh
+set -eo pipefail
+work=$(mktemp -d)
+mkdir "$work/a" "$work/b"
+git archive af972ea | tar -x -C "$work/a"
+git archive e42dfee | tar -x -C "$work/b"
+python3 scripts/bench_viewer_pairs.py "$work/a" "$work/b" > "$work/run.json"
+python3 -BS scripts/test_viewer_pairs.py
+python3 scripts/test_performance_tabs.py
+```
+
+The archived pilot ended request counting immediately after each session.
+The current runner also checks DOM cleanup, records two more stylesheet
+and theme script hashes and allows two frames for late requests. It fails
+on extra image GETs during observation. The close event has a five-second
+timeout. The reported close event interval includes the synchronous click.
+One round visits both themes in two matched pairs. Use multiples of four
+to balance both theme and arm ordering. Never use the maximum of ten
+repeats as a stable tail estimate. Keep pooled percentiles descriptive.
+Recheck viewer rotation and cache handling against the generated site.
+
+For a reproducible dark tail shift run
+`python3 scripts/bench_viewer_factors.py "$work/b" > "$work/factors.json"`.
+This uses temporary copies, changes one grid rule and one pre-open focus
+call independently and recalculates entry integrity pins. Never publish
+the altered sites. Eight rounds rotate four variants through each order
+position twice. The trigger starts focused, so removing its redundant
+focus call cannot measure navigation from an unrelated element.
+
+For #189 keep the touch input real. Wait for the interactive filter,
+font readiness and thumbnail decode, center the trigger without animation
+and verify its hit target before tapping. Report the host and resulting
+URL if the tap navigates. This sweep measures the settled guide with reduced motion enabled.

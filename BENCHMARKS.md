@@ -4456,3 +4456,43 @@ effects from the code change. Follow up with interleaved fresh contexts.
 [Body sizes](reports/benchmarks/viewer-resize-transfer.json) ·
 [Previous timings](reports/benchmarks/viewer-resize-baseline.json) ·
 [Updated timings](reports/benchmarks/viewer-resize-warm.json)
+
+### Alternating Linux guide viewer sessions (#187)
+
+Chromium 156 on Linux at 1280 × 800. Both series compare be21c92 (A)
+with c742e63 (B) on the same predecoded Button PNG. Each theme has 12
+pairs split evenly between AB and BA. Each fresh context contributes one
+first open and ten repeats. The following times in ms run from synthetic
+click through forced layout and image.decode. They exclude presentation.
+
+| Follow-up | First median A / B | Repeat median A / B | Median paired repeat change B − A | Pooled repeat p95 A / B |
+| --- | --- | --- | ---: | --- |
+| Light | 33.30 / 31.80 | 17.90 / 17.38 | −3.20 | 59.0 / 35.3 |
+| Dark | 35.10 / 29.55 | 15.82 / 15.95 | −2.15 | 47.6 / 66.0 |
+
+Repeat medians summarize each session first. Paired changes subtract
+within each round before taking the median, which can give a different
+sign from subtracting the two overall medians. In dark mode the paired
+first-open change was +8.35 ms in the pilot and −3.00 ms in the follow-up.
+Dark repeat p95 increased in both runs, from 35.2 to 55.0 ms in the pilot.
+The eight follow-up B repeats at or above 50 ms came from three sessions.
+The 120 repeats per arm share browser contexts and a single browser
+process. These tail estimates are sensitive to scheduling.
+
+Dark follow-up repeat medians through synchronous close were 9.12 / 10.12 ms.
+Through the queued close event they were 12.23 / 12.68 ms, including the
+synchronous work. Both series restored focus and observed zero extra PNG
+GETs across 1,056 cycles. The second run also checked DOM cleanup and
+allowed two frames for delayed requests.
+
+[First series](reports/benchmarks/viewer-pilot.json) ·
+[Follow-up](reports/benchmarks/viewer-pairs.json) ·
+[Four temporary variants](reports/benchmarks/viewer-factors.json)
+
+Eight additional dark rounds rotated four configurations through all four
+positions twice. Keeping both changes gave a repeat p95 of 31.0 ms, grid
+only 30.2 ms, pre-open focus only 29.9 ms and neither 29.6 ms. Each value
+uses 80 repeats. The unchanged B arm itself varied from 66.0 to 31.0 ms
+across experiments. Neither factor reproduced the earlier gap reliably.
+The trigger already had focus. Keep the mobile behavior and investigate
+the time between forced layout and decode resolution separately.

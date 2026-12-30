@@ -24,6 +24,7 @@ SPECS=(
     DocsSearch
     ReportShare
     PreviewViewer
+    ViewerPairs
     KitModuleCache
     ThemeSync
     KitDrawer

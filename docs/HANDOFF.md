@@ -3630,3 +3630,31 @@ an intervening focus request, covered in Chromium instead. AnTT Polyglot
 ran against the existing core kernels. Browser tests cover CSS viewports
 and synthetic touch. Repeat on physical Safari and Android with browser
 chrome, zoom and safe areas when available. No native renderer change.
+
+## #187 · Measure the same viewer in alternating order
+
+Single sessions in #186 suggested a slower first open and dark tail.
+Compare the exact Pages snapshots af972ea and e42dfee. Each pair uses
+two separate browser contexts in a shared process. The report keeps
+synthetic layout, decode, synchronous close and queued event durations.
+The displayed paired data come from the stricter second run. Preserve
+the pilot with its shorter request observation window. The bounded
+ViewerPairs model covers arm order, fresh contexts, first and repeat
+sampling, timeouts and lost focus. It does not establish browser speed.
+
+The larger dark repeat p95 appeared in both paired series. In the
+four-way run even the unmodified viewer fell to 31 ms p95. Removing the
+grid rule and the pre-open focus call together yielded 29.6 ms. Neither
+change explains the full difference. Leave production focus and grid
+behavior intact. Next record post-layout decode wait and scheduling
+with a matching no-op control. Keep trace collection outside release
+timing and preserve the paired inputs and viewport.
+Track the scheduling control in #188. Keep the published timing and
+functional reports separate. ViewerPairs explored 321 distinct model
+states and PreviewViewer 464. AnTT Polyglot ran on the existing C core.
+
+#189 followed one synthetic landscape tap that opened the Button reference
+during startup. The page has smooth anchor scrolling. The precise cause
+was not isolated. The settled guide sweep now checks the hit target and
+destination, with reduced motion and instant centering before a synthetic touch tap.
+This is test stabilization. The production touch handler is unchanged.

@@ -97,11 +97,27 @@ def trial(browser, url, verify):
 
 
 def check_landscape(browser, url):
-    page = browser.new_page(viewport={"width": 568, "height": 320}, has_touch=True)
+    page = browser.new_page(viewport={"width": 568, "height": 320}, has_touch=True, reduced_motion="reduce")
     checked = {}
     for host in sorted(HOSTS):
         page.goto(url + f"platforms/{host}/#components")
-        page.locator('[data-native-zoom="button"]').tap()
+        # The initial #components smooth scroll can still be moving under a tap.
+        trigger = page.locator('[data-native-zoom="button"]')
+        page.locator("#native-filter").wait_for()
+        trigger.evaluate("""async button => {
+            await document.fonts.ready;
+            button.scrollIntoView({block:"center", behavior:"instant"});
+            await button.previousElementSibling.querySelector("img").decode();
+            button.scrollIntoView({block:"center", behavior:"instant"});
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+            const r = button.getBoundingClientRect();
+            if (document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) !== button)
+                throw Error("Expand control obscured on " + location.pathname);
+        }""")
+        trigger.tap()
+        page.wait_for_function("""() => document.querySelector('#native-viewer')?.open ||
+                                 !location.pathname.includes('/platforms/')""", timeout=5000)
+        assert page.url == url + f"platforms/{host}/#components", (host, page.url)
         checked[host] = page.locator("#native-viewer").evaluate("""async viewer => {
             const frame = viewer.querySelector('.viewer-frame');
             const links = document.querySelectorAll('#components [data-native-zoom]');
