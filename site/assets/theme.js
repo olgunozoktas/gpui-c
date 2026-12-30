@@ -3,16 +3,23 @@
   const key = "gk-docs-theme";
   const root = document.documentElement;
   let button, preview;
+  const format = /^(light|dark)(?:@(missing|invalid|light|dark|blocked)(?:#([0-9]{1,10}))?)?$/;
+  function sync(node, key, value) {
+    if (node.getAttribute(key) !== value) node.setAttribute(key, value);
+  }
   function apply(mode) {
-    const changed = root.dataset.theme !== mode;
+    const changed = root.getAttribute("data-theme") !== mode;
     if (changed) root.dataset.theme = mode;
     if (!button) return;
     const dark = mode === "dark";
-    if (preview && preview.dataset.mode !== mode) preview.dataset.mode = mode;
+    if (preview) sync(preview, "data-mode", mode);
+    const disabled = button.matches(":disabled,[aria-disabled=true]");
+    let state = disabled ? '{"disabled":true}' : '{"disabled":false}';
     if (button.id === "theme") {
-      if (button.getAttribute("aria-pressed") !== String(dark)) button.setAttribute("aria-pressed", String(dark));
-      const state = JSON.stringify({disabled:button.disabled, pressed:dark});
-      if (button.dataset.gpuiState !== state) button.dataset.gpuiState = state;
+      sync(button, "aria-pressed", String(dark));
+      state = disabled
+        ? (dark ? '{"disabled":true,"pressed":true}' : '{"disabled":true,"pressed":false}')
+        : (dark ? '{"disabled":false,"pressed":true}' : '{"disabled":false,"pressed":false}');
     } else {
       const label = dark ? "Light" : "Dark";
       const current = button.textContent;
@@ -20,7 +27,8 @@
       if (current !== label && (document.readyState !== "loading" || current === "Light" || current === "Dark"))
         button.textContent = label;
     }
-    if (button.dataset.gpuiTheme !== mode) button.dataset.gpuiTheme = mode;
+    sync(button, "data-gpui-state", state);
+    sync(button, "data-gpui-theme", mode);
     if (changed) window.dispatchEvent(new Event("gpui-theme"));
   }
   // A single bounded session value keeps the choice and the observed
@@ -36,7 +44,8 @@
   function session() {
     try {
       const value = sessionStorage.getItem(key);
-      return value && value.length > 16 ? null : value;
+      if (!value) return null;
+      return value.length <= 24 ? format.exec(value) || undefined : undefined;
     } catch { return undefined; }
   }
   function clearFallback() {
@@ -51,18 +60,14 @@
     const record = session();
     // A different document may have saved a newer choice while this one
     // was frozen. Unreadable storage is not evidence of a change.
-    if (memory && record !== undefined && record !== memory.observed) memory = undefined;
-    const temporary = memory ? memory.choice : record;
-    if (temporary) {
-      // Older releases stored a plain theme. Without a readable baseline
-      // only a live notification can supersede that choice.
-      const match = /^(light|dark)(?:@(missing|invalid|light|dark|blocked))?$/.exec(temporary);
-      if (match) {
-        const baseline = match[2];
-        const unknown = !baseline || baseline === "blocked";
-        if (saved === "blocked" || (unknown ? !notified : baseline === saved)) return apply(match[1]);
-        clearFallback();
-      }
+    if (memory && record !== undefined && (record?.[0] ?? null) !== memory.observed) memory = undefined;
+    const choice = memory || record;
+    if (choice) {
+      // Legacy plain themes have no persistent baseline.
+      const baseline = choice[2];
+      const unknown = !baseline || baseline === "blocked";
+      if (saved === "blocked" || (unknown ? !notified : baseline === saved)) return apply(choice[1]);
+      clearFallback();
     }
     if (saved !== "blocked") apply(saved === "light" ? "light" : "dark");
   }
@@ -76,10 +81,17 @@
       clearFallback();
     } catch {
       const choice = mode + "@" + persistent();
+      // Distinguish a later selection of the same theme after Back.
+      const observed = session();
+      const revision = observed?.[3];
+      const next = (Number(revision) || 0) % 4294967295 + 1;
       try {
-        sessionStorage.setItem(key, choice);
+        sessionStorage.setItem(key, choice + "#" + next);
         memory = undefined;
-      } catch { memory = {choice, observed:session() ?? null}; }
+      } catch {
+        memory = format.exec(choice);
+        memory.observed = observed?.[0] ?? null;
+      }
     }
   }
   function bind() {

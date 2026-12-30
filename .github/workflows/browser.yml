@@ -37,3 +37,12 @@ jobs:
             echo "::error::$(head -1 /tmp/report) $(tail -48 /tmp/report | cut -c1-240 | tr '\n' ' ')"
             exit 1
           fi
+      - name: Repair theme metadata
+        if: success() || failure()
+        run: |
+          if HOME="$(mktemp -d)" python scripts/test_theme_repair.py --site-dir site --browser ${{ matrix.engine }} > /tmp/report 2>&1; then
+            echo "::notice::$(head -1 /tmp/report) $(tail -1 /tmp/report)"
+          else
+            echo "::error::$(head -1 /tmp/report) $(tail -48 /tmp/report | cut -c1-240 | tr '\n' ' ')"
+            exit 1
+          fi

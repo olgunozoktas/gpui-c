@@ -8,7 +8,7 @@
   <meta name="description" content="Direct GPUI-C vs Zed GPUI 0.3.0 CPU measurements and live WASM tests">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-size='16' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3EG%3C/text%3E%3C/svg%3E">
   <link rel="canonical" href="https://olgunozoktas.github.io/gpui-c/performance/">
-  <script src="../assets/theme.js?v=783c43e16141d70b4193b8b9" integrity="sha384-eDxD4WFB1wtBk7i5RB9VsNxVxo6+O7iN0mXhtr5OIi5NnqT/4ulbELPaqf0AsGrz"></script>
+  <script src="../assets/theme.js?v=51da7d5287a4c19786cd4050" integrity="sha384-Udp9UoekwZeGzUBQbB6SqbeXYZoEQph9liWlf1lMaPeLxclK23pfcR4tCXFWQtZG"></script>
   <link rel="stylesheet" href="../assets/styles.css?v=c1418353cae5076fc89b77fb" integrity="sha384-wUGDU8rlB2/Im3f7ElKcb7ZMh5zEkARpr5mhefeMler3O2MV/WMRVHsO7sFIcBex">
   
   
@@ -367,17 +367,17 @@ Including a second pass at 200% root font size, the largest overlap between the 
 and navigation fell from 94.75 to 0 CSS pixels.
 These are desktop browser layout measurements. They exclude physical device input and timing.
 <a href="../platforms/android/">Open the guide</a> · <a href="core-drawer.json">Raw measurements (JSON)</a></p>
-</figure><h2 id="theme-history">Returning to a page after changing themes</h2><p>When both stores reject a write, the page keeps the choice in memory. If another page in the tab later saves a new session choice, Back should show that newer choice. The Chromium test checked both cases with a real restored page.</p><figure class="wasm-plot">
+</figure><h2 id="theme-history">Returning to a page after changing themes</h2><p>When both stores reject a write, the page keeps the choice in memory. If another page in the tab later saves a new session choice, Back should show that newer choice. The Chromium test checked both cases with a real restored page.</p><p>Theme and history checks also passed on Linux with Firefox 153 and WebKit 26.5 (Actions run 52704897354). The timings below measure synthetic Chromium events only.</p><figure class="wasm-plot">
 <figcaption><strong>Core documentation</strong><span>Chromium 156 · 20,000 synthetic events per build</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
-<div class="plot-group"><div class="plot-name">Time per unchanged theme restore</div><div class="plot-row"><span>49dfc1e</span><svg aria-hidden="true" width="100%" height="10"><rect width="95.455%" height="10" rx="3"/></svg><span>4.20 µs</span></div><div class="plot-row"><span>#162</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>4.40 µs</span></div></div>
-<p>DOM mutations per event went from 0 to 0. The 95th percentile of batch averages was 28.8 µs before and 24 µs after. The isolated header receives a persisted pageshow with the same dark preference. Timing excludes navigation, layout and paint. <a href="theme-history.json">Raw samples (JSON)</a></p>
+<div class="plot-group"><div class="plot-name">Time per unchanged theme restore</div><div class="plot-row"><span>49dfc1e</span><svg aria-hidden="true" width="100%" height="10"><rect width="81.818%" height="10" rx="3"/></svg><span>3.60 µs</span></div><div class="plot-row"><span>#162</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>4.40 µs</span></div></div>
+<p>DOM mutations per event went from 0 to 0. The 95th percentile of batch averages was 11.2 µs before and 14.8 µs after. The isolated header receives a persisted pageshow with the same dark preference. Timing excludes navigation, layout and paint. <a href="theme-history.json">Raw samples (JSON)</a></p>
 </figure><figure class="wasm-plot">
 <figcaption><strong>UI Kit reference</strong><span>Chromium 156 · 20,000 synthetic events per build</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
-<div class="plot-group"><div class="plot-name">Time per unchanged theme restore</div><div class="plot-row"><span>49dfc1e</span><svg aria-hidden="true" width="100%" height="10"><rect width="94.118%" height="10" rx="3"/></svg><span>6.40 µs</span></div><div class="plot-row"><span>#162</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>6.80 µs</span></div></div>
-<p>DOM mutations per event went from 0 to 0. The 95th percentile of batch averages was 33.6 µs before and 28.4 µs after. The isolated header receives a persisted pageshow with the same dark preference. Timing excludes navigation, layout and paint. <a href="theme-history.json">Raw samples (JSON)</a></p>
-</figure><p>The shared script grew from 4,427 to 4,820 bytes before compression. When a theme cannot be saved permanently, the tab keeps a temporary choice. On return, a changed saved preference takes priority. This test measures the common path without a temporary choice.</p><h2 id="theme-restore">Restoring a saved theme</h2><figure class="wasm-plot">
+<div class="plot-group"><div class="plot-name">Time per unchanged theme restore</div><div class="plot-row"><span>49dfc1e</span><svg aria-hidden="true" width="100%" height="10"><rect width="89.655%" height="10" rx="3"/></svg><span>5.20 µs</span></div><div class="plot-row"><span>#162</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>5.80 µs</span></div></div>
+<p>DOM mutations per event went from 0 to 0. The 95th percentile of batch averages was 18 µs before and 18.4 µs after. The isolated header receives a persisted pageshow with the same dark preference. Timing excludes navigation, layout and paint. <a href="theme-history.json">Raw samples (JSON)</a></p>
+</figure><p>The shared script grew from 4,427 to 4,828 bytes before compression. When a theme cannot be saved permanently, the tab keeps a temporary choice. On return, a changed saved preference takes priority. This test measures the common path without a temporary choice.</p><h2 id="theme-restore">Restoring a saved theme</h2><figure class="wasm-plot">
 <figcaption><strong>Core documentation</strong><span>Chromium 156 · 20,000 synthetic events per build</span></figcaption>
 <div class="plot-key">Median time · Shorter bars are faster</div>
 <div class="plot-group"><div class="plot-name">Time per unchanged theme restore</div><div class="plot-row"><span>a8c0a63</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>4.80 µs</span></div><div class="plot-row"><span>#148</span><svg aria-hidden="true" width="100%" height="10"><rect width="100.000%" height="10" rx="3"/></svg><span>4.80 µs</span></div></div>
@@ -1702,7 +1702,7 @@ were not measured. <a href="app-shell.json">Raw samples and module sizes</a></p>
 
 <a class="perf-return" data-gpui-id="bench-return-live" href="#bench-live">Back to measurements ↑</a></section>
       <footer class="site-footer">
-        GPUI-C v0.2.0 · 49dfc1ef4427 · Apache-2.0
+        GPUI-C v0.2.0 · 3809c2394a98 · Apache-2.0
       </footer>
     </main>
   </div>
