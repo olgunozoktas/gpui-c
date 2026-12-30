@@ -467,7 +467,7 @@
     "select": "fields",
     "combobox": "combobox",
     "datalist": "fields",
-    "otp-input": "fields",
+    "otp-input": "otp-input",
     "shortcut-input": "fields",
     "toggle": "fields",
     "emoji-picker": "fields",

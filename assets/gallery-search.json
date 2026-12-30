@@ -84,10 +84,10 @@
     "name": "Otp input",
     "category": "UI Kit",
     "symbols": [
-      "fields"
+      "otp-input"
     ],
     "route": "ui-kit/#example-otp-input",
-    "search": "otp input otp-input fields ui kit"
+    "search": "otp input otp-input otp-input ui kit"
   },
   {
     "id": "kit-shortcut-input",

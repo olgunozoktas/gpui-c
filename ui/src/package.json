@@ -45,7 +45,10 @@
     "./shell.js": "./shell.js",
     "./shell.css": "./shell.css",
     "./account.js": "./account.js",
-    "./account.css": "./account.css"
+    "./account.css": "./account.css",
+    "./code-edit.js": "./code-edit.js",
+    "./otp-input.js": "./otp-input.js",
+    "./otp-input.css": "./otp-input.css"
   },
   "files": [
     "LICENSE",
@@ -89,6 +92,9 @@
     "steps.css",
     "steps.js",
     "workspace.css",
-    "workspace.js"
+    "workspace.js",
+    "code-edit.js",
+    "otp-input.js",
+    "otp-input.css"
   ]
 }
