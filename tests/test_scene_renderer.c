@@ -1311,6 +1311,82 @@ static void test_opt16_corner_lut_and_black_alpha_bit_exact(void) {
     gpui_arena_destroy(&arena);
 }
 
+static void test_opt17_zero_plt_rounding_and_occlusion_edge_cases(void) {
+    gpui_arena_t arena;
+    TEST_ASSERT_EQ_U64(gpui_arena_init(&arena, 1024U * 1024U, 256U * 1024U), GPUI_OK);
+
+    /* 1. Non-64-multiple framebuffer (100x100 -> bottom-right edge tile is 36x36):
+     *    Opaque 40x40 quad covering [64..100, 64..100] MUST trigger edge-tile occlusion bit-exactly! */
+    const uint32_t W = 100U, H = 100U;
+    gpui_renderer_t *r = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, W, H, gpui_allocator_system());
+    TEST_ASSERT(r != nullptr);
+    const uint32_t clear_rgba = gpui_rgba8(10U, 20U, 30U, 255U);
+    gpui_scene_t sc;
+    TEST_ASSERT_EQ_U64(gpui_scene_begin(&sc, &arena, (float)W, (float)H, 16U, 16U), GPUI_OK);
+    gpui_quad_t underneath = { .bounds = { 64.0f, 64.0f, 36.0f, 36.0f }, .bg_rgba = gpui_rgba8(255U, 0U, 0U, 180U) };
+    gpui_quad_t edge_cover = { .bounds = { 60.0f, 60.0f, 40.0f, 40.0f }, .bg_rgba = gpui_rgba8(0U, 200U, 100U, 255U) };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &underneath), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &edge_cover), GPUI_OK);
+    gpui_scene_finish(&sc);
+    TEST_ASSERT_EQ_U64(gpui_renderer_render(r, &sc, clear_rgba, nullptr, 0U, 0U), GPUI_OK);
+    const uint32_t *fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    uint32_t want_cover = gpui_rgba8_premultiply(edge_cover.bg_rgba);
+    for (uint32_t y = 64U; y < 100U; ++y) {
+        for (uint32_t x = 64U; x < 100U; ++x) {
+            TEST_ASSERT_EQ_U64(fb[y * W + x], want_cover);
+        }
+    }
+
+    /* 2. Exact lroundf edge cases for sprite bounds: 0.49999997f -> 0, 0.5f -> 1, -0.49999997f -> 0, -0.5f -> -1 */
+    uint8_t atlas[16];
+    memset(atlas, 255, sizeof(atlas));
+    gpui_arena_reset(&arena);
+    TEST_ASSERT_EQ_U64(gpui_scene_begin(&sc, &arena, (float)W, (float)H, 4U, 8U), GPUI_OK);
+    const float xs[4] = { 10.4999990f, 20.5f, 30.4999981f, -0.5f };
+    const float ys[4] = { 10.4999990f, 20.5f, 30.5f, -0.49999997f };
+    for (int i = 0; i < 4; ++i) {
+        gpui_mono_sprite_t sp = {
+            .bounds = { xs[i], ys[i], 2.0f, 2.0f },
+            .atlas_x = 0U, .atlas_y = 0U, .atlas_w = 2U, .atlas_h = 2U,
+            .color_rgba = gpui_rgba8(255U, 255U, 255U, 255U),
+        };
+        TEST_ASSERT_EQ_U64(gpui_scene_push_mono_sprite(&sc, &sp), GPUI_OK);
+    }
+    gpui_scene_finish(&sc);
+    TEST_ASSERT_EQ_U64(gpui_renderer_render(r, &sc, clear_rgba, atlas, 4U, 4U), GPUI_OK);
+    fb = gpui_renderer_framebuffer(r, nullptr, nullptr);
+    const uint32_t white = gpui_rgba8(255U, 255U, 255U, 255U);
+    const uint32_t bg = gpui_rgba8_premultiply(clear_rgba);
+    /* 10.499999f rounds to 10 (not 11!) */
+    TEST_ASSERT_EQ_U64(fb[10U * W + 10U], white);
+    TEST_ASSERT_EQ_U64(fb[10U * W + 12U], bg);
+    /* 20.5f rounds to 21 */
+    TEST_ASSERT_EQ_U64(fb[21U * W + 21U], white);
+    TEST_ASSERT_EQ_U64(fb[20U * W + 20U], bg);
+    /* (-0.5f, -0.49999997f) rounds to (-1, 0): pixel (0, 0) and (0, 1) covered, (1, 0) not covered */
+    TEST_ASSERT_EQ_U64(fb[0U * W + 0U], white);
+    TEST_ASSERT_EQ_U64(fb[1U * W + 0U], white);
+    TEST_ASSERT_EQ_U64(fb[0U * W + 1U], bg);
+
+    /* 3. Sub-ULP float32 round-up occlusion check (Audit LOW #2): 64.0f + nextafterf(64.0f, 0.0f) == 128.0f */
+    gpui_renderer_t *r128 = gpui_renderer_create(GPUI_BACKEND_SOFTWARE_SIMD, 128U, 128U, gpui_allocator_system());
+    TEST_ASSERT(r128 != nullptr);
+    gpui_arena_reset(&arena);
+    TEST_ASSERT_EQ_U64(gpui_scene_begin(&sc, &arena, 128.0f, 128.0f, 8U, 4U), GPUI_OK);
+    gpui_quad_t sub_under = { .bounds = { 64.0f, 64.0f, 64.0f, 64.0f }, .bg_rgba = gpui_rgba8(200U, 20U, 20U, 180U) };
+    gpui_quad_t sub_cover = { .bounds = { 64.0f, 64.0f, nextafterf(64.0f, 0.0f), 64.0f }, .bg_rgba = gpui_rgba8(16U, 185U, 129U, 255U) };
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &sub_under), GPUI_OK);
+    TEST_ASSERT_EQ_U64(gpui_scene_push_quad(&sc, &sub_cover), GPUI_OK);
+    gpui_scene_finish(&sc);
+    TEST_ASSERT_EQ_U64(gpui_renderer_render(r128, &sc, clear_rgba, nullptr, 0U, 0U), GPUI_OK);
+    /* Occlusion must skip sub_under, shading exactly 64*64 = 4096 pixels! */
+    TEST_ASSERT_EQ_U64(gpui_renderer_stats(r128).last_pixels_shaded, 4096U);
+    gpui_renderer_destroy(r128);
+
+    gpui_renderer_destroy(r);
+    gpui_arena_destroy(&arena);
+}
+
 int main(void) {
     RUN_TEST(test_clear_replaces_previous_pixels);
     printf("=== test_scene_renderer ===\n");
@@ -1325,5 +1401,6 @@ int main(void) {
     RUN_TEST(test_opt14_rect_blit_occlusion_and_dirty_cull);
     RUN_TEST(test_opt15_row_repeat_and_middle_band_bit_exact);
     RUN_TEST(test_opt16_corner_lut_and_black_alpha_bit_exact);
+    RUN_TEST(test_opt17_zero_plt_rounding_and_occlusion_edge_cases);
     TEST_SUMMARY();
 }

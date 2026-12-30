@@ -142,24 +142,100 @@ struct gpui_renderer {
     const uint8_t *cur_atlas;
     uint32_t cur_atlas_w;
     uint32_t cur_atlas_h;
+    bool cur_has_opaque_cover;
+    bool cur_has_large_quad;
     sw_worker_stats_t slot_stats[MAX_SW_WORKERS + 1U];
 #endif
 };
 
-static int32_t clamp_f_to_i32(float v, int32_t lo, int32_t hi, bool use_ceil) {
-    if (isnan(v)) {
-        return lo;
-    }
-    if (v <= (float)lo) {
+static GPUI_NOINLINE int32_t clamp_f_to_i32_slow(float v, int32_t lo, int32_t hi, bool use_ceil) {
+    int32_t iv = use_ceil ? (int32_t)ceilf(v) : (int32_t)floorf(v);
+    if (iv < lo) { return lo; }
+    if (iv > hi) { return hi; }
+    return iv;
+}
+
+/* OPT-17: Zero-PLT bit-exact IEEE-754 float-to-int clamping for bounded tile/screen ranges.
+ * All screen/tile bounds satisfy -16777216 <= lo <= hi <= 16777216 (2^24), where every
+ * int32_t is exactly representable in float32, eliminating 65 libm floorf/ceilf PLT calls
+ * and keeping hot rasterizer loops completely free of XMM-clobbering PLT calls. */
+GPUI_INLINE int32_t clamp_f_to_i32(float v, int32_t lo, int32_t hi, bool use_ceil) {
+    if (!(v > (float)lo)) { /* Also handles NaN and -Inf */
         return lo;
     }
     if (v >= (float)hi) {
         return hi;
     }
-    int32_t iv = use_ceil ? (int32_t)ceilf(v) : (int32_t)floorf(v);
-    if (iv < lo) { return lo; }
-    if (iv > hi) { return hi; }
-    return iv;
+    if (GPUI_LIKELY(lo >= -16777216 && hi <= 16777216)) {
+        int32_t iv = (int32_t)v;
+        if (use_ceil) {
+            if ((float)iv < v) { iv += 1; }
+        } else {
+            if ((float)iv > v) { iv -= 1; }
+        }
+        if (iv < lo) { return lo; }
+        if (iv > hi) { return hi; }
+        return iv;
+    }
+    return clamp_f_to_i32_slow(v, lo, hi, use_ceil);
+}
+
+static GPUI_NOINLINE bool is_exact_int_f32_slow(float v) {
+    return GPUI_ISFINITE(v) && (v == floorf(v));
+}
+
+GPUI_INLINE bool is_exact_int_f32(float v) {
+    if (GPUI_UNLIKELY(!(fabsf(v) < 8388608.0f))) {
+        return is_exact_int_f32_slow(v);
+    }
+    return v == (float)(int32_t)v;
+}
+
+static GPUI_NOINLINE int32_t fast_ceil_pos_i32_slow(float v) {
+    if (!GPUI_ISFINITE(v) || v >= 2147483520.0f) { return INT32_MAX; }
+    return (int32_t)ceilf(v);
+}
+
+GPUI_INLINE int32_t fast_ceil_pos_i32(float v) {
+    if (!(v > 0.0f)) {
+        return 0;
+    }
+    if (GPUI_LIKELY(v < 8388608.0f)) {
+        int32_t iv = (int32_t)v;
+        return ((float)iv < v) ? (iv + 1) : iv;
+    }
+    return fast_ceil_pos_i32_slow(v);
+}
+
+static GPUI_NOINLINE int32_t fast_lround_f32_slow(float v) {
+    if (isnan(v)) { return 0; }
+    if (v >= 2147483520.0f) { return INT32_MAX; }
+    if (v <= -2147483648.0f) { return INT32_MIN; }
+    return (int32_t)lroundf(v);
+}
+
+GPUI_INLINE int32_t fast_lround_f32(float v) {
+    /* Exact round-halfway-away-from-zero for |v| < 2^23 using exact Sterbenz remainder (v - (float)t). */
+    if (GPUI_LIKELY(fabsf(v) < 8388608.0f)) {
+        int32_t t = (int32_t)v;
+        float frac = v - (float)t;
+        if (frac >= 0.5f) { return t + 1; }
+        if (frac <= -0.5f) { return t - 1; }
+        return t;
+    }
+    return fast_lround_f32_slow(v);
+}
+
+GPUI_INLINE float fast_fmaxf(float a, float b) {
+    if (isnan(a)) { return b; }
+    if (isnan(b)) { return a; }
+    return (a > b) ? a : b;
+}
+
+GPUI_INLINE float fast_fminf(float a, float b) {
+    if (isnan(a)) { return b; }
+    if (isnan(b)) { return a; }
+    return (a < b) ? a : b;
 }
 
 GPUI_INLINE uint32_t div255_exact(uint32_t x) {
@@ -572,20 +648,20 @@ static GPUI_NOINLINE void rasterize_rounded_quad_tile(
         GPUI_ISFINITE(cx) && GPUI_ISFINITE(cy) && GPUI_ISFINITE(hx_r) && GPUI_ISFINITE(hy_r) &&
         fabsf(cx) < 1e6f && fabsf(cy) < 1e6f &&
         hx_r >= 0.0f && hx_r < 1e6f && hy_r >= 0.0f && hy_r < 1e6f &&
-        (2.0f * cx) == floorf(2.0f * cx) && (2.0f * hx_r) == floorf(2.0f * hx_r) &&
-        (2.0f * cy) == floorf(2.0f * cy) && (2.0f * hy_r) == floorf(2.0f * hy_r) &&
+        is_exact_int_f32(2.0f * cx) && is_exact_int_f32(2.0f * hx_r) &&
+        is_exact_int_f32(2.0f * cy) && is_exact_int_f32(2.0f * hy_r) &&
         (rx1 - rx0) <= (int32_t)TILE_SIZE) {
         float L_f = cx - hx_r;
         float R_f = cx + hx_r;
         float T_f = cy - hy_r;
         float B_f = cy + hy_r;
-        int32_t ext = (int32_t)ceilf(rad);
+        int32_t ext = fast_ceil_pos_i32(rad);
         if (ext < 1) { ext = 1; }
         while (ext < (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) < 0.5f) {
             ext++;
         }
-        if (L_f == floorf(L_f) && R_f == floorf(R_f) &&
-            T_f == floorf(T_f) && B_f == floorf(B_f) &&
+        if (is_exact_int_f32(L_f) && is_exact_int_f32(R_f) &&
+            is_exact_int_f32(T_f) && is_exact_int_f32(B_f) &&
             ext <= (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) >= 0.5f) {
             const int32_t L = (int32_t)L_f;
             const int32_t R = (int32_t)R_f;
@@ -1204,10 +1280,10 @@ static void rasterize_shadow_tile(
         gpui_rect_f_t b = cover->bounds, c = cover->clip;
         float bw = (GPUI_ISFINITE(cover->border_width) && cover->border_width > 0.0f) ? cover->border_width : 0.0f;
         float radius = (GPUI_ISFINITE(cover->corner_radius) && cover->corner_radius > 0.0f) ? cover->corner_radius : 0.0f;
-        skip_left = clamp_f_to_i32(fmaxf(b.x + bw + 1, c.x), rx0, rx1, true);
-        skip_right = clamp_f_to_i32(fminf(b.x + b.w - bw - 1, c.x + c.w), rx0, rx1, false);
-        skip_top = clamp_f_to_i32(fmaxf(b.y + radius + bw + 1, c.y), ry0, ry1, true);
-        skip_bottom = clamp_f_to_i32(fminf(b.y + b.h - radius - bw - 1, c.y + c.h), ry0, ry1, false);
+        skip_left = clamp_f_to_i32(fast_fmaxf(b.x + bw + 1, c.x), rx0, rx1, true);
+        skip_right = clamp_f_to_i32(fast_fminf(b.x + b.w - bw - 1, c.x + c.w), rx0, rx1, false);
+        skip_top = clamp_f_to_i32(fast_fmaxf(b.y + radius + bw + 1, c.y), ry0, ry1, true);
+        skip_bottom = clamp_f_to_i32(fast_fminf(b.y + b.h - radius - bw - 1, c.y + c.h), ry0, ry1, false);
     }
     /* For qx <= 0, positive distance depends only on y. All negative
        distances have full coverage. Check both pixel centres to keep
@@ -1237,20 +1313,20 @@ static void rasterize_shadow_tile(
         GPUI_ISFINITE(cx) && GPUI_ISFINITE(cy) && GPUI_ISFINITE(hx_r) && GPUI_ISFINITE(hy_r) &&
         GPUI_ISFINITE(inv_blur) && fabsf(cx) < 1e6f && fabsf(cy) < 1e6f &&
         hx_r >= 0.0f && hx_r < 1e6f && hy_r >= 0.0f && hy_r < 1e6f &&
-        (2.0f * cx) == floorf(2.0f * cx) && (2.0f * hx_r) == floorf(2.0f * hx_r) &&
-        (2.0f * cy) == floorf(2.0f * cy) && (2.0f * hy_r) == floorf(2.0f * hy_r) &&
+        is_exact_int_f32(2.0f * cx) && is_exact_int_f32(2.0f * hx_r) &&
+        is_exact_int_f32(2.0f * cy) && is_exact_int_f32(2.0f * hy_r) &&
         (rx1 - rx0) <= (int32_t)TILE_SIZE) {
         float L_f = cx - hx_r;
         float R_f = cx + hx_r;
         float T_f = cy - hy_r;
         float B_f = cy + hy_r;
-        int32_t ext = (int32_t)ceilf(rad + blur);
+        int32_t ext = fast_ceil_pos_i32(rad + blur);
         if (ext < 1) { ext = 1; }
         while (ext < (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) < blur) {
             ext++;
         }
-        if (L_f == floorf(L_f) && R_f == floorf(R_f) &&
-            T_f == floorf(T_f) && B_f == floorf(B_f) &&
+        if (is_exact_int_f32(L_f) && is_exact_int_f32(R_f) &&
+            is_exact_int_f32(T_f) && is_exact_int_f32(B_f) &&
             ext <= (int32_t)CORNER_LUT_MAX_E && (((float)ext + 0.5f) - rad) >= blur) {
             const int32_t L = (int32_t)L_f;
             const int32_t R = (int32_t)R_f;
@@ -1578,8 +1654,8 @@ static void rasterize_sprite_tile(
         sp->bounds.y < -65536.0f || sp->bounds.y > 65536.0f) {
         return;
     }
-    int32_t sx = (int32_t)lroundf(sp->bounds.x);
-    int32_t sy = (int32_t)lroundf(sp->bounds.y);
+    int32_t sx = fast_lround_f32(sp->bounds.x);
+    int32_t sy = fast_lround_f32(sp->bounds.y);
     int32_t clip_x0 = clamp_f_to_i32(sp->clip.x, tx0, tx1, false);
     int32_t clip_y0 = clamp_f_to_i32(sp->clip.y, ty0, ty1, false);
     int32_t clip_x1 = clamp_f_to_i32(sp->clip.x + sp->clip.w, tx0, tx1, true);
@@ -1781,6 +1857,8 @@ static void rasterize_tile_row(
     uint32_t atlas_h,
     const gpui_simd_ops_t *simd,
     sw_corner_cache_t *cache,
+    bool has_opaque_cover,
+    bool has_large_quad,
     uint32_t *out_drawn,
     uint32_t *out_skipped,
     uint64_t *out_pixels);
@@ -1807,6 +1885,8 @@ static void *sw_worker_main(void *arg) {
         const uint8_t *atlas = r->cur_atlas;
         uint32_t atlas_w = r->cur_atlas_w;
         uint32_t atlas_h = r->cur_atlas_h;
+        bool has_opaque_cover = r->cur_has_opaque_cover;
+        bool has_large_quad = r->cur_has_large_quad;
         uint32_t tiles_x = r->tiles_x;
         uint32_t tiles_y = r->tiles_y;
         pthread_mutex_unlock(&r->pool_mu);
@@ -1821,7 +1901,7 @@ static void *sw_worker_main(void *arg) {
                 break;
             }
             rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, atlas, atlas_w, atlas_h, simd,
-                               cache, &drawn, &skipped, &pixels);
+                               cache, has_opaque_cover, has_large_quad, &drawn, &skipped, &pixels);
         }
         r->slot_stats[slot].drawn = drawn;
         r->slot_stats[slot].skipped = skipped;
@@ -2127,6 +2207,8 @@ static void rasterize_tile_row(
     uint32_t atlas_h,
     const gpui_simd_ops_t *simd,
     sw_corner_cache_t *cache,
+    bool has_opaque_cover,
+    bool has_large_quad,
     uint32_t *out_drawn,
     uint32_t *out_skipped,
     uint64_t *out_pixels) {
@@ -2160,25 +2242,26 @@ static void rasterize_tile_row(
         uint32_t fill = clear_premul;
         size_t tw = (size_t)(x1 - x0);
 
-        /* OPT-14: Back-to-front full-tile opaque quad occlusion culling.
-         * If an opaque quad's flat interior covers the entire tile, skip every
-         * occluded command beneath it and fuse the tile clear directly with it. */
+        /* OPT-14 / OPT-17: Back-to-front full-tile opaque quad occlusion culling.
+         * Only scan when Pass 1 saw at least one opaque quad wide/tall enough to cover a tile. */
         bool occluded = false;
-        for (uint32_t k = end; k > start; --k) {
-            const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k - 1U]];
-            if (cmd->kind == GPUI_PRIM_QUAD) {
-                const gpui_quad_t *q = &scene->quads[cmd->index];
-                if (((q->bg_rgba >> 24U) == 255U) && quad_covers_tile_flat(q, x0, y0, x1, y1)) {
-                    fill = q->bg_rgba; /* Already premultiplied when alpha == 255 */
-                    *out_pixels += tw * th;
-                    start = k;
-                    occluded = true;
-                    break;
+        if (has_opaque_cover) {
+            for (uint32_t k = end; k > start; --k) {
+                const gpui_scene_cmd_t *cmd = &scene->commands[r->tile_cmds[k - 1U]];
+                if (cmd->kind == GPUI_PRIM_QUAD) {
+                    const gpui_quad_t *q = &scene->quads[cmd->index];
+                    if (((q->bg_rgba >> 24U) == 255U) && quad_covers_tile_flat(q, x0, y0, x1, y1)) {
+                        fill = q->bg_rgba; /* Already premultiplied when alpha == 255 */
+                        *out_pixels += tw * th;
+                        start = k;
+                        occluded = true;
+                        break;
+                    }
                 }
             }
         }
         /* Otherwise fuse clear and the first translucent full-tile quad. */
-        if (!occluded && start < end) {
+        if (!occluded && has_large_quad && start < end) {
             const gpui_scene_cmd_t *first = &scene->commands[r->tile_cmds[start]];
             if (first->kind == GPUI_PRIM_QUAD) {
                 const gpui_quad_t *q = &scene->quads[first->index];
@@ -2317,15 +2400,23 @@ gpui_status_t gpui_renderer_render(
         memset(r->tile_counts, 0, num_tiles * sizeof(uint32_t));
     }
 
-    size_t total_refs = 0U;
+    const uint32_t rem_w = r->width % TILE_SIZE;
+    const uint32_t rem_h = r->height % TILE_SIZE;
+    const float min_tile_w = (float)(rem_w != 0U ? rem_w : TILE_SIZE) - 0.01f;
+    const float min_tile_h = (float)(rem_h != 0U ? rem_h : TILE_SIZE) - 0.01f;
+    bool has_opaque_cover = false;
+    bool has_large_quad = false;
+
+    uint64_t total_refs = 0U;
     if (scene->commands != nullptr && scene->cmd_count > 0U) {
         if (!ensure_cmd_ranges_cap(r, (size_t)scene->cmd_count)) {
             return GPUI_ERR_OUT_OF_MEMORY;
         }
         uint16_t *ranges = r->cmd_ranges;
         for (uint32_t ci = 0U; ci < scene->cmd_count; ++ci) {
+            const gpui_scene_cmd_t *cmd = &scene->commands[ci];
             uint32_t tx0 = 0U, ty0 = 0U, tx1 = 0U, ty1 = 0U;
-            if (!cmd_tile_range(scene, &scene->commands[ci], fb_w, fb_h, tiles_x, tiles_y, &tx0, &ty0, &tx1, &ty1)) {
+            if (!cmd_tile_range(scene, cmd, fb_w, fb_h, tiles_x, tiles_y, &tx0, &ty0, &tx1, &ty1)) {
                 ranges[(size_t)ci * 4U] = UINT16_MAX;
                 continue;
             }
@@ -2339,21 +2430,30 @@ gpui_status_t gpui_renderer_render(
                 if (ty0 < dty0) { ty0 = dty0; }
                 if (ty1 > dty1) { ty1 = dty1; }
             }
+            if (cmd->kind == GPUI_PRIM_QUAD) {
+                const gpui_quad_t *q = &scene->quads[cmd->index];
+                if (q->bounds.w >= min_tile_w && q->bounds.h >= min_tile_h) {
+                    has_large_quad = true;
+                    if ((q->bg_rgba >> 24U) == 255U) {
+                        has_opaque_cover = true;
+                    }
+                }
+            }
             ranges[(size_t)ci * 4U + 0U] = (uint16_t)tx0;
             ranges[(size_t)ci * 4U + 1U] = (uint16_t)ty0;
             ranges[(size_t)ci * 4U + 2U] = (uint16_t)tx1;
             ranges[(size_t)ci * 4U + 3U] = (uint16_t)ty1;
+            total_refs += (uint64_t)(tx1 - tx0 + 1U) * (uint64_t)(ty1 - ty0 + 1U);
             for (uint32_t ty = ty0; ty <= ty1; ++ty) {
                 uint32_t row_off = ty * tiles_x;
                 for (uint32_t tx = tx0; tx <= tx1; ++tx) {
                     r->tile_counts[row_off + tx] += 1U;
-                    total_refs += 1U;
                 }
             }
         }
     }
 
-    if (total_refs > (size_t)UINT32_MAX) {
+    if (total_refs > (uint64_t)UINT32_MAX || total_refs > (uint64_t)SIZE_MAX) {
         return GPUI_ERR_OVERFLOW;
     }
 
@@ -2380,7 +2480,7 @@ gpui_status_t gpui_renderer_render(
     }
 
     if (total_refs > 0U) {
-        if (!ensure_tile_cmds_cap(r, total_refs)) {
+        if (!ensure_tile_cmds_cap(r, (size_t)total_refs)) {
             return GPUI_ERR_OUT_OF_MEMORY;
         }
         /* Pass 2: Bin command indices from cached ranges (zero second cmd_tile_range pass) */
@@ -2418,6 +2518,8 @@ gpui_status_t gpui_renderer_render(
         r->cur_atlas = glyph_atlas;
         r->cur_atlas_w = atlas_w;
         r->cur_atlas_h = atlas_h;
+        r->cur_has_opaque_cover = has_opaque_cover;
+        r->cur_has_large_quad = has_large_quad;
         r->workers_active = r->worker_count;
         r->workers_finished = 0U;
         atomic_store_explicit(&r->next_tile_row, 0U, memory_order_relaxed);
@@ -2431,7 +2533,7 @@ gpui_status_t gpui_renderer_render(
                 break;
             }
             rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                               main_cache, &drawn, &skipped, &pixels_shaded);
+                               main_cache, has_opaque_cover, has_large_quad, &drawn, &skipped, &pixels_shaded);
         }
 
         pthread_mutex_lock(&r->pool_mu);
@@ -2452,13 +2554,13 @@ gpui_status_t gpui_renderer_render(
             skipped += dty0 * tiles_x;
             for (uint32_t ty = dty0; ty <= dty1; ++ty) {
                 rasterize_tile_row(r, ty, dtx0, dtx1 + 1U, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                                   main_cache, &drawn, &skipped, &pixels_shaded);
+                                   main_cache, has_opaque_cover, has_large_quad, &drawn, &skipped, &pixels_shaded);
             }
             skipped += (tiles_y - 1U - dty1) * tiles_x;
         } else {
             for (uint32_t ty = 0U; ty < tiles_y; ++ty) {
                 rasterize_tile_row(r, ty, 0U, tiles_x, scene, clear_premul, glyph_atlas, atlas_w, atlas_h, simd,
-                                   main_cache, &drawn, &skipped, &pixels_shaded);
+                                   main_cache, has_opaque_cover, has_large_quad, &drawn, &skipped, &pixels_shaded);
             }
         }
     }

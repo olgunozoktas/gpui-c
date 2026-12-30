@@ -2,6 +2,25 @@
 
 #include <immintrin.h>
 
+static const int16_t AVX2_PMULHRSW_SCALE[256] = {
+        0,   129,   257,   386,   514,   643,   771,   900,  1028,  1157,  1285,  1413,  1542,  1671,  1799,  1928,
+     2056,  2185,  2313,  2441,  2570,  2699,  2827,  2955,  3084,  3213,  3341,  3470,  3598,  3726,  3855,  3984,
+     4112,  4241,  4369,  4498,  4626,  4755,  4883,  5012,  5140,  5268,  5397,  5525,  5654,  5783,  5911,  6039,
+     6168,  6297,  6425,  6554,  6682,  6811,  6939,  7068,  7196,  7325,  7453,  7581,  7710,  7838,  7967,  8096,
+     8224,  8353,  8481,  8609,  8738,  8867,  8995,  9124,  9252,  9381,  9509,  9638,  9766,  9895, 10023, 10152,
+    10280, 10409, 10537, 10666, 10794, 10923, 11051, 11180, 11308, 11437, 11565, 11694, 11822, 11951, 12079, 12208,
+    12336, 12465, 12593, 12722, 12850, 12979, 13107, 13235, 13364, 13493, 13621, 13750, 13878, 14007, 14135, 14264,
+    14392, 14521, 14649, 14778, 14906, 15035, 15163, 15292, 15420, 15549, 15677, 15806, 15934, 16063, 16191, 16320,
+    16448, 16577, 16705, 16834, 16962, 17091, 17219, 17348, 17476, 17605, 17733, 17862, 17990, 18119, 18247, 18376,
+    18504, 18633, 18761, 18890, 19018, 19147, 19275, 19404, 19533, 19661, 19789, 19918, 20046, 20175, 20303, 20432,
+    20560, 20689, 20817, 20946, 21074, 21203, 21331, 21460, 21588, 21717, 21845, 21974, 22102, 22231, 22359, 22488,
+    22616, 22745, 22873, 23002, 23130, 23259, 23387, 23516, 23644, 23773, 23901, 24030, 24159, 24287, 24415, 24544,
+    24672, 24801, 24930, 25058, 25187, 25315, 25443, 25572, 25700, 25829, 25957, 26086, 26214, 26343, 26471, 26600,
+    26729, 26857, 26985, 27114, 27243, 27371, 27500, 27628, 27756, 27885, 28013, 28142, 28270, 28399, 28527, 28656,
+    28784, 28913, 29042, 29170, 29298, 29427, 29555, 29684, 29813, 29941, 30069, 30198, 30327, 30455, 30583, 30712,
+    30840, 30969, 31097, 31226, 31355, 31483, 31611, 31740, 31868, 31997, 32125, 32254, 32382, 32511, 32639, 32767,
+};
+
 static void avx2_blend_solid_rgba8(uint32_t *GPUI_RESTRICT dst, uint32_t src, size_t count) {
     uint32_t sa = (src >> 24U) & 0xFFU;
     if (sa == 0U) {
@@ -19,23 +38,14 @@ static void avx2_blend_solid_rgba8(uint32_t *GPUI_RESTRICT dst, uint32_t src, si
 
     __m256i vsrc = _mm256_set1_epi32((int)src);
     __m256i vzero = _mm256_setzero_si256();
-    __m256i vinv = _mm256_set1_epi16((short)(255U - sa));
-    __m256i v128 = _mm256_set1_epi16(128);
+    __m256i vscale = _mm256_set1_epi16(AVX2_PMULHRSW_SCALE[255U - sa]);
 
     size_t i = 0U;
     for (; i + 8U <= count; i += 8U) {
         __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dst + i));
-        __m256i lo = _mm256_unpacklo_epi8(vd, vzero);
-        __m256i hi = _mm256_unpackhi_epi8(vd, vzero);
-
-        lo = _mm256_add_epi16(_mm256_mullo_epi16(lo, vinv), v128);
-        lo = _mm256_srli_epi16(_mm256_add_epi16(lo, _mm256_srli_epi16(lo, 8)), 8);
-
-        hi = _mm256_add_epi16(_mm256_mullo_epi16(hi, vinv), v128);
-        hi = _mm256_srli_epi16(_mm256_add_epi16(hi, _mm256_srli_epi16(hi, 8)), 8);
-
-        __m256i scaled = _mm256_packus_epi16(lo, hi);
-        __m256i out = _mm256_adds_epu8(vsrc, scaled);
+        __m256i lo = _mm256_mulhrs_epi16(_mm256_unpacklo_epi8(vd, vzero), vscale);
+        __m256i hi = _mm256_mulhrs_epi16(_mm256_unpackhi_epi8(vd, vzero), vscale);
+        __m256i out = _mm256_adds_epu8(vsrc, _mm256_packus_epi16(lo, hi));
         _mm256_storeu_si256((__m256i *)(void *)(dst + i), out);
     }
     if (i < count) {
@@ -47,6 +57,7 @@ static void avx2_blend_span_rgba8(uint32_t *GPUI_RESTRICT dst, const uint32_t *G
     __m256i vzero = _mm256_setzero_si256();
     __m256i v255 = _mm256_set1_epi16(255);
     __m256i v128 = _mm256_set1_epi16(128);
+    __m256i v257 = _mm256_set1_epi16(257);
     __m256i shuf_alpha = _mm256_setr_epi8(
         6, 7, 6, 7, 6, 7, 6, 7, 14, 15, 14, 15, 14, 15, 14, 15,
         6, 7, 6, 7, 6, 7, 6, 7, 14, 15, 14, 15, 14, 15, 14, 15);
@@ -54,6 +65,11 @@ static void avx2_blend_span_rgba8(uint32_t *GPUI_RESTRICT dst, const uint32_t *G
     size_t i = 0U;
     for (; i + 8U <= count; i += 8U) {
         __m256i vs = _mm256_loadu_si256((const __m256i *)(const void *)(src + i));
+        __m256i nz_mask = _mm256_cmpgt_epi32(_mm256_srli_epi32(vs, 24), vzero);
+        if (_mm256_testz_si256(nz_mask, nz_mask)) {
+            continue;
+        }
+        vs = _mm256_and_si256(vs, nz_mask);
         __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dst + i));
 
         __m256i s_lo = _mm256_unpacklo_epi8(vs, vzero);
@@ -61,14 +77,8 @@ static void avx2_blend_span_rgba8(uint32_t *GPUI_RESTRICT dst, const uint32_t *G
         __m256i inv_lo = _mm256_sub_epi16(v255, _mm256_shuffle_epi8(s_lo, shuf_alpha));
         __m256i inv_hi = _mm256_sub_epi16(v255, _mm256_shuffle_epi8(s_hi, shuf_alpha));
 
-        __m256i d_lo = _mm256_unpacklo_epi8(vd, vzero);
-        __m256i d_hi = _mm256_unpackhi_epi8(vd, vzero);
-
-        d_lo = _mm256_add_epi16(_mm256_mullo_epi16(d_lo, inv_lo), v128);
-        d_lo = _mm256_srli_epi16(_mm256_add_epi16(d_lo, _mm256_srli_epi16(d_lo, 8)), 8);
-
-        d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128);
-        d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
+        __m256i d_lo = _mm256_mulhi_epu16(_mm256_add_epi16(_mm256_mullo_epi16(_mm256_unpacklo_epi8(vd, vzero), inv_lo), v128), v257);
+        __m256i d_hi = _mm256_mulhi_epu16(_mm256_add_epi16(_mm256_mullo_epi16(_mm256_unpackhi_epi8(vd, vzero), inv_hi), v128), v257);
 
         __m256i out = _mm256_adds_epu8(vs, _mm256_packus_epi16(d_lo, d_hi));
         _mm256_storeu_si256((__m256i *)(void *)(dst + i), out);
@@ -354,15 +364,16 @@ void gpui_avx2_blit_mono_sprite_rgba8(
     if (sa == 0U || span_len == 0U || rows == 0U) {
         return;
     }
-    const short sr = (short)(color & 0xFFU);
-    const short sg = (short)((color >> 8U) & 0xFFU);
-    const short sb = (short)((color >> 16U) & 0xFFU);
-    const __m128i vcol_px = _mm_set_epi16(255, sb, sg, sr, 255, sb, sg, sr);
-    const __m256i vcol16 = _mm256_broadcastsi128_si256(vcol_px);
+    const int16_t sr_s = AVX2_PMULHRSW_SCALE[color & 0xFFU];
+    const int16_t sg_s = AVX2_PMULHRSW_SCALE[(color >> 8U) & 0xFFU];
+    const int16_t sb_s = AVX2_PMULHRSW_SCALE[(color >> 16U) & 0xFFU];
+    const int16_t sa_s = AVX2_PMULHRSW_SCALE[255U];
+    const __m128i vcol_px = _mm_set_epi16(sa_s, sb_s, sg_s, sr_s, sa_s, sb_s, sg_s, sr_s);
+    const __m256i vcol_scale = _mm256_broadcastsi128_si256(vcol_px);
     const __m256i v128 = _mm256_set1_epi16(128);
     const __m256i v255 = _mm256_set1_epi16(255);
-    const __m128i v128_128 = _mm_set1_epi16(128);
-    const __m128i vsa16 = _mm_set1_epi16((short)sa);
+    const __m256i v257 = _mm256_set1_epi16(257);
+    const __m128i vsa_scale128 = _mm_set1_epi16(AVX2_PMULHRSW_SCALE[sa]);
     const __m128i shuf_lo = _mm_set_epi8(3, 2, 3, 2, 3, 2, 3, 2, 1, 0, 1, 0, 1, 0, 1, 0);
     const __m128i shuf_hi = _mm_set_epi8(7, 6, 7, 6, 7, 6, 7, 6, 5, 4, 5, 4, 5, 4, 5, 4);
 
@@ -376,8 +387,7 @@ void gpui_avx2_blit_mono_sprite_rgba8(
             }
             __m128i veff = _mm_cvtepu8_epi16(_mm_cvtsi32_si128((int)c4));
             if (sa != 255U) {
-                veff = _mm_add_epi16(_mm_mullo_epi16(veff, vsa16), v128_128);
-                veff = _mm_srli_epi16(_mm_add_epi16(veff, _mm_srli_epi16(veff, 8)), 8);
+                veff = _mm_mulhrs_epi16(veff, vsa_scale128);
                 if (_mm_testz_si128(veff, veff)) {
                     continue;
                 }
@@ -385,10 +395,8 @@ void gpui_avx2_blit_mono_sprite_rgba8(
             __m256i va = _mm256_set_m128i(_mm_shuffle_epi8(veff, shuf_hi), _mm_shuffle_epi8(veff, shuf_lo));
             __m128i vd8 = _mm_loadu_si128((const __m128i *)(const void *)(dst_row + x));
             __m256i vd16 = _mm256_cvtepu8_epi16(vd8);
-            __m256i ts = _mm256_add_epi16(_mm256_mullo_epi16(vcol16, va), v128);
-            __m256i spm = _mm256_srli_epi16(_mm256_add_epi16(ts, _mm256_srli_epi16(ts, 8)), 8);
-            __m256i td = _mm256_add_epi16(_mm256_mullo_epi16(vd16, _mm256_sub_epi16(v255, va)), v128);
-            __m256i dsc = _mm256_srli_epi16(_mm256_add_epi16(td, _mm256_srli_epi16(td, 8)), 8);
+            __m256i spm = _mm256_mulhrs_epi16(va, vcol_scale);
+            __m256i dsc = _mm256_mulhi_epu16(_mm256_add_epi16(_mm256_mullo_epi16(vd16, _mm256_sub_epi16(v255, va)), v128), v257);
             __m256i out16 = _mm256_add_epi16(spm, dsc);
             __m128i out8 = _mm_packus_epi16(_mm256_castsi256_si128(out16), _mm256_extracti128_si256(out16, 1));
             _mm_storeu_si128((__m128i *)(void *)(dst_row + x), out8);
@@ -408,7 +416,7 @@ void gpui_avx2_blit_mono_sprite_rgba8(
     }
 }
 
-/* OPT-14: 2D AVX2 solid-rect overwrite & premultiplied OVER blitter */
+/* OPT-14 / OPT-17: 2D AVX2 solid-rect overwrite & PMULHRSW premultiplied OVER blitter */
 void gpui_avx2_fill_rect_rgba8(
     uint32_t *GPUI_RESTRICT dst_row,
     size_t fb_stride,
@@ -454,20 +462,15 @@ void gpui_avx2_blend_solid_rect_rgba8(
 
     const __m256i vsrc = _mm256_set1_epi32((int)src_premul_rgba);
     const __m256i vzero = _mm256_setzero_si256();
-    const __m256i vinv = _mm256_set1_epi16((short)(255U - sa));
-    const __m256i v128 = _mm256_set1_epi16(128);
+    const __m256i vscale = _mm256_set1_epi16(AVX2_PMULHRSW_SCALE[255U - sa]);
     const size_t full_end = width & ~(size_t)7U;
     const size_t rem = width - full_end;
 
     for (size_t y = 0U; y < rows; ++y) {
         for (size_t x = 0U; x < full_end; x += 8U) {
             __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dst_row + x));
-            __m256i lo = _mm256_unpacklo_epi8(vd, vzero);
-            __m256i hi = _mm256_unpackhi_epi8(vd, vzero);
-            lo = _mm256_add_epi16(_mm256_mullo_epi16(lo, vinv), v128);
-            lo = _mm256_srli_epi16(_mm256_add_epi16(lo, _mm256_srli_epi16(lo, 8)), 8);
-            hi = _mm256_add_epi16(_mm256_mullo_epi16(hi, vinv), v128);
-            hi = _mm256_srli_epi16(_mm256_add_epi16(hi, _mm256_srli_epi16(hi, 8)), 8);
+            __m256i lo = _mm256_mulhrs_epi16(_mm256_unpacklo_epi8(vd, vzero), vscale);
+            __m256i hi = _mm256_mulhrs_epi16(_mm256_unpackhi_epi8(vd, vzero), vscale);
             __m256i out = _mm256_adds_epu8(vsrc, _mm256_packus_epi16(lo, hi));
             _mm256_storeu_si256((__m256i *)(void *)(dst_row + x), out);
         }
@@ -490,11 +493,8 @@ void gpui_avx2_blend_row_repeat_rgba8(
         return;
     }
     const __m256i vzero = _mm256_setzero_si256();
-    const __m256i v255 = _mm256_set1_epi16(255);
-    const __m256i v128 = _mm256_set1_epi16(128);
-    const __m256i shuf_alpha = _mm256_set_epi8(
-        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
-        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6);
+    static const uint8_t LO_IDX[4] = { 0U, 1U, 4U, 5U };
+    static const uint8_t HI_IDX[4] = { 2U, 3U, 6U, 7U };
 
     const size_t full_end = width & ~(size_t)7U;
     for (size_t x = 0U; x < full_end; x += 8U) {
@@ -504,19 +504,21 @@ void gpui_avx2_blend_row_repeat_rgba8(
             continue;
         }
         const __m256i vsrc_clean = _mm256_and_si256(vsrc, nz_mask);
-        const __m256i s_lo = _mm256_unpacklo_epi8(vsrc_clean, vzero);
-        const __m256i s_hi = _mm256_unpackhi_epi8(vsrc_clean, vzero);
-        const __m256i inv_lo = _mm256_sub_epi16(v255, _mm256_shuffle_epi8(s_lo, shuf_alpha));
-        const __m256i inv_hi = _mm256_sub_epi16(v255, _mm256_shuffle_epi8(s_hi, shuf_alpha));
+        uint64_t lo_s[4];
+        uint64_t hi_s[4];
+        for (size_t p = 0U; p < 4U; ++p) {
+            uint32_t sa_l = (src_row[x + LO_IDX[p]] >> 24U) & 0xFFU;
+            lo_s[p] = (uint64_t)(uint16_t)AVX2_PMULHRSW_SCALE[255U - sa_l] * 0x0001000100010001ULL;
+            uint32_t sa_h = (src_row[x + HI_IDX[p]] >> 24U) & 0xFFU;
+            hi_s[p] = (uint64_t)(uint16_t)AVX2_PMULHRSW_SCALE[255U - sa_h] * 0x0001000100010001ULL;
+        }
+        const __m256i vscale_lo = _mm256_loadu_si256((const __m256i *)(const void *)lo_s);
+        const __m256i vscale_hi = _mm256_loadu_si256((const __m256i *)(const void *)hi_s);
         uint32_t *col_dst = dst_row + x;
         for (size_t y = 0U; y < rows; ++y) {
             __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)col_dst);
-            __m256i d_lo = _mm256_unpacklo_epi8(vd, vzero);
-            __m256i d_hi = _mm256_unpackhi_epi8(vd, vzero);
-            d_lo = _mm256_add_epi16(_mm256_mullo_epi16(d_lo, inv_lo), v128);
-            d_lo = _mm256_srli_epi16(_mm256_add_epi16(d_lo, _mm256_srli_epi16(d_lo, 8)), 8);
-            d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128);
-            d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
+            __m256i d_lo = _mm256_mulhrs_epi16(_mm256_unpacklo_epi8(vd, vzero), vscale_lo);
+            __m256i d_hi = _mm256_mulhrs_epi16(_mm256_unpackhi_epi8(vd, vzero), vscale_hi);
             __m256i out = _mm256_adds_epu8(vsrc_clean, _mm256_packus_epi16(d_lo, d_hi));
             _mm256_storeu_si256((__m256i *)(void *)col_dst, out);
             if (y + 1U < rows) {
@@ -546,6 +548,7 @@ void gpui_avx2_blend_black_alpha_u8_rgba8(
     const __m256i vzero = _mm256_setzero_si256();
     const __m256i v255_32 = _mm256_set1_epi32(255);
     const __m256i v128 = _mm256_set1_epi16(128);
+    const __m256i v257 = _mm256_set1_epi16(257);
     const __m256i shuf_inv_lo = _mm256_set_epi8(
         5, 4, 5, 4, 5, 4, 5, 4, 1, 0, 1, 0, 1, 0, 1, 0,
         5, 4, 5, 4, 5, 4, 5, 4, 1, 0, 1, 0, 1, 0, 1, 0);
@@ -565,12 +568,8 @@ void gpui_avx2_blend_black_alpha_u8_rgba8(
         __m256i inv_lo = _mm256_shuffle_epi8(vinv32, shuf_inv_lo);
         __m256i inv_hi = _mm256_shuffle_epi8(vinv32, shuf_inv_hi);
         __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)(dst + i));
-        __m256i d_lo = _mm256_unpacklo_epi8(vd, vzero);
-        __m256i d_hi = _mm256_unpackhi_epi8(vd, vzero);
-        d_lo = _mm256_add_epi16(_mm256_mullo_epi16(d_lo, inv_lo), v128);
-        d_lo = _mm256_srli_epi16(_mm256_add_epi16(d_lo, _mm256_srli_epi16(d_lo, 8)), 8);
-        d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128);
-        d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
+        __m256i d_lo = _mm256_mulhi_epu16(_mm256_add_epi16(_mm256_mullo_epi16(_mm256_unpacklo_epi8(vd, vzero), inv_lo), v128), v257);
+        __m256i d_hi = _mm256_mulhi_epu16(_mm256_add_epi16(_mm256_mullo_epi16(_mm256_unpackhi_epi8(vd, vzero), inv_hi), v128), v257);
         __m256i out = _mm256_adds_epu8(_mm256_slli_epi32(vsa, 24), _mm256_packus_epi16(d_lo, d_hi));
         _mm256_storeu_si256((__m256i *)(void *)(dst + i), out);
     }

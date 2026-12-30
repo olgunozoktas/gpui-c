@@ -293,3 +293,32 @@ Every optimization below follows the Continuous Optimization Loop (Understand �
 
 
 
+---
+
+## OPT-17: Bit-Exact 1-Instruction `PMULHRSW` / `VPMULHUW` SIMD Blending, Zero-PLT Inline Math & Scene-Level Tile Occlusion Fast-Skip
+
+- **Problem**:
+  1. `objdump -dr` on portable x86-64 `-O3` `sw_renderer.c.o` revealed **69 `libm` PLT call sites** (`40× floorf`, `25× ceilf`, `2× lroundf`, `2× fminf/fmaxf`) inside `clamp_f_to_i32`, `rasterize_rounded_quad_tile`, `rasterize_shadow_tile`, and `rasterize_sprite_tile` — forcing caller-saved XMM/GPR register spills and ~100K+ PLT calls per frame on dense quad/glyph workloads.
+  2. Every AVX-512 and AVX2 blitter evaluated `div255_exact(x * inv)` using a 5-instruction dependent chain (`vpmullw` + `vpaddw 128` + `vpsrlw 8` + `vpaddw` + `vpsrlw 8`) on every 16-pixel / 8-pixel chunk.
+  3. `rasterize_tile_row` scanned backwards through every binned command in all 510 tiles searching for a full-tile opaque cover even on scenes containing zero opaque tile-covering quads (e.g. `10K quads`, `12K glyphs`, `1.5K rounded+shadow`).
+  4. `avx2_blend_span_rgba8` did not mask out non-canonical `alpha == 0` source pixels with non-zero RGB payload (`0x00123456`).
+- **Proposed Solution**:
+  - **Bit-exact 256-entry `PMULHRSW` scale table (`src/simd/simd_{avx512,avx2}.c`)**: A 512-byte L1-hot `int16_t[256]` lookup table (`0/65,536` mismatches vs `div255_exact(x * inv)` across every `(x, inv) ∈ [0..255]²`) replaces the entire 5-instruction scaling chain with **1 single `vpmulhrsw` instruction** (`_mm512_mulhrs_epi16` / `_mm256_mulhrs_epi16` / `_mm_mulhrs_epi16`) in solid-rect, solid-span, hoisted 2D LUT solid bands, hoisted `blend_row_repeat_rgba8` vertical strips, mono-sprite constant-color source premultiplication, and translucent glyph alpha scaling.
+  - **1-instruction `VPMULHUW` `div255` (`src/simd/simd_{avx512,avx2}.c`)**: Replaces the 3-instruction `(t + (t >> 8)) >> 8` tail with `_mm512_mulhi_epu16(t, v257)` / `_mm256_mulhi_epu16(t, v257)` (`0/65,536` mismatches) across variable-alpha span, black-alpha, 2D LUT band, and mono-sprite destination scaling kernels, and adds zero-alpha lane masking to `avx2_blend_span_rgba8`.
+  - **Zero-PLT inline math & Pass 1 scene occlusion flags (`src/renderer/sw_renderer.c`)**: Replaces hot `floorf`/`ceilf`/`lroundf`/`fmaxf`/`fminf` with bit-exact bounded inline helpers (`clamp_f_to_i32`, `is_exact_int_f32`, `fast_ceil_pos_i32`, Sterbenz-exact `fast_lround_f32`, `fast_fmaxf`, `fast_fminf`) with `GPUI_NOINLINE` cold fallbacks (reducing hot-path libm PLT calls from 69 to 0); hoists `total_refs` outside Pass 1's inner tile loop and tracks `has_opaque_cover` / `has_large_quad` against `min_tile_w`/`min_tile_h` (preserving partial edge-tile occlusion).
+- **Before / After Measurements (3-Round Interleaved A/B + Isolated `CLOCK_PROCESS_CPUTIME_ID`, GCC 13.3.0 `-O3 -DNDEBUG`, 4-vCPU Xeon AVX-512)**:
+  - **Total suite CPU across all 7 renderer benchmarks (3 rounds)**:
+    - Round 1: `3.140 s → 2.760 s` (**`-12.1%`**)
+    - Round 2: `3.170 s → 2.800 s` (**`-11.7%`**)
+    - Round 3: `3.060 s → 2.780 s` (**`-9.2%`**)
+  - **Isolated per-frame CPU time (`CLOCK_PROCESS_CPUTIME_ID`, 6/6 bit-exact framebuffer hashes)**:
+    - `1080p 10K quads (FULL)`: **`10.453 ms → 8.002 ms` (`-23.4%` CPU, `1.31×` faster; min wall `3,852 → 3,118 µs`)**
+    - `1080p 12K glyphs opaque (FULL)`: **`5.818 ms → 4.973 ms` (`-14.5%` CPU, `1.17×` faster; min wall `2,328 → 2,088 µs`)**
+    - `1080p 12K glyphs alpha (FULL)`: **`6.661 ms → 5.803 ms` (`-12.9%` CPU, `1.15×` faster; min wall `2,670 → 2,198 µs`)**
+    - `1080p 1.5K rounded+shadow (FULL)`: **`19.570 ms → 18.459 ms` (`-5.7%` CPU; min wall `13,094 → 12,148 µs`)**
+    - `1080p 1K quads (FULL)`: **`3.066 ms → 2.937 ms` (`-4.2%` CPU; min wall `701 → 643 µs`)**
+  - Zero steady-state heap allocations (`frame_allocs = 0`) and zero public ABI changes.
+- **Correctness Verification**:
+  - Added `test_opt17_pmulhrsw_and_vpmulhuw_exhaustive_bit_exact` (`tests/test_simd.c`, verifying all `256 × 256 = 65,536` alpha×channel pairs, non-canonical `0x00123456` on AVX2 & AVX-512, and all 256 glyph coverage values across opaque/translucent colors) and `test_opt17_zero_plt_rounding_and_occlusion_edge_cases` (`tests/test_scene_renderer.c`, covering `10.4999990f`/`20.5f`/`-0.5f`/`-0.49999997f` Sterbenz rounding and non-64-multiple `100×100` partial edge-tile opaque occlusion).
+  - Independently audited by clean-context subagent (`Independent OPT-17 Safety Auditor`): all 65,536 SIMD pairs, 11,436 float32 boundaries, C23 provenance, and TSan visibility verified **PASS**; both audit findings (`uint64_t total_refs` overflow guard for 32-bit `wasm32`, `-0.01f` ULP margin on `min_tile_w/h` + regression test, plus slow-path `int32_t` bounds clamps) fixed and verified across all 7 presets (`release`, `asan-ubsan`, `tsan`, `release-hardened`, `clang-release`, `web-scalar`, `web-simd128`).
+- **Final Decision**: **KEPT**.

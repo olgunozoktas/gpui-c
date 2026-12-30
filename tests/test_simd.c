@@ -139,10 +139,114 @@ static void test_bgra_rows(void) {
     }
 }
 
+#include "../src/simd/simd_internal.h"
+
+/* OPT-17: Exhaustive 256 x 256 = 65,536-pair bit-exact verification of PMULHRSW & VPMULHUW
+ * solid, span (incl. non-canonical 0x00123456), row-repeat, black-alpha, and mono-sprite blitters. */
+static void test_opt17_pmulhrsw_and_vpmulhuw_exhaustive_bit_exact(void) {
+    const gpui_simd_ops_t *ref = gpui_simd_get_for_level(GPUI_SIMD_LEVEL_SCALAR);
+    uint32_t dst_init[256];
+    uint32_t dst_ref[256];
+    uint32_t dst_tst[256];
+    for (uint32_t x = 0U; x < 256U; ++x) {
+        dst_init[x] = x | (((255U - x) & 0xFFU) << 8U) | (((x * 7U) & 0xFFU) << 16U) | (((x * 13U) & 0xFFU) << 24U);
+    }
+
+    const gpui_simd_level_t levels[] = { GPUI_SIMD_LEVEL_AVX2, GPUI_SIMD_LEVEL_AVX512 };
+    for (size_t li = 0U; li < 2U; ++li) {
+        if (!gpui_simd_level_supported(levels[li])) { continue; }
+        const gpui_simd_ops_t *ops = gpui_simd_get_for_level(levels[li]);
+
+        /* 1. Every alpha in 0..255 against all 256 destination channel values */
+        for (uint32_t sa = 0U; sa < 256U; ++sa) {
+            uint32_t src = gpui_rgba8_premultiply(gpui_rgba8(
+                (uint8_t)((sa * 3U + 11U) & 0xFFU),
+                (uint8_t)((255U - sa) & 0xFFU),
+                (uint8_t)((sa * 5U + 29U) & 0xFFU),
+                (uint8_t)sa));
+            memcpy(dst_ref, dst_init, sizeof(dst_init));
+            memcpy(dst_tst, dst_init, sizeof(dst_init));
+            ref->blend_solid_rgba8(dst_ref, src, 256U);
+            ops->blend_solid_rgba8(dst_tst, src, 256U);
+            TEST_ASSERT(memcmp(dst_ref, dst_tst, sizeof(dst_init)) == 0);
+        }
+
+        /* 2. Non-canonical zero-alpha (0x00123456) mixed with all alphas across widths 0..35 */
+        uint32_t span[40];
+        for (uint32_t i = 0U; i < 40U; ++i) {
+            span[i] = (i % 3U == 0U)
+                ? 0x00123456U
+                : gpui_rgba8_premultiply(gpui_rgba8((uint8_t)(i * 19U), (uint8_t)(240U - i * 5U), (uint8_t)(i * 11U), (uint8_t)((i * 23U) & 0xFFU)));
+        }
+        for (size_t w = 0U; w <= 35U; ++w) {
+            memcpy(dst_ref, dst_init, 40U * sizeof(uint32_t));
+            memcpy(dst_tst, dst_init, 40U * sizeof(uint32_t));
+            ref->blend_span_rgba8(dst_ref, span, w);
+            ops->blend_span_rgba8(dst_tst, span, w);
+            TEST_ASSERT(memcmp(dst_ref, dst_tst, 40U * sizeof(uint32_t)) == 0);
+        }
+    }
+
+#if defined(__x86_64__) || defined(_M_X64)
+    /* 3. Exhaustive 2D solid-rect, row-repeat & mono-sprite (all 256 coverage bytes, opaque & translucent) */
+    uint8_t cov_all[256];
+    for (uint32_t i = 0U; i < 256U; ++i) { cov_all[i] = (uint8_t)i; }
+    const uint32_t test_colors[4] = {
+        gpui_rgba8(226U, 232U, 240U, 255U),
+        gpui_rgba8(56U, 189U, 248U, 192U),
+        gpui_rgba8(17U, 128U, 255U, 11U),
+        gpui_rgba8(255U, 0U, 127U, 1U),
+    };
+    for (int ci = 0; ci < 4; ++ci) {
+        uint32_t col = test_colors[ci];
+        uint32_t sa = col >> 24U;
+        uint32_t ref_out[256];
+        for (uint32_t i = 0U; i < 256U; ++i) {
+            uint32_t d = dst_init[i];
+            uint32_t eff = (sa == 255U) ? cov_all[i] : (((sa * cov_all[i] + 128U) + ((sa * cov_all[i] + 128U) >> 8U)) >> 8U);
+            if (eff == 0U) {
+                ref_out[i] = d;
+            } else {
+                uint32_t inv = 255U - eff;
+                uint32_t r = (((((col & 0xFFU) * eff + 128U) + (((col & 0xFFU) * eff + 128U) >> 8U)) >> 8U) +
+                              ((((d & 0xFFU) * inv + 128U) + (((d & 0xFFU) * inv + 128U) >> 8U)) >> 8U));
+                uint32_t g = ((((((col >> 8U) & 0xFFU) * eff + 128U) + ((((col >> 8U) & 0xFFU) * eff + 128U) >> 8U)) >> 8U) +
+                              (((((d >> 8U) & 0xFFU) * inv + 128U) + ((((d >> 8U) & 0xFFU) * inv + 128U) >> 8U)) >> 8U));
+                uint32_t b = ((((((col >> 16U) & 0xFFU) * eff + 128U) + ((((col >> 16U) & 0xFFU) * eff + 128U) >> 8U)) >> 8U) +
+                              (((((d >> 16U) & 0xFFU) * inv + 128U) + ((((d >> 16U) & 0xFFU) * inv + 128U) >> 8U)) >> 8U));
+                uint32_t a = eff + (((((d >> 24U) & 0xFFU) * inv + 128U) + ((((d >> 24U) & 0xFFU) * inv + 128U) >> 8U)) >> 8U);
+                if (r > 255U) { r = 255U; }
+                if (g > 255U) { g = 255U; }
+                if (b > 255U) { b = 255U; }
+                if (a > 255U) { a = 255U; }
+                ref_out[i] = r | (g << 8U) | (b << 16U) | (a << 24U);
+            }
+        }
+        if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX2)) {
+            memcpy(dst_tst, dst_init, sizeof(dst_init));
+            gpui_avx2_blit_mono_sprite_rgba8(dst_tst, 16U, cov_all, 16U, 16U, 16U, col);
+            TEST_ASSERT(memcmp(ref_out, dst_tst, sizeof(dst_init)) == 0);
+            memcpy(dst_tst, dst_init, sizeof(dst_init));
+            gpui_avx2_blit_mono_sprite_rgba8(dst_tst, 256U, cov_all, 256U, 256U, 1U, col);
+            TEST_ASSERT(memcmp(ref_out, dst_tst, sizeof(dst_init)) == 0);
+        }
+        if (gpui_simd_level_supported(GPUI_SIMD_LEVEL_AVX512)) {
+            memcpy(dst_tst, dst_init, sizeof(dst_init));
+            gpui_avx512_blit_mono_sprite_rgba8(dst_tst, 16U, cov_all, 16U, 16U, 16U, col);
+            TEST_ASSERT(memcmp(ref_out, dst_tst, sizeof(dst_init)) == 0);
+            memcpy(dst_tst, dst_init, sizeof(dst_init));
+            gpui_avx512_blit_mono_sprite_rgba8(dst_tst, 256U, cov_all, 256U, 256U, 1U, col);
+            TEST_ASSERT(memcmp(ref_out, dst_tst, sizeof(dst_init)) == 0);
+        }
+    }
+#endif
+}
+
 int main(void) {
     printf("=== test_simd ===\n");
     RUN_TEST(test_simd_differential_all_levels);
     RUN_TEST(test_utf8_simd_validation);
     RUN_TEST(test_bgra_rows);
+    RUN_TEST(test_opt17_pmulhrsw_and_vpmulhuw_exhaustive_bit_exact);
     TEST_SUMMARY();
 }
