@@ -16,7 +16,7 @@ PLATFORMS = {
         cpu="arm64 · Simulator x86_64 / arm64", runtime="UIKit · XCFramework", search="apple swift mobile ipad iphone simulator xcframework uikit",
         intro="Choose the dashboard or try the offline sign-in form. The account example shares its C controls and validation rules with Android.",
         image="platform-tablet.png", size=(1024,768), alt="Light dashboard with navigation, chart and rows in a tablet layout",
-        caption="Tablet layout · 1024 × 768", proof="Shared C dashboard rendered headlessly on Linux. UIKit capture pending.",
+        caption="Tablet layout · 1024 × 768", proof="Shared C dashboard rendered headlessly on Linux. Dashboard capture pending. See the account views below.",
         title="Build the XCFramework", command="GPUI_ENABLE_GSAP=OFF bash ports/ios/build_xcframework.sh",
         setup="Use a Mac with Xcode, the iOS and Simulator SDKs, CMake and Ninja. The script builds separate device and simulator slices and checks the Objective-C sample with ARC.",
         use="Start an iPhone or iPad simulator in Xcode. The first command launches the account sample. The second runs synthetic input checks in a separate bundle. For the dashboard, use <code>GpuiAppDelegate.m</code> with <code>examples/animated_dashboard_scene.c</code> instead.",
@@ -132,7 +132,16 @@ The images below come from the shared WebAssembly renderer. See the host tests a
 {content}</section>"""
 
 
-def ios_example(report):
+def ios_example(report, captures):
+    def preview(device):
+        w, h, light, dark = captures[device]
+        family = {"iPhone": "phone", "iPad": "tablet"}.get(device, device)
+        return f'''<figure>
+<a data-gpui-id="ios-preview-{family}" data-light="{light}" data-dark="{dark}" href="{dark}">
+<img loading="lazy" width="{w}" height="{h}" src="{dark}" alt="Open full-size {device} sign-in form"></a>
+<figcaption><strong>{escape(device)}</strong> · {w} × {h}</figcaption>
+</figure>'''
+
     from statistics import median
     timings = {}
     for row in report:
@@ -141,15 +150,19 @@ def ios_example(report):
         timings[row["case"]] = median(row["batch_ns"]) / row["pairs"]
     return f'''<section id="account" data-gpui-scope="ios-account" data-gpui-component="example">
 <h2>Offline account form</h2>
+<p>Switch the site theme to compare the light and dark forms. Select a preview to see it at full size.</p>
 <div class="ios-example">
-<img loading="lazy" width="390" height="640" src="../../components/field/portable.png" alt="Email and password validation in the compact C form">
-<div><h3>Try an empty submission</h3>
+{preview("iPhone")}
+{preview("iPad")}
+</div>
+<p class="native-proof">iPhone 16 Pro and iPad Pro 11-inch (M4) · iOS 18.5 Simulator · Xcode 16.4.
+Run 52741544108 captured the empty UIKit views at one pixel per logical point.
+Views exclude the keyboard and system bars. They cannot establish Retina sharpness.</p>
+<h3>Try an empty submission</h3>
 <p>Choose Sign in to reveal both validation messages. Use a sample address, choose Next,
 enter eight sample characters and choose Done. The demo never contacts an authentication service.</p>
 <p>Agents can activate email, password and submit with IDs 8301–8303. The snapshot omits
 entered text. The C model keeps only a character count for the password.</p>
-<img loading="lazy" width="720" height="280" src="../../components/field/landscape.png" alt="Validation in a short landscape window">
-<p class="native-proof">Shared C renders on Linux at 390 × 640 and 720 × 280. UIKit captures are pending.</p></div></div>
 <h3>Simulator results</h3>
 <p>Run 52723112263 · Revision <code>5b4924f</code> · GSAP off</p>
 <div class="ios-runs">

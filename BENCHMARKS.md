@@ -4145,3 +4145,37 @@ and SIMD128 increased by 1,028 bytes to 291,911. The isolated AVX-512
 mask correction left the generated GCC assembly unchanged with Release
 flags, LTO and debug info disabled. This verifies code generation for
 that compiler configuration. No Simulator speedup was measured.
+
+## Glyph final-row guard integration (#172)
+
+[Raw paired dashboard samples](reports/benchmarks/dashboard-glyph-tail.json)
+compare the 8de8ef5 and 575732a GSAP-enabled SIMD128 modules in Chromium
+on Linux. Use `taskset -c 4 python3 scripts/bench_dashboard_pairs.py OLD NEW
+--pairs 10 --blocks 16` with the two WASM directories. Four warmup blocks
+precede 16 alternating recorded blocks per visit. Medians of visit medians
+were 255.99 to 256.77 µs per redraw, 918.75 to 893.75 µs per lifecycle
+and 131.99 to 126.65 ns per idle step. The redraw difference is small
+compared to run-to-run variation. This measures the shared renderer after
+the final-row pointer change in c26bb36. It does not time UIKit or the PNG
+capture. Scalar and SIMD128 GSAP modules shrank by 24 and 13 bytes.
+
+[Second paired run](reports/benchmarks/dashboard-opt14.json) used the
+same protocol, comparing 8de8ef5 with d5473b7 after the concurrent
+OPT-14 integration. Redraw medians were 296.35 and 301.04 µs, lifecycle
+medians 1,059.38 and 1,021.87 µs, and idle medians 139.62 and 140.38 ns.
+The last two visits were slower for both versions. Compare only within
+a run. The GSAP scalar and SIMD128 modules now use 285,346 and 296,447
+bytes. The 20 catalog previews and four Linux form renders were unchanged.
+
+## Dashboard after OPT-15 (#172)
+
+[First run](reports/benchmarks/dashboard-opt15.json) and
+[repeat](reports/benchmarks/dashboard-opt15-repeat.json) compare 8de8ef5
+with 203fef4 using the same alternating 10-visit protocol. The first run
+overlapped guide tests. Redraw medians went from 356.51 to 262.50 µs.
+The repeat without those tests measured 352.34 to 267.19 µs (24.2% lower),
+1,181.25 to 971.88 µs per lifecycle and 160.22 to 165.56 ns per idle step.
+All ten repeat visits favored the new build for redraws. The shared host
+remained noisy. This comparison spans several revisions. It does not
+isolate OPT-15 or establish device latency. GSAP scalar and SIMD128
+modules grew to 290,296 and 302,639 bytes.

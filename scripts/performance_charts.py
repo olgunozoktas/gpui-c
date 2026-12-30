@@ -1359,3 +1359,19 @@ They exclude loading, paint and physical input.</p>
 <p>Compare instrumented traces for the <a href="saved-profile-before.json">original</a>,
 <a href="saved-profile-scan.json">single scan</a> and
 <a href="saved-profile-after.json">updated layout</a>. Their phase medians do not add up to a total.</p>''')
+
+
+def renderer_repeat(report):
+    hashes = ["06fd3ea8114bd8877dc5cf819caea36def3096d7440db90ac6b0ff0aeabd0fa2",
+              "b5415b043a361810a5189530e1ced9d48afc5eb617229705efeeddeb3c24d6a0"]
+    metrics = block_summary(report, "simd128", hashes, "156.0.8078.79", n_visits=10, blocks=16)
+    a, b, _ = metrics["active"]
+    idle_a, idle_b, _ = metrics["idle"]
+    return _figure(
+        "Dashboard redraw across revisions", "Linux Chromium 156 · SIMD128 · 760 × 320",
+        "Median CPU time per redraw", [("8de8ef5", a / 1000), ("203fef4", b / 1000)], "µs",
+        "Both builds use SIMD128. Each of ten browser visits alternated the two revisions "
+        "over 16 blocks of 96 redraws after four warmups. Bars show the median of visit medians. "
+        f"Idle steps took {idle_a:.2f} and {idle_b:.2f} ns respectively. "
+        "This repeat excluded concurrent guide tests and does not measure display latency.",
+        "dashboard-opt15-repeat")

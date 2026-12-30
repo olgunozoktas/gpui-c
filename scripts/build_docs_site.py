@@ -1166,7 +1166,23 @@ document.addEventListener("DOMContentLoaded", () => {
     catalog.querySelector("header").hidden = false;
     connectControls(catalog);
     const account = document.querySelector('[data-gpui-scope="ios-account"]');
-    if (account) connectControls(account);
+    if (account) {
+      const previews = account.querySelectorAll("a[data-dark][data-light]");
+      function syncCaptureTheme() {
+        const mode = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+        for (const link of previews) {
+          const src = link.dataset[mode];
+          if (link.getAttribute("href") !== src) {
+            link.setAttribute("href", src);
+            link.querySelector("img").src = src;
+          }
+          link.dataset.gpuiTheme = mode;
+        }
+      }
+      syncCaptureTheme();
+      window.addEventListener("gpui-theme", syncCaptureTheme);
+      connectControls(account);
+    }
     connectControls(document.querySelector('.native-path a[href="#components"]'));
     filterCatalog();
   }
@@ -1472,6 +1488,30 @@ def main():
     print(f"[docs_site] Generated {count} routes in {out_dir} (base_path={base_path}, rev={rev}, zero Node.js)")
 
 
+def copy_account_views(root, folder):
+    import hashlib
+    import struct
+    captures = {}
+    source = Path(root) / "docs/ios"
+    for device in ("iPhone", "iPad"):
+        frames = []
+        for theme in ("light", "dark"):
+            name = f"{device}-{theme}.png"
+            png = (source / name).read_bytes()
+            if png[:8] != bytes.fromhex("89504e470d0a1a0a") or png[12:16] != b"IHDR":
+                raise ValueError(f"Expected a reference PNG for {name}")
+            size = struct.unpack(">II", png[16:24])
+            if not (320 <= size[0] < size[1] <= 2048):
+                raise ValueError(f"Unexpected portrait dimensions for {name}")
+            if frames and (size != first_size or png == first_png):
+                raise ValueError(f"Expected distinct, equal-sized themes for {device}")
+            first_size, first_png = size, png
+            (folder / name).write_bytes(png)
+            frames.append(name + "?v=" + hashlib.sha256(png).hexdigest()[:12])
+        captures[device] = (*size, *frames)
+    return captures
+
+
 def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, version, rev):
     os.makedirs(os.path.join(out_dir, "assets"), exist_ok=True)
     os.makedirs(os.path.join(out_dir, "wasm"), exist_ok=True)
@@ -1543,7 +1583,8 @@ def generate_site(root, web_dist, out_dir, base_path, catalog_path, components, 
                 report = Path(root) / "reports/benchmarks/ios-account.json"
                 shutil.copyfile(report, folder / "account.json")
                 shutil.copyfile(Path(root) / "ports/ios/README.md", folder / "account.txt")
-                example = platforms.ios_example(json.loads(report.read_text()))
+                captures = copy_account_views(root, folder)
+                example = platforms.ios_example(json.loads(report.read_text()), captures)
             body = platforms.guide(slug, data, components, preview_versions, example)
             shutil.copyfile(Path(root) / "docs" / data["image"], folder / data["image"])
             if slug == "android":
@@ -2185,6 +2226,9 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     pairs = Path(root) / "reports/benchmarks/dashboard-pairs.json"
     shutil.copyfile(pairs, Path(out_dir) / "performance/dashboard-pairs.json")
     perf_body += performance_charts.dashboard_pairs(json.loads(pairs.read_text()))
+    trial = Path(root) / "reports/benchmarks/dashboard-opt15-repeat.json"
+    shutil.copyfile(trial, Path(out_dir) / "performance" / trial.name)
+    perf_body += performance_charts.renderer_repeat(json.loads(trial.read_text()))
     clock_samples = Path(root) / "reports/benchmarks/seek-clock.json"
     shutil.copyfile(clock_samples, Path(out_dir) / "performance/seek-clock.json")
     perf_body += performance_charts.seek_clock(json.loads(clock_samples.read_text()))

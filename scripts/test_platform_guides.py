@@ -80,6 +80,7 @@ def check_guide(page, base, name, mobile):
     expect(link).to_contain_text(name)
     link.click()
     expect(page).to_have_url(base + route)
+    expect(page).to_have_title(re.compile(rf"\b{name}\b"))
     heading = page.locator("main h1")
     expect(heading).to_be_visible()
     expect(heading).to_have_text(re.compile(rf"\b{name}\b"))
@@ -128,6 +129,34 @@ def check_guide(page, base, name, mobile):
             image.loading = 'eager';
             return image.decode();
         }))""")
+        if name == "iOS":
+            source = SITE.parent / "docs/ios"
+            expect(section).to_contain_text("iOS 18.5 Simulator")
+            for family in ("iPhone", "iPad"):
+                key = "phone" if family == "iPhone" else "tablet"
+                link = page.locator(f'[data-gpui-id="ios-preview-{key}"]')
+                expect(link).to_have_attribute("data-gpui-theme", theme)
+                filename = f"{family}-{theme}.png"
+                target = link.get_attribute("href")
+                assert target.startswith(filename + "?v=")
+                img = link.locator("img")
+                expect(img).to_have_attribute("src", target)
+                assert (SITE / route / filename).read_bytes() == (source / filename).read_bytes()
+                summary = img.evaluate("""img => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.naturalWidth;
+                    canvas.height = img.naturalHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                    const levels = new Set();
+                    for (let i = 0; i < rgba.length; i += 4) levels.add(rgba[i]);
+                    return [canvas.width, canvas.height, rgba[0], levels.size];
+                }""")
+                w, h, corner, levels = summary
+                assert (320 <= w < 600 if family == "iPhone" else 600 <= w <= 1400)
+                assert w < h and levels > 32 and (corner < 128) == (theme == "dark"), summary
+                assert [int(img.get_attribute(attr)) for attr in ("width", "height")] == [w, h]
         page.evaluate("document.fonts.ready")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (
             page.url, page.viewport_size, theme

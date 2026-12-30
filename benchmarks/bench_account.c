@@ -32,6 +32,10 @@ int main(int argc, char **argv) {
         float scale;
         bool dark, invalid;
     } views[] = {
+        {"phone-light", 402, 790, 1, false, false},
+        {"phone-dark", 402, 790, 1, true, false},
+        {"tablet-light", 1032, 1320, 1, false, false},
+        {"tablet-dark", 1032, 1320, 1, true, false},
         {"desktop", 1120, 760, 1, true, false},
         {"compact", 390, 640, 1, false, true},
         {"short", 390, 240, 1, false, true},

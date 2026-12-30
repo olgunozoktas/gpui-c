@@ -1,11 +1,11 @@
 {
   "artifacts": {
-    "gpui-c-scalar.wasm": "3d64a4f9a387393e89c2d97e317814fd18c5647dfe1d030fb3b62a88929f0117",
-    "gpui-c-simd128.wasm": "cf271423e5ab271a5910e6d9e61359da4aedb0ddfbf65103f53d5ad301daa091",
+    "gpui-c-scalar.wasm": "4eb9e52c7457962cab0284150f18dc6b95da9dfe094331b241ebfbdff274a475",
+    "gpui-c-simd128.wasm": "e8a7055319c885b0ad42ce8c04d62394fc3bf208d05a8369b0acc8187305765c",
     "gpui-c.d.ts": "279e245c3f22c021bff1d7b595e5b35e7f61f2ba06865196fcf44552202d9033",
     "gpui-c.js": "fd9a4748df3c30f545742fed8b2e83a6111ec0db647b10743442d784e47b8927",
-    "inspect-scalar.json": "c409e0f167bc53840399f854f6041d669db51567b4c490e5724c81fe6788e9b8",
-    "inspect-simd128.json": "c9b6936c6452e84f3f0de7b18019996f9b17fb15f93ef23c5eeb74def576ec1d",
+    "inspect-scalar.json": "b0cf05db8ab30aa68b76f59ec34f92864545340c86a9e8593da629a3c21d0ae9",
+    "inspect-simd128.json": "2ab9169138802502e7bb020950af8c882db22f34ea521deb753486087a5c39de",
     "ui_font.OFL.txt": "7b216a089dd368a9ee7126265d7dc577a17ca7ced41bdd5a09b6baa6cabbbced"
   },
   "gsap_enabled": false,
@@ -16,7 +16,7 @@
     "git_revision": "a8b07eec957d0cf20ad3c4ea59880350203f6459",
     "gsap_enabled": false,
     "gsap_profile": "disabled",
-    "sha256": "3d64a4f9a387393e89c2d97e317814fd18c5647dfe1d030fb3b62a88929f0117",
+    "sha256": "4eb9e52c7457962cab0284150f18dc6b95da9dfe094331b241ebfbdff274a475",
     "simd128": false,
     "variant": "gpui-c-scalar"
   },
@@ -27,12 +27,12 @@
     "git_revision": "a8b07eec957d0cf20ad3c4ea59880350203f6459",
     "gsap_enabled": false,
     "gsap_profile": "disabled",
-    "sha256": "cf271423e5ab271a5910e6d9e61359da4aedb0ddfbf65103f53d5ad301daa091",
+    "sha256": "e8a7055319c885b0ad42ce8c04d62394fc3bf208d05a8369b0acc8187305765c",
     "simd128": true,
     "variant": "gpui-c-simd128"
   },
   "source_date_epoch": 1735400000,
-  "source_revision": "bfaf3ad56bf65dec66ff6bbc682aac2435a7fef3",
+  "source_revision": "203fef430f1b1936eb68bae2fcf0ec1eb69d5cea-dirty",
   "toolchain": {
     "cmake": "3.28.3",
     "emscripten_required": false,

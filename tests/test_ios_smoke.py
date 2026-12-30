@@ -33,26 +33,33 @@ class IOSSmokeTest(unittest.TestCase):
         mock("xcrun", r"""
 case "$*" in
     "--sdk iphonesimulator --show-sdk-path") echo /mock/sdk ;;
+    "--sdk iphonesimulator clang "*" ports/ios/GpuiAccount.m "*) printf '%s\n' "$@" > clang.args ;;
     "--sdk iphonesimulator clang "*|"simctl install booted "*) ;;
-    "simctl launch --terminate-running-process booted io.gpui.account.smoke")
+    "simctl launch --terminate-running-process booted $BUNDLE")
         token=${SIMCTL_CHILD_GPUI_SMOKE_TOKEN:?}
         marker="app data/tmp/account-smoke"
+        if [ "$BUNDLE" = io.gpui.account.capture ] && [ "$SCENARIO" != missing_png ]; then
+            printf '\211PNG\r\n\032\n' > "app data/tmp/account.png"
+        fi
         case "$SCENARIO" in
-            exact) printf '%s' "$token" > "$marker" ;;
+            exact|missing_png) printf '%s' "$token" > "$marker" ;;
+            newline) printf '%s\n' "$token" > "$marker" ;;
             multiline) printf 'old\n%s\n' "$token" > "$marker" ;;
             stale) printf 'previous-run' > "$marker" ;;
             missing) ;;
         esac ;;
-    "simctl get_app_container booted io.gpui.account.smoke data") echo "$PWD/app data" ;;
+    "simctl get_app_container booted $BUNDLE data") echo "$PWD/app data" ;;
     *) exit 2 ;;
 esac
 """)
 
-    def launch(self, scenario):
+    def launch(self, scenario, mode="smoke", *args):
+        bundle = "io.gpui.account.smoke" if mode == "smoke" else "io.gpui.account.capture"
         return subprocess.run(
-            ["bash", "ports/ios/run_account.sh", "booted", "smoke"],
+            ["bash", "ports/ios/run_account.sh", "booted", mode, *args],
             cwd=self.root, capture_output=True, text=True, timeout=10,
-            env={"PATH": str(self.root) + os.pathsep + os.defpath, "SCENARIO": scenario})
+            env={"PATH": str(self.root) + os.pathsep + os.defpath,
+                 "SCENARIO": scenario, "BUNDLE": bundle})
 
     def test_exact_marker_without_newline(self):
         result = self.launch("exact")
@@ -65,6 +72,36 @@ esac
                 result = self.launch(scenario)
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("did not reach validation success", result.stderr)
+
+    def test_capture_copies_png(self):
+        for mode, capture in (("light", 1), ("dark", 2)):
+            with self.subTest(mode=mode):
+                output = self.root / f"account {mode}.png"
+                result = self.launch("exact", mode, output)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                args = (self.root / "clang.args").read_text().splitlines()
+                self.assertIn(f"-DGPUI_ACCOUNT_CAPTURE={capture}", args)
+                self.assertIn("-DGPUI_ACCOUNT_SMOKE=0", args)
+                self.assertEqual(output.read_bytes(), b"\x89PNG\r\n\x1a\n")
+
+    def test_capture_rejects_invalid_marker_before_copy(self):
+        for scenario in ("stale", "multiline", "newline"):
+            with self.subTest(scenario=scenario):
+                output = self.root / f"{scenario}.png"
+                result = self.launch(scenario, "dark", output)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertFalse(output.exists())
+
+    def test_capture_requires_png(self):
+        output = self.root / "missing.png"
+        result = self.launch("missing_png", "light", output)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertFalse(output.exists())
+
+    def test_capture_requires_output_path(self):
+        result = self.launch("exact", "light")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("PNG output path", result.stderr)
 
 
 if __name__ == "__main__":

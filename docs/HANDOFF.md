@@ -3351,3 +3351,48 @@ and after the cast fix. Release passed 28 tests, sanitizers passed 29
 with Vulkan offscreen skipped. Android JNI and APK builds passed.
 All twenty scalar and SIMD128 images matched. The Apple results above
 apply to 5b4924f and predate the glyph optimization.
+
+## #172 · Light and dark account views
+
+At c26bb36 the iOS account guide showed two Linux renders at different
+sizes without following the site theme. The new Simulator-only capture
+bundle at 575732a draws only an empty, noninteractive app layer. Inspect
+the separately launched smoke test and the captures independently. See
+ports/ios/README.md for manual reproduction. Use disposable hosts and
+serialize launches on each device. Do not publish typed sample data.
+
+Four reviewers covered UIKit isolation, portable layout, guide claims and
+launcher regression tests. Nine offline tests, including missing PNG and
+malformed marker cases, passed. TLC enumerated 388 account states. AnTT
+checked the separate verified kernels. Simulator capacity cancelled
+52731560039 and 52734136687. Intel run 52736598314 passed both callbacks
+and exported four frames, but annotation truncation prevented local
+digest verification. Reject partial frames. Keep the test workflow with
+image output on the temporary checks branch only.
+
+The account links expose stable ios-preview-phone and ios-preview-tablet
+IDs. Switching themes updates both links and image sources. The platform
+tests caught an overwritten search title during asset copying. A dedicated
+copy function isolates filenames and the suite checks titles, agent IDs,
+decoding, sizes, tone range, theme and source equality. Use bench_account
+with phone-light, phone-dark, tablet-light or tablet-dark to compare
+portable Linux output at fixed reference sizes. Run on a no-FreeType
+build and convert each PPM to PNG with convert -strip.
+
+After merging 98579d0 at d5473b7, all 20 WASM reference frames matched
+between variants and all four headless Linux form images were unchanged.
+Release passed 28 tests, ASan/UBSan passed 29 with Vulkan offscreen
+skipped. JNI and unsigned Android APK builds passed. BENCHMARKS.md links
+both paired dashboard runs with module hashes and sampling caveats.
+
+Run 52739301342 hit a per-step annotation count limit. On the isolated
+check branch, run 52741544108 (b569797) delivered the four complete
+losslessly compressed PNGs in groups. Matched SHA-256 for every file and
+reviewed both appearances. The production workflow does not export images.
+Use local capture instructions for subsequent refreshes. These are UIKit
+layers, not captures of the physical device. They predate 7e53454.
+
+Merged 7e53454 into 203fef4 after the captures. Release and sanitizer
+results repeated, including the Vulkan skip. Four portable views remained
+byte-identical and 20 WASM previews matched across variants. The web
+performance tab shows the separate CPU-pinned repeat from BENCHMARKS.md.

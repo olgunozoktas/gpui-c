@@ -1197,3 +1197,12 @@ runtime, CPU and revision for successful callbacks. Keep archive creation,
 linking, Simulator execution and hardware evidence distinct. Check privacy
 on a populated frame before submission clears the password count. A stale
 or malformed marker must fail. Never print form input or marker contents.
+
+## Native documentation images (#172)
+
+Keep capture and input test bundles separate. Use disposable simulators
+and serialize launches per device. Publish only reviewed app views with
+empty fields. Record device, runtime, revision, dimensions and theme.
+Verify PNG decoding, nonblank content, theme switching, agent IDs and
+full-size destinations in the generated guide. Never describe app-view
+renders as physical screenshots or as measurements of device sharpness.

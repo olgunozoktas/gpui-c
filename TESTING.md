@@ -565,3 +565,13 @@ with spaces and rejection of absent, outdated or multiline markers. They
 do not run UIKit. For that, run `bash ports/ios/check_simulators.sh` on a
 disposable Mac or dispatch the UIKit account workflow. Inspect both jobs
 and confirm an iPhone and an iPad success notice per job.
+
+## UIKit reference frames (#172)
+
+Follow ports/ios/README.md for the serial, two-device capture command.
+The Python launcher suite covers output paths, build modes, marker checks
+and missing files with mock tools. It does not decode the PNGs. Build the
+site and run scripts/test_platform_guides.py in Chromium to decode each
+image and check its dimensions, theme, tonal range, full-size link and
+corresponding source bytes. Inspect the composition, orientation and type
+manually before publishing.

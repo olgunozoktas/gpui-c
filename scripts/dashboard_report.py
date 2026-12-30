@@ -232,16 +232,16 @@ overlapped part of the recheck. Median of visit medians in µs with GSAP.</p>
     return "".join(out) + "</tbody></table></div>" + links("release88", labels)
 
 
-def block_summary(data, target, hashes, browser):
+def block_summary(data, target, hashes, browser, *, n_visits=6, blocks=8):
     if (data["modules"] != dict(zip("ab", hashes, strict=True)) or data["target"] != target
-            or data["browser"] != browser or len(data["visits"]) != 6
+            or data["browser"] != browser or len(data["visits"]) != n_visits
             or (data["warmup"], data["blocks"], data["redraws"], data["lifecycles"],
-                data["idle_steps"]) != (4, 8, 96, 8, 32768)):
+                data["idle_steps"]) != (4, blocks, 96, 8, 32768)):
         raise ValueError("Unexpected block trial")
     visits = []
     for i, visit in enumerate(data["visits"]):
         rows = visit["rows"]
-        if len(rows) != 8 or visit["order"] != list("ba" if i % 2 else "ab"):
+        if len(rows) != blocks or visit["order"] != list("ba" if i % 2 else "ab"):
             raise ValueError("Unbalanced blocks")
         if any(row["a"]["hash"] != row["b"]["hash"] for row in rows):
             raise ValueError("Different frames")
