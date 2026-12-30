@@ -209,6 +209,7 @@ async function mountInteractiveDemo() {
   const telEl = document.getElementById("demo-telemetry");
   const errEl = document.getElementById("demo-error");
   const a11yNodesEl = document.getElementById("a11y-mirror-nodes");
+  const remount = !!activeInstance;
 
   if (activeInstance) {
     activeInstance.destroy();
@@ -326,7 +327,6 @@ async function mountInteractiveDemo() {
   const hashCfg = parseHashConfig();
   const currentValues = {};
   const studio = canvas.closest(".studio");
-  const binding = studio && connectControls(studio);
   const ctrlInputs = [...document.querySelectorAll("[data-prop-id]")];
   const isDark = document.documentElement.dataset.theme === "dark";
   if (!document.getElementById("ctrl-dark") && !isDark) activeInstance.setPropI32(1, 0);
@@ -365,6 +365,10 @@ async function mountInteractiveDemo() {
     el.onchange = applyValue;
   }
 
+  // Capture restored values in the first agent snapshot.
+  const binding = studio && connectControls(studio);
+  // A variant switch reuses the existing observer and its stable IDs.
+  if (remount) binding?.refresh();
   syncProps = () => {
     for (const el of ctrlInputs) {
       const key = el.dataset.propKey;
@@ -500,6 +504,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("pageshow", event => {
       if (event.persisted) restoreTheme();
     });
+    restoreTheme();
     themeBtn.addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || "dark";
       const next = cur === "dark" ? "light" : "dark";
