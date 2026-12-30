@@ -4131,5 +4131,9 @@ eight create/destroy cycles and 32,768 idle steps. No device timing is involved.
 Concurrent browser tests and shared CPU scheduling contributed noise.
 The pinned run split redraw wins five each. Neither run establishes a
 reliable speedup. The dashboard does not isolate shadow spans. The scalar
-and SIMD128 GSAP modules now occupy 282,775 and 290,605 bytes respectively
+and SIMD128 GSAP modules at 7fdc6aa occupy 282,775 and 290,605 bytes respectively
 (−21 and +1,045). All 20 catalog frames matched across both variants.
+
+The subsequent rounding correction at a8b07ee raised each module by
+278 bytes to 283,053 and 290,883 bytes. The 20 frames still match.
+The timing rows above describe the earlier pair only.
