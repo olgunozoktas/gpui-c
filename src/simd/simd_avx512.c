@@ -714,6 +714,74 @@ void gpui_avx512_blend_solid_rect_rgba8(
     }
 }
 
+void gpui_avx512_blend_row_repeat_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint32_t *GPUI_RESTRICT src_row,
+    size_t width,
+    size_t rows) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const __m512i vzero = _mm512_setzero_si512();
+    const __m512i v255 = _mm512_set1_epi16(255);
+    const __m512i v128 = _mm512_set1_epi16(128);
+    const __m512i shuf_alpha = _mm512_set_epi8(
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6);
+
+    /* Process 16-pixel vertical strips so vsrc, inv_lo, and inv_hi stay hoisted in registers across all rows! */
+    for (size_t x = 0U; x < width; x += 16U) {
+        const size_t rem = width - x;
+        const __mmask16 k_lane = (__mmask16)(rem >= 16U ? 0xFFFFU : ((1U << rem) - 1U));
+        const __m512i vsrc = (rem >= 16U)
+            ? _mm512_loadu_si512((const void *)(src_row + x))
+            : _mm512_maskz_loadu_epi32(k_lane, (const void *)(src_row + x));
+        const __mmask16 k_nz = _mm512_mask_cmpneq_epi32_mask(k_lane, _mm512_srli_epi32(vsrc, 24), vzero);
+        if (k_nz == 0U) {
+            continue;
+        }
+        const __m512i s_lo = _mm512_unpacklo_epi8(vsrc, vzero);
+        const __m512i s_hi = _mm512_unpackhi_epi8(vsrc, vzero);
+        const __m512i inv_lo = _mm512_sub_epi16(v255, _mm512_shuffle_epi8(s_lo, shuf_alpha));
+        const __m512i inv_hi = _mm512_sub_epi16(v255, _mm512_shuffle_epi8(s_hi, shuf_alpha));
+        uint32_t *col_dst = dst_row + x;
+        if (k_nz == 0xFFFFU) {
+            for (size_t y = 0U; y < rows; ++y) {
+                __m512i vd = _mm512_loadu_si512((const void *)col_dst);
+                __m512i d_lo = _mm512_unpacklo_epi8(vd, vzero);
+                __m512i d_hi = _mm512_unpackhi_epi8(vd, vzero);
+                d_lo = _mm512_add_epi16(_mm512_mullo_epi16(d_lo, inv_lo), v128);
+                d_lo = _mm512_srli_epi16(_mm512_add_epi16(d_lo, _mm512_srli_epi16(d_lo, 8)), 8);
+                d_hi = _mm512_add_epi16(_mm512_mullo_epi16(d_hi, inv_hi), v128);
+                d_hi = _mm512_srli_epi16(_mm512_add_epi16(d_hi, _mm512_srli_epi16(d_hi, 8)), 8);
+                __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(d_lo, d_hi));
+                _mm512_storeu_si512((void *)col_dst, out);
+                if (y + 1U < rows) {
+                    col_dst += fb_stride;
+                }
+            }
+        } else {
+            for (size_t y = 0U; y < rows; ++y) {
+                __m512i vd = _mm512_maskz_loadu_epi32(k_nz, (const void *)col_dst);
+                __m512i d_lo = _mm512_unpacklo_epi8(vd, vzero);
+                __m512i d_hi = _mm512_unpackhi_epi8(vd, vzero);
+                d_lo = _mm512_add_epi16(_mm512_mullo_epi16(d_lo, inv_lo), v128);
+                d_lo = _mm512_srli_epi16(_mm512_add_epi16(d_lo, _mm512_srli_epi16(d_lo, 8)), 8);
+                d_hi = _mm512_add_epi16(_mm512_mullo_epi16(d_hi, inv_hi), v128);
+                d_hi = _mm512_srli_epi16(_mm512_add_epi16(d_hi, _mm512_srli_epi16(d_hi, 8)), 8);
+                __m512i out = _mm512_adds_epu8(vsrc, _mm512_packus_epi16(d_lo, d_hi));
+                _mm512_mask_storeu_epi32((void *)col_dst, k_nz, out);
+                if (y + 1U < rows) {
+                    col_dst += fb_stride;
+                }
+            }
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx512 = {
     .level = GPUI_SIMD_LEVEL_AVX512,
     .name = "x86_64 AVX-512F/BW/VL (512-bit)",

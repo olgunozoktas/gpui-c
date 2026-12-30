@@ -480,6 +480,62 @@ void gpui_avx2_blend_solid_rect_rgba8(
     }
 }
 
+void gpui_avx2_blend_row_repeat_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint32_t *GPUI_RESTRICT src_row,
+    size_t width,
+    size_t rows) {
+    if (width == 0U || rows == 0U) {
+        return;
+    }
+    const __m256i vzero = _mm256_setzero_si256();
+    const __m256i v255 = _mm256_set1_epi16(255);
+    const __m256i v128 = _mm256_set1_epi16(128);
+    const __m256i shuf_alpha = _mm256_set_epi8(
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6,
+        15, 14, 15, 14, 15, 14, 15, 14, 7, 6, 7, 6, 7, 6, 7, 6);
+
+    const size_t full_end = width & ~(size_t)7U;
+    for (size_t x = 0U; x < full_end; x += 8U) {
+        const __m256i vsrc = _mm256_loadu_si256((const __m256i *)(const void *)(src_row + x));
+        const __m256i nz_mask = _mm256_cmpgt_epi32(_mm256_srli_epi32(vsrc, 24), vzero);
+        if (_mm256_testz_si256(nz_mask, nz_mask)) {
+            continue;
+        }
+        const __m256i vsrc_clean = _mm256_and_si256(vsrc, nz_mask);
+        const __m256i s_lo = _mm256_unpacklo_epi8(vsrc_clean, vzero);
+        const __m256i s_hi = _mm256_unpackhi_epi8(vsrc_clean, vzero);
+        const __m256i inv_lo = _mm256_sub_epi16(v255, _mm256_shuffle_epi8(s_lo, shuf_alpha));
+        const __m256i inv_hi = _mm256_sub_epi16(v255, _mm256_shuffle_epi8(s_hi, shuf_alpha));
+        uint32_t *col_dst = dst_row + x;
+        for (size_t y = 0U; y < rows; ++y) {
+            __m256i vd = _mm256_loadu_si256((const __m256i *)(const void *)col_dst);
+            __m256i d_lo = _mm256_unpacklo_epi8(vd, vzero);
+            __m256i d_hi = _mm256_unpackhi_epi8(vd, vzero);
+            d_lo = _mm256_add_epi16(_mm256_mullo_epi16(d_lo, inv_lo), v128);
+            d_lo = _mm256_srli_epi16(_mm256_add_epi16(d_lo, _mm256_srli_epi16(d_lo, 8)), 8);
+            d_hi = _mm256_add_epi16(_mm256_mullo_epi16(d_hi, inv_hi), v128);
+            d_hi = _mm256_srli_epi16(_mm256_add_epi16(d_hi, _mm256_srli_epi16(d_hi, 8)), 8);
+            __m256i out = _mm256_adds_epu8(vsrc_clean, _mm256_packus_epi16(d_lo, d_hi));
+            _mm256_storeu_si256((__m256i *)(void *)col_dst, out);
+            if (y + 1U < rows) {
+                col_dst += fb_stride;
+            }
+        }
+    }
+    const size_t rem = width - full_end;
+    if (rem > 0U) {
+        uint32_t *col_dst = dst_row + full_end;
+        for (size_t y = 0U; y < rows; ++y) {
+            gpui_scalar_blend_span_rgba8(col_dst, src_row + full_end, rem);
+            if (y + 1U < rows) {
+                col_dst += fb_stride;
+            }
+        }
+    }
+}
+
 const gpui_simd_ops_t gpui_simd_ops_avx2 = {
     .level = GPUI_SIMD_LEVEL_AVX2,
     .name = "x86_64 AVX2 + FMA (256-bit)",

@@ -107,6 +107,19 @@ void gpui_avx2_blend_solid_rect_rgba8(
     size_t width,
     size_t rows,
     uint32_t src_premul_rgba);
+/* OPT-15: 2D vertical repeat of a 1D premultiplied RGBA8 scanline (hoisted alpha unpack) */
+void gpui_avx512_blend_row_repeat_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint32_t *GPUI_RESTRICT src_row,
+    size_t width,
+    size_t rows);
+void gpui_avx2_blend_row_repeat_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint32_t *GPUI_RESTRICT src_row,
+    size_t width,
+    size_t rows);
 #elif defined(__wasm_simd128__)
 int32_t gpui_wasm128_shadow_span_rgba8(
     uint32_t *GPUI_RESTRICT row,
@@ -141,6 +154,12 @@ void gpui_wasm128_blend_solid_rect_rgba8(
     size_t width,
     size_t rows,
     uint32_t src_premul_rgba);
+void gpui_wasm128_blend_row_repeat_rgba8(
+    uint32_t *GPUI_RESTRICT dst_row,
+    size_t fb_stride,
+    const uint32_t *GPUI_RESTRICT src_row,
+    size_t width,
+    size_t rows);
 #endif
 
 #endif /* GPUI_SIMD_INTERNAL_H */
