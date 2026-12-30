@@ -79,3 +79,52 @@ def check_scales(page):
       return same && !host.childElementCount && events.length === 2 &&
         events[0].lower === -2 && events[0].upper === 10 && events[1].value === 5;
     }""")
+
+    assert page.evaluate("""async () => {
+      const {mountRangeSlider} = await import("./scales.js");
+      const form = document.body.appendChild(document.createElement("form"));
+      form.className = "gk";
+      let count = 0;
+      const app = mountRangeSlider(form, {lower:15, upper:65, onChange:() => count++});
+      const [low, high] = app.root.querySelectorAll("input");
+      const edit = (el, n) => {
+        el.value = n;
+        el.dispatchEvent(new Event("input", {bubbles:true}));
+      };
+      const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+      function verify(a, b, calls) {
+        const state = el => JSON.parse(el.dataset.gpuiState);
+        if (count !== calls || low.valueAsNumber !== a || high.valueAsNumber !== b ||
+            state(low).value !== a || state(high).value !== b ||
+            state(app.root).lower !== a || state(app.root).upper !== b ||
+            low.getAttribute("aria-valuemax") !== String(b) ||
+            high.getAttribute("aria-valuemin") !== String(a) ||
+            app.root.querySelector("output").value !== a + " – " + b)
+          throw Error("Divergent range after " + calls + " edits");
+      }
+      edit(high, 35);
+      edit(low, 90);
+      edit(low, 99);
+      verify(35, 35, 2);
+      form.addEventListener("reset", e => e.preventDefault(), {once:true});
+      form.reset();
+      await tick();
+      verify(35, 35, 2);
+      form.reset();
+      edit(low, 44);
+      verify(44, 65, 3);
+      await tick();
+      verify(44, 65, 3);
+      low.disabled = true;
+      edit(low, 1);
+      verify(44, 65, 3);
+      low.disabled = false;
+      form.reset();
+      await tick();
+      verify(15, 65, 3);
+      form.reset();
+      app.destroy();
+      await tick();
+      form.remove();
+      return count === 3;
+    }""")

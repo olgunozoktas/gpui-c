@@ -3018,3 +3018,23 @@ actionability and verifies the drag target before pressing. Twenty
 isolated drags then passed across 390 and 1360 CSS px. The original
 cause remains unconfirmed. Keep the ±1 tolerance and inspect the logged
 geometry if it recurs.
+
+### #156 · Range slider input and gestures
+
+Chromium at 390 × 900 reproduced a vertical pan changing 25–70 to 41–70
+at 990462d. Pointerdown selected a handle before scroll intent was known.
+Defer touch updates until a tap or horizontal intent. Near overlap wait
+for direction. Keyboard input releases capture. Keep the native controls,
+the interval, accessible bounds and data attributes synchronized. Input
+capture already updates thumb metadata, so skip redundant whole-card scans
+and only repair clamped values or direct pointer writes. Preserve the
+rating control's full scan. Review caught native reset restoring both
+handles to 50. Set explicit defaults and settle reset after the browser's
+default action or before a subsequent edit.
+
+RangeGesture.tla covers five logical positions, ordering, vertical
+cancellation and keyboard takeover in 959 distinct states. The model
+abstracts pixels and excludes DOM and form reset. AnTT checks C kernels.
+See TESTING.md and BENCHMARKS.md for reproduction and limits. The earlier
+isolated mouse miss still has no confirmed cause. Next check real touch
+devices and screen readers and test moving a mounted slider between forms.

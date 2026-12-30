@@ -313,3 +313,14 @@ outline. The export suite checks stacking with two independent mounts,
 RTL, a scaled host, detached controls and keyboard takeover. On a real
 tablet, repeat with a screen reader and an external keyboard, rotating
 while focused. Record OS, browser and assistive technology versions.
+
+### Range slider (#156)
+
+Run `python3 scripts/test_range_touch.py` on freshly generated docs.
+The test uses Chromium's touch emulation at 390 × 900 with trusted
+pointer events. Test both directions from equal values, a tap, canceled
+capture, keyboard takeover, RTL and a vertical scroll with horizontal
+jitter. Require a scroll delta and no transient range publication.
+The full `python3 scripts/test_ui_kit.py` run covers coincident mouse
+drags, clamping, disabled inputs, form reset, an immediate edit, prevented
+reset and disposal. Run TLC on specs/tla/RangeGesture.tla with its cfg.

@@ -3822,3 +3822,31 @@ p95 for changes. At a414cee the recorded figures were 544.27 µs and
 626.05 µs. The new isolated run has a higher p95. These single runs do
 not establish a speedup or a regression. The functional touch check uses
 Chromium emulation and reports no latency estimate.
+
+### Range input processing (#156)
+
+```sh
+tmp=$(mktemp -d)
+git show 990462d:ui-kit/scales.js > "$tmp/scales.js"
+python3 scripts/bench_range_input.py "$tmp/scales.js"
+```
+
+[Raw results](reports/benchmarks/range-input.json) include source hashes.
+The harness checks the baseline digest and shares current CSS and agent.js
+between variants. Headless Chromium 156 on Linux x86-64 ran four warmups
+and 40 paired batches of 200 events. Build order alternates each batch
+and case order every two batches. Values are µs per event across batch
+means. The p95 uses nearest rank.
+
+| Input | 990462d median | #156 median | 990462d p95 | #156 p95 |
+|---|---:|---:|---:|---:|
+| Change both handles in turn | 57.05 | 32.14 | 104.38 | 64.30 |
+| Repeat the same values | 42.01 | 13.29 | 69.75 | 29.93 |
+
+The timed loop assigns native values, dispatches synthetic bubbling
+input events and includes callbacks and microtask checkpoints. It excludes
+layout reads, paint and device input. A separate audit counted six versus
+five subtree mutation records per changed value and three versus zero for
+repeats. There were 200 change callbacks and zero repeat callbacks per
+variant in that audit. Uncompressed scales.js grew from 5,807 to 8,781
+bytes including gesture and reset handling.

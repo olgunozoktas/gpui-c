@@ -1078,3 +1078,10 @@ suite to catch focus loss on stacking and interference between instances.
 Run SplitResize.tla with both temporal properties. Record benchmarks
 without simultaneous browser suites and distinguish touch emulation
 from measurements on physical devices.
+
+For #156 preserve native range semantics and immediate agent metadata
+after clamping, keyboard takeover and repeated input. Run check_scales.py
+through test_ui_kit.py, then test_range_touch.py and the RangeGesture TLC
+model. Include canceled resets and edits before the next task. Compare
+with the pinned 990462d fixture via bench_range_input.py. Report separate
+changed and repeated workloads, not a device latency estimate.
