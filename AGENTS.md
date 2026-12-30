@@ -26,3 +26,8 @@ Check platforms.version before using the gallery, native or WASM inventory.
 Resolve hosted routes against platforms.siteBase. Keep gallery-only entries
 out of copyable groups. Validate live actions and preserve native uint64_t
 IDs without rounding. Document device evidence separately for each backend.
+
+The reference site and core docs share gk-docs-theme on the same origin.
+Keep the pre-paint script integrity pinned. Check open tabs, restored
+pages, preview mode and the theme control's agent state. Demo-specific
+choices must stay local. Run scripts/test_docs_theme.py upstream.

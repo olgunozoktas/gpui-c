@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="describedby" type="application/json" href="src/registry.json">
-<title>Task board · GPUI-C UI Kit</title><link rel="stylesheet" href="docs.css" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><link rel="stylesheet" href="src/kit.css" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/tasks.css" integrity="sha384-THYD/Urtzo5+I8mXOSmB8QDP09Vb6Y+IO8B/aMBHpDovuq4hs2mBpasBRjcQNO49"><script type="module" src="docs.js" integrity="sha384-mphi8D044y8+SO9OUUuc9DQFw3qyNejIimLo5uNnpEx5lCS8M1pByNTPAEbCuqVc"></script><script type="module" src="tasks.js" integrity="sha384-f2skaYuNYwdpWJlIXsffSmcMsUYSbC+D6jIHRmi/Bb4eFwTyV+Pnu05CLW9ABqMO"></script></head>
+<title>Task board · GPUI-C UI Kit</title><script src="theme.js?v=b8524a47d973ceb8b38de33a" integrity="sha384-xttp9FRNrNejhts8OGkEXIyQBrY+hn9n3W1D9mp/UbRz0hGJFW7T1NhjkuqwcIGf"></script><link rel="stylesheet" href="docs.css?v=9e85c0499d61d01dfc043551" integrity="sha384-1Pfm/KSxUz9+UD9Yzl/xBJ03cVhP5sdmftT8G3MDFCAFssn0So85FVkKLBvyfHQJ"><link rel="stylesheet" href="src/kit.css?v=792802890e6704aa4ccdc66d" integrity="sha384-axy9P2X0dT0QZ7GwnRBnkQNTXvCfkC1Fuqdi8cU96iyW4+APjxjwumTo80U7J0h5"><link rel="stylesheet" href="src/tasks.css?v=269d6fbc33bc6a88ebeb06c0" integrity="sha384-THYD/Urtzo5+I8mXOSmB8QDP09Vb6Y+IO8B/aMBHpDovuq4hs2mBpasBRjcQNO49"><script type="module" src="docs.js?v=b910297b1d44eb80bfd946a9" integrity="sha384-ALoXskgxmJB5ZsbI6sYTqNXEfrXM+AOpa485g5nojPOaWBcigNrVPIswQ3LccJAi"></script><script type="module" src="tasks.js?v=e61d8c46d9532d294c204394" integrity="sha384-f2skaYuNYwdpWJlIXsffSmcMsUYSbC+D6jIHRmi/Bb4eFwTyV+Pnu05CLW9ABqMO"></script></head>
 <body><header class="mast"><div class="mast-inner">
 <button id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 <a data-gpui-key="home" class="brand" href="index.html"><i aria-hidden="true"></i>GPUI-C <b>UI Kit</b></a>
@@ -19,7 +20,7 @@
 <button id="show-preview" aria-pressed="true" aria-controls="preview">Preview</button>
 <button id="show-code" aria-pressed="false" aria-controls="source-code">Code</button>
 <button id="copy-code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v12H9zM15 6V3H4v12h2"/></svg>Copy JS</button></div>
-<div class="stage"><div class="gk" id="preview" data-mode="light"></div>
+<div class="stage"><div class="gk" id="preview" data-mode="dark"></div>
 <pre hidden tabindex="0" id="source-code" aria-label="JavaScript example"><code>import { mountTasks } from &#x27;./src/tasks.js&#x27;;
 
 const board = mountTasks(document.querySelector(&#x27;#preview&#x27;), {

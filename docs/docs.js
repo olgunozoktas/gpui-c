@@ -20,12 +20,26 @@ function appearance(value) {
   theme.setAttribute("aria-pressed", String(value === "dark"));
   if (preview) preview.dataset.mode = value;
 }
-try { appearance(localStorage.getItem("gk-docs-theme") === "dark" ? "dark" : "light"); }
-catch { appearance("light"); }
+const themeKey = "gk-docs-theme";
+function restoreTheme() {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    if (saved === "dark" || saved === "light") appearance(saved);
+  } catch {}
+}
+appearance(document.documentElement.dataset.theme);
+window.addEventListener("storage", event => {
+  if (event.key === themeKey) restoreTheme();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) restoreTheme();
+});
+// A different tab may have saved a preference while modules were loading.
+restoreTheme();
 theme.addEventListener("click", () => {
   const value = theme.getAttribute("aria-pressed") === "true" ? "light" : "dark";
   appearance(value);
-  try { localStorage.setItem("gk-docs-theme", value); } catch {}
+  try { localStorage.setItem(themeKey, value); } catch {}
 });
 function navigation(open) {
   menu.setAttribute("aria-expanded", String(open));
