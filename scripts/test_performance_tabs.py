@@ -31,6 +31,9 @@ def check_selection(page, selected):
         active = key == selected
         expect(tab).to_have_attribute("aria-selected", "true" if active else "false")
         expect(tab).to_have_js_property("tabIndex", 0 if active else -1)
+        expect(tab).to_have_attribute("data-gpui-state", re.compile('"selected":' + str(active).lower()))
+        expect(panel.locator(".perf-return")).to_have_attribute("data-gpui-id", "bench-return-" + key)
+        expect(panel.locator(".perf-return")).to_have_attribute("data-gpui-action", "navigate")
         if active:
             expect(panel).to_be_visible()
         else:
@@ -106,7 +109,7 @@ def check(browser, url, width):
     requests.clear()
     # Exercise a fresh arrival, same-document navigation and history traversal.
     page.goto("about:blank")
-    for fragment, key in (("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
+    for fragment, key in (("finder-cost", "web"), ("inventory-profile", "web"), ("table-lookup", "agents"), ("table-scroll", "web"), ("table-jumps", "web"), ("table-cells", "web"), ("table-seek", "web"), ("showcase-work", "web"), ("kit-cache", "kit"), ("docs-scripts", "web"), ("worker-pairs", "web"), ("seek-clock", "web"), ("dashboard-idle", "web"), ("combobox", "kit"), ("upstream", "cpu")):
         page.goto(url + "#" + fragment)
         expect(page).to_have_url(url + "#" + fragment)
         check_selection(page, key)

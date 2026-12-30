@@ -2538,3 +2538,24 @@ covers existing C kernels only. The first experiment reduced ID traffic
 without reducing elapsed time. See BENCHMARKS.md for both final runs.
 Next verify speech output on hardware and profile smaller scrolls on a
 stable host before attributing the scalar timing increase to a cause.
+
+## #130 · Search and share recorded measurements
+
+The UI Kit and WebAssembly selectors had 55 and 22 headings respectively.
+The performance page now indexes existing headings and the two Zed comparison
+figures in memory. Use the report search, arrow keys and Enter to select,
+Escape to dismiss and Copy link to share the current fragment. Only the
+recognized variant parameter is preserved. Without clipboard permission
+a selected read-only URL is available. Return links now have agent metadata.
+No other page requests finder.js or finder.css.
+
+Add stable h2 IDs in the original panel. Keep finder entry assets pinned in
+build_docs_site.py and verify_docs_site.py. Run scripts/test_report_finder.py
+and the performance tab, cache, theme, on-demand and docs search suites.
+See BENCHMARKS.md for the pre-report measurement. The final page indexes
+89 reports. ReportFinder.tla checks tab activation and result dismissal
+for two recorded topics and a live topic. It abstracts text matching and
+clipboard behavior. AnTT Polyglot covers existing verified C kernels only.
+Next check mobile virtual keyboards and real screen readers. Chrome
+touch emulation does not establish either. For multilingual headings
+extend the search normalization beyond the English catalog.

@@ -1995,7 +1995,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
             perf_body += f'<td>{sample["median_ms"]:.1f} / {sample["p95_ms"]:.1f}</td>'
         perf_body += "</tr>"
     perf_body += """</tbody></table></div><p><a href="../components/virtual-list/">Try the list</a> · <a href="list-actions.json">Raw timings and WASM hashes</a></p>"""
-    perf_body += '<h2>Native control lookup</h2>' + agent_table
+    perf_body += '<h2 id="native-control">Native control lookup</h2>' + agent_table
     perf_body += '<p>Median nanoseconds on one EPYC 9V74 core. Rebuild includes all keys. <a href="../agent-id/">Method and standalone header</a></p>'
     perf_body += """<h2 id="agent">Agent control updates</h2>
 <p>Three unchanged checkboxes in Chromium 156 took 12.1 µs per synchronization with stable DOM nodes and 58.2 µs when rebuilt. Median of 12 alternating rounds of 500 updates. This isolates DOM work and excludes painting and presentation. <a href="agent-dom.json">Samples</a></p>
@@ -2043,6 +2043,7 @@ Excludes deferred observers and presentation. <a href="forms.json">Raw blocks</a
     shutil.copyfile(theme_report, Path(out_dir) / "performance/theme-scripts.json")
     perf_body += performance_charts.docs_scripts(json.loads(scripts_report.read_text()),
                                                  json.loads(theme_report.read_text()))
+    perf_body += performance_charts.report_finder(table_report_data("report-finder"))
     perf_body += tile_report(root)
     perf_body += idle_report(root)
     perf_body += uniform_report(root)
@@ -3295,7 +3296,7 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
   <details><summary>Measurement method</summary><p>Compared with d30580f on one AMD EPYC 9V74 CPU thread using Clang 19.1.7 (-O3) and Node.js 24.22.3. Twelve alternating pairs after two warm-ups. Both modules passed the self-test. All 40 samples of sidebar width, opacity and bar height matched, as did the final framebuffer hash. Timing includes dashboard initialization and the final hash.</p></details>
 </figure>
 """
-    perf_body = """<h2>Earlier experiment · Standalone Rust kernels</h2>
+    perf_body = """<h2 id="rust-kernels">Earlier experiment · Standalone Rust kernels</h2>
 <p>Eight rounds on one AMD EPYC 9V74 CPU thread. Each value is the median of eight round medians. Lower times are better. The last column counts rounds where GPUI-C was faster.</p>
 <table class="data-tbl native-times">
   <thead><tr><th>Workload</th><th>GPUI-C (µs)</th><th>Rust (µs)</th><th>Rust / C</th><th>C wins</th></tr></thead>
@@ -3312,6 +3313,8 @@ Shared host load and startup order can still affect results. The SIMD128 step p9
 """
     sections["cpu"] += perf_body
     sections["kit"] = '<p><a href="../ui/">Explore UI Kit components</a></p>' + kit_metrics
+    for ext in ("css", "js"):
+        shutil.copyfile(Path(root) / f"scripts/report_finder.{ext}", Path(out_dir) / f"performance/finder.{ext}")
     perf_body = performance_page.render(sections, performance_charts.charts(root))
     write_file(
         os.path.join(out_dir, "performance", "index.html"),
@@ -3532,6 +3535,7 @@ docker compose up preview              # http://127.0.0.1:8787/gpui-c/</code></p
         (site / "ui-kit/demo.js", "./", "./modules/"),
         (site / "assets/docs-app.js", "../ui-kit/", "../ui-kit/modules/"),
         (site / "showcase/scenes.js", "../ui-kit/", "../ui-kit/modules/"),
+        (site / "performance/finder.js", "../ui-kit/", "../ui-kit/modules/"),
         (site / "performance/live.js", "../ui-kit/", "../ui-kit/modules/"),
     ])
     live = site / "performance/live.js"

@@ -3381,3 +3381,18 @@ attributes instead of 27,863. The SIMD128 jump changed from 856.5 to 887.5
 µs in run one and 956 to 731 µs in run two. The pooled result varies with
 host load. Scalar pixel and row times increased in both runs. Startup WASM
 memory stayed at 78,905,344 bytes. The JS loader grew by 981 bytes.
+
+## #130 · Performance report search
+
+Run `python3 scripts/bench_report_finder.py OLD_SITE _site` with 30033d4
+as OLD_SITE. [Chromium 156 samples](reports/benchmarks/report-finder.json)
+cover the 88-report candidate before adding the results as report 89.
+After three warmup blocks, each of 30 blocks repeated four terms 25 times.
+The median block mean was 0.141 ms per query and nearest-rank p95 was
+0.167 ms. Input dispatch includes filtering, DOM writes and the agent
+observer microtask, excluding validation, layout and paint. The harness
+checks all result IDs and counts, including one missing term.
+
+Cold page HTML, CSS and JavaScript totaled 78,965 → 82,623 bytes when each
+file was compressed separately at gzip level 9 (+3,658 bytes). This models
+asset size only. The finder does not request WASM or a separate index.

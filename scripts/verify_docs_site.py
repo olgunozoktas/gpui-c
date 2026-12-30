@@ -210,6 +210,8 @@ def main():
                 needs_preload = 'id="gpui-demo-canvas"' in text and not lab
                 if ("wasm/gpui-c.js" in entries) != needs_preload:
                     errors.append(f"Incorrect loader preload policy in {rel_html}")
+                if lab and not {"performance/finder.js", "performance/finder.css"} <= entries:
+                    errors.append("Missing performance finder assets")
                 if lab and ('<template id="lab-controls"><script type="module" src="./live.js?v=' not in text
                             or "performance/live.js" not in entries):
                     errors.append("Missing deferred lab entry")
@@ -255,6 +257,7 @@ def main():
             (kit / "demo.js", "./modules/"),
             (site / "assets/docs-app.js", "../ui-kit/modules/"),
             (site / "showcase/scenes.js", "../ui-kit/modules/"),
+            (site / "performance/finder.js", "../ui-kit/modules/"),
             (site / "performance/live.js", "../ui-kit/modules/"),
         ])
         verify_runtime(KIT, site / "ui/modules", [
@@ -262,7 +265,7 @@ def main():
         ])
     except (ValueError, OSError) as error:
         errors.append(str(error))
-    for js_rel in ("showcase/scenes.js", "performance/live.js", "performance/pairs.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
+    for js_rel in ("performance/finder.js", "showcase/scenes.js", "performance/live.js", "performance/pairs.js", "assets/theme.js", "assets/docs-app.js", "wasm/gpui-c.js", "ui-kit/demo.js",
                    *("ui-kit/" + name for name in PUBLIC if name.endswith(".js"))):
         jp = os.path.join(site_dir, js_rel)
         if os.path.isfile(jp):

@@ -1,0 +1,53 @@
+#report-finder {
+  position:sticky; top:var(--topbar-h); z-index:10; background:var(--bg);
+  padding:10px 0; margin:-4px 0 8px; font-size:.9rem;
+}
+#report-finder:not([hidden]) { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#report-finder label { position:relative; flex:1; min-width:0; }
+#report-finder svg { width:18px; height:18px; flex:none; }
+#report-finder label svg { position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--text-muted); }
+#report-finder input {
+  font:inherit; width:100%; padding:0 10px 0 40px; height:44px; color:var(--text);
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+}
+#report-finder input::placeholder { color:var(--text-muted); }
+#report-finder #report-url { padding-left:12px; }
+#report-finder :focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+#report-share { display:flex; align-items:center; gap:8px; height:44px; border-radius:10px; }
+#report-status:not(:empty) { width:100%; font-size:.82rem; color:var(--text-muted); }
+#report-results {
+  position:absolute; top:100%; left:0; right:0; overflow:auto; max-height:min(45dvh,380px);
+  border:1px solid var(--border); border-radius:12px; padding:5px; background:var(--surface);
+  box-shadow:0 12px 32px #0002; overscroll-behavior:contain;
+}
+#report-results a {
+  display:flex; align-items:center; gap:12px; padding:10px; min-height:44px;
+  border-radius:8px; color:var(--text); text-decoration:none; line-height:1.4;
+}
+#report-results a:hover,#report-results a:focus-visible { background:var(--elevated); }
+#report-results span { flex:none; width:7rem; font-size:.78rem; color:var(--accent); font-weight:600; }
+#perf-tabs, .perf-panel [id] { scroll-margin-top:140px; }
+@media(max-width:900px) {
+  #report-finder { top:96px; }
+  #perf-tabs, .perf-panel [id] { scroll-margin-top:180px; }
+  #report-finder input { font-size:1rem; }
+  #report-results a { display:grid; gap:3px; }
+}
+@media(max-width:480px) {
+  #report-share span { display:none; }
+  #report-share { width:44px; justify-content:center; }
+}
+@media print { #report-finder:not([hidden]) { display:none; } }
+.perf-panel h2[id]:focus-visible,.perf-panel figure[id]:focus-visible {
+  outline:2px solid var(--accent); outline-offset:4px; border-radius:5px;
+}
+.perf-panel table { overflow-wrap:normal; font-variant-numeric:tabular-nums; }
+.perf-panel .table-wrap table { border-collapse:collapse; width:100%; font-size:.88rem; }
+.perf-panel .table-wrap :is(th,td) { padding:9px 10px; text-align:left; border-bottom:1px solid var(--border); }
+.perf-panel .table-wrap thead { background:var(--elevated); }
+.perf-panel .table-wrap caption { text-align:left; color:var(--text-muted); padding:8px 0; }
+@media(max-width:900px) {
+  #report-finder { top:88px; }
+  .perf-panel :is(.table-wrap,.scroll-table) { max-width:100%; }
+  .perf-panel table:not(.bench-stats) { display:block; max-width:100%; overflow-x:auto; }
+}

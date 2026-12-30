@@ -912,3 +912,14 @@ labels. Check accessible cell names from actual browser text and the AX
 tree, including compact State at the 499/500 boundary. Run
 scripts/bench_table_cells.py --profile-jump OLD_SITE _site and report both
 ordinary timing and the separate instrumented replay. Keep slower runs.
+
+### Performance report navigation (#130)
+
+Give each recorded report a stable h2 ID. Preserve existing fragments,
+topic selectors and static access without JavaScript. Keep the finder
+local to the performance page. Connect controls with stable agent IDs,
+store no query text in metadata or history and mount the live suite only
+on explicit navigation. Check the clipboard fallback, focus, browser
+history, narrow tables and the existing docs search. Run test_report_finder.py,
+test_performance_tabs.py, test_docs_on_demand.py and test_docs_cache.py
+against the previous site. Verify finder assets and versioned kit imports.

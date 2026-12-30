@@ -621,3 +621,23 @@ of eight updates per distance after warmup. A separate replay timed eight batche
 96 jumps. Final frame hashes matched. Browser paint and screen reader speech are excluded.</p>
 <a href="inventory-profile.json">First run</a> · <a href="inventory-repeat.json">Second run</a>
 </details></figure>"""
+
+
+def report_finder(report):
+    search = report["search"]
+    if search["matches"] != [1, 2, 4, 0] or len(search["block_ms_per_query"]) != 30:
+        raise ValueError("Unexpected report finder workload")
+    return f"""<h2 id="finder-cost">How fast is report search?</h2>
+<figure class="wasm-plot">
+<figcaption><span>Chromium 156 · {search['headings']} reports · 3,000 queries</span>
+<strong>{search['median_ms']:.3f} ms per query at the median</strong></figcaption>
+<p>The 95th percentile was {search['p95_ms']:.3f} ms. Both values describe block averages.
+They include filtering, result links and agent metadata. They exclude browser layout and paint.</p>
+<details><summary>Search terms and download size</summary>
+<p>Each of 30 blocks repeated four searches 25 times after three warmup blocks.
+Inventory, combobox, dialog and a missing term returned one, two, four and zero results.
+The index uses the headings already on the page. Searching loads no WebAssembly.</p>
+<p>Before adding this report, cold HTML, CSS and JavaScript grew by
+{report['delta']['gzip_bytes']:,} bytes relative to 30033d4, estimated by compressing
+each file separately with gzip level 9. Actual network transfer depends on the server.</p>
+<a href="report-finder.json">Download measurements</a></details></figure>"""

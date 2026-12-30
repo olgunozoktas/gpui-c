@@ -20,6 +20,7 @@ SPECS=(
     AndroidIme
     BenchSeries
     LabStartup
+    ReportFinder
     KitModuleCache
     ThemeSync
     Showcase

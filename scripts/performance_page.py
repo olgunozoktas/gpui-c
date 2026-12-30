@@ -40,9 +40,21 @@ def render(sections, charts):
 <header class="perf-intro" id="bench-{key}"><h2>{escape(title)}</h2><p>{escape(description)}</p>
 <p class="perf-tip"><strong>Reading the results</strong> {escape(reading)}</p>{jump}</header>
 {charts.get(key, "")}{body}
-<a class="perf-return" href="#bench-{key}">Back to measurements ↑</a></section>""")
+<a class="perf-return" data-gpui-id="bench-return-{key}" href="#bench-{key}">Back to measurements ↑</a></section>""")
     return ("""<h1>Performance lab</h1>
 <p class="lead">Explore recorded benchmarks or run a test in your browser.</p>
+<link rel="stylesheet" href="./finder.css">
+<script type="module" src="./finder.js"></script>
+<search id="report-finder" aria-label="Recorded benchmarks" data-gpui-scope="bench-finder" data-gpui-component="report-finder" hidden>
+<label><span class="sr-only">Search benchmark reports</span>
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="report-search" data-gpui-id="report-search" maxlength="100" autocomplete="off" aria-controls="report-results" placeholder="Search reports"></label>
+<button type="button" id="report-share" data-gpui-id="report-share" class="btn-ghost" aria-label="Copy link to current selection" title="Copy link to current selection">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m10 14 4-4M8 11l-2 2a4 4 0 0 0 6 6l2-2M16 13l2-2a4 4 0 0 0-6-6l-2 2"/></svg><span>Copy link</span></button>
+<input id="report-url" type="text" readonly aria-label="Selected report link" data-gpui-id="report-url" data-gpui-action="select" hidden>
+<div id="report-status" role="status"></div>
+<nav id="report-results" aria-label="Matching reports" hidden></nav>
+</search>
 <nav id="perf-tabs" aria-label="Benchmark topics">""" + "".join(links) + "</nav>" + "".join(panels))
 
 
@@ -151,6 +163,7 @@ function initPerformance() {
       e.preventDefault();
       choose(next, e.key !== " ");
     });
+    connectControls(panel.querySelector(".perf-return"));
     panel.querySelector(".perf-return").addEventListener("click", e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -164,17 +177,20 @@ function initPerformance() {
       jump.addEventListener("change", e => {
         const chosen = e.target.value;
         if (!chosen) return;
-        location.hash = chosen;
         e.target.selectedIndex = 0;
         e.target.dispatchEvent(new Event("input", {bubbles:true}));
-        const heading = document.getElementById(chosen);
-        heading.tabIndex = -1;
-        heading.focus({preventScroll:true});
-        reveal();
+        goTo(chosen);
       });
     }
   });
-  function reveal() {
+  function goTo(id) {
+    const heading = document.getElementById(id);
+    if (!heading?.matches(".perf-panel h2[id], #desktop, #upstream")) return;
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+    reveal(true);
+  }
+  bar.addEventListener("gpui-report", e => goTo(e.detail));
+  function reveal(focus = false) {
     const target = document.getElementById(location.hash.slice(1));
     if (target === bar) {
       bar.scrollIntoView();
@@ -182,10 +198,15 @@ function initPerformance() {
       return;
     }
     const idx = panels.indexOf(target?.closest(".perf-panel"));
+    const previous = document.activeElement?.closest(".perf-panel");
     activate(idx < 0 ? 0 : idx);
     if (idx >= 0) {
       for (let p = target.parentElement; p; p = p.parentElement) {
         if (p.tagName === "DETAILS") p.open = true;
+      }
+      if (focus === true || (previous && previous !== panels[idx])) {
+        if (!target.matches("a, input, select, button, textarea, [tabindex]")) target.tabIndex = -1;
+        target.focus({preventScroll:true});
       }
       target.scrollIntoView();
     }
